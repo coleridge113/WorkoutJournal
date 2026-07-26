@@ -10,14 +10,14 @@ enum class ExerciseCategory { STRENGTH, CARDIO, CALISTHENICS }
 enum class MuscleGroup { CHEST, BACK, LEGS, SHOULDERS, ARMS, CORE }
 
 data class Exercise(
-    val id: String,
+    val id: Long,
     val name: String,
     val category: ExerciseCategory,
     val primaryMuscle: MuscleGroup
 )
 
 data class ExerciseSet(
-    val id: String,
+    val id: Long,
     val setNumber: Int,
     val weight: Weight,
     val reps: Int,
@@ -39,7 +39,7 @@ data class PerformedExercise(
 }
 
 data class WorkoutSession(
-    val id: String,
+    val id: Long,
     val title: String,
     val startTime: Instant,
     val endTime: Instant? = null,
@@ -51,3 +51,9 @@ data class WorkoutSession(
     val totalVolumeKg: Double
         get() = exercises.sumOf { it.totalVolumeKg }
 }
+
+data class WorkoutTemplate(
+    val id: Long,
+    val title: String,
+    val exercises: List<ExerciseSet>
+)
