@@ -1,4 +1,4 @@
-package com.luna.fitnessapp.domain.model
+package com.luna.workoutjournal.domain.model
 
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -51,4 +51,3 @@ data class WorkoutSession(
     val totalVolumeKg: Double
         get() = exercises.sumOf { it.totalVolumeKg }
 }
-

@@ -1,4 +1,4 @@
-package com.luna.fitnessapp.presentation.navigation
+package com.luna.workoutjournal.presentation.navigation
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable

@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.luna.fitnessapp"
+    namespace = "com.luna.workoutjournal"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.luna.fitnessapp"
+        applicationId = "com.luna.workoutjournal"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

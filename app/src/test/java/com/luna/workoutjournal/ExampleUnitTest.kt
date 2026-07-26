@@ -1,4 +1,4 @@
-package com.luna.fitnessapp
+package com.luna.workoutjournal
 
 import org.junit.Test
 

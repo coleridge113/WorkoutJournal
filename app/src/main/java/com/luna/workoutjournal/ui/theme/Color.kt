@@ -1,4 +1,4 @@
-package com.luna.fitnessapp.ui.theme
+package com.luna.workoutjournal.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
