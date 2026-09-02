@@ -1,4 +1,4 @@
-package com.luna.workoutjournal.presentation.screens
+package com.luna.workoutjournal.presentation.screens.workout
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
