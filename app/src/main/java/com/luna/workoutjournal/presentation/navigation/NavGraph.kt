@@ -5,10 +5,10 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
-import com.luna.workoutjournal.presentation.screens.ExerciseDetailsScreen
-import com.luna.workoutjournal.presentation.screens.ExerciseListScreen
-import com.luna.workoutjournal.presentation.screens.WorkoutDetailsScreen
-import com.luna.workoutjournal.presentation.screens.WorkoutListScreen
+import com.luna.workoutjournal.presentation.screens.exercise.ExerciseDetailsScreen
+import com.luna.workoutjournal.presentation.screens.exerciselist.ExerciseListScreen
+import com.luna.workoutjournal.presentation.screens.workout.WorkoutDetailsScreen
+import com.luna.workoutjournal.presentation.screens.workoutlist.WorkoutListScreen
 
 @Composable
 fun NavGraph(
