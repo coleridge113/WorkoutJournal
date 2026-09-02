@@ -17,7 +17,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.luna.workoutjournal.presentation.screens.exercise.ExerciseDetailsScreen
 import com.luna.workoutjournal.presentation.screens.exerciselist.ExerciseListScreen
 import com.luna.workoutjournal.presentation.screens.workout.WorkoutDetailsScreen
-import com.luna.workoutjournal.presentation.screens.workoutlist.WorkoutListScreen
+import com.luna.workoutjournal.presentation.screens.workoutlist.WorkoutListRoot
+import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun NavGraph(
@@ -48,7 +49,7 @@ fun NavGraph(
                 entryProvider = { key ->
                     when (key) {
                         is Route.WorkoutList -> NavEntry(key) {
-                            WorkoutListScreen()
+                            WorkoutListRoot()
                         }
 
                         is Route.WorkoutDetails -> NavEntry(key) {
