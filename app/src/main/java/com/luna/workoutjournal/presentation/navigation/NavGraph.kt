@@ -32,6 +32,7 @@ fun NavGraph(
     backStack: SnapshotStateList<Route>,
     onBack: () -> Unit
 ) {
+    val TWEEN_SPEED = 400
     val entryProvider = remember(backStack, onBack) {
         entryProvider {
             val mainShellKey = "MainShell"
@@ -57,21 +58,21 @@ fun NavGraph(
                     put(NavDisplay.TransitionKey) {
                         slideInVertically(
                             initialOffsetY = { it },
-                            animationSpec = tween(400)
+                            animationSpec = tween(TWEEN_SPEED)
                         ) togetherWith ExitTransition.KeepUntilTransitionsFinished
                     }
                     put(NavDisplay.PopTransitionKey) {
                         EnterTransition.None togetherWith
                                 slideOutVertically(
                                     targetOffsetY = { it },
-                                    animationSpec = tween(400)
+                                    animationSpec = tween(TWEEN_SPEED)
                                 )
                     }
                     put(NavDisplay.PredictivePopTransitionKey) {
                         EnterTransition.None togetherWith
                                 slideOutVertically(
                                     targetOffsetY = { it },
-                                    animationSpec = tween(400)
+                                    animationSpec = tween(TWEEN_SPEED)
                                 )
                     }
                 }
