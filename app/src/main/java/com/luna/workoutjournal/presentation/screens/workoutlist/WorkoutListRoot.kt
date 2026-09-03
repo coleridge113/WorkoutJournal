@@ -52,14 +52,19 @@ fun WorkoutListRoot(
         }
     }
 
-    when (val state = state) {
-        is UiState.Loading -> {}
-        is UiState.Success -> {
-            WorkoutListScreen(
-                state = state,
-                onEvent = viewModel::onEvent,
-                modifier = Modifier.fillMaxSize()
-            )
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        when (val state = state) {
+            is UiState.Loading -> {}
+            is UiState.Success -> {
+                WorkoutListScreen(
+                    state = state,
+                    onEvent = viewModel::onEvent,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
     }
 }
@@ -73,42 +78,37 @@ private fun WorkoutListScreen(
 ) {
     val (dialog, workouts) = state
 
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.background
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                TopAppBar(
-                    title = { Text("Workouts") },
-                )
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(workouts) { item ->
-                        WorkoutCard(
-                            title = item.title,
-                            exerciseCount = item.exercises.size,
-                            modifier = Modifier.clickable {
-                                onEvent(Events.OnClickWorkoutCard(item.id))
-                            }
-                        )
-                    }
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            TopAppBar(
+                title = { Text("Workouts") },
+            )
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(workouts) { item ->
+                    WorkoutCard(
+                        title = item.title,
+                        exerciseCount = item.exercises.size,
+                        modifier = Modifier.clickable {
+                            onEvent(Events.OnClickWorkoutCard(item.id))
+                        }
+                    )
                 }
             }
-
-            ExtendedFloatingActionButton(
-                onClick = { onEvent(Events.OnClickAddWorkout) },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(16.dp),
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.new_workout)) }
-            )
         }
+
+        ExtendedFloatingActionButton(
+            onClick = { onEvent(Events.OnClickAddWorkout) },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            text = { Text(stringResource(R.string.new_workout)) }
+        )
     }
 }
 
