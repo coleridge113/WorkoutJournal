@@ -1,5 +1,11 @@
 package com.luna.workoutjournal.presentation.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -11,10 +17,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
-import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.metadata
 import androidx.navigation3.ui.NavDisplay
-import com.luna.workoutjournal.presentation.screens.exercise.ExerciseDetailsRoot
-import com.luna.workoutjournal.presentation.screens.exerciselist.ExerciseListRoot
 import com.luna.workoutjournal.presentation.screens.workout.WorkoutDetailsRoot
 import com.luna.workoutjournal.presentation.screens.workoutlist.WorkoutListRoot
 
@@ -43,30 +48,43 @@ fun NavGraph(
             NavDisplay(
                 backStack = backStack,
                 onBack = onBack,
-                entryProvider = { key ->
-                    when (key) {
-                        is Route.WorkoutList -> NavEntry(key) {
-                            WorkoutListRoot(
-                                onNavigateToWorkoutDetails = { workoutId ->
-                                    backStack.add(Route.WorkoutDetails(workoutId))
-                                }
-                            )
-                        }
+                entryProvider = entryProvider {
+                    entry<Route.WorkoutList> {
+                        WorkoutListRoot(
+                            onNavigateToWorkoutDetails = { workoutId ->
+                                backStack.add(Route.WorkoutDetails(workoutId))
+                            }
+                        )
+                    }
 
-                        is Route.WorkoutDetails -> NavEntry(key) {
-                            WorkoutDetailsRoot(
-                                workoutId = key.id,
-                                onNavigateBack = { backStack.removeLastOrNull() }
-                            )
+                    entry<Route.WorkoutDetails>(
+                        metadata = metadata {
+                            put(NavDisplay.TransitionKey) {
+                                slideInVertically(
+                                    initialOffsetY = { it },
+                                    animationSpec = tween(300)
+                                ) togetherWith ExitTransition.KeepUntilTransitionsFinished
+                            }
+                            put(NavDisplay.PopTransitionKey) {
+                                EnterTransition.None togetherWith
+                                        slideOutVertically(
+                                            targetOffsetY = { it },
+                                            animationSpec = tween(300)
+                                        )
+                            }
+                            put(NavDisplay.PredictivePopTransitionKey) {
+                                EnterTransition.None togetherWith
+                                        slideOutVertically(
+                                            targetOffsetY = { it },
+                                            animationSpec = tween(300)
+                                        )
+                            }
                         }
-
-                        is Route.ExerciseList -> NavEntry(key) {
-                            ExerciseListRoot()
-                        }
-
-                        is Route.ExerciseDetails -> NavEntry(key) {
-                            ExerciseDetailsRoot(exerciseId = key.id)
-                        }
+                    ) { key ->
+                        WorkoutDetailsRoot(
+                            workoutId = key.id,
+                            onNavigateBack = { backStack.removeLastOrNull() }
+                        )
                     }
                 }
             )
