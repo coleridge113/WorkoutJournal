@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">Workout Journal</string>
+
+    <plurals name="exercises">
+        <item quantity="one">%d exercise</item>
+        <item quantity="other">%d exercises</item>
+    </plurals>
 </resources>
