@@ -36,8 +36,7 @@ fun NavGraph(
                             backStack.add(Route.WorkoutList)
                         }
                     },
-                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Workouts") },
-                    label = { Text("Workouts") }
+                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Workouts") }
                 )
             }
         }
