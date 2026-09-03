@@ -22,10 +22,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.AndroidUiModes.UI_MODE_NIGHT_YES
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.luna.workoutjournal.R
 import com.luna.workoutjournal.presentation.screens.workoutlist.components.WorkoutCard
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
 import kotlinx.coroutines.flow.collectLatest
@@ -99,7 +101,7 @@ private fun WorkoutListScreen(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = { Text("New Workout") }
+            text = { Text(stringResource(R.string.new_workout)) }
         )
     }
 }

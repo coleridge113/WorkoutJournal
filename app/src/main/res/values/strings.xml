@@ -5,4 +5,5 @@
         <item quantity="one">%d exercise</item>
         <item quantity="other">%d exercises</item>
     </plurals>
+    <string name="new_workout">New Workout</string>
 </resources>
