@@ -1,4 +1,4 @@
-package com.luna.workoutjournal.presentation.screens.workout
+package com.luna.workoutjournal.presentation.screens.exercise
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,8 +8,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
 @Composable
-fun WorkoutDetailsScreen(workoutId: Long) {
+fun ExerciseDetailsRoot(exerciseId: Long) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text = "Workout Details Screen for ID: $workoutId")
+        Text(text = "Exercise Details Screen for ID: $exerciseId")
     }
 }
