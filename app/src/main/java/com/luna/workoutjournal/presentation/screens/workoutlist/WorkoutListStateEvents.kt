@@ -12,7 +12,7 @@ sealed interface UiState {
 }
 
 sealed interface Events {
-
+    data object OnClickAddWorkout : Events
     data class OnClickWorkoutCard(val id: Long) : Events
 }
 

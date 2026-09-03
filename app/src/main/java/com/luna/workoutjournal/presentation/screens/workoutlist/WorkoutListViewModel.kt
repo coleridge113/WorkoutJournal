@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlin.collections.emptyList
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -37,8 +39,21 @@ class WorkoutListViewModel(): ViewModel() {
         initialValue = UiState.Loading
     )
 
+    init {
+        viewModelScope.launch {
+            _workoutsFlow.update {
+                listOf(
+                    WorkoutTemplate(1, "Push", emptyList()),
+                    WorkoutTemplate(2, "Pull", emptyList()),
+                    WorkoutTemplate(3, "Leg", emptyList())
+                )
+            }
+        }
+    }
+
     fun onEvent(event: Events) {
         when (event) {
+            is Events.OnClickAddWorkout -> {}
             is Events.OnClickWorkoutCard -> {}
         }
     }
