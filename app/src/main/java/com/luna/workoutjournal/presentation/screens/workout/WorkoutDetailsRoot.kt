@@ -1,11 +1,15 @@
 package com.luna.workoutjournal.presentation.screens.workout
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -53,19 +57,30 @@ fun WorkoutDetailsScreen(
 ) {
     val (dialog, exercises, workoutId) = state
 
-    Box(modifier = modifier) {
-        TopAppBar(
-            title = { Text("Workout $workoutId")},
-            navigationIcon = {
-                IconButton(
-                    onClick = { onEvent(Events.OnClickBack) }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ArrowBackIosNew,
-                        contentDescription = null
-                    )
-                }
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                TopAppBar(
+                    title = { Text("Workout $workoutId") },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = { onEvent(Events.OnClickBack) }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ArrowBackIosNew,
+                                contentDescription = null
+                            )
+                        }
+                    }
+                )
+
+                Text(text = "Foo bar")
             }
-        )
+        }
     }
 }

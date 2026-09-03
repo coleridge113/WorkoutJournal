@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -72,37 +73,42 @@ private fun WorkoutListScreen(
 ) {
     val (dialog, workouts) = state
 
-    Box(modifier = modifier) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            TopAppBar(
-                title = { Text("Workouts") },
-            )
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(workouts) { item ->
-                    WorkoutCard(
-                        title = item.title,
-                        exerciseCount = item.exercises.size,
-                        modifier = Modifier.clickable {
-                            onEvent(Events.OnClickWorkoutCard(item.id))
-                        }
-                    )
+    Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.background
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                TopAppBar(
+                    title = { Text("Workouts") },
+                )
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(workouts) { item ->
+                        WorkoutCard(
+                            title = item.title,
+                            exerciseCount = item.exercises.size,
+                            modifier = Modifier.clickable {
+                                onEvent(Events.OnClickWorkoutCard(item.id))
+                            }
+                        )
+                    }
                 }
             }
-        }
 
-        ExtendedFloatingActionButton(
-            onClick = { onEvent(Events.OnClickAddWorkout) },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
-            text = { Text(stringResource(R.string.new_workout)) }
-        )
+            ExtendedFloatingActionButton(
+                onClick = { onEvent(Events.OnClickAddWorkout) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = { Text(stringResource(R.string.new_workout)) }
+            )
+        }
     }
 }
 
