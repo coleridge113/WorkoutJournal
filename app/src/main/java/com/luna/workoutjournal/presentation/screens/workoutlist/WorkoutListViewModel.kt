@@ -54,7 +54,13 @@ class WorkoutListViewModel(): ViewModel() {
     fun onEvent(event: Events) {
         when (event) {
             is Events.OnClickAddWorkout -> {}
-            is Events.OnClickWorkoutCard -> {}
+            is Events.OnClickWorkoutCard -> navigateToWorkoutDetails(event.id)
+        }
+    }
+
+    private fun navigateToWorkoutDetails(workoutId: Long) {
+        viewModelScope.launch {
+            _navigation.send(Navigation.GotoWorkoutDetails(workoutId))
         }
     }
 }

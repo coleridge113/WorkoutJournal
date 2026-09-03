@@ -1,11 +1,11 @@
 package com.luna.workoutjournal.presentation.screens.workoutlist
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,13 +28,26 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.presentation.screens.workoutlist.components.WorkoutCard
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
+import kotlinx.coroutines.flow.collectLatest
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun WorkoutListRoot(
+    onNavigateToWorkoutDetails: (Long) -> Unit,
     viewModel: WorkoutListViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+
+    LaunchedEffect(Unit) {
+        viewModel.navigation.collectLatest { navigation ->
+            when (navigation) {
+                is Navigation.GotoWorkoutDetails -> {
+                    onNavigateToWorkoutDetails(navigation.id)
+                }
+            }
+        }
+    }
 
     when (val state = state) {
         is UiState.Loading -> {}
@@ -68,7 +82,10 @@ private fun WorkoutListScreen(
                 items(workouts) { item ->
                     WorkoutCard(
                         title = item.title,
-                        exerciseCount = item.exercises.size
+                        exerciseCount = item.exercises.size,
+                        modifier = Modifier.clickable {
+                            onEvent(Events.OnClickWorkoutCard(item.id))
+                        }
                     )
                 }
             }
@@ -94,6 +111,8 @@ private fun WorkoutListScreen(
 @Composable
 fun WorkoutListRootPreview() {
     WorkoutJournalTheme {
-        WorkoutListRoot()
+        WorkoutListRoot(
+            onNavigateToWorkoutDetails = {}
+        )
     }
 }
