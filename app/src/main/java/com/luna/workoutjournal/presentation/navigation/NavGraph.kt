@@ -17,6 +17,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.entryProvider
@@ -31,10 +32,8 @@ fun NavGraph(
     backStack: SnapshotStateList<Route>,
     onBack: () -> Unit
 ) {
-    NavDisplay(
-        backStack = backStack,
-        onBack = onBack,
-        entryProvider = entryProvider {
+    val entryProvider = remember(backStack, onBack) {
+        entryProvider {
             val mainShellKey = "MainShell"
 
             entry<Route.WorkoutList>(clazzContentKey = { mainShellKey }) {
@@ -83,6 +82,12 @@ fun NavGraph(
                 )
             }
         }
+    }
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = onBack,
+        entryProvider = entryProvider
     )
 }
 
