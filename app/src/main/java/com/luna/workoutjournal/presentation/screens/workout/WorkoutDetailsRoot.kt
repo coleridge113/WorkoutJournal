@@ -37,13 +37,21 @@ fun WorkoutDetailsRoot(
         }
     }
 
-    when (val state = state) {
-        is UiState.Loading -> {}
-        is UiState.Success -> {
-            WorkoutDetailsScreen(
-                state = state,
-                onEvent = viewModel::onEvent
-            )
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        when (val state = state) {
+            is UiState.Loading -> {
+                Box(modifier = Modifier.fillMaxSize())
+            }
+
+            is UiState.Success -> {
+                WorkoutDetailsScreen(
+                    state = state,
+                    onEvent = viewModel::onEvent
+                )
+            }
         }
     }
 }
@@ -51,36 +59,30 @@ fun WorkoutDetailsRoot(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkoutDetailsScreen(
-    modifier: Modifier = Modifier,
     state: UiState.Success,
     onEvent: (Events) -> Unit
 ) {
     val (dialog, exercises, workoutId) = state
 
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.fillMaxSize()
-            ) {
-                TopAppBar(
-                    title = { Text("Workout $workoutId") },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = { onEvent(Events.OnClickBack) }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowBackIosNew,
-                                contentDescription = null
-                            )
-                        }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            TopAppBar(
+                title = { Text("Workout $workoutId") },
+                navigationIcon = {
+                    IconButton(
+                        onClick = { onEvent(Events.OnClickBack) }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBackIosNew,
+                            contentDescription = null
+                        )
                     }
-                )
+                }
+            )
 
-                Text(text = "Foo bar")
-            }
+            Text(text = "Foo bar")
         }
     }
 }
