@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/playlists (local, not pushed; includes main up to PR #4)
-State: spec approved; plan written, waiting for the user's approval. Nothing built.
-NEXT: once approved, task 1, write the tests for `domain/Names.kt`.
+State: spec and plan approved. Nothing built.
+NEXT: task 1, write the tests for `domain/Names.kt`.
 
 # Playlists plan
 Spec: [playlists design](../specs/2026-12-26-playlists-design.md). Execution: subagent-driven (7 tasks), in order, one at a time. Read the spec first: exact copy, limits and lists are there and not repeated here.

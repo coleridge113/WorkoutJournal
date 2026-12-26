@@ -7,7 +7,7 @@
 - F03 (playlists): spec approved, plan written on local branch `feat/playlists`, not pushed. Nothing built.
 
 ## Next step
-User approves the F03 plan, then build on Sonnet: `/freya:build-plan`. A `/simplify` pass is also due.
+Build F03 on Sonnet: `/freya:build-plan`. A `/simplify` pass is also due.
 
 ## Waiting on the user
 - F10 only: create a separate Firebase project.
