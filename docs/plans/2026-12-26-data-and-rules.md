@@ -1,8 +1,12 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/data-and-rules
-State: tasks 1 to 4 done, checks green. Task 1 review: no fixes needed; task 4 must break `loggedAt` ties when undoing, and move the rotation marker with its own query, not a whole-settings save. Database tests run locally under `testDebugUnitTest` (`sqlite-bundled-jvm`). The five DAOs were created in task 1 with just what its tests need; tasks 3 and 4 extend them. Room 3 names its converters `@ColumnTypeConverter`.
-Body-weight exercise-ball entries have an unknown share (the spec's rule, over task 3's "0 for the rest"), as do 9 body-weight moves the task 3 review found under equipment. Unknown is now 103.
-NEXT: review of task 4, then task 5.
+State: all tasks done, checks green (69 tests).
+NEXT: user trial.
+
+Differences from the tasks below:
+- DAOs were created in task 1; `SettingsDao.save` is insert-or-replace, not `@Upsert`.
+- Body-weight exercise-ball entries and 9 moves filed under equipment have an unknown share (spec over task 3's "0 for the rest").
+- Koin's graph is tested by building it with a test database; `koin-test` wasn't needed.
 
 # Data and rules plan
 Spec: [data and rules design](../specs/2026-12-26-data-and-rules-design.md). Execution: main session.

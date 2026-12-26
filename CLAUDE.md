@@ -16,6 +16,7 @@ Must pass before every commit:
 ## Boundaries
 - Never touch: `local.properties`, `google-services.json`, keystores.
 - Ask first: pushes, Room or Firestore schema changes, new dependencies, releases.
+- A Room schema change comes with a new database version, a migration and a test of it. The database is never wiped instead.
 
 ## Paths
 - Tracker: `tracker/`
