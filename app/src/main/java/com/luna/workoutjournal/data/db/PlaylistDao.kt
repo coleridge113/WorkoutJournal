@@ -24,6 +24,14 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlist WHERE hiddenAt IS NULL")
     suspend fun visible(): List<PlaylistEntity>
 
+    /** The exercises in any playlist not deleted. */
+    @Query(
+        "SELECT DISTINCT entry.exerciseId FROM playlist_exercise AS entry " +
+            "JOIN playlist ON playlist.id = entry.playlistId " +
+            "WHERE playlist.hiddenAt IS NULL"
+    )
+    fun usedExerciseIds(): Flow<List<String>>
+
     /** The playlists not deleted: by first place in the rotation, then the others A to Z. */
     @Query(
         "SELECT playlist.id, playlist.name, " +

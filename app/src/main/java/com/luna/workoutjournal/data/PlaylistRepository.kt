@@ -4,7 +4,6 @@ import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.PlaylistDetailRow
 import com.luna.workoutjournal.data.db.PlaylistEntity
-import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
@@ -13,7 +12,6 @@ import com.luna.workoutjournal.domain.StarterPlaylists
 import com.luna.workoutjournal.domain.checkName
 import com.luna.workoutjournal.domain.nextAfterRemovingPlaylist
 import java.time.Instant
-import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -36,13 +34,6 @@ data class PlaylistEntry(
     val sharePercent: Int?,
     val plan: Plan
 )
-
-sealed interface CreateResult {
-    data class Created(val id: String) : CreateResult
-
-    /** [problem] is never [NameCheck.Ok]. */
-    data class Refused(val problem: NameCheck) : CreateResult
-}
 
 interface PlaylistRepository {
     /** The playlists not deleted: in rotation order, then the others A to Z. */
@@ -112,7 +103,7 @@ class RoomPlaylistRepository(
             if (empty) {
                 StarterPlaylists.playlists.forEach { starter ->
                     val id = add(starter.name)
-                    if (filled) fill(id, starter.exerciseIds)
+                    if (filled) dao.addExercises(id, starter.exerciseIds, 0)
                 }
             }
             empty
@@ -167,26 +158,7 @@ class RoomPlaylistRepository(
         if (items.isEmpty()) settings.moveMarker(itemId)
         return id
     }
-
-    private suspend fun fill(playlistId: String, exerciseIds: List<String>) {
-        val plan = Plan()
-        exerciseIds.forEachIndexed { position, exerciseId ->
-            dao.insert(
-                PlaylistExerciseEntity(
-                    id = newId(),
-                    playlistId = playlistId,
-                    exerciseId = exerciseId,
-                    position = position,
-                    plannedSets = plan.sets,
-                    plannedReps = plan.reps,
-                    plannedWeightGrams = plan.weightGrams
-                )
-            )
-        }
-    }
 }
-
-private fun newId() = UUID.randomUUID().toString()
 
 private fun PlaylistDetailRow.toEntry(): PlaylistEntry? {
     if (exerciseId == null) return null
