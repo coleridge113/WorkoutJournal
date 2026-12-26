@@ -2,7 +2,7 @@
 Branch: feat/playlists (local, not pushed; includes main up to PR #4)
 State: tasks 1 to 3 of 7 done, plus P10 (`seed()` runs on `Dispatchers.IO` itself). All four checks pass.
 Note: `checkName` has no "own name" argument, so a rename leaves that name out of `taken`. Change a `Plan` only through its `with*`, `heavier` and `lighter` functions. `parseKg` returns null for empty text, so check for empty first.
-NEXT: review of task 3, then task 4. For task 6: pass `addToPlaylist` only the answers for ticked exercises, and catch a failing `loadBuiltIn()`.
+NEXT: task 4. For task 6: catch a failing `loadBuiltIn()`, and don't offer "Create an exercise" while the list is empty (a built-in name could be taken twice); test that.
 
 # Playlists plan
 Spec: [playlists design](../specs/2026-12-26-playlists-design.md). Execution: subagent-driven (7 tasks), in order, one at a time. Read the spec first: exact copy, limits and lists are there and not repeated here.

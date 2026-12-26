@@ -94,6 +94,20 @@ class ExerciseRepositoryTest {
     }
 
     @Test
+    fun `an answer for an exercise that isn't added is not saved`() = runTest {
+        val id = playlist()
+        exercise("a", share = 100)
+        exercise("b")
+        exercise("c", share = null)
+        repository.addToPlaylist(id, listOf("a"), emptyMap())
+
+        assertTrue(repository.addToPlaylist(id, listOf("a", "b"), mapOf("a" to 50, "c" to 50)))
+
+        assertEquals(100, share("a"))
+        assertNull(share("c"))
+    }
+
+    @Test
     fun `exercises already there are skipped`() = runTest {
         val id = playlist()
         exercise("a")

@@ -63,7 +63,7 @@ class RoomExerciseRepository(
             id in shares || checkNotNull(dao.get(id)).bodyWeightSharePercent != null
         }
         if (known) {
-            shares.forEach { (id, percent) -> setShare(id, percent) }
+            shares.filterKeys { it in added }.forEach { (id, percent) -> setShare(id, percent) }
             // A removal leaves a gap, so the count isn't the next position.
             val start = (entries.lastOrNull()?.position ?: -1) + 1
             playlistDao.addExercises(playlistId, added, start)
