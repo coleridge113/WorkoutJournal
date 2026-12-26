@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -88,6 +89,7 @@ fun AppShell(modifier: Modifier = Modifier) {
                         }
                     }
                     entry<PlaylistKey>(metadata = slideOutOnBack) { key ->
+                        SwipeBackLikeButton(state.currentStack.lastOrNull() == key, navigator)
                         Surface(Modifier.fillMaxSize()) {
                             PlaylistScreen(
                                 playlistId = key.id,
@@ -102,6 +104,7 @@ fun AppShell(modifier: Modifier = Modifier) {
                         }
                     }
                     entry<PickerKey>(metadata = slideOutOnBack) { key ->
+                        SwipeBackLikeButton(state.currentStack.lastOrNull() == key, navigator)
                         Surface(Modifier.fillMaxSize()) {
                             PickerScreen(
                                 playlistId = key.playlistId,
@@ -178,10 +181,19 @@ private fun swipeSpec(millis: Int) = tween<IntOffset>(millis, easing = LinearEas
 
 /**
  * Going back from a pushed page, by button or swipe, slides it off to the right
- * over the page under it.
+ * over the page under it. See [SwipeBackLikeButton].
  */
-private val slideOutOnBack = NavDisplay.popTransitionSpec { slideOut(tween(PAGE_BACK_SLIDE)) } +
-    NavDisplay.predictivePopTransitionSpec { slideOut(swipeSpec(PAGE_BACK_SLIDE)) }
+private val slideOutOnBack = NavDisplay.popTransitionSpec { slideOut(tween(PAGE_BACK_SLIDE)) }
 
 private fun slideOut(spec: FiniteAnimationSpec<IntOffset>) =
     EnterTransition.None togetherWith slideOutHorizontally(spec) { width -> width }
+
+/**
+ * Takes the back swipe over from [NavDisplay] on a pushed page, so it plays the same
+ * slide as the back button once the finger lifts. NavDisplay's own swipe handling
+ * drops a popped page on release, with nothing left to slide.
+ */
+@Composable
+private fun SwipeBackLikeButton(enabled: Boolean, navigator: Navigator) {
+    BackHandler(enabled = enabled, onBack = navigator::goBack)
+}
