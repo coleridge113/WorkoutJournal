@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -35,7 +36,12 @@ internal val InnerPlateLit = Color(0xFFFF8A4C)
 internal val OuterPlateLit = Color(0xFFD94A14)
 
 @Composable
-fun SplashScreen(innerPlates: Color, outerPlates: Color, modifier: Modifier = Modifier) {
+fun SplashScreen(
+    // Lambdas, so an animating color is read at draw time and nothing recomposes.
+    innerPlates: () -> Color,
+    outerPlates: () -> Color,
+    modifier: Modifier = Modifier
+) {
     val appName = stringResource(R.string.app_name)
     // Sized in dp so the system text size has no effect: the name is part of the logo.
     val textSize = with(LocalDensity.current) { 42.dp.toSp() }
@@ -76,12 +82,13 @@ fun SplashScreen(innerPlates: Color, outerPlates: Color, modifier: Modifier = Mo
 }
 
 @Composable
-private fun LogoLayer(drawable: Int, tint: Color? = null) {
+private fun LogoLayer(drawable: Int, tint: (() -> Color)? = null) {
     Image(
         painter = painterResource(drawable),
         contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        colorFilter = tint?.let { ColorFilter.tint(it) }
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { colorFilter = tint?.let { ColorFilter.tint(it()) } }
     )
 }
 
@@ -89,6 +96,6 @@ private fun LogoLayer(drawable: Int, tint: Color? = null) {
 @Composable
 private fun SplashScreenPreview() {
     WorkoutJournalTheme {
-        SplashScreen(innerPlates = InnerPlateLit, outerPlates = OuterPlateLit)
+        SplashScreen(innerPlates = { InnerPlateLit }, outerPlates = { OuterPlateLit })
     }
 }
