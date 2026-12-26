@@ -429,7 +429,7 @@
 {"id": "54cd8fe3-efa2-593a-a311-d574603a3905", "name": "Power Snatch from Blocks", "muscle": "quadriceps", "equipment": "barbell", "share": 0},
 {"id": "4b498274-bf05-5850-87b1-ddccd604c40a", "name": "Preacher Curl", "muscle": "biceps", "equipment": "barbell", "share": 0},
 {"id": "3b154f3e-214d-52e0-bff0-608bd214681a", "name": "Preacher Hammer Dumbbell Curl", "muscle": "biceps", "equipment": "dumbbell", "share": 0},
-{"id": "24dc80d1-bff0-5082-b61f-1e5d0d9c670d", "name": "Press Sit-Up", "muscle": "abdominals", "equipment": "barbell", "share": 0},
+{"id": "24dc80d1-bff0-5082-b61f-1e5d0d9c670d", "name": "Press Sit-Up", "muscle": "abdominals", "equipment": "barbell", "share": null},
 {"id": "9ceb76ef-59b5-5184-989d-91c5a4478320", "name": "Prone Manual Hamstring", "muscle": "hamstrings", "equipment": "body only", "share": null},
 {"id": "19ad9384-38b7-5e95-a768-6c9bac3f0cf6", "name": "Pull Through", "muscle": "glutes", "equipment": "cable", "share": 0},
 {"id": "b5304c5c-58d6-58e2-ac68-ebaa2ff56f1b", "name": "Pull-up", "muscle": "lats", "equipment": "body only", "share": 100},

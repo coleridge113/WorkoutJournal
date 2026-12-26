@@ -65,7 +65,8 @@ class ExerciseSeederTest {
                 "Barbell Rollout from Bench",
                 "Weighted Ball Side Bend",
                 "Weighted Crunches",
-                "Weighted Sissy Squat"
+                "Weighted Sissy Squat",
+                "Press Sit-Up"
             )
 
         assertEquals(names.associateWith { null }, names.associateWith { shares.getValue(it) })
