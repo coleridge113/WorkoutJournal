@@ -2,6 +2,8 @@ package com.luna.workoutjournal.data
 
 import com.luna.workoutjournal.data.db.ExerciseDao
 import com.luna.workoutjournal.data.db.ExerciseEntity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -18,7 +20,9 @@ class ExerciseSeeder(
     /** Returns the text of `assets/exercises.json`. */
     private val readList: () -> String
 ) {
-    suspend fun seed() = dao.insertMissing(parseExercises(readList()))
+    suspend fun seed() = withContext(Dispatchers.IO) {
+        dao.insertMissing(parseExercises(readList()))
+    }
 }
 
 @Serializable
