@@ -24,4 +24,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "Workout Journal"
 include(":app")
- 

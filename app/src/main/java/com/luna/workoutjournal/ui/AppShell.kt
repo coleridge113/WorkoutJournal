@@ -1,0 +1,72 @@
+package com.luna.workoutjournal.ui
+
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
+import com.luna.workoutjournal.R
+import com.luna.workoutjournal.ui.components.EmptyTab
+import com.luna.workoutjournal.ui.components.TabBar
+import com.luna.workoutjournal.ui.components.tabSwitchSpec
+import com.luna.workoutjournal.ui.navigation.HistoryKey
+import com.luna.workoutjournal.ui.navigation.HomeKey
+import com.luna.workoutjournal.ui.navigation.Navigator
+import com.luna.workoutjournal.ui.navigation.PlaylistsKey
+import com.luna.workoutjournal.ui.navigation.rememberNavigationState
+
+/** The tabs' screens with the floating tab bar over them. */
+@Composable
+fun AppShell(modifier: Modifier = Modifier) {
+    val state = rememberNavigationState(
+        startTab = HomeKey,
+        tabs = setOf(HomeKey, PlaylistsKey, HistoryKey)
+    )
+    val navigator = remember(state) { Navigator(state) }
+
+    Box(modifier.fillMaxSize()) {
+        NavDisplay(
+            entries = state.toDecoratedEntries(
+                entryProvider {
+                    entry<HomeKey> {
+                        EmptyTab(title = R.string.tab_home, message = R.string.home_empty)
+                    }
+                    entry<PlaylistsKey> {
+                        EmptyTab(title = R.string.tab_playlists, message = R.string.playlists_empty)
+                    }
+                    entry<HistoryKey> {
+                        EmptyTab(title = R.string.tab_history, message = R.string.history_empty)
+                    }
+                }
+            ),
+            onBack = navigator::goBack,
+            transitionSpec = { fadeIn(tabSwitchSpec()) togetherWith fadeOut(tabSwitchSpec()) },
+            popTransitionSpec = { fadeIn(tabSwitchSpec()) togetherWith fadeOut(tabSwitchSpec()) }
+        )
+        TabBar(
+            currentTab = state.currentTab,
+            onSelectTab = navigator::selectTab,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                    )
+                )
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
+        )
+    }
+}

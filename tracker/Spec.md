@@ -3,7 +3,7 @@
 ## 1. What it is and current state
 A personal weightlifting log: pick a playlist, log sets, and see each day's effort on a heatmap. Behavior and look: `docs/design/`.
 
-Current state (2026-12-26): an earlier attempt is still in the repo and will be removed in F01. It builds, but has a hardcoded Push/Pull/Leg list, no working database, and only the template tests. Keep the git history, Gradle setup, app ID and launcher icon.
+Current state (2026-12-26): F01 is built, tried on a phone and reviewed; PR #1 is open, not merged. The app is a shell: three empty tabs in the new look, no data. The old attempt is gone.
 
 ## 2. Goal
 Log a set in one tap, and see at a glance how heavy each training day was compared with your usual.
@@ -23,6 +23,10 @@ See `CLAUDE.md`. Decided 2026-12-26:
 - Minimum Android version moves from 7 (API 24) to 8 (API 26) in F01: Archivo's wide style and `java.time` need it.
 - Cloud sync follows the budget app (`~/dev/personal/budget/android`): Room first, then an un-awaited Firestore write; Firestore is read at sign-in. Don't copy its sign-in, which replaces local data with the cloud copy and so deletes a guest's data.
 - Needs its own Firebase project, created by the user before F10.
+- F01 versions (2026-12-26), built together: Kotlin 2.5.0, AGP 9.4.1, Gradle 9.6.0, Compose BOM 2026.12.00 (needs `compileSdk` 37.1), Navigation 3 1.2.2, lifecycle 2.11.1, serialization 1.13.0.
+- Proven with a throwaway database, then removed (F02 adds them): KSP 2.3.16, `androidx.room3` 3.0.3, `androidx.sqlite:sqlite-bundled` 2.7.1. A row was written and read back on the API 36 emulator.
+- Bundled SQLite and Room add 5.2 MB to the debug APK (13.2 to 18.4 MB), mostly native libraries for four processor types.
+- KSP builds without `android.disallowKotlinSourceSets=false`, so that line is gone from `gradle.properties`.
 
 ## 5. Constraints and approver
 Solo project; Jose Luna approves.

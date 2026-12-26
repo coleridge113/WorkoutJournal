@@ -1,9 +1,11 @@
 <resources>
     <string name="app_name">Workout Journal</string>
 
-    <plurals name="exercises">
-        <item quantity="one">%d exercise</item>
-        <item quantity="other">%d exercises</item>
-    </plurals>
-    <string name="new_workout">New Workout</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_history">History</string>
+
+    <string name="home_empty">No workouts yet</string>
+    <string name="playlists_empty">No playlists yet</string>
+    <string name="history_empty">No finished workouts yet</string>
 </resources>

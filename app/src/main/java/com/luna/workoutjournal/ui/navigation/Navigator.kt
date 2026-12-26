@@ -1,0 +1,49 @@
+/*
+ * Copyright 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * Adapted from the multiplestacks recipe in github.com/android/nav3-recipes.
+ */
+
+package com.luna.workoutjournal.ui.navigation
+
+import androidx.navigation3.runtime.NavKey
+
+/** Every change to [NavigationState] goes through here. */
+class Navigator(private val state: NavigationState) {
+    /** Puts a screen on top of the current tab. To change tabs, use [selectTab]. */
+    fun navigate(key: NavKey) {
+        state.currentStack.add(key)
+    }
+
+    /** Selecting the current tab again returns it to its first screen. */
+    fun selectTab(tab: NavKey) {
+        if (tab == state.currentTab) {
+            val stack = state.currentStack
+            while (stack.size > 1) stack.removeAt(stack.lastIndex)
+        } else {
+            state.currentTab = tab
+        }
+    }
+
+    /** At a tab's first screen, goes to the start tab. At the start tab's, does nothing. */
+    fun goBack() {
+        val stack = state.currentStack
+        if (stack.size > 1) {
+            stack.removeAt(stack.lastIndex)
+        } else {
+            state.currentTab = state.startTab
+        }
+    }
+}

@@ -1,29 +1,29 @@
 package com.luna.workoutjournal
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
-import com.luna.workoutjournal.presentation.navigation.NavGraph
-import com.luna.workoutjournal.presentation.navigation.Route
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import com.luna.workoutjournal.ui.AppShell
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         setContent {
-            val backStack = remember { mutableStateListOf<Route>(Route.WorkoutList) }
             WorkoutJournalTheme {
-                NavGraph(
-                    backStack = backStack,
-                    onBack = {
-                        if (backStack.size > 1) backStack.removeAt(backStack.size - 1)
-                        else finish()
-                    }
-                )
+                Surface(Modifier.fillMaxSize()) {
+                    AppShell()
+                }
             }
         }
     }
