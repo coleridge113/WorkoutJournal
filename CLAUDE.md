@@ -36,3 +36,4 @@ The target for the rebuild (F01 on). Follows Google's recommendations: https://d
 - Export the Room schema from version 1 so migrations can be tested.
 
 ## Gotchas
+- Android 12+ fades its own splash out over the app's first frames, even with a transparent icon, hiding about 200 ms of an opening animation. `splashScreen.setOnExitAnimationListener { it.remove() }` stops it.

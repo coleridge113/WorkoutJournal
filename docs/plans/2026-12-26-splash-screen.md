@@ -1,6 +1,6 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/splash-screen
-State: all tasks done, checks green. NEXT: user trial.
+State: shipped in PR #2. NEXT: user merges.
 
 # Splash screen and launcher icon plan
 Spec: [splash screen design](../specs/2026-12-26-splash-screen-design.md). Execution: main session.

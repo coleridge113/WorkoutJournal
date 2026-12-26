@@ -4,4 +4,5 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
+| F12 | Splash screen and launcher icon | 2026-12-26 | [spec](../docs/specs/2026-12-26-splash-screen-design.md) | [plan](../docs/plans/2026-12-26-splash-screen.md) | [PR #2](https://github.com/coleridge113/WorkoutJournal/pull/2) open |
 | F01 | Clean slate: old code, dependencies, theme, tab shell | 2026-12-26 | [spec](../docs/specs/2026-12-26-clean-slate-design.md) | [plan](../docs/plans/2026-12-26-clean-slate.md) | [PR #1](https://github.com/coleridge113/WorkoutJournal/pull/1) merged 2026-12-26 (`148ddf5`) |
