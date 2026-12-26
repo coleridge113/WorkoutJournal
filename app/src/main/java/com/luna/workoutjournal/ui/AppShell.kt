@@ -7,6 +7,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
@@ -67,21 +68,21 @@ fun AppShell(modifier: Modifier = Modifier) {
                     // A tab without a screen here does not compile.
                     TopTab.entries.forEach { tab ->
                         when (tab) {
-                            TopTab.Home -> entry<HomeKey> {
+                            TopTab.Home -> entry<HomeKey>(metadata = tabSlide(tab)) {
                                 HomeScreen(
                                     onShowPlaylists = showPlaylists,
                                     onOpenNewPlaylist = openNewPlaylist
                                 )
                             }
 
-                            TopTab.Playlists -> entry<PlaylistsKey> {
+                            TopTab.Playlists -> entry<PlaylistsKey>(metadata = tabSlide(tab)) {
                                 PlaylistsScreen(
                                     onOpenPlaylist = { navigator.navigate(PlaylistKey(it)) },
                                     onShowPlaylists = showPlaylists
                                 )
                             }
 
-                            TopTab.History -> entry<HistoryKey> {
+                            TopTab.History -> entry<HistoryKey>(metadata = tabSlide(tab)) {
                                 EmptyTab(title = tab.label, message = R.string.history_empty)
                             }
                         }
@@ -139,13 +140,42 @@ fun AppShell(modifier: Modifier = Modifier) {
     }
 }
 
+/** Under this in a tab screen's metadata: its place in the bar. */
+private const val TAB_PLACE = "tabPlace"
+
+/**
+ * Tabs slide: a new one comes in from the side it sits on in the bar, and going
+ * back to the start tab, by button or swipe, slides the current one off to the right.
+ */
+private fun tabSlide(tab: TopTab) = mapOf<String, Any>(TAB_PLACE to tab.ordinal) +
+    NavDisplay.transitionSpec {
+        // Null, from a pushed page, leaves the usual fade.
+        (initialState.metadata[TAB_PLACE] as? Int)?.let { from ->
+            val side = if (tab.ordinal < from) -1 else 1
+            slideInHorizontally(tween(TAB_SLIDE)) { it * side } togetherWith
+                slideOutHorizontally(tween(TAB_SLIDE)) { -it * side }
+        }
+    } + NavDisplay.popTransitionSpec {
+        slideBack(tween(TAB_SLIDE))
+    } + NavDisplay.predictivePopTransitionSpec {
+        slideBack(swipeSpec())
+    }
+
+private const val TAB_SLIDE = 300
+
+private fun slideBack(spec: FiniteAnimationSpec<IntOffset>) =
+    slideInHorizontally(spec) { width -> -width } togetherWith
+        slideOutHorizontally(spec) { width -> width }
+
+// Linear, so the screen keeps up with the finger.
+private fun swipeSpec() = tween<IntOffset>(100, easing = LinearEasing)
+
 /**
  * Going back from a pushed page, by button or swipe, slides it off to the right
  * over the page under it.
  */
 private val slideOutOnBack = NavDisplay.popTransitionSpec { slideOut(tabSwitchSpec()) } +
-    // Linear, so the page keeps up with the finger.
-    NavDisplay.predictivePopTransitionSpec { slideOut(tween(100, easing = LinearEasing)) }
+    NavDisplay.predictivePopTransitionSpec { slideOut(swipeSpec()) }
 
 private fun slideOut(spec: FiniteAnimationSpec<IntOffset>) =
     EnterTransition.None togetherWith slideOutHorizontally(spec) { width -> width }
