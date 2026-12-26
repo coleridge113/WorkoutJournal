@@ -12,6 +12,7 @@ Must pass before every commit:
 ## Try it
 - Agent: `Workout_Test` emulator (`~/Library/Android/sdk/emulator/emulator -avd Workout_Test`), then `./gradlew installDebug`.
 - User: tries changes on their own phone.
+- Release: `./gradlew installRelease`, signed with the user's key (`~/keys/`, password in `~/.gradle/gradle.properties`; read neither). Without the password it builds unsigned. The phone holds real data: never uninstall the app from it or install on it.
 
 ## Boundaries
 - Never touch: `local.properties`, `google-services.json`, keystores.

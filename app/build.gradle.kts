@@ -6,6 +6,11 @@ plugins {
     alias(libs.plugins.room3)
 }
 
+// The release key stays outside the project. Its password goes in ~/.gradle/gradle.properties.
+val releaseStorePassword = providers.gradleProperty("workoutJournalStorePassword").orNull
+val releaseStoreFile = providers.gradleProperty("workoutJournalStoreFile")
+    .getOrElse("${System.getProperty("user.home")}/keys/workoutjournal.jks")
+
 android {
     namespace = "com.luna.workoutjournal"
     compileSdk {
@@ -22,10 +27,23 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        // Without the password, a release build still compiles but isn't signed.
+        if (releaseStorePassword != null) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = "workoutjournal"
+                // keytool's default store type uses one password for both.
+                keyPassword = releaseStorePassword
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
-                enable = false
+                enable = true
             }
         }
     }
