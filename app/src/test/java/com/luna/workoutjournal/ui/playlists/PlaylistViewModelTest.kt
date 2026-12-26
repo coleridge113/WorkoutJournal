@@ -229,23 +229,138 @@ class PlaylistViewModelTest {
         assertTrue(playlists.plans.isEmpty())
     }
 
+    private val PlaylistViewModel.order get() = state.playlist!!.exercises.map { it.exerciseId }
+
+    private fun PlaylistViewModel.drag() = moveExercise("face-pull", "pull-up")
+
+    private val dragged = listOf("face-pull", "pull-up")
+    private val undragged = listOf("pull-up", "face-pull")
+
     @Test
-    fun `arrows move an exercise`() = test {
+    fun `dragging shows the new order and saves nothing until released`() = test {
         val viewModel = opened()
 
-        viewModel.move("face-pull", up = true)
+        viewModel.drag()
 
-        assertEquals(listOf("face-pull" to true), playlists.moves)
+        assertEquals(dragged, viewModel.order)
+        assertTrue(playlists.orders.isEmpty())
     }
 
     @Test
-    fun `a failed move says so`() = test {
+    fun `releasing saves the order once`() = test {
+        val viewModel = opened()
+        viewModel.drag()
+
+        viewModel.saveOrder()
+        viewModel.saveOrder()
+
+        assertEquals(listOf(dragged), playlists.orders)
+        assertEquals(dragged, viewModel.order)
+    }
+
+    @Test
+    fun `releasing without moving saves nothing`() = test {
+        val viewModel = opened()
+
+        viewModel.saveOrder()
+
+        assertTrue(playlists.orders.isEmpty())
+    }
+
+    @Test
+    fun `the new order stays until the saved one arrives`() = test {
+        val viewModel = opened()
+        val seen = mutableListOf<List<String>>()
+        backgroundScope.launch(dispatcher) {
+            viewModel.uiState.collect { state ->
+                state.playlist?.let { page -> seen += page.exercises.map { it.exerciseId } }
+            }
+        }
+        playlists.gate = CompletableDeferred()
+        playlists.publishing = false
+        viewModel.drag()
+
+        viewModel.saveOrder()
+        assertEquals(dragged, viewModel.order)
+        playlists.gate?.complete(Unit)
+        assertEquals(dragged, viewModel.order)
+        playlists.showPage(page.copy(exercises = listOf(facePull, pullUp)))
+
+        assertEquals(listOf(undragged, dragged), seen.distinct())
+        assertEquals(dragged, seen.last())
+    }
+
+    @Test
+    fun `an order saved earlier does not hide a later change`() = test {
+        val viewModel = opened()
+        viewModel.drag()
+        viewModel.saveOrder()
+
+        playlists.showPage(page)
+
+        assertEquals(undragged, viewModel.order)
+    }
+
+    @Test
+    fun `dragging back while a save is slow saves the last order`() = test {
+        val viewModel = opened()
+        playlists.gate = CompletableDeferred()
+        viewModel.drag()
+        viewModel.saveOrder()
+
+        viewModel.moveExercise("pull-up", "face-pull")
+        viewModel.saveOrder()
+        assertEquals(undragged, viewModel.order)
+        playlists.gate?.complete(Unit)
+
+        assertEquals(listOf(dragged, undragged), playlists.orders)
+        assertEquals(undragged, viewModel.order)
+    }
+
+    @Test
+    fun `a failed order save shows the saved order and says so`() = test {
         val viewModel = opened()
         playlists.failing = true
+        viewModel.drag()
+
+        viewModel.saveOrder()
+
+        assertEquals(undragged, viewModel.order)
+        assertTrue(viewModel.state.saveFailed)
+
+        playlists.failing = false
+        viewModel.drag()
+
+        assertFalse(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `leaving mid-save still saves the order`() = test {
+        val viewModel = opened()
+        val store = ViewModelStore()
+        store.put("page", viewModel)
+        playlists.gate = CompletableDeferred()
+        viewModel.drag()
+        viewModel.saveOrder()
+
+        store.clear()
+        playlists.gate?.complete(Unit)
+
+        assertEquals(listOf(dragged), playlists.orders)
+    }
+
+    @Test
+    fun `the move actions move one place and save`() = test {
+        val viewModel = opened()
 
         viewModel.move("face-pull", up = true)
+        assertEquals(dragged, viewModel.order)
 
-        assertTrue(viewModel.state.saveFailed)
+        viewModel.move("face-pull", up = false)
+        assertEquals(undragged, viewModel.order)
+
+        viewModel.move("face-pull", up = false)
+        assertEquals(listOf(dragged, undragged), playlists.orders)
     }
 
     @Test

@@ -54,7 +54,11 @@ interface PlaylistRepository {
 
     suspend fun delete(id: String)
 
-    suspend fun move(playlistId: String, exerciseId: String, up: Boolean)
+    /**
+     * Saves the exercises in the order of [exerciseIds]. Ids not in the playlist are
+     * ignored, and exercises not listed keep their order after the listed ones.
+     */
+    suspend fun reorder(playlistId: String, exerciseIds: List<String>)
 
     suspend fun savePlan(playlistId: String, exerciseId: String, plan: Plan)
 
@@ -125,16 +129,13 @@ class RoomPlaylistRepository(
         }
     }
 
-    override suspend fun move(playlistId: String, exerciseId: String, up: Boolean) {
+    override suspend fun reorder(playlistId: String, exerciseIds: List<String>) {
         database.withWriteTransaction {
-            val entries = dao.exercises(playlistId)
-            val from = entries.indexOfFirst { it.exerciseId == exerciseId }
-            val moved = entries.getOrNull(from) ?: return@withWriteTransaction
-            val other =
-                entries.getOrNull(if (up) from - 1 else from + 1) ?: return@withWriteTransaction
-
-            dao.setPosition(moved.id, other.position)
-            dao.setPosition(other.id, moved.position)
+            dao.exercises(playlistId)
+                .inOrder(exerciseIds) { it.exerciseId }
+                .forEachIndexed { position, entry ->
+                    if (entry.position != position) dao.setPosition(entry.id, position)
+                }
         }
     }
 

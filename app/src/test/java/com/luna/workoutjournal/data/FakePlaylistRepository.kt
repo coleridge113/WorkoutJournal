@@ -21,6 +21,9 @@ class FakePlaylistRepository : PlaylistRepository {
 
     var failing = false
 
+    /** Set to false to save without the page hearing of it yet. */
+    var publishing = true
+
     /** Set to hold saves until it is completed. */
     var gate: CompletableDeferred<Unit>? = null
 
@@ -35,9 +38,9 @@ class FakePlaylistRepository : PlaylistRepository {
     private val details = MutableSharedFlow<PlaylistDetail?>(replay = 1)
     private var detail: PlaylistDetail? = null
 
-    /** Every plan passed to [savePlan], and every move and removal. */
+    /** Every plan passed to [savePlan], order and removal. */
     val plans = mutableListOf<Plan>()
-    val moves = mutableListOf<Pair<String, Boolean>>()
+    val orders = mutableListOf<List<String>>()
     val removals = mutableListOf<String>()
 
     /** Sets what every [playlist] shows; null is a deleted one. */
@@ -78,9 +81,14 @@ class FakePlaylistRepository : PlaylistRepository {
         return check
     }
 
-    override suspend fun move(playlistId: String, exerciseId: String, up: Boolean) {
+    override suspend fun reorder(playlistId: String, exerciseIds: List<String>) {
         save()
-        moves += exerciseId to up
+        orders += exerciseIds
+        val page = detail ?: return
+        val reordered = page.copy(
+            exercises = page.exercises.inOrder(exerciseIds) { it.exerciseId }
+        )
+        if (publishing) showPage(reordered)
     }
 
     override suspend fun savePlan(playlistId: String, exerciseId: String, plan: Plan) {

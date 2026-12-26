@@ -327,37 +327,55 @@ class PlaylistRepositoryTest {
     }
 
     @Test
-    fun `move up and down swaps neighbours`() = runTest {
+    fun `reorder saves the given order`() = runTest {
         val id = filled()
 
-        repository.move(id, "c", up = true)
-        assertEquals(listOf("a", "c", "b"), order(id))
+        repository.reorder(id, listOf("c", "a", "b"))
 
-        repository.move(id, "a", up = false)
         assertEquals(listOf("c", "a", "b"), order(id))
     }
 
     @Test
-    fun `moving past either end does nothing`() = runTest {
+    fun `reorder puts exercises not listed at the end in their old order`() = runTest {
         val id = filled()
 
-        repository.move(id, "a", up = true)
-        repository.move(id, "c", up = false)
-        repository.move(id, "missing", up = true)
+        repository.reorder(id, listOf("c"))
 
-        assertEquals(listOf("a", "b", "c"), order(id))
+        assertEquals(listOf("c", "a", "b"), order(id))
     }
 
     @Test
-    fun `move still works after a removal`() = runTest {
+    fun `reorder ignores unknown and repeated ids`() = runTest {
+        val id = filled()
+
+        repository.reorder(id, listOf("missing", "b", "b", "a"))
+
+        assertEquals(listOf("b", "a", "c"), order(id))
+        assertEquals(3, database.playlistDao().exercises(id).size)
+    }
+
+    @Test
+    fun `reorder works after a removal`() = runTest {
         val id = filled()
 
         repository.removeExercise(id, "b")
         assertEquals(listOf("a", "c"), order(id))
         assertEquals(2, repository.playlists.first().single().exerciseCount)
 
-        repository.move(id, "c", up = true)
+        repository.reorder(id, listOf("c", "b", "a"))
         assertEquals(listOf("c", "a"), order(id))
+    }
+
+    @Test
+    fun `a reorder that fails partway changes nothing`() = runTest {
+        val id = filled()
+        failWhen("UPDATE ON playlist_exercise", "NEW.exerciseId = 'b'")
+
+        val failure = runCatching { repository.reorder(id, listOf("c", "a", "b")) }
+            .exceptionOrNull()
+
+        assertEquals(SQLiteException::class.java, failure?.javaClass)
+        assertEquals(listOf("a", "b", "c"), order(id))
     }
 
     @Test
@@ -366,7 +384,7 @@ class PlaylistRepositoryTest {
         val plan = Plan(sets = 5, reps = 8, weightGrams = 62_500)
 
         repository.savePlan(id, "b", plan)
-        repository.move(id, "b", up = true)
+        repository.reorder(id, listOf("b", "a", "c"))
 
         assertEquals(
             PlaylistEntry("b", "Exercise b", 0, plan),

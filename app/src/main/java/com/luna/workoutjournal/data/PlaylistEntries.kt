@@ -28,3 +28,9 @@ internal suspend fun PlaylistDao.addExercises(
         )
     }
 }
+
+/** Those listed in [ids], in that order, then the others as they were. */
+internal fun <T> List<T>.inOrder(ids: List<String>, id: (T) -> String): List<T> {
+    val places = ids.distinct().withIndex().associate { it.value to it.index }
+    return sortedBy { places[id(it)] ?: places.size }
+}

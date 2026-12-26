@@ -42,7 +42,8 @@ Set up your training: create playlists, fill them with exercises, and plan sets,
 
 **Playlists tab.** Rotation card: full names in order, the next one marked, for example "Push day, **Pull day next**, Leg day"; hidden when the rotation is empty. Each row shows the name and "5 exercises", plus "Not in your rotation" when true. A new playlist joins the end of the rotation; the first one becomes next.
 
-**Playlist page** (tab bar hidden). Exercises with their plan, up and down arrows to reorder, **Add exercise**, and the three-dot menu.
+**Playlist page** (tab bar hidden). Exercises with their plan, **Add exercise**, and the three-dot menu.
+- Reorder by dragging the handle (≡) on the right of a row; dragging starts at once, and the page scrolls at its edges. The order saves on release; if that fails, the saved order shows again with "Couldn't save. Try again." Screen readers get "Move Face Pull up" and "down" actions on the row instead.
 - Plan text: "3 sets of 10", "3 sets of 10, 60 kg", or for a share above 0% "3 sets of 8, body weight" and "3 sets of 8, body weight + 10 kg".
 - Delete: "Delete Push day? It leaves your rotation. Past workouts stay in History." Every place it holds in the rotation goes, and if it was next, the next remaining different playlist becomes next. Then back to the list.
 
@@ -61,7 +62,7 @@ Set up your training: create playlists, fill them with exercises, and plan sets,
 
 **Saving and failures.** Every change saves at once; there is no Save button for plan edits. If a save fails, nothing is half-written, the screen shows what is really saved, and it says "Couldn't save. Try again." Typed names stay. If the exercise list isn't there, the picker offers **Try again**, which loads it; filling the shortcut loads it first too.
 
-**Data.** No schema change: version 1 already has every field. One new library: Koin's Compose ViewModel support (`koin-compose-viewmodel`, same Koin version), because these are the first screens with ViewModels. Approved by the user on 2026-12-26.
+**Data.** No schema change: version 1 already has every field. One new library: Koin's Compose ViewModel support (`koin-compose-viewmodel`, same Koin version), because these are the first screens with ViewModels. Approved by the user on 2026-12-26. Added during the trial, also approved: `sh.calvin.reorderable` for drag to reorder.
 
 ## Out of scope
 - Starting a workout, body weight, rest time per exercise (F04). Past sessions, usual and best (F05). Editing the rotation (F07). kg/lbs setting (F09); weights show in kg.
@@ -75,7 +76,7 @@ Set up your training: create playlists, fill them with exercises, and plan sets,
 | A failure or double tap leaves half a shortcut, or duplicates | Database tests: fail partway, run twice |
 | The shortcut or picker runs before the exercise list has loaded on a fresh install | Test the shortcut on an empty database; trial step 1 |
 | A starter or common exercise doesn't match the built-in list | Test every one against `exercises.json`, and that starters have a known share |
-| Fast taps on − and + or the arrows save an old value last | ViewModel test with slow saves; trial step 5 |
+| Fast taps on − and +, or quick drags, save an old value last | ViewModel tests with slow saves; trial step 5 |
 | An unknown share gets in as 0%, or a cancelled question adds the exercise | Tests at the repository and the picker |
 | The offer flashes at someone who has playlists | ViewModel test of the loading state; trial step 8 |
 | Scrolling and searching 657 rows stutters | Search off the main thread; tried on `Workout_Test` and in trial step 3 |
@@ -86,7 +87,7 @@ Set up your training: create playlists, fill them with exercises, and plan sets,
 2. Tap **+** and name one "push day": it refuses. Name it "Upper body": it opens empty and is last in the rotation.
 3. Add exercise: search "pull up", filter by a muscle, scroll the list, tick four, add them together.
 4. Tick "Crunches": it asks how much of your body you lift. Cancel, then tick it again and answer. Create your own exercise too.
-5. Tap an exercise, press + quickly many times, type a weight, and reorder a few. Go back and reopen: all kept.
+5. Tap an exercise, press + quickly many times, type a weight, and drag a few exercises to new places by their handles. Go back and reopen: all kept.
 6. Remove an exercise: it asks first.
 7. Rename a playlist, then delete Push day: it asks first, and Pull day becomes next.
 8. Swipe the app away and reopen it. Everything is still there, and Home doesn't flash the first-playlist choices.

@@ -6,6 +6,7 @@ import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.inOrder
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import kotlin.coroutines.cancellation.CancellationException
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -48,6 +50,11 @@ private data class Screen(
     val saving: Boolean = false,
     val askingToDelete: Boolean = false,
     val saveFailed: Boolean = false,
+    /** The exercise ids as dragged here, which are ahead of the saved ones. */
+    val order: List<String>? = null,
+    /** [order] has changed since it was last saved. */
+    val moved: Boolean = false,
+    val savingOrders: Int = 0,
     val wentBack: Boolean = false
 )
 
@@ -67,11 +74,26 @@ class PlaylistViewModel(
     private var saved: PlaylistDetail? = null
 
     val uiState: StateFlow<PlaylistUiState> =
-        combine(screen, playlists.playlist(playlistId).onEach { saved = it }, ::toUiState)
+        combine(screen, playlists.playlist(playlistId).onEach { saved = it }, ::Pair)
+            .onEach { (screen, playlist) -> dropSavedOrder(screen, playlist) }
+            .map { (screen, playlist) -> toUiState(screen, playlist) }
             .stateIn(viewModelScope, SharingStarted.Lazily, PlaylistUiState())
 
+    /** Once the saved exercises match, later changes to them show again. */
+    private fun dropSavedOrder(current: Screen, playlist: PlaylistDetail?) {
+        val order = current.order ?: return
+        val exercises = playlist?.exercises ?: return
+        if (current.moved || current.savingOrders > 0) return
+        if (exercises.inOrder(order) { it.exerciseId } == exercises) {
+            screen.update { it.copy(order = null) }
+        }
+    }
+
+    private fun PlaylistDetail.arranged(order: List<String>?) =
+        if (order == null) this else copy(exercises = exercises.inOrder(order) { it.exerciseId })
+
     private fun toUiState(screen: Screen, playlist: PlaylistDetail?) = PlaylistUiState(
-        playlist = playlist,
+        playlist = playlist?.arranged(screen.order),
         // This only runs once the playlist has been read, so null means deleted.
         goBack = playlist == null && !screen.wentBack,
         panel = playlist?.exercises?.firstOrNull { it.exerciseId == screen.openId }
@@ -146,9 +168,50 @@ class PlaylistViewModel(
         }
     }
 
+    /** The ids in the order the page shows them. */
+    private fun shownIds(): List<String> =
+        saved?.arranged(screen.value.order)?.exercises?.map { it.exerciseId }.orEmpty()
+
+    /** Moves [fromId] to where [toId] is, on the page only until [saveOrder]. */
+    fun moveExercise(fromId: String, toId: String) {
+        val ids = shownIds().toMutableList()
+        val from = ids.indexOf(fromId)
+        val to = ids.indexOf(toId)
+        if (from < 0 || to < 0 || from == to) return
+        ids.add(to, ids.removeAt(from))
+        screen.update { it.copy(order = ids, moved = true, saveFailed = false) }
+    }
+
+    fun saveOrder() {
+        val order = screen.value.order
+        if (order == null || !screen.value.moved) return
+        screen.update { it.copy(moved = false, savingOrders = it.savingOrders + 1) }
+        save(
+            write = { playlists.reorder(playlistId, order) },
+            failed = {
+                screen.update {
+                    val left = it.savingOrders - 1
+                    // A newer order still being saved, or dragged, will put it right.
+                    if (left > 0 || it.moved) {
+                        it.copy(savingOrders = left)
+                    } else {
+                        it.copy(savingOrders = left, order = null, saveFailed = true)
+                    }
+                }
+            }
+        ) {
+            screen.update { it.copy(savingOrders = it.savingOrders - 1) }
+        }
+    }
+
+    /** One place up or down, saved at once. */
     fun move(exerciseId: String, up: Boolean) {
-        screen.update { it.copy(saveFailed = false) }
-        save({ playlists.move(playlistId, exerciseId, up) })
+        val ids = shownIds()
+        val from = ids.indexOf(exerciseId)
+        if (from < 0) return
+        val other = ids.getOrNull(if (up) from - 1 else from + 1) ?: return
+        moveExercise(exerciseId, other)
+        saveOrder()
     }
 
     fun askRemove() {

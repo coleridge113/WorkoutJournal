@@ -10,9 +10,6 @@ val TextPrimary = Color(0xFFFFFFFF)
 val TextSecondary = Color(0xFFA3A3A3)
 val TabInactive = Color(0xFFB5B5B5)
 
-/** An arrow that can't move anything. */
-val Dimmed = Color(0xFF4A4A4A)
-
 /** Volume on the heatmap only. Kept out of the color scheme so no control picks up orange. */
 object HeatColors {
     val level1 = Color(0xFF4A1B0D)
