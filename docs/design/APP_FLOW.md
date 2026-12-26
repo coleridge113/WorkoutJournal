@@ -133,11 +133,21 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 
 - You can move between exercises in any order. Finished exercises show a check mark.
 - When an exercise is complete, the main button offers the next unfinished one. When everything is logged, it becomes **Finish workout**.
-- You can finish early. **[Proposed]** Finishing with no sets logged discards the workout.
+- You can finish early. With planned sets left it asks first. With nothing logged it only offers to discard.
 - **Undo last set** removes the most recent set and returns to that exercise.
 - The rest timer counts down from 90 seconds. **[Proposed]** 90 seconds is only the default and can be changed per exercise.
 - The progress bar fills toward your best for this playlist. The text under it counts down to your usual, then to your best, then says you have a new best.
 - **[Proposed]** Save every set as it is logged. If the app closes mid-workout, reopening it returns you there.
+
+Short form; the [workout logging design](../specs/2026-12-26-workout-logging-design.md) has the exact wording and rules.
+
+- **Starting** (Home, Playlists or a playlist page) copies the playlist's exercises into the workout, so later playlist edits apply from the next one. With another workout unfinished, it asks: resume that one, or finish it and start.
+- **Leaving** keeps the workout open; with no sets logged it is dropped. Over 12 hours after the last set it asks before going on. A workout can be discarded, sets included.
+- **Swap, add and remove** change today's list only.
+- **Correct** a logged set by tapping it. **Add a set** opens an extra one after the planned sets.
+- **Rest** ends with a vibration, and a notification when the app isn't in view. 0 is off.
+- **Body weight** corrected during a workout also corrects that workout's sets.
+- A playlist with an unfinished workout that has sets can't be deleted.
 
 ## Screens
 
@@ -145,7 +155,7 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 - Total kg lifted this month, as the largest thing on the screen.
 - This month's heatmap, weeks starting on Sunday, with a color key.
 - Tapping a day shows the playlist, date, volume and how it compared with your usual.
-- A card for the next playlist, with **Start workout** and **Change**.
+- A card for the next playlist, with **Start workout**, or for the unfinished workout, with **Resume**. **[Not built]** **Change**.
 
 ### Workout
 - Today's square, live volume and progress bar.
@@ -188,7 +198,8 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 | Playlist exercise | playlist id, exercise id, position, planned sets, reps and weight |
 | Rotation | ordered playlist ids, id of the next item |
 | Workout | id, playlist id, started at, finished at, volume, usual at the time, level |
-| Logged set | workout id, exercise id, set number, weight, reps, body weight and share used, logged at |
+| Workout exercise | workout id, exercise id, position, planned sets, reps and weight, rest |
+| Logged set | workout id, exercise id, set number, order logged in the workout, weight, reps, body weight and share used, logged at |
 
 Every record's id is a UUID, so the cloud copy can use the same id. Weights are stored as whole grams.
 
