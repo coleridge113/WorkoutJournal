@@ -268,6 +268,36 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun `a double tap on the last set does not finish the workout`() = test {
+        show(fly.logged(set(1, 1, 1)))
+        val viewModel = opened()
+
+        viewModel.log()
+        show(fly.logged(set(1, 1, 1), set(2, 1, 1)))
+        viewModel.finishTapped()
+        assertEquals(1, workouts.writes.size)
+
+        advanceTimeBy(501)
+        viewModel.finishTapped()
+        assertEquals("finish workout", workouts.writes.last())
+    }
+
+    @Test
+    fun `a double tap on an exercise's last set stays on it`() = test {
+        show(fly.logged(set(1, 1, 1)), bench)
+        val viewModel = opened()
+
+        viewModel.log()
+        show(fly.logged(set(1, 1, 1), set(2, 1, 1)), bench)
+        viewModel.nextTapped("bench")
+        assertEquals("fly", viewModel.shown.id)
+
+        advanceTimeBy(501)
+        viewModel.nextTapped("bench")
+        assertEquals("bench", viewModel.shown.id)
+    }
+
+    @Test
     fun `a failed save keeps the numbers and says so`() = test {
         show(bench)
         val viewModel = opened()

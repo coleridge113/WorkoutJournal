@@ -476,6 +476,11 @@ class WorkoutViewModel(
         screen.update { it.copy(selected = exerciseId, saveFailed = false) }
     }
 
+    /** The main button moving on, which a second tap on the log button must not reach. */
+    fun nextTapped(exerciseId: String) {
+        if (!settling) select(exerciseId)
+    }
+
     /** Shows an exercise just swapped in, which may not have been read yet. */
     fun swappedIn(exerciseId: String) {
         if (saved?.lists(exerciseId) == true) {
@@ -726,7 +731,7 @@ class WorkoutViewModel(
     /** The Finish button: asks first if sets are left or nothing is logged. */
     fun finishTapped() {
         commitTyped()
-        if (saving || screen.value.ending || screen.value.left) return
+        if (settling || saving || screen.value.ending || screen.value.left) return
         val detail = saved ?: return
         val left = setsLeft(detail.progress())
         when {

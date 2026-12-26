@@ -204,7 +204,7 @@ fun WorkoutScreen(
             button = page.exercise.button,
             onLog = tap(viewModel::log),
             onBodyWeight = tap(viewModel::askBodyWeight),
-            onNext = { id -> tap { viewModel.select(id) }() },
+            onNext = { id -> tap { viewModel.nextTapped(id) }() },
             onFinish = tap(viewModel::finishTapped)
         )
     }
