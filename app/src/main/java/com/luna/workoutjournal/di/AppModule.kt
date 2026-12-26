@@ -44,7 +44,7 @@ fun appModule(
     single { get<AppDatabase>().playlistDao() }
     single { get<AppDatabase>().rotationDao() }
     single { get<AppDatabase>().workoutDao() }
-    single { ExerciseSeeder(get(), readExerciseList) }
+    single { ExerciseSeeder(get(), readList = readExerciseList) }
     single<ExerciseRepository> { RoomExerciseRepository(get(), get()) }
     single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
     single { PlanSaver(get(), get()) }

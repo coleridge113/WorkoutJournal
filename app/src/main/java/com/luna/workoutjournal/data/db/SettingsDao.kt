@@ -26,7 +26,14 @@ interface SettingsDao {
         setBodyWeight(grams)
     }
 
-    /** Part of [moveMarker] and [updateBodyWeight]. */
+    /** Changes the exercise list's version only. */
+    @Transaction
+    suspend fun updateExerciseListVersion(version: Int) {
+        addIfMissing(SettingsEntity())
+        setExerciseListVersion(version)
+    }
+
+    /** Part of the updates above. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addIfMissing(settings: SettingsEntity)
 
@@ -37,6 +44,10 @@ interface SettingsDao {
     /** Part of [updateBodyWeight]: on its own it does nothing when there is no row. */
     @Query("UPDATE settings SET bodyWeightGrams = :grams WHERE id = '$SETTINGS_ID'")
     suspend fun setBodyWeight(grams: Long)
+
+    /** Part of [updateExerciseListVersion]: on its own it does nothing when there is no row. */
+    @Query("UPDATE settings SET exerciseListVersion = :version WHERE id = '$SETTINGS_ID'")
+    suspend fun setExerciseListVersion(version: Int)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(settings: SettingsEntity)

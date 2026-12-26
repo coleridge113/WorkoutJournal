@@ -25,7 +25,7 @@ class ExerciseRepositoryTest {
     private val database = testDatabase()
     private val dao = database.exerciseDao()
     private val asset = File("src/main/assets/exercises.json").readText()
-    private val seeder = ExerciseSeeder(dao) { asset }
+    private val seeder = ExerciseSeeder(database) { asset }
     private val playlists =
         RoomPlaylistRepository(database, seeder) { Instant.parse("2026-12-26T10:00:00Z") }
     private val repository = RoomExerciseRepository(database, seeder)

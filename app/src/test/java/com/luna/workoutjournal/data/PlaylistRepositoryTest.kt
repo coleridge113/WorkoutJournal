@@ -26,7 +26,7 @@ import org.junit.Test
 class PlaylistRepositoryTest {
     private val database = testDatabase()
     private val asset = File("src/main/assets/exercises.json").readText()
-    private val seeder = ExerciseSeeder(database.exerciseDao()) { asset }
+    private val seeder = ExerciseSeeder(database) { asset }
     private val now = Instant.parse("2026-12-26T10:00:00Z")
     private val repository = RoomPlaylistRepository(database, seeder) { now }
 
