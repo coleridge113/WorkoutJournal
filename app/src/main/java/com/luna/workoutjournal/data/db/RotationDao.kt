@@ -3,6 +3,8 @@ package com.luna.workoutjournal.data.db
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
+import com.luna.workoutjournal.data.RotationEntry
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface RotationDao {
@@ -11,4 +13,18 @@ interface RotationDao {
 
     @Query("SELECT * FROM rotation_item ORDER BY position")
     suspend fun items(): List<RotationItemEntity>
+
+    /** Reads the marker in the same query, so it always belongs to these items. */
+    @Query(
+        "SELECT rotation_item.id AS itemId, playlist.name AS playlistName, " +
+            "rotation_item.id IS " +
+            "(SELECT nextRotationItemId FROM settings WHERE id = '$SETTINGS_ID') AS isNext " +
+            "FROM rotation_item " +
+            "JOIN playlist ON playlist.id = rotation_item.playlistId " +
+            "ORDER BY rotation_item.position"
+    )
+    fun entries(): Flow<List<RotationEntry>>
+
+    @Query("DELETE FROM rotation_item WHERE playlistId = :playlistId")
+    suspend fun removePlaylist(playlistId: String)
 }

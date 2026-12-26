@@ -20,7 +20,7 @@ class WorkoutJournalApp : Application() {
                 modules(appModule(::openDatabase, ::readExerciseList))
             }.koin
 
-        CoroutineScope(Dispatchers.IO).launch {
+        koin.get<CoroutineScope>().launch(Dispatchers.IO) {
             try {
                 koin.get<ExerciseSeeder>().seed()
             } catch (e: Exception) {

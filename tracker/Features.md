@@ -4,8 +4,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F03 | Playlists: first launch, create, edit, exercise picker | Idea | – | – | `/freya:plan-feature F03` after F02 |
-| F04 | Workout logging | Idea | – | – | `/freya:plan-feature F04` after F03 |
+| F04 | Workout logging | Planned | [spec](../docs/specs/2026-12-26-workout-logging-design.md) | [plan](../docs/plans/2026-12-26-workout-logging.md) | After PR #5 merges, on Sonnet: `/freya:build-plan` |
 | F05 | Finish screen | Idea | – | – | `/freya:plan-feature F05` after F04 |
 | F06 | Home and heatmap | Idea | – | – | `/freya:plan-feature F06` after F05 |
 | F07 | Edit rotation | Idea | – | – | `/freya:plan-feature F07` after F06 |
@@ -14,19 +13,14 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | F10 | Sign-in and cloud sync | Idea | – | – | User creates a Firebase project, then `/freya:plan-feature F10` |
 | F11 | Workout detail, fixing mistakes, past months | Idea | – | – | `/freya:plan-feature F11` after F08 |
 
-### F03 seed notes
-- When a body-weight exercise with an unknown share is first added, ask for the share.
-- From F02, not in code yet: the first rotation item added becomes next, and hiding a playlist removes it from the rotation (move the marker with `nextAfterRemoving`).
-- Several screens aren't designed; see "Still to design" in `APP_FLOW.md`.
-
-### F04 seed notes
-- Decide what the user sees when they start a workout while another is unfinished; F02 returns the open one.
-- Ask for body weight the first time an exercise needs it.
-- If a workout was left unfinished, the splash opens it instead of Home (from the F12 handoff).
-- Decide how the rest timer behaves with the screen off (notification or not).
+### F05 seed notes
+- Left out of F03: recent sessions, last volume, usual and best on the Playlists tab and playlist page.
 
 ### F06 seed notes
 - The splash must stay until Home's data is ready, as well as its minimum time (from the F12 handoff). Decide what to show if loading fails.
+
+### F07 seed notes
+- Add "Edit" to the rotation card; F03 left it out.
 
 ### F10 seed notes
 - Signing in with local data must upload or merge it, never delete it. Decide merge rules here.

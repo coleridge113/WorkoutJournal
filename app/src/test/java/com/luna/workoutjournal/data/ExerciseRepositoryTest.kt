@@ -1,0 +1,268 @@
+package com.luna.workoutjournal.data
+
+import androidx.room3.useWriterConnection
+import androidx.sqlite.SQLiteException
+import com.luna.workoutjournal.data.db.ExerciseEntity
+import com.luna.workoutjournal.data.db.LoggedSetEntity
+import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.testDatabase
+import com.luna.workoutjournal.domain.Exercise
+import com.luna.workoutjournal.domain.NameCheck
+import com.luna.workoutjournal.domain.Plan
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ExerciseRepositoryTest {
+    private val database = testDatabase()
+    private val dao = database.exerciseDao()
+    private val asset = File("src/main/assets/exercises.json").readText()
+    private val seeder = ExerciseSeeder(dao) { asset }
+    private val playlists =
+        RoomPlaylistRepository(database, seeder) { Instant.parse("2026-12-26T10:00:00Z") }
+    private val repository = RoomExerciseRepository(database, seeder)
+
+    @After
+    fun close() = database.close()
+
+    private suspend fun playlist(name: String = "Arms") =
+        (playlists.create(name) as CreateResult.Created).id
+
+    private suspend fun exercise(id: String, share: Int? = 0, hiddenAt: Long? = null) = dao.insert(
+        ExerciseEntity(id, "Exercise $id", "biceps", "cable", share, hiddenAt = hiddenAt)
+    )
+
+    private suspend fun entries(playlistId: String) =
+        playlists.playlist(playlistId).first()!!.exercises
+
+    private suspend fun order(playlistId: String) = entries(playlistId).map { it.exerciseId }
+
+    private suspend fun share(exerciseId: String) = dao.get(exerciseId)!!.bodyWeightSharePercent
+
+    @Test
+    fun `hidden exercises are left out`() = runTest {
+        exercise("a", share = null)
+        exercise("b", hiddenAt = 1)
+
+        assertEquals(
+            listOf(Exercise("a", "Exercise a", "biceps", null, isCustom = false)),
+            repository.exercises.first()
+        )
+    }
+
+    @Test
+    fun `loading the built-in list saves it`() = runTest {
+        repository.loadBuiltIn()
+
+        assertEquals(657, repository.exercises.first().size)
+    }
+
+    @Test
+    fun `exercises are added at the end in the order given`() = runTest {
+        val id = playlist()
+        listOf("a", "b", "c", "d").forEach { exercise(it) }
+
+        assertTrue(repository.addToPlaylist(id, listOf("c"), emptyMap()))
+        assertTrue(repository.addToPlaylist(id, listOf("d", "a", "b"), emptyMap()))
+
+        assertEquals(listOf("c", "d", "a", "b"), order(id))
+        assertEquals(List(4) { Plan() }, entries(id).map { it.plan })
+    }
+
+    @Test
+    fun `adding after a removal goes after the last one`() = runTest {
+        val id = playlist()
+        listOf("a", "b", "c", "d").forEach { exercise(it) }
+        repository.addToPlaylist(id, listOf("a", "b", "c"), emptyMap())
+        playlists.removeExercise(id, "a")
+
+        repository.addToPlaylist(id, listOf("d"), emptyMap())
+
+        assertEquals(listOf("b", "c", "d"), order(id))
+        assertEquals(
+            listOf(1, 2, 3),
+            database.playlistDao().exercises(id).map { it.position }
+        )
+    }
+
+    @Test
+    fun `an answer for an exercise that isn't added is not saved`() = runTest {
+        val id = playlist()
+        exercise("a", share = 100)
+        exercise("b")
+        exercise("c", share = null)
+        repository.addToPlaylist(id, listOf("a"), emptyMap())
+
+        assertTrue(repository.addToPlaylist(id, listOf("a", "b"), mapOf("a" to 50, "c" to 50)))
+
+        assertEquals(100, share("a"))
+        assertNull(share("c"))
+    }
+
+    @Test
+    fun `exercises already there are skipped`() = runTest {
+        val id = playlist()
+        exercise("a")
+        exercise("b")
+        repository.addToPlaylist(id, listOf("a"), emptyMap())
+        playlists.savePlan(id, "a", Plan(sets = 5))
+
+        assertTrue(repository.addToPlaylist(id, listOf("a", "b", "b"), emptyMap()))
+
+        assertEquals(listOf("a", "b"), order(id))
+        assertEquals(Plan(sets = 5), entries(id).first().plan)
+    }
+
+    @Test
+    fun `answered shares are saved`() = runTest {
+        val id = playlist()
+        exercise("a", share = null)
+        exercise("b", share = null)
+
+        assertTrue(repository.addToPlaylist(id, listOf("a", "b"), mapOf("a" to 65, "b" to 0)))
+
+        assertEquals(65, share("a"))
+        assertEquals(0, share("b"))
+        assertEquals(listOf("a", "b"), order(id))
+    }
+
+    @Test
+    fun `an unknown share refuses everything`() = runTest {
+        val id = playlist()
+        exercise("a")
+        exercise("b", share = null)
+        exercise("c", share = null)
+
+        assertFalse(repository.addToPlaylist(id, listOf("a", "b", "c"), mapOf("b" to 50)))
+
+        assertEquals(emptyList<String>(), order(id))
+        assertNull(share("b"))
+        assertNull(share("c"))
+    }
+
+    @Test
+    fun `adding that fails partway changes nothing`() = runTest {
+        val id = playlist()
+        exercise("a", share = null)
+        exercise("b")
+        database.useWriterConnection {
+            it.usePrepared(
+                "CREATE TRIGGER fail BEFORE INSERT ON playlist_exercise " +
+                    "WHEN NEW.exerciseId = 'b' BEGIN SELECT RAISE(ABORT, 'no'); END"
+            ) { statement -> statement.step() }
+        }
+
+        val failure = runCatching {
+            repository.addToPlaylist(id, listOf("a", "b"), mapOf("a" to 50))
+        }.exceptionOrNull()
+
+        assertEquals(SQLiteException::class.java, failure?.javaClass)
+        assertEquals(emptyList<String>(), order(id))
+        assertNull(share("a"))
+    }
+
+    @Test
+    fun `seeding again keeps an answered share`() = runTest {
+        repository.loadBuiltIn()
+        val unknown = parseExercises(asset).first { it.bodyWeightSharePercent == null }
+        val id = playlist()
+        repository.addToPlaylist(id, listOf(unknown.id), mapOf(unknown.id to 40))
+
+        repository.loadBuiltIn()
+
+        assertEquals(40, share(unknown.id))
+    }
+
+    @Test
+    fun `your own exercise is saved`() = runTest {
+        val result = repository.createOwn("  Sled drag ", "quadriceps", 0)
+
+        val id = (result as CreateResult.Created).id
+        assertEquals(
+            ExerciseEntity(id, "Sled drag", "quadriceps", "other", 0, isCustom = true),
+            dao.get(id)
+        )
+    }
+
+    @Test
+    fun `your own exercise can't take a visible exercise's name`() = runTest {
+        repository.loadBuiltIn()
+
+        assertEquals(
+            CreateResult.Refused(NameCheck.Taken("Pull-up")),
+            repository.createOwn("pull-UP", "lats", 100)
+        )
+        assertEquals(CreateResult.Refused(NameCheck.Blank), repository.createOwn(" ", "lats", 0))
+        assertEquals(657, dao.count())
+    }
+
+    @Test
+    fun `a hidden exercise's name can be used again`() = runTest {
+        exercise("a", hiddenAt = 1)
+
+        assertTrue(repository.createOwn("Exercise a", "biceps", 0) is CreateResult.Created)
+    }
+
+    @Test
+    fun `changing a share leaves logged sets as they were`() = runTest {
+        exercise("a", share = 100)
+        exercise("b", share = 100)
+        database.workoutDao().insert(
+            WorkoutEntity(
+                id = "workout",
+                playlistId = playlist(),
+                date = LocalDate.of(2026, 12, 25),
+                startedAt = 1,
+                finishedAt = 2,
+                volumeGrams = 500
+            )
+        )
+        val set = LoggedSetEntity("set", "workout", "a", 1, 0, 8, 80_000, 100, 1)
+        database.workoutDao().insert(set)
+
+        repository.setShare("a", 65)
+
+        assertEquals(65, share("a"))
+        assertEquals(100, share("b"))
+        assertEquals(listOf(set), database.workoutDao().sets("workout"))
+    }
+
+    @Test
+    fun `a share outside 0 to 100 is not saved`() = runTest {
+        val id = playlist()
+        exercise("a", share = null)
+
+        val failures = listOf(
+            runCatching { repository.setShare("a", 101) },
+            runCatching { repository.setShare("a", -1) },
+            runCatching { repository.addToPlaylist(id, listOf("a"), mapOf("a" to 101)) }
+        )
+
+        assertTrue(failures.all { it.exceptionOrNull() is IllegalArgumentException })
+        assertNull(share("a"))
+        assertEquals(emptyList<String>(), order(id))
+    }
+
+    @Test
+    fun `used means in a playlist that isn't deleted`() = runTest {
+        val arms = playlist()
+        val back = playlist("Back")
+        listOf("a", "b", "c", "d").forEach { exercise(it) }
+        repository.addToPlaylist(arms, listOf("a", "b"), emptyMap())
+        repository.addToPlaylist(back, listOf("b", "c"), emptyMap())
+
+        assertEquals(setOf("a", "b", "c"), repository.usedIds.first())
+
+        playlists.delete(back)
+
+        assertEquals(setOf("a", "b"), repository.usedIds.first())
+    }
+}

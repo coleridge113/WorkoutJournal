@@ -1,0 +1,314 @@
+package com.luna.workoutjournal.ui.playlists
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.luna.workoutjournal.data.ExerciseRepository
+import com.luna.workoutjournal.data.PlaylistDetail
+import com.luna.workoutjournal.data.PlaylistEntry
+import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.inOrder
+import com.luna.workoutjournal.domain.NameCheck
+import com.luna.workoutjournal.domain.Plan
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class PlaylistUiState(
+    /** Null while loading, and once it is deleted. */
+    val playlist: PlaylistDetail? = null,
+    val goBack: Boolean = false,
+    /** The exercise whose panel is open, with the plan as it is being edited. */
+    val panel: PlaylistEntry? = null,
+    val askingToRemove: Boolean = false,
+    val askingShare: Boolean = false,
+    val nameForm: NameForm? = null,
+    val saving: Boolean = false,
+    val askingToDelete: Boolean = false,
+    val saveFailed: Boolean = false
+)
+
+/** A number being typed. [text] is null until the field reports it. */
+private data class Typing(val field: PlanField, val text: String? = null)
+
+private data class Screen(
+    val openId: String? = null,
+    /** Plans edited here, which are ahead of the saved ones while saving. */
+    val drafts: Map<String, Plan> = emptyMap(),
+    val typing: Typing? = null,
+    val askingToRemove: Boolean = false,
+    val askingShare: Boolean = false,
+    val nameForm: NameForm? = null,
+    val saving: Boolean = false,
+    val askingToDelete: Boolean = false,
+    val saveFailed: Boolean = false,
+    /** The exercise ids as dragged here, which are ahead of the saved ones. */
+    val order: List<String>? = null,
+    /** [order] has changed since it was last saved. */
+    val moved: Boolean = false,
+    val savingOrders: Int = 0,
+    val wentBack: Boolean = false
+)
+
+/**
+ * One playlist's page. Saves run on [appScope], so leaving doesn't stop them.
+ */
+class PlaylistViewModel(
+    private val playlistId: String,
+    private val playlists: PlaylistRepository,
+    private val exercises: ExerciseRepository,
+    private val planSaver: PlanSaver,
+    private val appScope: CoroutineScope
+) : ViewModel() {
+    private val screen = MutableStateFlow(Screen())
+
+    /** What is saved, as of the last read. */
+    private var saved: PlaylistDetail? = null
+
+    val uiState: StateFlow<PlaylistUiState> =
+        combine(screen, playlists.playlist(playlistId).onEach { saved = it }, ::Pair)
+            .onEach { (screen, playlist) -> dropSavedOrder(screen, playlist) }
+            .map { (screen, playlist) -> toUiState(screen, playlist) }
+            .stateIn(viewModelScope, SharingStarted.Lazily, PlaylistUiState())
+
+    /** Once the saved exercises match, later changes to them show again. */
+    private fun dropSavedOrder(current: Screen, playlist: PlaylistDetail?) {
+        val order = current.order ?: return
+        val exercises = playlist?.exercises ?: return
+        if (current.moved || current.savingOrders > 0) return
+        if (exercises.inOrder(order) { it.exerciseId } == exercises) {
+            screen.update { it.copy(order = null) }
+        }
+    }
+
+    private fun PlaylistDetail.arranged(order: List<String>?) =
+        if (order == null) this else copy(exercises = exercises.inOrder(order) { it.exerciseId })
+
+    private fun toUiState(screen: Screen, playlist: PlaylistDetail?) = PlaylistUiState(
+        playlist = playlist?.arranged(screen.order),
+        // This only runs once the playlist has been read, so null means deleted.
+        goBack = playlist == null && !screen.wentBack,
+        panel = playlist?.exercises?.firstOrNull { it.exerciseId == screen.openId }
+            ?.let { it.copy(plan = screen.drafts[it.exerciseId] ?: it.plan) },
+        askingToRemove = screen.askingToRemove,
+        askingShare = screen.askingShare,
+        nameForm = screen.nameForm,
+        saving = screen.saving,
+        askingToDelete = screen.askingToDelete,
+        saveFailed = screen.saveFailed
+    )
+
+    fun wentBack() {
+        screen.update { it.copy(wentBack = true) }
+    }
+
+    fun openPanel(exerciseId: String) {
+        screen.update { it.copy(openId = exerciseId, typing = null, saveFailed = false) }
+    }
+
+    fun closePanel() {
+        commitTyped()
+        screen.update { it.copy(openId = null, askingToRemove = false, askingShare = false) }
+    }
+
+    fun fewerSets() = step { it.withSets(it.sets - 1) }
+
+    fun moreSets() = step { it.withSets(it.sets + 1) }
+
+    fun fewerReps() = step { plan -> plan.reps?.let { plan.withReps(it - 1) } ?: plan }
+
+    fun moreReps() = step { it.withReps((it.reps ?: 0) + 1) }
+
+    fun lighter() = step(Plan::lighter)
+
+    fun heavier() = step(Plan::heavier)
+
+    fun startTyping(field: PlanField) {
+        screen.update { it.copy(typing = Typing(field)) }
+    }
+
+    fun typed(text: String) {
+        screen.update { state -> state.copy(typing = state.typing?.copy(text = text)) }
+    }
+
+    fun commitTyped() {
+        val typing = screen.value.typing ?: return
+        screen.update { it.copy(typing = null) }
+        val text = typing.text ?: return
+        change { typedPlan(it, typing.field, text) }
+    }
+
+    /** A button's tap, after whatever was being typed. */
+    private fun step(edit: (Plan) -> Plan) {
+        commitTyped()
+        change(edit)
+    }
+
+    private fun change(edit: (Plan) -> Plan) {
+        val id = screen.value.openId ?: return
+        val entry = saved?.exercises?.firstOrNull { it.exerciseId == id } ?: return
+        val old = screen.value.drafts[id] ?: entry.plan
+        val new = edit(old)
+        if (new == old) return
+
+        screen.update { it.copy(drafts = it.drafts + (id to new), saveFailed = false) }
+        val done = planSaver.save(playlistId, id, new)
+        viewModelScope.launch {
+            if (!done.await()) {
+                screen.update { it.copy(drafts = it.drafts - id, saveFailed = true) }
+            }
+        }
+    }
+
+    /** The ids in the order the page shows them. */
+    private fun shownIds(): List<String> =
+        saved?.arranged(screen.value.order)?.exercises?.map { it.exerciseId }.orEmpty()
+
+    /** Moves [fromId] to where [toId] is, on the page only until [saveOrder]. */
+    fun moveExercise(fromId: String, toId: String) {
+        val ids = shownIds().toMutableList()
+        val from = ids.indexOf(fromId)
+        val to = ids.indexOf(toId)
+        if (from < 0 || to < 0 || from == to) return
+        ids.add(to, ids.removeAt(from))
+        screen.update { it.copy(order = ids, moved = true, saveFailed = false) }
+    }
+
+    fun saveOrder() {
+        val order = screen.value.order
+        if (order == null || !screen.value.moved) return
+        screen.update { it.copy(moved = false, savingOrders = it.savingOrders + 1) }
+        save(
+            write = { playlists.reorder(playlistId, order) },
+            failed = {
+                screen.update {
+                    val left = it.savingOrders - 1
+                    // A newer order still being saved, or dragged, will put it right.
+                    if (left > 0 || it.moved) {
+                        it.copy(savingOrders = left)
+                    } else {
+                        it.copy(savingOrders = left, order = null, saveFailed = true)
+                    }
+                }
+            }
+        ) {
+            screen.update { it.copy(savingOrders = it.savingOrders - 1) }
+        }
+    }
+
+    /** One place up or down, saved at once. */
+    fun move(exerciseId: String, up: Boolean) {
+        val ids = shownIds()
+        val from = ids.indexOf(exerciseId)
+        if (from < 0) return
+        val other = ids.getOrNull(if (up) from - 1 else from + 1) ?: return
+        moveExercise(exerciseId, other)
+        saveOrder()
+    }
+
+    fun askRemove() {
+        screen.update { it.copy(askingToRemove = true) }
+    }
+
+    fun cancelRemove() {
+        screen.update { it.copy(askingToRemove = false) }
+    }
+
+    fun remove() {
+        val id = screen.value.openId ?: return
+        screen.update { it.copy(askingToRemove = false, saveFailed = false) }
+        save({ playlists.removeExercise(playlistId, id) }) {
+            screen.update { it.copy(openId = null, typing = null, drafts = it.drafts - id) }
+        }
+    }
+
+    fun askShare() {
+        commitTyped()
+        screen.update { it.copy(askingShare = true) }
+    }
+
+    fun cancelShare() {
+        screen.update { it.copy(askingShare = false) }
+    }
+
+    fun setShare(percent: Int) {
+        val id = screen.value.openId ?: return
+        screen.update { it.copy(askingShare = false, saveFailed = false) }
+        save({ exercises.setShare(id, percent) })
+    }
+
+    fun askRename() {
+        val name = saved?.name ?: return
+        screen.update { it.copy(nameForm = NameForm(name), saveFailed = false) }
+    }
+
+    /** Typing again clears the message. */
+    fun nameChanged(name: String) {
+        screen.update {
+            if (it.nameForm == null || it.nameForm.name == name) {
+                it
+            } else {
+                it.copy(nameForm = NameForm(name))
+            }
+        }
+    }
+
+    fun closeName() {
+        screen.update { if (it.saving) it else it.copy(nameForm = null) }
+    }
+
+    fun rename(name: String) {
+        if (screen.value.saving) return
+        screen.update { it.copy(saving = true, nameForm = NameForm(name)) }
+        save(
+            write = { playlists.rename(playlistId, name) },
+            failed = {
+                screen.update { it.copy(saving = false, nameForm = NameForm(name, failed = true)) }
+            }
+        ) { check ->
+            val form = if (check is NameCheck.Ok) null else NameForm(name, check)
+            screen.update { it.copy(saving = false, nameForm = form) }
+        }
+    }
+
+    fun askDelete() {
+        screen.update { it.copy(askingToDelete = true, saveFailed = false) }
+    }
+
+    fun cancelDelete() {
+        screen.update { it.copy(askingToDelete = false) }
+    }
+
+    fun delete() {
+        screen.update { it.copy(askingToDelete = false) }
+        save({ playlists.delete(playlistId) })
+    }
+
+    /** Runs [write] to its end even if the page is left, then reports here. */
+    private fun <T> save(
+        write: suspend () -> T,
+        failed: () -> Unit = { screen.update { it.copy(saveFailed = true) } },
+        done: (T) -> Unit = {}
+    ) {
+        val result = appScope.async {
+            try {
+                Result.success(write())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+        viewModelScope.launch {
+            result.await().fold(onSuccess = done, onFailure = { failed() })
+        }
+    }
+}

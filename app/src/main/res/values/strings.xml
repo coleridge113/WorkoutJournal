@@ -6,6 +6,98 @@
     <string name="tab_history">History</string>
 
     <string name="home_empty">No workouts yet</string>
-    <string name="playlists_empty">No playlists yet</string>
     <string name="history_empty">No finished workouts yet</string>
+
+    <string name="first_playlist_create">Create your first playlist</string>
+    <string name="first_playlist_starters">Use Push, Pull, Legs</string>
+    <string name="starters_prompt">Add exercises too?</string>
+    <string name="starters_fill">Fill them for me</string>
+    <string name="starters_empty">I\'ll add my own</string>
+
+    <string name="new_playlist">New playlist</string>
+    <string name="name_label">Name</string>
+    <string name="name_blank">Type a name</string>
+    <string name="name_too_long">Use 40 characters or fewer</string>
+    <string name="playlist_name_taken">You already have a playlist called %1$s</string>
+    <string name="create">Create</string>
+    <string name="cancel">Cancel</string>
+    <string name="save_failed">Couldn\'t save. Try again.</string>
+    <string name="back">Back</string>
+
+    <string name="rotation">Rotation</string>
+    <string name="rotation_next">%1$s next</string>
+    <string name="rotation_separator">", "</string>
+    <plurals name="exercise_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <string name="not_in_rotation">%1$s. Not in your rotation</string>
+
+    <string name="playlist_menu">Playlist options</string>
+    <string name="rename">Rename</string>
+    <string name="rename_playlist">Rename playlist</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="delete_question">Delete %1$s? It leaves your rotation. Past workouts stay in History.</string>
+    <string name="remove">Remove</string>
+    <string name="remove_from_playlist">Remove from playlist</string>
+    <string name="remove_question">Remove %1$s from %2$s?</string>
+    <string name="move_up">Move %1$s up</string>
+    <string name="move_down">Move %1$s down</string>
+
+    <plurals name="plan_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="plan_sets_of_reps">
+        <item quantity="one">%1$d set of %2$d</item>
+        <item quantity="other">%1$d sets of %2$d</item>
+    </plurals>
+    <string name="plan_weight">%1$s, %2$s kg</string>
+    <string name="plan_body_weight">%1$s, body weight</string>
+    <string name="plan_body_weight_added">%1$s, body weight + %2$s kg</string>
+
+    <string name="sets">Sets</string>
+    <string name="reps">Reps</string>
+    <string name="weight_kg">Weight (kg)</string>
+    <string name="blank_value">–</string>
+    <string name="fewer_sets">Fewer sets</string>
+    <string name="more_sets">More sets</string>
+    <string name="fewer_reps">Fewer reps</string>
+    <string name="more_reps">More reps</string>
+    <string name="less_weight">Less weight</string>
+    <string name="more_weight">More weight</string>
+    <string name="plan_note">Used the first time you do this exercise. After that, you start from last time.</string>
+    <string name="share_value">Body weight you lift: %1$d%%</string>
+    <string name="share_unknown">Body weight you lift: not set</string>
+    <string name="change">Change</string>
+    <string name="change_share">Change how much body weight you lift</string>
+    <string name="share_note">Applies in every playlist. Past workouts keep the old value.</string>
+
+    <string name="share_question">How much of your body do you lift?</string>
+    <string name="share_all" formatted="false">All of it (100%)</string>
+    <string name="share_most" formatted="false">Most of it (65%)</string>
+    <string name="share_half" formatted="false">About half (50%)</string>
+    <string name="share_none" formatted="false">None, only added weight (0%)</string>
+    <string name="share_own">Your own number</string>
+    <string name="share_range">From 0 to 100</string>
+    <string name="share_use">Use</string>
+
+    <string name="add_exercise">Add exercise</string>
+    <string name="search_exercises">Search exercises</string>
+    <string name="already_added">%1$s. Added</string>
+    <plurals name="add_exercises">
+        <item quantity="one">Add %1$d exercise</item>
+        <item quantity="other">Add %1$d exercises</item>
+    </plurals>
+    <string name="no_match">No exercise matches</string>
+    <string name="list_missing">The exercise list isn\'t here yet.</string>
+    <string name="list_load_failed">Couldn\'t load the exercises.</string>
+    <string name="try_again">Try again</string>
+    <string name="create_exercise">Create an exercise</string>
+    <string name="exercise_name_taken">You already have an exercise called %1$s</string>
+    <string name="main_muscle">Main muscle</string>
+    <string name="uses_body_weight">Does it use your body weight?</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
 </resources>

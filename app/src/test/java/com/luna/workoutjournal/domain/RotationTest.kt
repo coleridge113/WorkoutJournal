@@ -63,4 +63,35 @@ class RotationTest {
     fun `removing the last item leaves nothing next`() {
         assertNull(nextAfterRemoving(listOf(push), "1", "1"))
     }
+
+    @Test
+    fun `removing the next playlist makes the one after it next`() {
+        assertEquals("3", nextAfterRemovingPlaylist(items, "2", "pull"))
+    }
+
+    @Test
+    fun `removing a playlist that isn't next keeps what is next`() {
+        assertEquals("2", nextAfterRemovingPlaylist(items, "2", "push"))
+    }
+
+    @Test
+    fun `removing a repeated playlist skips all its places`() {
+        val repeated = listOf(push, RotationItem("4", "push"), pull, RotationItem("5", "push"))
+
+        assertEquals("2", nextAfterRemovingPlaylist(repeated, "1", "push"))
+        assertEquals("2", nextAfterRemovingPlaylist(repeated, "5", "push"))
+    }
+
+    @Test
+    fun `removing the only playlist leaves nothing next`() {
+        assertNull(nextAfterRemovingPlaylist(listOf(push), "1", "push"))
+        assertNull(
+            nextAfterRemovingPlaylist(listOf(push, RotationItem("4", "push")), "4", "push")
+        )
+    }
+
+    @Test
+    fun `removing the last playlist wraps to the first`() {
+        assertEquals("1", nextAfterRemovingPlaylist(items, "3", "legs"))
+    }
 }

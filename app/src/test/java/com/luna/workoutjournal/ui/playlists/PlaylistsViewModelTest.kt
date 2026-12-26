@@ -1,0 +1,274 @@
+package com.luna.workoutjournal.ui.playlists
+
+import com.luna.workoutjournal.data.FakePlaylistRepository
+import com.luna.workoutjournal.domain.NameCheck
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PlaylistsViewModelTest {
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val repository = FakePlaylistRepository()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    /** A ViewModel with its screen watching, and every state the screen saw. */
+    private fun TestScope.watched(): Pair<PlaylistsViewModel, List<PlaylistsUiState>> {
+        val viewModel = PlaylistsViewModel(repository)
+        val seen = mutableListOf<PlaylistsUiState>()
+        backgroundScope.launch(dispatcher) { viewModel.uiState.toList(seen) }
+        return viewModel to seen
+    }
+
+    private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+
+    private val PlaylistsViewModel.state get() = uiState.value
+
+    private val PlaylistsViewModel.names
+        get() = (state.content as PlaylistsContent.Playlists).playlists.map { it.name }
+
+    @Test
+    fun `loading until the data arrives`() = test {
+        val (viewModel, _) = watched()
+
+        assertEquals(PlaylistsContent.Loading, viewModel.state.content)
+    }
+
+    @Test
+    fun `never offers a first playlist to someone who has playlists`() = test {
+        val (viewModel, seen) = watched()
+
+        repository.show("Push day", "Pull day")
+
+        assertEquals(listOf("Push day", "Pull day"), viewModel.names)
+        assertFalse(seen.any { it.content == PlaylistsContent.None })
+    }
+
+    @Test
+    fun `a screen coming back never sees an offer that is out of date`() = test {
+        repository.show()
+        val viewModel = PlaylistsViewModel(repository)
+        val screen = launch(dispatcher) { viewModel.uiState.collect {} }
+        screen.cancel()
+        advanceTimeBy(60_000)
+
+        repository.show("Push day")
+        val seen = mutableListOf<PlaylistsUiState>()
+        backgroundScope.launch(dispatcher) { viewModel.uiState.toList(seen) }
+
+        assertFalse(seen.any { it.content == PlaylistsContent.None })
+    }
+
+    @Test
+    fun `the rotation comes with the playlists`() = test {
+        val (viewModel, _) = watched()
+
+        repository.show("Push day", "Pull day")
+
+        val content = viewModel.state.content as PlaylistsContent.Playlists
+        assertEquals(listOf("Push day", "Pull day"), content.rotation.map { it.playlistName })
+        assertEquals(listOf(true, false), content.rotation.map { it.isNext })
+    }
+
+    @Test
+    fun `none after the last playlist is deleted`() = test {
+        val (viewModel, _) = watched()
+        repository.show("Push day")
+
+        repository.delete("id of Push day")
+
+        assertEquals(PlaylistsContent.None, viewModel.state.content)
+    }
+
+    @Test
+    fun `creating a playlist says which page to open, once`() = test {
+        repository.show()
+        val (viewModel, _) = watched()
+        viewModel.askName()
+
+        viewModel.create(" Upper body ")
+
+        assertNull(viewModel.state.nameForm)
+        assertFalse(viewModel.state.saving)
+        assertEquals("id of Upper body", viewModel.state.openPlaylistId)
+
+        viewModel.playlistOpened()
+
+        assertNull(viewModel.state.openPlaylistId)
+    }
+
+    @Test
+    fun `a taken name is refused and kept until it is changed`() = test {
+        repository.show("Push day")
+        val (viewModel, _) = watched()
+        viewModel.askName()
+
+        viewModel.create("push day")
+
+        assertEquals("push day", viewModel.state.nameForm?.name)
+        assertEquals(NameCheck.Taken("Push day"), viewModel.state.nameForm?.problem)
+        assertNull(viewModel.state.openPlaylistId)
+
+        viewModel.nameChanged("push day 2")
+
+        assertEquals(NameForm("push day 2"), viewModel.state.nameForm)
+    }
+
+    @Test
+    fun `a failed save keeps the typed name and can be tried again`() = test {
+        repository.show()
+        val (viewModel, _) = watched()
+        viewModel.askName()
+        repository.failing = true
+
+        viewModel.create("Upper body")
+
+        assertEquals(NameForm("Upper body", failed = true), viewModel.state.nameForm)
+        assertFalse(viewModel.state.saving)
+
+        repository.failing = false
+        viewModel.create("Upper body")
+
+        assertEquals("id of Upper body", viewModel.state.openPlaylistId)
+    }
+
+    @Test
+    fun `a second tap while saving creates once`() = test {
+        repository.show()
+        val (viewModel, _) = watched()
+        viewModel.askName()
+        repository.gate = CompletableDeferred()
+
+        viewModel.create("Upper body")
+        viewModel.create("Upper body")
+
+        assertTrue(viewModel.state.saving)
+        repository.gate?.complete(Unit)
+        assertEquals(listOf("Upper body"), repository.creates)
+    }
+
+    @Test
+    fun `the name form can't be closed while saving`() = test {
+        repository.show()
+        val (viewModel, _) = watched()
+        viewModel.askName()
+        repository.gate = CompletableDeferred()
+        viewModel.create("Upper body")
+
+        viewModel.closeName()
+
+        assertEquals("Upper body", viewModel.state.nameForm?.name)
+    }
+
+    @Test
+    fun `closing the name form forgets what was typed`() = test {
+        repository.show()
+        val (viewModel, _) = watched()
+        viewModel.askName()
+        viewModel.nameChanged("Upper")
+
+        viewModel.closeName()
+        viewModel.askName()
+
+        assertEquals(NameForm(), viewModel.state.nameForm)
+    }
+
+    @Test
+    fun `filling the starters shows the Playlists tab`() = test {
+        repository.show()
+        val (viewModel, _) = watched()
+        viewModel.askAboutStarters()
+        assertTrue(viewModel.state.askingAboutStarters)
+
+        viewModel.createStarters(filled = true)
+
+        assertFalse(viewModel.state.askingAboutStarters)
+        assertEquals(listOf(true), repository.starters)
+        assertTrue(viewModel.state.showPlaylistsTab)
+
+        viewModel.playlistsTabShown()
+
+        assertFalse(viewModel.state.showPlaylistsTab)
+    }
+
+    @Test
+    fun `empty starters are asked for as empty`() = test {
+        repository.show()
+        val (viewModel, _) = watched()
+        viewModel.askAboutStarters()
+
+        viewModel.createStarters(filled = false)
+
+        assertEquals(listOf(false), repository.starters)
+        assertTrue(viewModel.state.showPlaylistsTab)
+    }
+
+    @Test
+    fun `dismissing the prompt creates nothing`() = test {
+        repository.show()
+        val (viewModel, _) = watched()
+        viewModel.askAboutStarters()
+
+        viewModel.dismissStarters()
+
+        assertFalse(viewModel.state.askingAboutStarters)
+        assertTrue(repository.starters.isEmpty())
+        assertEquals(PlaylistsContent.None, viewModel.state.content)
+    }
+
+    @Test
+    fun `nothing else starts while the starters are saving`() = test {
+        repository.show()
+        val (viewModel, _) = watched()
+        repository.gate = CompletableDeferred()
+        viewModel.askAboutStarters()
+        viewModel.createStarters(filled = true)
+
+        viewModel.createStarters(filled = false)
+        viewModel.askAboutStarters()
+        viewModel.askName()
+
+        assertFalse(viewModel.state.askingAboutStarters)
+        assertNull(viewModel.state.nameForm)
+        repository.gate?.complete(Unit)
+        assertEquals(listOf(true), repository.starters)
+    }
+
+    @Test
+    fun `failed starters say so until the next try`() = test {
+        repository.show()
+        val (viewModel, _) = watched()
+        repository.failing = true
+        viewModel.askAboutStarters()
+
+        viewModel.createStarters(filled = true)
+
+        assertTrue(viewModel.state.startersFailed)
+        assertFalse(viewModel.state.saving)
+        assertFalse(viewModel.state.showPlaylistsTab)
+
+        viewModel.askAboutStarters()
+
+        assertFalse(viewModel.state.startersFailed)
+    }
+}

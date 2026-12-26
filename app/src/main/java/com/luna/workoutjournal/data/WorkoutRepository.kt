@@ -17,7 +17,6 @@ import com.luna.workoutjournal.domain.rateWorkout
 import com.luna.workoutjournal.domain.setVolumeGrams
 import java.time.Instant
 import java.time.ZoneId
-import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -169,8 +168,6 @@ class RoomWorkoutRepository(
     private fun nextSetNumber(sets: List<LoggedSetEntity>) =
         (sets.maxOfOrNull { it.setNumber } ?: 0) + 1
 }
-
-private fun newId() = UUID.randomUUID().toString()
 
 private fun WorkoutEntity.toWorkout() = Workout(id, playlistId, date, startedAt, finishedAt)
 

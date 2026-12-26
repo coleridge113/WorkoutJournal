@@ -39,11 +39,12 @@ This document describes how the app should behave. The screens in `screens/` sho
 | Workout | `Workout.dc.html` | Home, Playlists, Playlist detail | Finish, Home |
 | Finish | `Finish.dc.html` | Workout | Home |
 | Playlists | `Playlists.dc.html` | Tab bar, "Change" on Home | Playlist detail, Edit rotation, Workout |
-| Playlist detail | `PullDay.dc.html` | Playlists | Workout, Playlists |
+| Playlist detail | `PullDay.dc.html` | Playlists | Workout, Playlists, Exercise picker |
+| Exercise picker | none | Playlist detail | Playlist detail |
 | Edit rotation | `Rotation.dc.html` | "Edit" on Playlists | Playlists |
 | History | `History.dc.html` | Tab bar | none yet |
 
-The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout, Finish, Playlist detail and Edit rotation.
+The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout, Finish, Playlist detail, Exercise picker and Edit rotation.
 
 ## Rules
 
@@ -96,6 +97,31 @@ Days without a workout:
 - You can always start a different playlist instead of the suggested one.
 - Finishing a playlist that wasn't next, whether or not it is in the rotation, leaves what's next unchanged.
 
+- Deleting a playlist removes every place it holds. If it was next, the next remaining different playlist becomes next.
+
+### Playlists and exercises
+
+Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has the exact wording, limits and lists.
+
+**First launch**
+- With no playlists, Home and Playlists offer **Create your first playlist** and **Use Push, Pull, Legs**. Deleting the last playlist brings the offer back.
+- The shortcut asks whether to fill the three playlists with exercises (3 sets of 10, weight blank). Dismissing the question creates nothing.
+
+**Rename and delete** (the playlist's three-dot menu)
+- Names are 1 to 40 characters, and no two visible playlists share one, ignoring capitals. A deleted playlist's name can be reused.
+- Delete asks first. Past workouts stay in History.
+
+**Exercise panel** (tap an exercise in a playlist)
+- Sets (1 to 20), reps (1 to 100) and weight (0 to 1,000 kg, steps of 2.5, can be blank). Tap a number to type it. Every change saves at once.
+- The body-weight share can be changed here. It applies in every playlist, and past workouts keep the old value.
+- **Remove from playlist** asks first. Past sets stay.
+
+**Exercise picker**
+- Search, one muscle filter at a time, tick several, then add them together at the end of the playlist.
+- Order: yours, then 40 common ones, then the rest A to Z. Exercises already in the playlist can't be ticked.
+- Ticking an exercise with an unknown body-weight share asks for it. Cancelling leaves it unticked.
+- **Create an exercise** asks name, main muscle and whether it uses your body weight. It is saved at once and comes back ticked. It can't be renamed or deleted yet.
+
 ### Filling in weight and reps
 
 - **Weight:** the weight you used for your previous set of this exercise today. For the first set, the weight from set 1 last time.
@@ -136,12 +162,12 @@ Days without a workout:
 ### Playlists
 - The rotation in short, with **Edit**.
 - Every playlist with its exercise count, last volume, recent sessions as heat squares, and a start button.
-- A **+** button to create a playlist. That screen isn't designed yet.
+- A **+** button to create a playlist: it asks for a name, then opens the new playlist.
 
 ### Playlist detail
 - Usual and best volume, and the last five sessions.
 - Exercises with planned sets, reps and weight. You can reorder them.
-- **Add exercise.** The exercise picker isn't designed yet.
+- **Add exercise** opens the exercise picker.
 
 ### Edit rotation
 - The list, with controls to move, remove and make next.
@@ -217,6 +243,5 @@ Every record's id is a UUID, so the cloud copy can use the same id. Weights are 
 6. **Body weight:** asked the first time an exercise needs it, then changed in Settings.
 
 **Still to design, in the feature that needs it**
-- F03: create playlist, exercise picker, first launch, editing planned sets, removing an exercise, renaming or deleting a playlist
 - F09: settings
 - F11: workout detail, editing or deleting a finished workout, earlier months

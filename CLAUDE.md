@@ -12,6 +12,7 @@ Must pass before every commit:
 ## Try it
 - Agent: `Workout_Test` emulator (`~/Library/Android/sdk/emulator/emulator -avd Workout_Test`), then `./gradlew installDebug`.
 - User: tries changes on their own phone.
+- Release: `./gradlew installRelease`, signed with the user's key (`~/keys/`, password in `~/.gradle/gradle.properties`; read neither). Without the password it builds unsigned. The phone holds real data: never uninstall the app from it or install on it.
 
 ## Boundaries
 - Never touch: `local.properties`, `google-services.json`, keystores.
@@ -28,6 +29,7 @@ Must pass before every commit:
 The target for the rebuild (F01 on). Follows Google's recommendations: https://developer.android.com/topic/architecture/recommendations. One module; layers are packages.
 - UI: Compose screens, one ViewModel per screen exposing a single `uiState: StateFlow`, collected with `collectAsStateWithLifecycle`.
 - No events from ViewModel to UI (no navigation `Channel`). Taps that only navigate call the navigator directly; results become state.
+- Text size is fixed at 100% (`MainActivity`), so don't design or test for larger text.
 - Domain: plain Kotlin, no Android imports. Use cases only for shared or complex rules (volume, heat level, rotation, pre-fill); otherwise a ViewModel calls the repository.
 - Data: repositories over Room 3 (`androidx.room3`, KSP). Room is the source of truth; every screen reads from it. Firestore is a copy behind the same repositories, written only when signed in (F10).
 - Injection: Koin, constructor injection, with a test that verifies the graph.
@@ -39,3 +41,5 @@ The target for the rebuild (F01 on). Follows Google's recommendations: https://d
 ## Gotchas
 - Android 12+ fades its own splash out over the app's first frames, even with a transparent icon, hiding about 200 ms of an opening animation. `splashScreen.setOnExitAnimationListener { it.remove() }` stops it.
 - Local database tests run on a stub `android.database.SQLException` that has no message, so Room's `@Upsert` (which reads it) fails on the second save. Use `@Insert(onConflict = REPLACE)` or `IGNORE` where that is safe.
+- A tall `AlertDialog` with a text field is pushed under the keyboard, buttons and all. Use `decorFitsSystemWindows = false` with `safeDrawingPadding()`, and keep the title inside the scrolling part (see `ShareQuestion.kt`).
+- Navigation 3 (1.2.2) drops a popped page as soon as a back swipe is released, so it has no exit animation. Pushed pages take the swipe over with a `BackHandler` (`SwipeBackLikeButton` in `AppShell.kt`).

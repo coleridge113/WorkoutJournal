@@ -1,0 +1,93 @@
+package com.luna.workoutjournal.ui.playlists
+
+import android.content.res.Resources
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalResources
+import com.luna.workoutjournal.R
+import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.parseKg
+import java.math.BigDecimal
+
+/** The words a plan is written with, so tests can write one without Android. */
+interface PlanWords {
+    fun sets(sets: Int): String
+
+    fun setsOfReps(sets: Int, reps: Int): String
+
+    fun weight(plan: String, kg: String): String
+
+    fun bodyWeight(plan: String): String
+
+    fun bodyWeightAdded(plan: String, kg: String): String
+}
+
+/** A share above 0 means a weight is added to the body's; an unknown one doesn't. */
+fun planText(plan: Plan, sharePercent: Int?, words: PlanWords): String {
+    val base = plan.reps?.let { words.setsOfReps(plan.sets, it) } ?: words.sets(plan.sets)
+    val grams = plan.weightGrams
+    return when {
+        sharePercent != null && sharePercent > 0 ->
+            if (grams == null || grams == 0L) {
+                words.bodyWeight(base)
+            } else {
+                words.bodyWeightAdded(base, formatKg(grams))
+            }
+
+        grams != null -> words.weight(base, formatKg(grams))
+
+        else -> base
+    }
+}
+
+@Composable
+fun planText(plan: Plan, sharePercent: Int?): String =
+    planText(plan, sharePercent, ResourcePlanWords(LocalResources.current))
+
+private class ResourcePlanWords(private val resources: Resources) : PlanWords {
+    override fun sets(sets: Int) = resources.getQuantityString(R.plurals.plan_sets, sets, sets)
+
+    override fun setsOfReps(sets: Int, reps: Int) =
+        resources.getQuantityString(R.plurals.plan_sets_of_reps, sets, sets, reps)
+
+    override fun weight(plan: String, kg: String) =
+        resources.getString(R.string.plan_weight, plan, kg)
+
+    override fun bodyWeight(plan: String) = resources.getString(R.string.plan_body_weight, plan)
+
+    override fun bodyWeightAdded(plan: String, kg: String) =
+        resources.getString(R.string.plan_body_weight_added, plan, kg)
+}
+
+/** Grams as kilograms, with no more decimals than they need. */
+fun formatKg(grams: Long): String =
+    BigDecimal.valueOf(grams).movePointLeft(3).stripTrailingZeros().toPlainString()
+
+/** The numbers of a plan, each of which can be typed. */
+enum class PlanField { Sets, Reps, Weight }
+
+/**
+ * [plan] with a typed number, taken to the nearest limit. An empty weight is
+ * blank; empty sets or reps, and anything unreadable, change nothing.
+ */
+fun typedPlan(plan: Plan, field: PlanField, text: String): Plan = when (field) {
+    PlanField.Sets -> wholeNumber(text)?.let(plan::withSets) ?: plan
+
+    PlanField.Reps -> wholeNumber(text)?.let(plan::withReps) ?: plan
+
+    PlanField.Weight ->
+        if (text.isBlank()) {
+            plan.withWeight(null)
+        } else {
+            parseKg(text)?.let(plan::withWeight) ?: plan
+        }
+}
+
+/** A typed body-weight share, or null unless it is 0 to 100. */
+fun parseShare(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it in 0..100 }
+
+/** Digits only; a number too big for an Int is still a big number. */
+private fun wholeNumber(text: String): Int? {
+    val digits = text.trim()
+    if (digits.isEmpty() || !digits.all { it in '0'..'9' }) return null
+    return digits.toIntOrNull() ?: Int.MAX_VALUE
+}

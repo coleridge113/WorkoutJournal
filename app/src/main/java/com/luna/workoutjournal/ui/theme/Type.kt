@@ -33,13 +33,23 @@ private fun archivoStyle(weight: Int, size: Int, lineHeight: Int, width: Float =
 )
 
 val Typography = Typography(
+    // A playlist's own page title
+    displaySmall = archivoStyle(weight = 850, size = 44, lineHeight = 48, width = 115f)
+        .copy(letterSpacing = (-0.035).em),
     // Page title
     headlineLarge = archivoStyle(weight = 850, size = 34, lineHeight = 44, width = 115f)
         .copy(letterSpacing = (-0.03).em),
+    // Row and dialog title
+    headlineSmall = archivoStyle(weight = 800, size = 24, lineHeight = 28, width = 112f)
+        .copy(letterSpacing = (-0.02).em),
+    // An exercise's name in a list
+    titleMedium = archivoStyle(weight = 700, size = 17, lineHeight = 23),
     // Body
     bodyLarge = archivoStyle(weight = 400, size = 16, lineHeight = 22),
     // Secondary
     bodyMedium = archivoStyle(weight = 400, size = 14, lineHeight = 20),
-    // Tab label
-    labelLarge = archivoStyle(weight = 700, size = 15, lineHeight = 20)
+    // Tab and button label
+    labelLarge = archivoStyle(weight = 700, size = 15, lineHeight = 20),
+    // Card caption
+    labelSmall = archivoStyle(weight = 400, size = 13, lineHeight = 18)
 )

@@ -6,6 +6,7 @@ import java.util.UUID
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -93,6 +94,20 @@ class ExerciseSeederTest {
         seeder.seed()
 
         assertEquals(changed, dao.get(entry.id))
+    }
+
+    @Test
+    fun `the list is read off the caller's thread`() = runTest {
+        val caller = Thread.currentThread()
+        var reader: Thread? = null
+
+        ExerciseSeeder(dao) {
+            reader = Thread.currentThread()
+            list("a")
+        }
+            .seed()
+
+        assertNotEquals(caller, reader)
     }
 
     @Test
