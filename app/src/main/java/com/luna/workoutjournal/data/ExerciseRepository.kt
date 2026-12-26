@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data
 
 import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
+import com.luna.workoutjournal.data.db.ExerciseDao
 import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
@@ -59,11 +60,8 @@ class RoomExerciseRepository(
         val entries = playlistDao.exercises(playlistId)
         val there = entries.map { it.exerciseId }.toSet()
         val added = exerciseIds.distinct().filterNot { it in there }
-        val known = added.all { id ->
-            id in shares || checkNotNull(dao.get(id)).bodyWeightSharePercent != null
-        }
+        val known = dao.saveAnsweredShares(added, shares)
         if (known) {
-            shares.filterKeys { it in added }.forEach { (id, percent) -> setShare(id, percent) }
             // A removal leaves a gap, so the count isn't the next position.
             val start = (entries.lastOrNull()?.position ?: -1) + 1
             playlistDao.addExercises(playlistId, added, start)
@@ -99,10 +97,29 @@ class RoomExerciseRepository(
         requireShare(percent)
         dao.setShare(exerciseId, percent)
     }
-
-    private fun requireShare(percent: Int) =
-        require(percent in 0..100) { "A share is 0 to 100, not $percent" }
 }
+
+/**
+ * For exercises about to be added to a list: saves their answered [shares]. False,
+ * saving none, if one of them would still have no share. Only inside a write
+ * transaction.
+ */
+internal suspend fun ExerciseDao.saveAnsweredShares(
+    added: List<String>,
+    shares: Map<String, Int>
+): Boolean {
+    val known = added.all { it in shares || checkNotNull(get(it)).bodyWeightSharePercent != null }
+    if (known) {
+        shares.filterKeys { it in added }.forEach { (id, percent) ->
+            requireShare(percent)
+            setShare(id, percent)
+        }
+    }
+    return known
+}
+
+private fun requireShare(percent: Int) =
+    require(percent in 0..100) { "A share is 0 to 100, not $percent" }
 
 private fun ExerciseEntity.toExercise() =
     Exercise(id, name, muscle, bodyWeightSharePercent, isCustom)

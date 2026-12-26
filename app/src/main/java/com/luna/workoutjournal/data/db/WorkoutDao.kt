@@ -24,6 +24,34 @@ interface WorkoutDao {
     suspend fun exercises(workoutId: String): List<WorkoutExerciseEntity>
 
     @Update
+    suspend fun update(exercise: WorkoutExerciseEntity)
+
+    @Delete
+    suspend fun delete(exercise: WorkoutExerciseEntity)
+
+    /** Frees the position after [position]. */
+    @Query(
+        "UPDATE workout_exercise SET position = position + 1 " +
+            "WHERE workoutId = :workoutId AND position > :position"
+    )
+    suspend fun makeRoomAfter(workoutId: String, position: Int)
+
+    /** The number of sets changed: none if it is gone or its workout is finished. */
+    @Query(
+        "UPDATE logged_set SET weightGrams = :weightGrams, reps = :reps " +
+            "WHERE id = :setId AND " +
+            "workoutId IN (SELECT id FROM workout WHERE finishedAt IS NULL)"
+    )
+    suspend fun correctOpenSet(setId: String, weightGrams: Long, reps: Int): Int
+
+    /** Finished workouts keep the body weight they were lifted at. */
+    @Query(
+        "UPDATE logged_set SET bodyWeightGrams = :grams " +
+            "WHERE workoutId IN (SELECT id FROM workout WHERE finishedAt IS NULL)"
+    )
+    suspend fun setOpenBodyWeight(grams: Long)
+
+    @Update
     suspend fun update(workout: WorkoutEntity)
 
     @Delete

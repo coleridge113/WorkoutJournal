@@ -19,13 +19,24 @@ interface SettingsDao {
         setMarker(itemId)
     }
 
-    /** Part of [moveMarker]. */
+    /** Changes the body weight only, so it can't undo another settings change. */
+    @Transaction
+    suspend fun updateBodyWeight(grams: Long) {
+        addIfMissing(SettingsEntity())
+        setBodyWeight(grams)
+    }
+
+    /** Part of [moveMarker] and [updateBodyWeight]. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addIfMissing(settings: SettingsEntity)
 
     /** Part of [moveMarker]: on its own it does nothing when there is no row. */
     @Query("UPDATE settings SET nextRotationItemId = :itemId WHERE id = '$SETTINGS_ID'")
     suspend fun setMarker(itemId: String?)
+
+    /** Part of [updateBodyWeight]: on its own it does nothing when there is no row. */
+    @Query("UPDATE settings SET bodyWeightGrams = :grams WHERE id = '$SETTINGS_ID'")
+    suspend fun setBodyWeight(grams: Long)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(settings: SettingsEntity)

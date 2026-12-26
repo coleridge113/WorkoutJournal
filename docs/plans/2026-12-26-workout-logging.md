@@ -1,8 +1,9 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/workout-logging (from `main` after PR #5)
-State: tasks 1–3 of 12 done, all four checks green.
-NEXT: task 4, today's list, corrections, body weight.
+State: tasks 1–4 of 12 done, all four checks green.
+NEXT: task 5, workout screen.
 Choices made in task 3, to tell the user: an empty open workout over 12 hours old is replaced, not resumed; a refused delete has an "OK" button.
+Task 3 review nits, for Review & ship: two comments in `WorkoutRepository` overstate (`startNow` "another day", `start` "dropped first"); "open with no sets" is worked out in three places; `PlaylistRepository.delete` wants early returns; untested: resume after the playlist is emptied, `finishAndStart` over an empty workout.
 For Review & ship (task 1 review, nit): `WorkoutRepositoryTest.kt:137` undo test would pass if undo sorted by time; make `loggedAt` disagree with `sequence`. Also: drop the Kotlin default `sequence = 0`; share one migration list between the app and `MigrationTest`.
 
 # Workout logging plan
@@ -179,7 +180,7 @@ Files:
 - Modify: `docs/design/APP_FLOW.md`, `tracker/`, this plan's top block
 
 Do:
-- `APP_FLOW.md`: swap and add, corrections, extra sets, rest, starting and leaving rules in short, pointing to the spec; the data model gets the workout's exercise list and set order.
+- `APP_FLOW.md`: swap and add, corrections, extra sets, rest, starting and leaving rules in short, pointing to the spec; the data model gets the workout's exercise list and set order. Include the refused delete of a playlist with an unfinished workout.
 - On `Workout_Test`: install over a build from `main` with playlists in it, then the whole trial checklist; then 320 dp width, TalkBack on the workout screen, the app killed on every new screen, and the clock moved back mid-workout.
 - Run all four checks. Record in Progress what was and wasn't checked.
 
