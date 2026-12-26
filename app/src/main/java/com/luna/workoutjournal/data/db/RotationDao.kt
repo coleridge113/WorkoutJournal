@@ -3,7 +3,7 @@ package com.luna.workoutjournal.data.db
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
-import com.luna.workoutjournal.data.RotationEntry
+import com.luna.workoutjournal.domain.RotationEntry
 import kotlinx.coroutines.flow.Flow
 
 @Dao

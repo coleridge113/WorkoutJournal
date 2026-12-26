@@ -4,7 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Delete
 import androidx.room3.Insert
 import androidx.room3.Query
-import com.luna.workoutjournal.data.PlaylistSummary
+import com.luna.workoutjournal.domain.PlaylistSummary
 import kotlinx.coroutines.flow.Flow
 
 @Dao

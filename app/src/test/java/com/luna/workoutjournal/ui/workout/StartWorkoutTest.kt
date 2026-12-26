@@ -2,9 +2,9 @@ package com.luna.workoutjournal.ui.workout
 
 import com.luna.workoutjournal.data.FakePlaylistRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
-import com.luna.workoutjournal.data.RotationEntry
 import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.OpenWorkout
+import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.ui.playlists.HomeCardContent
 import com.luna.workoutjournal.ui.playlists.PlaylistsContent

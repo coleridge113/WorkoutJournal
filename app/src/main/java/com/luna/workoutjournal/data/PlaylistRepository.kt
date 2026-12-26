@@ -7,6 +7,8 @@ import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.PlaylistSummary
+import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.RotationItem
 import com.luna.workoutjournal.domain.StarterPlaylists
 import com.luna.workoutjournal.domain.checkName
@@ -14,22 +16,6 @@ import com.luna.workoutjournal.domain.nextAfterRemovingPlaylist
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-
-data class PlaylistSummary(
-    val id: String,
-    val name: String,
-    val exerciseCount: Int,
-    val inRotation: Boolean
-)
-
-/** One place in the rotation. */
-data class RotationEntry(
-    val itemId: String,
-    val playlistName: String,
-    val isNext: Boolean,
-    val playlistId: String,
-    val exerciseCount: Int
-)
 
 data class PlaylistDetail(val id: String, val name: String, val exercises: List<PlaylistEntry>)
 
@@ -130,7 +116,7 @@ class RoomPlaylistRepository(
         val open = workouts.open()?.takeIf { it.playlistId == id }
         if (playlist == null || playlist.hiddenAt != null) {
             true
-        } else if (open != null && workouts.sets(open.id).isNotEmpty()) {
+        } else if (open != null && workouts.hasSets(open.id)) {
             false
         } else {
             open?.let { workouts.delete(it) }

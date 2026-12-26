@@ -25,6 +25,7 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.domain.preFill
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -97,6 +98,18 @@ class WorkoutRepositoryTest {
         )
     }
 
+    /** The next set's pre-fill, from what the repository reports. */
+    private suspend fun preFill(workout: String, exercise: String): PreFill {
+        val entry = repository.workout(workout).first()!!.exercises
+            .firstOrNull { it.exerciseId == exercise } ?: return PreFill()
+        return preFill(
+            setNumber = (entry.sets.maxOfOrNull { it.setNumber } ?: 0) + 1,
+            lastTimeSets = entry.lastTimeSets,
+            todaySets = entry.sets.map { SetValues(it.setNumber, it.weightGrams, it.reps) },
+            planned = PreFill(entry.plan.weightGrams, entry.plan.reps)
+        )
+    }
+
     private fun later(seconds: Long = 24 * HOUR) {
         now = now.plusSeconds(seconds)
     }
@@ -127,7 +140,7 @@ class WorkoutRepositoryTest {
         later(96 * HOUR)
         val workout = started()
 
-        assertEquals(PreFill(55_000, 10), repository.preFill(workout, "bench"))
+        assertEquals(PreFill(55_000, 10), preFill(workout, "bench"))
     }
 
     private suspend fun next() = database.settingsDao().get()?.nextRotationItemId
@@ -315,7 +328,7 @@ class WorkoutRepositoryTest {
         workouts.insert(workout)
         include("open", "bench")
 
-        assertEquals(PreFill(50_000, 10), repository.preFill("open", "bench"))
+        assertEquals(PreFill(50_000, 10), preFill("open", "bench"))
         log("open", "bench", 50_000, 10)
         val result = repository.finish("open") as FinishResult.Finished
         assertNull(result.rating.usualGrams)
@@ -328,17 +341,17 @@ class WorkoutRepositoryTest {
         later()
         val workout = started()
 
-        assertEquals(PreFill(55_000, 10), repository.preFill(workout, "bench"))
+        assertEquals(PreFill(55_000, 10), preFill(workout, "bench"))
     }
 
     @Test
     fun `an exercise never logged uses the plan, then today's weight`() = test {
         val workout = started()
 
-        assertEquals(PreFill(40_000, 8), repository.preFill(workout, "bench"))
+        assertEquals(PreFill(40_000, 8), preFill(workout, "bench"))
         log(workout, "bench", 45_000, 7)
-        assertEquals(PreFill(45_000, 8), repository.preFill(workout, "bench"))
-        assertEquals(PreFill(), repository.preFill(workout, "pullup"))
+        assertEquals(PreFill(45_000, 8), preFill(workout, "bench"))
+        assertEquals(PreFill(), preFill(workout, "pullup"))
     }
 
     @Test
@@ -501,7 +514,7 @@ class WorkoutRepositoryTest {
         database.playlistDao().removeExercise("pull", "bench")
 
         assertEquals(before, workouts.exercises(workout))
-        assertEquals(PreFill(40_000, 8), repository.preFill(workout, "bench"))
+        assertEquals(PreFill(40_000, 8), preFill(workout, "bench"))
     }
 
     @Test

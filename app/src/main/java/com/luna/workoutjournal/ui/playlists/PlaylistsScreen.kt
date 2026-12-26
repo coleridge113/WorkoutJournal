@@ -33,8 +33,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
-import com.luna.workoutjournal.data.PlaylistSummary
-import com.luna.workoutjournal.data.RotationEntry
+import com.luna.workoutjournal.domain.PlaylistSummary
+import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.ui.components.ScreenColumn
 import com.luna.workoutjournal.ui.components.ScreenTitle
 import com.luna.workoutjournal.ui.theme.Raised

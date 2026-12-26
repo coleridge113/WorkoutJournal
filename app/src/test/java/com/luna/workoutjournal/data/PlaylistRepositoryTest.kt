@@ -10,6 +10,7 @@ import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.PlaylistSummary
 import com.luna.workoutjournal.domain.StarterPlaylists
 import java.io.File
 import java.time.Instant

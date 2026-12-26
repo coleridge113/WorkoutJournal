@@ -103,6 +103,15 @@ interface WorkoutDao {
     )
     suspend fun lastTimeSets(exerciseId: String): List<LoggedSetEntity>
 
+    @Query(
+        "SELECT * FROM logged_set WHERE workoutId = :workoutId AND exerciseId = :exerciseId " +
+            "ORDER BY sequence"
+    )
+    suspend fun sets(workoutId: String, exerciseId: String): List<LoggedSetEntity>
+
+    @Query("SELECT EXISTS (SELECT 1 FROM logged_set WHERE workoutId = :workoutId)")
+    suspend fun hasSets(workoutId: String): Boolean
+
     @Query("SELECT * FROM workout WHERE id = :id")
     suspend fun get(id: String): WorkoutEntity?
 

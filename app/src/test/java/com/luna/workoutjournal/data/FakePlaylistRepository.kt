@@ -2,6 +2,8 @@ package com.luna.workoutjournal.data
 
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.PlaylistSummary
+import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.checkName
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
