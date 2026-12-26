@@ -1,7 +1,7 @@
 # Handover — 2026-12-26 (Opus 5.6)
 
 ## Where things stand
-- F01 is built on `feat/clean-slate`, not pushed. Checks pass.
+- F01 is built on `feat/clean-slate`. PR #1 is open: not yet tried or reviewed. Checks pass.
 - `docs/SPLASH_SCREEN.md` and its zip are untracked, for F12.
 
 ## Next step
