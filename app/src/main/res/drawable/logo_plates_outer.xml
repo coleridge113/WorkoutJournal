@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Coordinates come from docs/design/logo.svg, the source for the logo. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="132dp"
     android:height="71dp"

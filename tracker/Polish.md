@@ -4,7 +4,6 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 
 | ID | Issue | Area | Status | Found | Notes |
 |---|---|---|---|---|---|
-| P05 | The logo's coordinates are copied across five drawables. Add a comment in each naming `docs/design/logo.svg` as the source. | Icon, splash | Open | F12 review | – |
 | P06 | `SettingsDao.save` replaces the whole row, so a screen holding an old copy could undo a rotation move. Add single-column updates for body weight, rest and unit, as `moveMarker` does. | Data | Open | F02 review | Do before F09 |
 | P07 | A later fix to a built-in exercise's share never reaches a phone that already has the list, because the seeder only adds. Decide how corrections arrive without touching the user's edits. | Exercises | Open | F02 review | Decided 2026-12-26: give the list a version; on a new one, add entries and correct a share only if the saved one still matches what the old list shipped. Do with P08, before real logging. |
 | P08 | Every launch parses `exercises.json` and tries to insert all 657 entries. Skip it when the list hasn't changed. | Startup | Open | F02 review | – |
