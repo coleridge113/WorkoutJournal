@@ -1,7 +1,5 @@
 package com.luna.workoutjournal.ui.components
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -42,10 +40,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
-import com.luna.workoutjournal.R
-import com.luna.workoutjournal.ui.navigation.HistoryKey
-import com.luna.workoutjournal.ui.navigation.HomeKey
 import com.luna.workoutjournal.ui.navigation.PlaylistsKey
+import com.luna.workoutjournal.ui.navigation.TopTab
 import com.luna.workoutjournal.ui.theme.Raised
 import com.luna.workoutjournal.ui.theme.TabInactive
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
@@ -54,14 +50,6 @@ val TabBarHeight = 64.dp
 
 /** Shared by the pill and the page behind it, so they change together. */
 fun <T> tabSwitchSpec(): FiniteAnimationSpec<T> = tween(250, easing = FastOutSlowInEasing)
-
-private class Tab(val key: NavKey, @StringRes val label: Int, @DrawableRes val icon: Int)
-
-private val tabs = listOf(
-    Tab(HomeKey, R.string.tab_home, R.drawable.ic_tab_home),
-    Tab(PlaylistsKey, R.string.tab_playlists, R.drawable.ic_tab_playlists),
-    Tab(HistoryKey, R.string.tab_history, R.drawable.ic_tab_history)
-)
 
 @Composable
 fun TabBar(currentTab: NavKey, onSelectTab: (NavKey) -> Unit, modifier: Modifier = Modifier) {
@@ -75,7 +63,7 @@ fun TabBar(currentTab: NavKey, onSelectTab: (NavKey) -> Unit, modifier: Modifier
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        tabs.forEach { tab ->
+        TopTab.entries.forEach { tab ->
             TabItem(
                 tab = tab,
                 selected = tab.key == currentTab,
@@ -86,7 +74,7 @@ fun TabBar(currentTab: NavKey, onSelectTab: (NavKey) -> Unit, modifier: Modifier
 }
 
 @Composable
-private fun RowScope.TabItem(tab: Tab, selected: Boolean, onClick: () -> Unit) {
+private fun RowScope.TabItem(tab: TopTab, selected: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val label = stringResource(tab.label)
     val weight by animateFloatAsState(

@@ -26,6 +26,7 @@ import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
 import com.luna.workoutjournal.ui.navigation.Navigator
 import com.luna.workoutjournal.ui.navigation.PlaylistsKey
+import com.luna.workoutjournal.ui.navigation.TopTab
 import com.luna.workoutjournal.ui.navigation.rememberNavigationState
 
 /** The tabs' screens with the floating tab bar over them. */
@@ -33,7 +34,7 @@ import com.luna.workoutjournal.ui.navigation.rememberNavigationState
 fun AppShell(modifier: Modifier = Modifier) {
     val state = rememberNavigationState(
         startTab = HomeKey,
-        tabs = setOf(HomeKey, PlaylistsKey, HistoryKey)
+        tabs = TopTab.entries.map { it.key }.toSet()
     )
     val navigator = remember(state) { Navigator(state) }
 
@@ -41,14 +42,21 @@ fun AppShell(modifier: Modifier = Modifier) {
         NavDisplay(
             entries = state.toDecoratedEntries(
                 entryProvider {
-                    entry<HomeKey> {
-                        EmptyTab(title = R.string.tab_home, message = R.string.home_empty)
-                    }
-                    entry<PlaylistsKey> {
-                        EmptyTab(title = R.string.tab_playlists, message = R.string.playlists_empty)
-                    }
-                    entry<HistoryKey> {
-                        EmptyTab(title = R.string.tab_history, message = R.string.history_empty)
+                    // A tab without a screen here does not compile.
+                    TopTab.entries.forEach { tab ->
+                        when (tab) {
+                            TopTab.Home -> entry<HomeKey> {
+                                EmptyTab(title = tab.label, message = R.string.home_empty)
+                            }
+
+                            TopTab.Playlists -> entry<PlaylistsKey> {
+                                EmptyTab(title = tab.label, message = R.string.playlists_empty)
+                            }
+
+                            TopTab.History -> entry<HistoryKey> {
+                                EmptyTab(title = tab.label, message = R.string.history_empty)
+                            }
+                        }
                     }
                 }
             ),
