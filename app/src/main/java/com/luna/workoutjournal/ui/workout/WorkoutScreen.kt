@@ -73,12 +73,19 @@ import org.koin.core.parameter.parametersOf
 /** Exercise buttons that fit across the screen; more scroll sideways. */
 private const val TABS_ACROSS = 5
 
+private val AddWidth = 48.dp
+
 /** A workout in progress. [active] while it is the screen on top, for Back. */
 @Composable
 fun WorkoutScreen(
     workoutId: String,
     active: Boolean,
     onClose: () -> Unit,
+    onAddExercise: () -> Unit,
+    onSwap: (String) -> Unit,
+    /** The exercise the picker just swapped in, reported to [onSwapShown] once taken. */
+    swappedIn: String?,
+    onSwapShown: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutViewModel = koinViewModel { parametersOf(workoutId) }
 ) {
@@ -90,6 +97,12 @@ fun WorkoutScreen(
             focus.clearFocus()
             viewModel.closed()
             onClose()
+        }
+    }
+    LaunchedEffect(swappedIn) {
+        if (swappedIn != null) {
+            viewModel.swappedIn(swappedIn)
+            onSwapShown()
         }
     }
     BackHandler(enabled = active, onBack = viewModel::leave)
@@ -127,11 +140,14 @@ fun WorkoutScreen(
             ExerciseTabs(
                 tabs = page.tabs,
                 onSelect = { id -> tap { viewModel.select(id) }() },
+                onAdd = tap(onAddExercise),
                 modifier = Modifier.padding(top = 18.dp)
             )
             ExerciseTitle(
                 exercise = page.exercise,
                 onChangeBodyWeight = tap(viewModel::askBodyWeight),
+                onSwap = tap { onSwap(page.exercise.id) },
+                onRemove = tap(viewModel::removeExercise),
                 onDiscard = tap(viewModel::askDiscard),
                 modifier = Modifier.padding(top = 22.dp, bottom = 12.dp)
             )
@@ -229,17 +245,22 @@ private fun UnderlinedButton(label: Int, onClick: () -> Unit, modifier: Modifier
     }
 }
 
-/** One numbered button for each exercise, ticked once its planned sets are done. */
+/**
+ * One numbered button for each exercise, ticked once its planned sets are done,
+ * then one that adds exercises.
+ */
 @Composable
 private fun ExerciseTabs(
     tabs: List<ExerciseTab>,
     onSelect: (String) -> Unit,
+    onAdd: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val gap = 6.dp
     val scroll = rememberScrollState()
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val width = (maxWidth - gap * (TABS_ACROSS - 1)) / TABS_ACROSS
+        // Room is left for the add button, down to the smallest button that is easy to tap.
+        val width = ((maxWidth - AddWidth - gap * TABS_ACROSS) / TABS_ACROSS).coerceAtLeast(48.dp)
         val selected = tabs.indexOfFirst { it.selected }
         val step = with(LocalDensity.current) { (width + gap).roundToPx() }
         // Keeps the shown exercise's button in view, with the one before it.
@@ -250,6 +271,12 @@ private fun ExerciseTabs(
         ) {
             tabs.forEachIndexed { index, tab ->
                 Tab(index + 1, tab, { onSelect(tab.exerciseId) }, Modifier.width(width))
+            }
+            IconButton(onClick = onAdd, modifier = Modifier.size(AddWidth)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = stringResource(R.string.add_exercise)
+                )
             }
         }
     }
@@ -296,6 +323,8 @@ private fun Tab(number: Int, tab: ExerciseTab, onClick: () -> Unit, modifier: Mo
 private fun ExerciseTitle(
     exercise: ShownExercise,
     onChangeBodyWeight: () -> Unit,
+    onSwap: () -> Unit,
+    onRemove: () -> Unit,
     onDiscard: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -325,12 +354,16 @@ private fun ExerciseTitle(
                 }
             )
         }
-        WorkoutMenu(onDiscard)
+        WorkoutMenu(
+            onSwap = onSwap.takeIf { exercise.canSwap },
+            onRemove = onRemove.takeIf { exercise.canRemove },
+            onDiscard = onDiscard
+        )
     }
 }
 
 @Composable
-private fun WorkoutMenu(onDiscard: () -> Unit) {
+private fun WorkoutMenu(onSwap: (() -> Unit)?, onRemove: (() -> Unit)?, onDiscard: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.offset(x = 12.dp)) {
         IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
@@ -340,13 +373,21 @@ private fun WorkoutMenu(onDiscard: () -> Unit) {
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.discard_workout)) },
-                onClick = {
-                    open = false
-                    onDiscard()
-                }
-            )
+            /** An action that doesn't apply to this exercise has no item. */
+            @Composable
+            fun item(label: Int, action: (() -> Unit)?) {
+                if (action == null) return
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    onClick = {
+                        open = false
+                        action()
+                    }
+                )
+            }
+            item(R.string.swap_for_today, onSwap)
+            item(R.string.remove_for_today, onRemove)
+            item(R.string.discard_workout, onDiscard)
         }
     }
 }

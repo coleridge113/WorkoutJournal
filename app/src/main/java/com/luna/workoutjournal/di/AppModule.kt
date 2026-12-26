@@ -8,6 +8,7 @@ import com.luna.workoutjournal.data.RoomPlaylistRepository
 import com.luna.workoutjournal.data.RoomWorkoutRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.AppDatabase
+import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlanSaver
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
@@ -43,7 +44,9 @@ fun appModule(openDatabase: () -> AppDatabase, readExerciseList: () -> String) =
     viewModel { (playlistId: String) ->
         PlaylistViewModel(playlistId, get(), get(), get(), get(), get(), get())
     }
-    viewModel { (playlistId: String) -> PickerViewModel(playlistId, get(), get(), get()) }
+    viewModel { (target: PickerTarget) ->
+        PickerViewModel(target, get(), get(), get(), get(), get())
+    }
     single { WorkoutQueue(get()) }
     viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get()) }
     single<WorkoutRepository> {

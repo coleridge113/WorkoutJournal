@@ -121,7 +121,11 @@ data class ShownExercise(
     val reps: Int?,
     val button: MainButton,
     /** The planned sets are done and no extra row is open. */
-    val canAddSet: Boolean
+    val canAddSet: Boolean,
+    /** There are planned sets left to give another exercise. */
+    val canSwap: Boolean,
+    /** Nothing is logged for it and another exercise would be left. */
+    val canRemove: Boolean
 )
 
 data class SetRow(
@@ -167,7 +171,9 @@ private data class Screen(
     val bodyWeightAnswered: Boolean = false,
     val bodyWeightSaving: Boolean = false,
     val bodyWeightFailed: Boolean = false,
-    val correction: Correction? = null
+    val correction: Correction? = null,
+    /** Swapped in, to be shown once it is read. */
+    val arriving: String? = null
 )
 
 /** One workout in progress. Writes go through [queue], so leaving doesn't stop them. */
@@ -231,7 +237,10 @@ class WorkoutViewModel(
         if (detail == null) return
         val first = saved == null
         saved = detail
-        if (detail.exercises.none { it.exerciseId == screen.value.selected }) {
+        val arriving = screen.value.arriving?.takeIf { detail.lists(it) }
+        if (arriving != null) {
+            screen.update { it.copy(selected = arriving, arriving = null) }
+        } else if (screen.value.selected?.let { detail.lists(it) } != true) {
             screen.update { it.copy(selected = detail.openingExercise()) }
         }
         if (first) checkStale()
@@ -271,6 +280,9 @@ class WorkoutViewModel(
         exercises.map { ExerciseProgress(it.exerciseId, it.plan.sets, it.sets.size) }
 
     private fun WorkoutDetail.setCount() = exercises.sumOf { it.sets.size }
+
+    private fun WorkoutDetail.lists(exerciseId: String) =
+        exercises.any { it.exerciseId == exerciseId }
 
     private fun WorkoutExercise.nextSetNumber() = (sets.maxOfOrNull { it.setNumber } ?: 0) + 1
 
@@ -365,7 +377,9 @@ class WorkoutViewModel(
             weightGrams = numbers.weightGrams,
             reps = numbers.reps,
             button = button,
-            canAddSet = exercise.plannedDone() && !extra
+            canAddSet = exercise.plannedDone() && !extra,
+            canSwap = !exercise.plannedDone(),
+            canRemove = exercise.sets.isEmpty() && detail.exercises.size > 1
         )
     }
 
@@ -397,6 +411,30 @@ class WorkoutViewModel(
     fun select(exerciseId: String) {
         commitTyped()
         screen.update { it.copy(selected = exerciseId, saveFailed = false) }
+    }
+
+    /** Shows an exercise just swapped in, which may not have been read yet. */
+    fun swappedIn(exerciseId: String) {
+        if (saved?.lists(exerciseId) == true) {
+            select(exerciseId)
+        } else {
+            screen.update { it.copy(arriving = exerciseId) }
+        }
+    }
+
+    /** Takes the shown exercise out of today's list. */
+    fun removeExercise() {
+        commitTyped()
+        if (saving || screen.value.ending || screen.value.left) return
+        val id = selectedExercise()?.exerciseId ?: return
+        saving = true
+        screen.update { it.copy(saveFailed = false) }
+        val removed = queue.submit { workouts.removeExercise(workoutId, id) }
+        viewModelScope.launch {
+            val done = removed.await().getOrDefault(false)
+            saving = false
+            if (!done) screen.update { it.copy(saveFailed = true) }
+        }
     }
 
     /** Opens one more row once the planned sets are done. */

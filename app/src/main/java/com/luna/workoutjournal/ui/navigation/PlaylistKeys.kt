@@ -7,6 +7,21 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class PlaylistKey(val id: String) : NavKey
 
-/** Choosing exercises to add to a playlist. */
+/** The list the picker's exercises go to. */
 @Serializable
-data class PickerKey(val playlistId: String) : NavKey
+sealed interface PickerTarget {
+    @Serializable
+    data class Playlist(val playlistId: String) : PickerTarget
+
+    /** The end of a workout's list, for today only. */
+    @Serializable
+    data class Today(val workoutId: String) : PickerTarget
+
+    /** The place of one exercise in a workout's list, for today only. */
+    @Serializable
+    data class Swap(val workoutId: String, val exerciseId: String) : PickerTarget
+}
+
+/** Choosing exercises to add to a list. */
+@Serializable
+data class PickerKey(val target: PickerTarget) : NavKey

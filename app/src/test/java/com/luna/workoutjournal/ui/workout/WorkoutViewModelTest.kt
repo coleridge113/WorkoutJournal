@@ -699,4 +699,90 @@ class WorkoutViewModelTest {
         assertTrue(viewModel.state.close)
         assertEquals(listOf("discardIfEmpty workout"), workouts.writes)
     }
+
+    @Test
+    fun `swap is offered until the planned sets are done`() = test {
+        show(fly, bench)
+        val viewModel = opened()
+        assertTrue(viewModel.shown.canSwap)
+
+        show(fly.logged(set(1, 1, 1)), bench)
+        assertTrue(viewModel.shown.canSwap)
+
+        show(fly.logged(set(1, 1, 1), set(2, 1, 1)), bench)
+        viewModel.select("fly")
+        assertFalse(viewModel.shown.canSwap)
+    }
+
+    @Test
+    fun `remove is offered with no sets and another exercise left`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        assertTrue(viewModel.shown.canRemove)
+
+        show(bench.logged(set(1, 1, 1)), fly)
+        assertFalse(viewModel.shown.canRemove)
+
+        show(fly)
+        assertFalse(viewModel.shown.canRemove)
+    }
+
+    @Test
+    fun `remove takes out the shown exercise, once`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.select("fly")
+        workouts.gate = CompletableDeferred()
+
+        viewModel.removeExercise()
+        viewModel.removeExercise()
+        workouts.gate?.complete(Unit)
+
+        assertEquals(listOf("removeExercise workout fly"), workouts.writes)
+        show(bench)
+        assertEquals("bench", viewModel.shown.id)
+        assertFalse(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `a failed or refused remove says so`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        workouts.failing = true
+
+        viewModel.removeExercise()
+        assertTrue(viewModel.state.saveFailed)
+
+        workouts.failing = false
+        workouts.refusing = true
+        viewModel.select("bench")
+        viewModel.removeExercise()
+        assertTrue(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `an exercise swapped in is shown, even if it is read later`() = test {
+        show(bench.logged(set(1, 1, 1)), fly)
+        val viewModel = opened()
+
+        viewModel.swappedIn("dip")
+        assertEquals("bench", viewModel.shown.id)
+
+        show(bench.logged(set(1, 1, 1)), dip, fly, bodyWeight = 70_000)
+        assertEquals("dip", viewModel.shown.id)
+
+        viewModel.select("fly")
+        show(bench.logged(set(1, 1, 1)), dip, fly, bodyWeight = 71_000)
+        assertEquals("fly", viewModel.shown.id)
+    }
+
+    @Test
+    fun `an exercise swapped in before anything is read is shown`() = test {
+        val viewModel = opened()
+
+        viewModel.swappedIn("fly")
+        show(bench, fly)
+
+        assertEquals("fly", viewModel.shown.id)
+    }
 }

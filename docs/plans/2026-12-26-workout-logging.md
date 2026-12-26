@@ -1,7 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/workout-logging (from `main` after PR #5)
-State: tasks 1–7 of 12 done, all four checks green.
-NEXT: task 8, swap and add for today.
+State: tasks 1–8 of 12 done, all four checks green.
+NEXT: task 9, reopen after the splash.
+Task 8: the spec doesn't say which exercise shows after Remove (the opening rule picks). New copy: "Swap for today", "Swap exercise", "Remove for today". Back during a swap save still saves but may not show the new one.
 Task 7: its new tests failed only at compile time before the code. New copy to tell the user: "Nothing is logged yet.", "20 to 300 kg". An empty extra row stays open after undo and can't be closed (never saved).
 Task 6, for task 12: Home's card has no "Change" link (`APP_FLOW.md` and the mockup have one; spec lists none), so fix `APP_FLOW.md`. "Not finished" on the card is new copy. A start of a playlist emptied meanwhile does nothing.
 Not yet checked on the emulator from task 5: 320 dp, TalkBack, double tap, "Don't keep activities", an empty workout dropped on leaving (task 12). `WorkoutRepository.preFill` has no caller in the app (Review & ship).

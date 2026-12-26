@@ -153,6 +153,9 @@
         <item quantity="other">Finish with %1$d sets left?</item>
     </plurals>
     <string name="keep_going">Keep going</string>
+    <string name="swap_for_today">Swap for today</string>
+    <string name="swap_exercise">Swap exercise</string>
+    <string name="remove_for_today">Remove for today</string>
     <string name="discard_workout">Discard workout</string>
     <string name="discard_question">Discard this workout?</string>
     <plurals name="discard_sets">

@@ -2,11 +2,17 @@ package com.luna.workoutjournal.ui.playlists
 
 import com.luna.workoutjournal.data.FakeExerciseRepository
 import com.luna.workoutjournal.data.FakePlaylistRepository
+import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.WorkoutDetail
+import com.luna.workoutjournal.domain.WorkoutExercise
+import com.luna.workoutjournal.ui.navigation.PickerTarget
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
+import java.time.LocalDate
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -46,6 +52,8 @@ class PickerViewModelTest {
     private val playlists = FakePlaylistRepository()
     private val exercises = FakeExerciseRepository()
     private val appScope = CoroutineScope(dispatcher)
+    private val workouts = FakeWorkoutRepository()
+    private val queue = WorkoutQueue(appScope)
 
     private fun exercise(id: String, name: String, muscle: String, share: Int? = 0) =
         Exercise(id, name, muscle, share, isCustom = false)
@@ -75,7 +83,15 @@ class PickerViewModelTest {
             )
         )
         exercises.show(*list.toTypedArray())
-        val viewModel = PickerViewModel("pull", playlists, exercises, appScope, search)
+        val viewModel = PickerViewModel(
+            PickerTarget.Playlist("pull"),
+            playlists,
+            exercises,
+            workouts,
+            queue,
+            appScope,
+            search
+        )
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -345,5 +361,160 @@ class PickerViewModelTest {
         exercises.gate?.complete(Unit)
 
         assertEquals(1, exercises.creates.size)
+    }
+
+    private suspend fun TestScope.openedFor(target: PickerTarget): PickerViewModel {
+        workouts.detail.emit(
+            WorkoutDetail(
+                "workout",
+                "Pull day",
+                LocalDate.of(2026, 12, 26),
+                lastActivity = 0,
+                bodyWeightGrams = null,
+                earlierVolumes = emptyList(),
+                exercises = listOf(
+                    WorkoutExercise(
+                        "face-pull",
+                        "Face Pull",
+                        0,
+                        Plan(),
+                        90,
+                        emptyList(),
+                        emptyList()
+                    )
+                )
+            )
+        )
+        exercises.show(bench, curl, crunches, facePull)
+        val viewModel =
+            PickerViewModel(target, playlists, exercises, workouts, queue, appScope, dispatcher)
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+        return viewModel
+    }
+
+    private val today = PickerTarget.Today("workout")
+    private val swap = PickerTarget.Swap("workout", "face-pull")
+
+    @Test
+    fun `adding to today keeps the ticked order`() = test {
+        val viewModel = openedFor(today)
+        assertEquals(setOf("face-pull"), viewModel.state.added)
+        viewModel.toggle("face-pull")
+        viewModel.toggle("curl")
+        viewModel.toggle("bench")
+
+        viewModel.add()
+
+        assertEquals(listOf("addExercises workout [curl, bench] {}"), workouts.writes)
+        assertTrue(exercises.adds.isEmpty())
+        assertTrue(viewModel.state.goBack)
+    }
+
+    @Test
+    fun `a swap ticks one, and ticking another replaces it`() = test {
+        val viewModel = openedFor(swap)
+        assertEquals(setOf("face-pull"), viewModel.state.added)
+
+        viewModel.toggle("curl")
+        viewModel.toggle("bench")
+        assertEquals(listOf("bench"), viewModel.state.ticked)
+
+        viewModel.toggle("bench")
+        assertTrue(viewModel.state.ticked.isEmpty())
+
+        viewModel.toggle("curl")
+        viewModel.add()
+
+        assertEquals(listOf("swapExercise workout face-pull curl {}"), workouts.writes)
+        assertTrue(viewModel.state.goBack)
+    }
+
+    @Test
+    fun `a swap asks an unknown share, and only an answer replaces the tick`() = test {
+        val viewModel = openedFor(swap)
+        viewModel.toggle("bench")
+
+        viewModel.toggle("crunches")
+        assertEquals("crunches", viewModel.state.askingShareFor)
+        viewModel.cancelShare()
+        assertEquals(listOf("bench"), viewModel.state.ticked)
+
+        viewModel.toggle("crunches")
+        viewModel.answerShare(30)
+        assertEquals(listOf("crunches"), viewModel.state.ticked)
+
+        viewModel.add()
+
+        assertEquals(
+            listOf("swapExercise workout face-pull crunches {crunches=30}"),
+            workouts.writes
+        )
+    }
+
+    @Test
+    fun `an own exercise replaces a swap's tick`() = test {
+        val viewModel = openedFor(swap)
+        viewModel.toggle("bench")
+        viewModel.newExercise()
+        viewModel.ownMuscle("chest")
+        viewModel.ownUsesBodyWeight(false)
+
+        viewModel.saveOwn("Floor press")
+
+        assertEquals(listOf("id of Floor press"), viewModel.state.ticked)
+    }
+
+    @Test
+    fun `a double tap swaps once`() = test {
+        val viewModel = openedFor(swap)
+        viewModel.toggle("bench")
+        workouts.gate = CompletableDeferred()
+
+        viewModel.add()
+        viewModel.add()
+        workouts.gate?.complete(Unit)
+        viewModel.add()
+
+        assertEquals(listOf("swapExercise workout face-pull bench {}"), workouts.writes)
+    }
+
+    @Test
+    fun `a failed or refused swap keeps the tick`() = test {
+        val viewModel = openedFor(swap)
+        viewModel.toggle("bench")
+        workouts.failing = true
+
+        viewModel.add()
+
+        assertTrue(viewModel.state.saveFailed)
+        assertFalse(viewModel.state.goBack)
+        assertEquals(listOf("bench"), viewModel.state.ticked)
+
+        workouts.failing = false
+        workouts.refusing = true
+        viewModel.add()
+
+        assertTrue(viewModel.state.saveFailed)
+        assertFalse(viewModel.state.goBack)
+        assertEquals(listOf("bench"), viewModel.state.ticked)
+
+        workouts.refusing = false
+        viewModel.add()
+
+        assertTrue(viewModel.state.goBack)
+    }
+
+    @Test
+    fun `a swap waits for the sets saved before it`() = test {
+        val viewModel = openedFor(swap)
+        viewModel.toggle("bench")
+        val saving = CompletableDeferred<Unit>()
+        queue.submit { saving.await() }
+
+        viewModel.add()
+        assertTrue(workouts.writes.isEmpty())
+        saving.complete(Unit)
+
+        assertEquals(1, workouts.writes.size)
     }
 }

@@ -21,7 +21,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
@@ -37,6 +41,7 @@ import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
 import com.luna.workoutjournal.ui.navigation.Navigator
 import com.luna.workoutjournal.ui.navigation.PickerKey
+import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.navigation.PlaylistKey
 import com.luna.workoutjournal.ui.navigation.PlaylistsKey
 import com.luna.workoutjournal.ui.navigation.TopTab
@@ -55,6 +60,8 @@ fun AppShell(modifier: Modifier = Modifier) {
         tabs = TopTab.entries.map { it.key }.toSet()
     )
     val navigator = remember(state) { Navigator(state) }
+    // The picker's answer to a swap, until the workout has taken it.
+    var swappedIn by rememberSaveable { mutableStateOf<String?>(null) }
 
     Box(modifier.fillMaxSize()) {
         // A page left open on the Playlists tab would otherwise stay under this one.
@@ -99,7 +106,7 @@ fun AppShell(modifier: Modifier = Modifier) {
                                 // A second tap, while the picker is opening, does nothing.
                                 onAddExercise = {
                                     if (state.currentStack.lastOrNull() == key) {
-                                        navigator.navigate(PickerKey(key.id))
+                                        navigator.navigate(PickerKey(PickerTarget.Playlist(key.id)))
                                     }
                                 },
                                 onOpenWorkout = navigator::openWorkout
@@ -107,11 +114,21 @@ fun AppShell(modifier: Modifier = Modifier) {
                         }
                     }
                     entry<WorkoutKey>(metadata = slideOutOnBack) { key ->
+                        // A second tap, while the picker is opening, does nothing.
+                        val pick = { target: PickerTarget ->
+                            if (state.currentStack.lastOrNull() == key) {
+                                navigator.navigate(PickerKey(target))
+                            }
+                        }
                         Surface(Modifier.fillMaxSize()) {
                             WorkoutScreen(
                                 workoutId = key.workoutId,
                                 active = state.currentStack.lastOrNull() == key,
-                                onClose = navigator::closeWorkout
+                                onClose = navigator::closeWorkout,
+                                onAddExercise = { pick(PickerTarget.Today(key.workoutId)) },
+                                onSwap = { pick(PickerTarget.Swap(key.workoutId, it)) },
+                                swappedIn = swappedIn,
+                                onSwapShown = { swappedIn = null }
                             )
                         }
                     }
@@ -119,8 +136,9 @@ fun AppShell(modifier: Modifier = Modifier) {
                         SwipeBackLikeButton(state.currentStack.lastOrNull() == key, navigator)
                         Surface(Modifier.fillMaxSize()) {
                             PickerScreen(
-                                playlistId = key.playlistId,
-                                onBack = { navigator.goBackFrom(key) }
+                                target = key.target,
+                                onBack = { navigator.goBackFrom(key) },
+                                onSwapped = { swappedIn = it }
                             )
                         }
                     }
