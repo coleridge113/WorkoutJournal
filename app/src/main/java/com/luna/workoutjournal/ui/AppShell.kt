@@ -158,27 +158,30 @@ private fun tabSlide(tab: TopTab) = mapOf<String, Any>(TAB_PLACE to tab.ordinal)
     } + NavDisplay.popTransitionSpec {
         slideBack(tween(BACK_SLIDE))
     } + NavDisplay.predictivePopTransitionSpec {
-        slideBack(swipeSpec())
+        slideBack(swipeSpec(BACK_SLIDE))
     }
 
 private const val TAB_SLIDE = 300
 
-/** Every way back, by button or swipe. */
+/** Back to the start tab, by button or swipe. */
 private const val BACK_SLIDE = 150
+
+/** Back from a pushed page. Only the page moves, so it looks quicker than a tab does. */
+private const val PAGE_BACK_SLIDE = 250
 
 private fun slideBack(spec: FiniteAnimationSpec<IntOffset>) =
     slideInHorizontally(spec) { width -> -width } togetherWith
         slideOutHorizontally(spec) { width -> width }
 
 // Linear, so the screen keeps up with the finger.
-private fun swipeSpec() = tween<IntOffset>(BACK_SLIDE, easing = LinearEasing)
+private fun swipeSpec(millis: Int) = tween<IntOffset>(millis, easing = LinearEasing)
 
 /**
  * Going back from a pushed page, by button or swipe, slides it off to the right
  * over the page under it.
  */
-private val slideOutOnBack = NavDisplay.popTransitionSpec { slideOut(tween(BACK_SLIDE)) } +
-    NavDisplay.predictivePopTransitionSpec { slideOut(swipeSpec()) }
+private val slideOutOnBack = NavDisplay.popTransitionSpec { slideOut(tween(PAGE_BACK_SLIDE)) } +
+    NavDisplay.predictivePopTransitionSpec { slideOut(swipeSpec(PAGE_BACK_SLIDE)) }
 
 private fun slideOut(spec: FiniteAnimationSpec<IntOffset>) =
     EnterTransition.None togetherWith slideOutHorizontally(spec) { width -> width }
