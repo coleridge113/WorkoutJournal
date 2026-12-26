@@ -19,13 +19,6 @@ interface RestAlarm {
     fun cancel()
 }
 
-/** No alarm: rest only counts down in the app. */
-object NoRestAlarm : RestAlarm {
-    override fun set(endsAt: Long, next: NextSet?) = Unit
-
-    override fun cancel() = Unit
-}
-
 /**
  * The one rest of the app. It counts from when the phone started, so changing the
  * clock doesn't move it. Call it from the main thread only.
@@ -63,6 +56,12 @@ class RestTimer(private val alarm: RestAlarm, private val elapsed: () -> Long) {
         if (next == this.next || endsAt == null || millisLeft() == 0L) return
         this.next = next
         alarm.set(endsAt, next)
+    }
+
+    /** Sets the alarm of a running rest again, for one that can only now be shown. */
+    fun refresh() {
+        val endsAt = end.value ?: return
+        if (millisLeft() > 0) alarm.set(endsAt, next)
     }
 
     fun stop() {

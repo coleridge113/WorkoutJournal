@@ -720,6 +720,9 @@ class WorkoutViewModel(
 
     fun skipRest() = rest.stop()
 
+    /** The rest already running can now be shown off screen. */
+    fun notificationsAllowed() = rest.refresh()
+
     /** The Finish button: asks first if sets are left or nothing is logged. */
     fun finishTapped() {
         commitTyped()

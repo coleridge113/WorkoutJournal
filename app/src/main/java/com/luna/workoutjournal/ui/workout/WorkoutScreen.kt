@@ -1,6 +1,12 @@
 package com.luna.workoutjournal.ui.workout
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -106,6 +112,7 @@ fun WorkoutScreen(
             onSwapShown()
         }
     }
+    AskToNotify(resting = state.restLeft != null, onAllowed = viewModel::notificationsAllowed)
     BackHandler(enabled = active, onBack = viewModel::leave)
     // Back from another app, hours may have gone by.
     LifecycleStartEffect(viewModel) {
@@ -207,6 +214,28 @@ fun WorkoutScreen(
         BodyWeightDialog(it, viewModel::saveBodyWeight, viewModel::cancelBodyWeight)
     }
     state.correction?.let { SetPanel(it, viewModel) }
+}
+
+/**
+ * Asks to allow notifications once a rest is running, so it can be announced off
+ * screen. Not again after a refusal. Before Android 13 there is nothing to ask.
+ */
+@Composable
+private fun AskToNotify(resting: Boolean, onAllowed: () -> Unit) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val activity = LocalActivity.current ?: return
+    val request = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { allowed -> if (allowed) onAllowed() }
+    LaunchedEffect(resting) {
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (resting &&
+            activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED &&
+            !activity.shouldShowRequestPermissionRationale(permission)
+        ) {
+            request.launch(permission)
+        }
+    }
 }
 
 @Composable

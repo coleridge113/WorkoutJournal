@@ -15,7 +15,6 @@ import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlanSaver
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
-import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
@@ -29,10 +28,14 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 /**
- * What the app is made of. The two things that need Android are passed in, so
+ * What the app is made of. The things that need Android are passed in, so
  * tests can build the same graph.
  */
-fun appModule(openDatabase: () -> AppDatabase, readExerciseList: () -> String) = module {
+fun appModule(
+    openDatabase: () -> AppDatabase,
+    readExerciseList: () -> String,
+    createRestAlarm: () -> RestAlarm
+) = module {
     // Lives as long as the app: for work that must finish after its screen is gone.
     single { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     single { openDatabase() }
@@ -46,8 +49,7 @@ fun appModule(openDatabase: () -> AppDatabase, readExerciseList: () -> String) =
     single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
     single { PlanSaver(get(), get()) }
     viewModel { LaunchViewModel(get()) }
-    // Until there is a notification, rest only counts down in the app.
-    single<RestAlarm> { NoRestAlarm }
+    single<RestAlarm> { createRestAlarm() }
     single { RestTimer(get(), SystemClock::elapsedRealtime) }
     viewModel { PlaylistsViewModel(get(), get(), get(), get()) }
     viewModel { (playlistId: String) ->

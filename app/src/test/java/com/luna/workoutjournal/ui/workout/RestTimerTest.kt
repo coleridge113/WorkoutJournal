@@ -17,12 +17,41 @@ class FakeRestAlarm : RestAlarm {
     }
 }
 
+/** For tests that don't look at the alarm. */
+object NoRestAlarm : RestAlarm {
+    override fun set(endsAt: Long, next: NextSet?) = Unit
+
+    override fun cancel() = Unit
+}
+
 class RestTimerTest {
     private var elapsed = 1_000L
     private val alarm = FakeRestAlarm()
     private val timer = RestTimer(alarm) { elapsed }
 
     private val row = NextSet("Barbell row", 3)
+
+    @Test
+    fun `a running rest is told to the alarm again`() {
+        timer.start(90, row)
+        elapsed += 30_000
+
+        timer.refresh()
+
+        assertEquals(List(2) { "set 91000 Barbell row 3" }, alarm.calls)
+    }
+
+    @Test
+    fun `a rest that is over or stopped isn't told again`() {
+        timer.refresh()
+        timer.start(90, row)
+        elapsed += 90_000
+        timer.refresh()
+        timer.stop()
+        timer.refresh()
+
+        assertEquals(listOf("set 91000 Barbell row 3", "cancel"), alarm.calls)
+    }
 
     @Test
     fun `a rest counts from the time since the phone started`() {

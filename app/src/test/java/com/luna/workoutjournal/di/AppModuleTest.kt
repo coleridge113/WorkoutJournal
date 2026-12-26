@@ -15,6 +15,7 @@ import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
+import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutViewModel
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +35,8 @@ class AppModuleTest {
         // ViewModels need a main thread to be built on.
         Dispatchers.setMain(UnconfinedTestDispatcher())
         val database = testDatabase()
-        val app = koinApplication { modules(appModule({ database }, { "[]" })) }
+        val app =
+            koinApplication { modules(appModule({ database }, { "[]" }) { NoRestAlarm }) }
         val koin = app.koin
 
         assertNotNull(koin.get<ExerciseSeeder>())
