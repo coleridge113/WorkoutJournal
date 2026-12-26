@@ -1,8 +1,13 @@
 package com.luna.workoutjournal.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,10 +17,12 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.luna.workoutjournal.R
@@ -79,26 +86,30 @@ fun AppShell(modifier: Modifier = Modifier) {
                             }
                         }
                     }
-                    entry<PlaylistKey> { key ->
-                        PlaylistScreen(
-                            playlistId = key.id,
-                            onBack = navigator::goBack,
-                            // A second tap, while the picker is opening, does nothing.
-                            onAddExercise = {
-                                if (state.currentStack.lastOrNull() == key) {
-                                    navigator.navigate(PickerKey(key.id))
+                    entry<PlaylistKey>(metadata = slideOutOnBack) { key ->
+                        Surface(Modifier.fillMaxSize()) {
+                            PlaylistScreen(
+                                playlistId = key.id,
+                                onBack = navigator::goBack,
+                                // A second tap, while the picker is opening, does nothing.
+                                onAddExercise = {
+                                    if (state.currentStack.lastOrNull() == key) {
+                                        navigator.navigate(PickerKey(key.id))
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
-                    entry<PickerKey> { key ->
-                        PickerScreen(
-                            playlistId = key.playlistId,
-                            // It can ask twice: the arrow, then a save finishing.
-                            onBack = {
-                                if (state.currentStack.lastOrNull() == key) navigator.goBack()
-                            }
-                        )
+                    entry<PickerKey>(metadata = slideOutOnBack) { key ->
+                        Surface(Modifier.fillMaxSize()) {
+                            PickerScreen(
+                                playlistId = key.playlistId,
+                                // It can ask twice: the arrow, then a save finishing.
+                                onBack = {
+                                    if (state.currentStack.lastOrNull() == key) navigator.goBack()
+                                }
+                            )
+                        }
                     }
                 }
             ),
@@ -127,3 +138,14 @@ fun AppShell(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * Going back from a pushed page, by button or swipe, slides it off to the right
+ * over the page under it.
+ */
+private val slideOutOnBack = NavDisplay.popTransitionSpec { slideOut(tabSwitchSpec()) } +
+    // Linear, so the page keeps up with the finger.
+    NavDisplay.predictivePopTransitionSpec { slideOut(tween(250, easing = LinearEasing)) }
+
+private fun slideOut(spec: FiniteAnimationSpec<IntOffset>) =
+    EnterTransition.None togetherWith slideOutHorizontally(spec) { width -> width }
