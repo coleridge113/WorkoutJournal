@@ -32,4 +32,54 @@
         <item quantity="other">%1$d exercises</item>
     </plurals>
     <string name="not_in_rotation">%1$s. Not in your rotation</string>
+
+    <string name="playlist_menu">Playlist options</string>
+    <string name="rename">Rename</string>
+    <string name="rename_playlist">Rename playlist</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="delete_question">Delete %1$s? It leaves your rotation. Past workouts stay in History.</string>
+    <string name="remove">Remove</string>
+    <string name="remove_from_playlist">Remove from playlist</string>
+    <string name="remove_question">Remove %1$s from %2$s?</string>
+    <string name="move_up">Move %1$s up</string>
+    <string name="move_down">Move %1$s down</string>
+
+    <plurals name="plan_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="plan_sets_of_reps">
+        <item quantity="one">%1$d set of %2$d</item>
+        <item quantity="other">%1$d sets of %2$d</item>
+    </plurals>
+    <string name="plan_weight">%1$s, %2$s kg</string>
+    <string name="plan_body_weight">%1$s, body weight</string>
+    <string name="plan_body_weight_added">%1$s, body weight + %2$s kg</string>
+
+    <string name="sets">Sets</string>
+    <string name="reps">Reps</string>
+    <string name="weight_kg">Weight (kg)</string>
+    <string name="blank_value">–</string>
+    <string name="fewer_sets">Fewer sets</string>
+    <string name="more_sets">More sets</string>
+    <string name="fewer_reps">Fewer reps</string>
+    <string name="more_reps">More reps</string>
+    <string name="less_weight">Less weight</string>
+    <string name="more_weight">More weight</string>
+    <string name="plan_note">Used the first time you do this exercise. After that, you start from last time.</string>
+    <string name="share_value">Body weight you lift: %1$d%%</string>
+    <string name="share_unknown">Body weight you lift: not set</string>
+    <string name="change">Change</string>
+    <string name="change_share">Change how much body weight you lift</string>
+    <string name="share_note">Applies in every playlist. Past workouts keep the old value.</string>
+
+    <string name="share_question">How much of your body do you lift?</string>
+    <string name="share_all" formatted="false">All of it (100%)</string>
+    <string name="share_most" formatted="false">Most of it (65%)</string>
+    <string name="share_half" formatted="false">About half (50%)</string>
+    <string name="share_none" formatted="false">None, only added weight (0%)</string>
+    <string name="share_own">Your own number</string>
+    <string name="share_range">From 0 to 100</string>
+    <string name="share_use">Use</string>
 </resources>

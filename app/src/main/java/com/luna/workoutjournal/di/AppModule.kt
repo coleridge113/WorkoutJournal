@@ -8,9 +8,14 @@ import com.luna.workoutjournal.data.RoomPlaylistRepository
 import com.luna.workoutjournal.data.RoomWorkoutRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.AppDatabase
+import com.luna.workoutjournal.ui.playlists.PlanSaver
+import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -19,6 +24,8 @@ import org.koin.dsl.module
  * tests can build the same graph.
  */
 fun appModule(openDatabase: () -> AppDatabase, readExerciseList: () -> String) = module {
+    // Lives as long as the app: for work that must finish after its screen is gone.
+    single { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     single { openDatabase() }
     single { get<AppDatabase>().settingsDao() }
     single { get<AppDatabase>().exerciseDao() }
@@ -28,7 +35,11 @@ fun appModule(openDatabase: () -> AppDatabase, readExerciseList: () -> String) =
     single { ExerciseSeeder(get(), readExerciseList) }
     single<ExerciseRepository> { RoomExerciseRepository(get(), get()) }
     single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
+    single { PlanSaver(get(), get()) }
     viewModel { PlaylistsViewModel(get()) }
+    viewModel { (playlistId: String) ->
+        PlaylistViewModel(playlistId, get(), get(), get(), get())
+    }
     single<WorkoutRepository> {
         // The zone is read each time: the phone may have travelled.
         RoomWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)

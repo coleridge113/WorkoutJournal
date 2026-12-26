@@ -1,0 +1,349 @@
+package com.luna.workoutjournal.ui.playlists
+
+import androidx.lifecycle.ViewModelStore
+import com.luna.workoutjournal.data.FakeExerciseRepository
+import com.luna.workoutjournal.data.FakePlaylistRepository
+import com.luna.workoutjournal.data.PlaylistDetail
+import com.luna.workoutjournal.data.PlaylistEntry
+import com.luna.workoutjournal.domain.NameCheck
+import com.luna.workoutjournal.domain.Plan
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PlaylistViewModelTest {
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val playlists = FakePlaylistRepository()
+    private val exercises = FakeExerciseRepository()
+    private val appScope = CoroutineScope(dispatcher)
+    private val saver = PlanSaver(playlists, appScope)
+
+    private val pullUp = PlaylistEntry("pull-up", "Pull-up", 100, Plan())
+    private val facePull = PlaylistEntry("face-pull", "Face Pull", 0, Plan())
+    private val page = PlaylistDetail("pull", "Pull day", listOf(pullUp, facePull))
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+
+    private fun viewModel() = PlaylistViewModel("pull", playlists, exercises, saver, appScope)
+
+    /** A ViewModel with the page loaded and its screen watching. */
+    private fun TestScope.opened(): PlaylistViewModel {
+        playlists.showPage(page)
+        val viewModel = viewModel()
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+        return viewModel
+    }
+
+    private val PlaylistViewModel.state get() = uiState.value
+
+    private val PlaylistViewModel.draft get() = state.panel!!.plan
+
+    private fun PlaylistViewModel.type(field: PlanField, text: String) {
+        startTyping(field)
+        typed(text)
+        commitTyped()
+    }
+
+    @Test
+    fun `nothing shows and nothing closes before the page has loaded`() = test {
+        val viewModel = viewModel()
+        val seen = mutableListOf<PlaylistUiState>()
+        backgroundScope.launch(dispatcher) { viewModel.uiState.toList(seen) }
+
+        assertNull(viewModel.state.playlist)
+        assertFalse(seen.any { it.goBack })
+    }
+
+    @Test
+    fun `the page shows the playlist`() = test {
+        val viewModel = opened()
+
+        assertEquals(page, viewModel.state.playlist)
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `the panel edits a draft and saves every change`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+
+        viewModel.moreSets()
+        viewModel.fewerReps()
+        viewModel.heavier()
+
+        val expected = Plan(sets = 4, reps = 9, weightGrams = 2_500)
+        assertEquals(expected, viewModel.draft)
+        assertEquals(expected, playlists.plans.last())
+    }
+
+    @Test
+    fun `a tap that changes nothing saves nothing`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+
+        viewModel.lighter()
+
+        assertTrue(playlists.plans.isEmpty())
+    }
+
+    @Test
+    fun `ten fast taps with slow saves end on the last value`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+        playlists.gate = CompletableDeferred()
+
+        repeat(10) { viewModel.moreReps() }
+
+        assertEquals(20, viewModel.draft.reps)
+        playlists.gate?.complete(Unit)
+        assertEquals(20, playlists.plans.last().reps)
+        // The values in between were already out of date.
+        assertEquals(2, playlists.plans.size)
+    }
+
+    @Test
+    fun `leaving mid-save still saves the newest plan`() = test {
+        val viewModel = opened()
+        val store = ViewModelStore()
+        store.put("page", viewModel)
+        viewModel.openPanel("face-pull")
+        playlists.gate = CompletableDeferred()
+        viewModel.moreSets()
+        viewModel.moreSets()
+
+        store.clear()
+        playlists.gate?.complete(Unit)
+
+        assertEquals(5, playlists.plans.last().sets)
+    }
+
+    @Test
+    fun `a failed save restores the saved plan and says so`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+        playlists.failing = true
+
+        viewModel.moreSets()
+
+        assertEquals(Plan(), viewModel.draft)
+        assertTrue(viewModel.state.saveFailed)
+
+        playlists.failing = false
+        viewModel.moreSets()
+
+        assertEquals(4, viewModel.draft.sets)
+        assertFalse(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `reopening the panel while saving shows the newest plan`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+        playlists.gate = CompletableDeferred()
+        viewModel.moreSets()
+
+        viewModel.closePanel()
+        viewModel.openPanel("face-pull")
+
+        assertEquals(4, viewModel.draft.sets)
+    }
+
+    @Test
+    fun `typed values are applied within the limits`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+
+        viewModel.type(PlanField.Sets, "0")
+        assertEquals(1, viewModel.draft.sets)
+        viewModel.type(PlanField.Sets, "50")
+        assertEquals(20, viewModel.draft.sets)
+        viewModel.type(PlanField.Reps, "500")
+        assertEquals(100, viewModel.draft.reps)
+        viewModel.type(PlanField.Weight, "62,5")
+        assertEquals(62_500L, viewModel.draft.weightGrams)
+        viewModel.type(PlanField.Weight, "2000")
+        assertEquals(1_000_000L, viewModel.draft.weightGrams)
+        viewModel.type(PlanField.Weight, "")
+        assertNull(viewModel.draft.weightGrams)
+        viewModel.type(PlanField.Sets, "")
+        assertEquals(20, viewModel.draft.sets)
+        assertEquals(viewModel.draft, playlists.plans.last())
+    }
+
+    @Test
+    fun `closing the panel applies what was typed`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+        viewModel.startTyping(PlanField.Weight)
+        viewModel.typed("40")
+
+        viewModel.closePanel()
+
+        assertNull(viewModel.state.panel)
+        assertEquals(40_000L, playlists.plans.single().weightGrams)
+    }
+
+    @Test
+    fun `a button applies what was typed first`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+        viewModel.startTyping(PlanField.Weight)
+        viewModel.typed("40")
+
+        viewModel.heavier()
+
+        assertEquals(42_500L, viewModel.draft.weightGrams)
+    }
+
+    @Test
+    fun `tapping a number without typing saves nothing`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+
+        viewModel.startTyping(PlanField.Weight)
+        viewModel.commitTyped()
+        viewModel.closePanel()
+
+        assertTrue(playlists.plans.isEmpty())
+    }
+
+    @Test
+    fun `arrows move an exercise`() = test {
+        val viewModel = opened()
+
+        viewModel.move("face-pull", up = true)
+
+        assertEquals(listOf("face-pull" to true), playlists.moves)
+    }
+
+    @Test
+    fun `a failed move says so`() = test {
+        val viewModel = opened()
+        playlists.failing = true
+
+        viewModel.move("face-pull", up = true)
+
+        assertTrue(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `removing asks first`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+
+        viewModel.askRemove()
+        viewModel.cancelRemove()
+        assertTrue(playlists.removals.isEmpty())
+
+        viewModel.askRemove()
+        viewModel.remove()
+
+        assertEquals(listOf("face-pull"), playlists.removals)
+        assertNull(viewModel.state.panel)
+        assertFalse(viewModel.state.askingToRemove)
+    }
+
+    @Test
+    fun `an answered share is saved for the exercise`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("pull-up")
+        viewModel.askShare()
+
+        viewModel.setShare(65)
+
+        assertFalse(viewModel.state.askingShare)
+        assertEquals(listOf("pull-up" to 65), exercises.shares)
+    }
+
+    @Test
+    fun `cancelling the share question changes nothing`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("pull-up")
+        viewModel.askShare()
+
+        viewModel.cancelShare()
+
+        assertFalse(viewModel.state.askingShare)
+        assertTrue(exercises.shares.isEmpty())
+        assertTrue(playlists.plans.isEmpty())
+        assertEquals(pullUp, viewModel.state.panel)
+    }
+
+    @Test
+    fun `rename keeps a refused name and closes on a good one`() = test {
+        playlists.show("Push day")
+        val viewModel = opened()
+        viewModel.askRename()
+        assertEquals("Pull day", viewModel.state.nameForm?.name)
+
+        viewModel.rename("push day")
+        assertEquals(NameCheck.Taken("Push day"), viewModel.state.nameForm?.problem)
+
+        viewModel.rename("Back day")
+        assertNull(viewModel.state.nameForm)
+        assertEquals("Back day", viewModel.state.playlist?.name)
+    }
+
+    @Test
+    fun `a failed rename keeps the typed name`() = test {
+        val viewModel = opened()
+        viewModel.askRename()
+        playlists.failing = true
+
+        viewModel.rename("Back day")
+
+        assertEquals(NameForm("Back day", failed = true), viewModel.state.nameForm)
+        assertFalse(viewModel.state.saving)
+    }
+
+    @Test
+    fun `delete closes the page once`() = test {
+        val viewModel = opened()
+        viewModel.askDelete()
+
+        viewModel.delete()
+
+        assertFalse(viewModel.state.askingToDelete)
+        assertTrue(viewModel.state.goBack)
+
+        viewModel.wentBack()
+        playlists.showPage(null)
+
+        assertFalse(viewModel.state.goBack)
+    }
+
+    @Test
+    fun `a failed delete stays on the page`() = test {
+        val viewModel = opened()
+        viewModel.askDelete()
+        playlists.failing = true
+
+        viewModel.delete()
+
+        assertFalse(viewModel.state.goBack)
+        assertTrue(viewModel.state.saveFailed)
+        assertEquals(page, viewModel.state.playlist)
+    }
+}

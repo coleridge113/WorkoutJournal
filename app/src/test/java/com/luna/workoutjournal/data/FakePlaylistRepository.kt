@@ -6,7 +6,6 @@ import com.luna.workoutjournal.domain.checkName
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.emptyFlow
 
 /** Emits nothing until [show] or a change, like a database still loading. */
 class FakePlaylistRepository : PlaylistRepository {
@@ -33,7 +32,21 @@ class FakePlaylistRepository : PlaylistRepository {
         )
     }
 
-    override fun playlist(id: String): Flow<PlaylistDetail?> = emptyFlow()
+    private val details = MutableSharedFlow<PlaylistDetail?>(replay = 1)
+    private var detail: PlaylistDetail? = null
+
+    /** Every plan passed to [savePlan], and every move and removal. */
+    val plans = mutableListOf<Plan>()
+    val moves = mutableListOf<Pair<String, Boolean>>()
+    val removals = mutableListOf<String>()
+
+    /** Sets what every [playlist] shows; null is a deleted one. */
+    fun showPage(playlist: PlaylistDetail?) {
+        detail = playlist
+        details.tryEmit(playlist)
+    }
+
+    override fun playlist(id: String): Flow<PlaylistDetail?> = details
 
     override suspend fun create(name: String): CreateResult {
         creates += name
@@ -53,19 +66,41 @@ class FakePlaylistRepository : PlaylistRepository {
     }
 
     override suspend fun delete(id: String) {
+        save()
+        showPage(null)
         show(*current.filter { it.id != id }.map { it.name }.toTypedArray())
     }
 
-    override suspend fun rename(id: String, name: String): NameCheck = error("Not faked")
+    override suspend fun rename(id: String, name: String): NameCheck {
+        save()
+        val check = checkName(name, current.filter { it.id != id }.map { it.name })
+        if (check is NameCheck.Ok) detail?.let { showPage(it.copy(name = check.name)) }
+        return check
+    }
 
-    override suspend fun move(playlistId: String, exerciseId: String, up: Boolean): Unit =
-        error("Not faked")
+    override suspend fun move(playlistId: String, exerciseId: String, up: Boolean) {
+        save()
+        moves += exerciseId to up
+    }
 
-    override suspend fun savePlan(playlistId: String, exerciseId: String, plan: Plan): Unit =
-        error("Not faked")
+    override suspend fun savePlan(playlistId: String, exerciseId: String, plan: Plan) {
+        save()
+        plans += plan
+        detail?.let { page ->
+            val exercises = page.exercises.map {
+                if (it.exerciseId == exerciseId) it.copy(plan = plan) else it
+            }
+            showPage(page.copy(exercises = exercises))
+        }
+    }
 
-    override suspend fun removeExercise(playlistId: String, exerciseId: String): Unit =
-        error("Not faked")
+    override suspend fun removeExercise(playlistId: String, exerciseId: String) {
+        save()
+        removals += exerciseId
+        detail?.let { page ->
+            showPage(page.copy(exercises = page.exercises.filter { it.exerciseId != exerciseId }))
+        }
+    }
 
     private suspend fun save() {
         gate?.await()

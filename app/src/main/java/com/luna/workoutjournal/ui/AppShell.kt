@@ -31,7 +31,7 @@ import com.luna.workoutjournal.ui.navigation.PlaylistKey
 import com.luna.workoutjournal.ui.navigation.PlaylistsKey
 import com.luna.workoutjournal.ui.navigation.TopTab
 import com.luna.workoutjournal.ui.navigation.rememberNavigationState
-import com.luna.workoutjournal.ui.playlists.PlaylistPage
+import com.luna.workoutjournal.ui.playlists.PlaylistScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistsScreen
 
 /** The tabs' screens with the floating tab bar over them. */
@@ -78,7 +78,7 @@ fun AppShell(modifier: Modifier = Modifier) {
                         }
                     }
                     entry<PlaylistKey> { key ->
-                        PlaylistPage(playlistId = key.id, onBack = navigator::goBack)
+                        PlaylistScreen(playlistId = key.id, onBack = navigator::goBack)
                     }
                 }
             ),

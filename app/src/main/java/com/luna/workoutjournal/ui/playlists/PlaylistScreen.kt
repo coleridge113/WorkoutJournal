@@ -1,0 +1,248 @@
+package com.luna.workoutjournal.ui.playlists
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.luna.workoutjournal.R
+import com.luna.workoutjournal.data.PlaylistEntry
+import com.luna.workoutjournal.ui.components.ScreenColumn
+import com.luna.workoutjournal.ui.theme.Dimmed
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+@Composable
+fun PlaylistScreen(
+    playlistId: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: PlaylistViewModel = koinViewModel { parametersOf(playlistId) }
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val playlist = state.playlist
+
+    LaunchedEffect(state.goBack) {
+        if (state.goBack) {
+            viewModel.wentBack()
+            onBack()
+        }
+    }
+
+    ScreenColumn(modifier, bottomPadding = 20.dp) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            // The arrow and the dots line up with the edges of the text below.
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .offset(x = (-12).dp)
+                    .size(48.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_back),
+                    contentDescription = stringResource(R.string.back)
+                )
+            }
+            if (playlist != null) {
+                PlaylistMenu(onRename = viewModel::askRename, onDelete = viewModel::askDelete)
+            }
+        }
+        if (playlist != null) {
+            Text(
+                text = playlist.name,
+                style = MaterialTheme.typography.displaySmall,
+                modifier = Modifier
+                    .padding(bottom = 14.dp)
+                    .semantics { heading() }
+            )
+            if (state.saveFailed && state.panel == null) SaveFailed()
+            Column {
+                playlist.exercises.forEachIndexed { index, exercise ->
+                    ExerciseRow(
+                        exercise = exercise,
+                        isFirst = index == 0,
+                        isLast = index == playlist.exercises.lastIndex,
+                        onOpen = { viewModel.openPanel(exercise.exerciseId) },
+                        onMove = { up -> viewModel.move(exercise.exerciseId, up) }
+                    )
+                }
+            }
+        }
+    }
+
+    if (playlist == null) return
+    state.panel?.let { ExercisePanel(it, state.saveFailed, viewModel) }
+    if (state.askingShare) {
+        ShareQuestion(onAnswer = viewModel::setShare, onCancel = viewModel::cancelShare)
+    }
+    state.panel?.takeIf { state.askingToRemove }?.let {
+        Confirmation(
+            question = stringResource(R.string.remove_question, it.name, playlist.name),
+            confirmLabel = stringResource(R.string.remove),
+            onConfirm = viewModel::remove,
+            onCancel = viewModel::cancelRemove
+        )
+    }
+    if (state.askingToDelete) {
+        Confirmation(
+            question = stringResource(R.string.delete_question, playlist.name),
+            confirmLabel = stringResource(R.string.delete),
+            onConfirm = viewModel::delete,
+            onCancel = viewModel::cancelDelete
+        )
+    }
+    state.nameForm?.let { form ->
+        NameDialog(
+            title = stringResource(R.string.rename_playlist),
+            confirmLabel = stringResource(R.string.save),
+            form = form,
+            saving = state.saving,
+            onNameChange = viewModel::nameChanged,
+            onSave = viewModel::rename,
+            onDismiss = viewModel::closeName
+        )
+    }
+}
+
+@Composable
+fun SaveFailed(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.save_failed),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    )
+}
+
+@Composable
+private fun PlaylistMenu(onRename: () -> Unit, onDelete: () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Box(Modifier.offset(x = 12.dp)) {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more),
+                contentDescription = stringResource(R.string.playlist_menu)
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.rename)) },
+                onClick = {
+                    open = false
+                    onRename()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.delete)) },
+                onClick = {
+                    open = false
+                    onDelete()
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExerciseRow(
+    exercise: PlaylistEntry,
+    isFirst: Boolean,
+    isLast: Boolean,
+    onOpen: () -> Unit,
+    onMove: (up: Boolean) -> Unit
+) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onOpen)
+                .padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(text = exercise.name, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = planText(exercise.plan, exercise.sharePercent),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Arrow(
+            icon = R.drawable.ic_up,
+            label = stringResource(R.string.move_up, exercise.name),
+            enabled = !isFirst,
+            onClick = { onMove(true) }
+        )
+        Arrow(
+            icon = R.drawable.ic_down,
+            label = stringResource(R.string.move_down, exercise.name),
+            enabled = !isLast,
+            onClick = { onMove(false) }
+        )
+    }
+}
+
+@Composable
+private fun Arrow(icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(48.dp),
+        enabled = enabled,
+        colors = IconButtonDefaults.iconButtonColors(disabledContentColor = Dimmed)
+    ) {
+        Icon(painter = painterResource(icon), contentDescription = label)
+    }
+}
+
+@Composable
+private fun Confirmation(
+    question: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        text = { Text(question, style = MaterialTheme.typography.bodyLarge) },
+        confirmButton = { Button(onClick = onConfirm) { Text(confirmLabel) } },
+        dismissButton = {
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}

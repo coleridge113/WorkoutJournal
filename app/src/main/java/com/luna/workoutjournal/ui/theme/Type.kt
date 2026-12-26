@@ -42,6 +42,8 @@ val Typography = Typography(
     // Row and dialog title
     headlineSmall = archivoStyle(weight = 800, size = 24, lineHeight = 28, width = 112f)
         .copy(letterSpacing = (-0.02).em),
+    // An exercise's name in a list
+    titleMedium = archivoStyle(weight = 700, size = 17, lineHeight = 23),
     // Body
     bodyLarge = archivoStyle(weight = 400, size = 16, lineHeight = 22),
     // Secondary

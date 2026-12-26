@@ -1,8 +1,9 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/playlists (local, not pushed; includes main up to PR #4)
-State: tasks 1 to 4 of 7 done, plus P10 (`seed()` runs on `Dispatchers.IO` itself). All four checks pass.
+State: tasks 1 to 5 of 7 done, plus P10 (`seed()` runs on `Dispatchers.IO` itself). All four checks pass.
 Note: `checkName` has no "own name" argument, so a rename leaves that name out of `taken`. Change a `Plan` only through its `with*`, `heavier` and `lighter` functions. `parseKg` returns null for empty text, so check for empty first.
-NEXT: task 5. Replace the placeholder `PlaylistPage` in `PlaylistsScreen.kt`. Keep `uiState` on `SharingStarted.Lazily` where a stale replay would matter. `NameDialog` takes a `NameForm`; its taken-name message is playlist-only.
+NEXT: task 6. Saves that must outlive a screen run on the app `CoroutineScope` from Koin (main thread). `ShareQuestion(onAnswer, onCancel)` is ready to reuse.
+Task 7 still to check: TalkBack, 320 dp, large text on the share and rename dialogs, rotation with a dialog open.
 For task 6: catch a failing `loadBuiltIn()`, and don't offer "Create an exercise" while the list is empty (a built-in name could be taken twice); test that.
 A real phone is on adb: set `ANDROID_SERIAL` to the emulator before any `installDebug` or `adb` command.
 

@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -69,41 +67,6 @@ fun PlaylistsScreen(
     }
     // A new playlist opens on top of this tab, so there is no tab to change.
     PlaylistCreation(state, viewModel, onShowPlaylists, onOpenPlaylist)
-}
-
-/** Only the way back and the name, for now. */
-@Composable
-fun PlaylistPage(
-    playlistId: String,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: PlaylistsViewModel = koinViewModel()
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val name = (state.content as? PlaylistsContent.Playlists)
-        ?.playlists?.firstOrNull { it.id == playlistId }?.name
-
-    ScreenColumn(modifier, bottomPadding = 20.dp) {
-        IconButton(
-            onClick = onBack,
-            // The arrow lines up with the title below it.
-            modifier = Modifier
-                .offset(x = (-12).dp)
-                .size(48.dp)
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_back),
-                contentDescription = stringResource(R.string.back)
-            )
-        }
-        if (name != null) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.displaySmall,
-                modifier = Modifier.semantics { heading() }
-            )
-        }
-    }
 }
 
 @Composable
