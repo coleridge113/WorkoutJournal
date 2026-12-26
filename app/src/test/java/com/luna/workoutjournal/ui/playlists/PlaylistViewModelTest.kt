@@ -3,10 +3,13 @@ package com.luna.workoutjournal.ui.playlists
 import androidx.lifecycle.ViewModelStore
 import com.luna.workoutjournal.data.FakeExerciseRepository
 import com.luna.workoutjournal.data.FakePlaylistRepository
+import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +36,8 @@ class PlaylistViewModelTest {
     private val exercises = FakeExerciseRepository()
     private val appScope = CoroutineScope(dispatcher)
     private val saver = PlanSaver(playlists, appScope)
+    private val workouts = FakeWorkoutRepository()
+    private val queue = WorkoutQueue(appScope)
 
     private val pullUp = PlaylistEntry("pull-up", "Pull-up", 100, Plan())
     private val facePull = PlaylistEntry("face-pull", "Face Pull", 0, Plan())
@@ -46,7 +51,8 @@ class PlaylistViewModelTest {
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-    private fun viewModel() = PlaylistViewModel("pull", playlists, exercises, saver, appScope)
+    private fun viewModel() =
+        PlaylistViewModel("pull", playlists, exercises, saver, appScope, workouts, queue)
 
     /** A ViewModel with the page loaded and its screen watching. */
     private fun TestScope.opened(): PlaylistViewModel {
@@ -479,5 +485,45 @@ class PlaylistViewModelTest {
 
         assertFalse(viewModel.state.deleteRefused)
         assertEquals(page, viewModel.state.playlist)
+    }
+
+    @Test
+    fun `starting opens the workout once`() = test {
+        val viewModel = opened()
+        workouts.gate = CompletableDeferred()
+
+        viewModel.start()
+        viewModel.start()
+        workouts.gate?.complete(Unit)
+
+        assertEquals(listOf("start pull"), workouts.writes)
+        assertEquals("workout", viewModel.state.openWorkout)
+
+        viewModel.workoutOpened()
+        assertNull(viewModel.state.openWorkout)
+    }
+
+    @Test
+    fun `a failed start says so and can be tried again`() = test {
+        val viewModel = opened()
+        workouts.failing = true
+
+        viewModel.start()
+
+        assertTrue(viewModel.state.saveFailed)
+        assertNull(viewModel.state.openWorkout)
+        workouts.failing = false
+        viewModel.start()
+        assertEquals("workout", viewModel.state.openWorkout)
+    }
+
+    @Test
+    fun `a start that did not happen opens nothing`() = test {
+        val viewModel = opened()
+        workouts.startResult = StartResult.CannotStart
+
+        viewModel.start()
+
+        assertNull(viewModel.state.openWorkout)
     }
 }

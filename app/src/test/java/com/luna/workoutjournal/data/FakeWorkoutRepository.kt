@@ -93,13 +93,13 @@ class FakeWorkoutRepository : WorkoutRepository {
     override suspend fun discardIfEmpty(workoutId: String) = write("discardIfEmpty $workoutId")
 
     private suspend fun answer(call: String): Boolean {
-        if (!refusing) write(call)
+        write(call, record = !refusing)
         return !refusing
     }
 
-    private suspend fun write(call: String) {
+    private suspend fun write(call: String, record: Boolean = true) {
         gate?.await()
         if (failing) throw IllegalStateException("The disk is full")
-        writes += call
+        if (record) writes += call
     }
 }

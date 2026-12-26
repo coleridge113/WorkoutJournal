@@ -1,0 +1,446 @@
+package com.luna.workoutjournal.ui.workout
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.luna.workoutjournal.R
+import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.ui.components.NumberField
+import com.luna.workoutjournal.ui.components.StepButton
+import com.luna.workoutjournal.ui.playlists.SaveFailed
+import com.luna.workoutjournal.ui.playlists.formatKg
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+/** Exercise buttons that fit across the screen; more scroll sideways. */
+private const val TABS_ACROSS = 5
+
+/** A workout in progress. [active] while it is the screen on top, for Back. */
+@Composable
+fun WorkoutScreen(
+    workoutId: String,
+    active: Boolean,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: WorkoutViewModel = koinViewModel { parametersOf(workoutId) }
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val focus = LocalFocusManager.current
+
+    LaunchedEffect(state.close) {
+        if (state.close) {
+            focus.clearFocus()
+            viewModel.closed()
+            onClose()
+        }
+    }
+    BackHandler(enabled = active, onBack = viewModel::leave)
+
+    val page = state.page ?: return
+
+    /** Applies anything being typed before the button does its own change. */
+    fun tap(action: () -> Unit): () -> Unit = {
+        focus.clearFocus()
+        action()
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 16.dp)
+    ) {
+        TopBar(
+            page.playlistName,
+            onLeave = tap(viewModel::leave),
+            onFinish = tap(viewModel::finish)
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+        ) {
+            VolumeHeader(page.volumeGrams, page.volume, Modifier.padding(top = 12.dp))
+            ExerciseTabs(
+                tabs = page.tabs,
+                onSelect = { id -> tap { viewModel.select(id) }() },
+                modifier = Modifier.padding(top = 18.dp)
+            )
+            ExerciseTitle(page.exercise, Modifier.padding(top = 22.dp, bottom = 12.dp))
+            page.exercise.rows.forEach { SetLine(it, page.exercise.sharePercent) }
+            if (page.exercise.button is MainButton.Log) {
+                // Each exercise gets its own fields, so one can't type into another.
+                key(page.exercise.id) {
+                    Dials(page.exercise, viewModel, ::tap, Modifier.padding(top = 18.dp))
+                }
+            }
+        }
+        if (state.saveFailed) SaveFailed(Modifier.padding(top = 8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+                .heightIn(min = 48.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            if (page.canUndo) UnderlinedButton(R.string.undo_last_set, tap(viewModel::undo))
+        }
+        MainAction(
+            button = page.exercise.button,
+            onLog = tap(viewModel::log),
+            onNext = { id -> tap { viewModel.select(id) }() },
+            onFinish = tap(viewModel::finish)
+        )
+    }
+}
+
+@Composable
+private fun TopBar(title: String, onLeave: () -> Unit, onFinish: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+    ) {
+        IconButton(
+            onClick = onLeave,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = (-12).dp)
+                .size(48.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_down),
+                contentDescription = stringResource(R.string.leave_workout)
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 64.dp)
+        )
+        UnderlinedButton(
+            R.string.finish,
+            onFinish,
+            Modifier
+                .align(Alignment.CenterEnd)
+                .offset(x = 12.dp)
+        )
+    }
+}
+
+@Composable
+private fun UnderlinedButton(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    TextButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp)) {
+        Text(text = stringResource(label), textDecoration = TextDecoration.Underline)
+    }
+}
+
+/** One numbered button for each exercise, ticked once its planned sets are done. */
+@Composable
+private fun ExerciseTabs(
+    tabs: List<ExerciseTab>,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val gap = 6.dp
+    val scroll = rememberScrollState()
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val width = (maxWidth - gap * (TABS_ACROSS - 1)) / TABS_ACROSS
+        val selected = tabs.indexOfFirst { it.selected }
+        val step = with(LocalDensity.current) { (width + gap).roundToPx() }
+        // Keeps the shown exercise's button in view, with the one before it.
+        LaunchedEffect(selected) { scroll.animateScrollTo((selected - 1).coerceAtLeast(0) * step) }
+        Row(
+            modifier = Modifier.horizontalScroll(scroll),
+            horizontalArrangement = Arrangement.spacedBy(gap)
+        ) {
+            tabs.forEachIndexed { index, tab ->
+                Tab(index + 1, tab, { onSelect(tab.exerciseId) }, Modifier.width(width))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tab(number: Int, tab: ExerciseTab, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val content = if (tab.selected) scheme.onPrimary else scheme.onSurfaceVariant
+    val label = pluralStringResource(
+        R.plurals.exercise_tab,
+        tab.plannedSets,
+        tab.name,
+        tab.loggedSets,
+        tab.plannedSets
+    )
+    Box(
+        modifier = modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (tab.selected) scheme.primary else scheme.surfaceContainer)
+            .selectable(selected = tab.selected, role = Role.Tab, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) {
+        if (tab.done) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(20.dp)
+            )
+        } else {
+            Text(
+                text = number.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                color = content
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExerciseTitle(exercise: ShownExercise, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = exercise.name,
+            style = MaterialTheme.typography.headlineLarge,
+            modifier = Modifier.semantics { heading() }
+        )
+        Text(
+            text = exercise.bodyWeightGrams
+                ?.let { stringResource(R.string.counts_body_weight, formatKg(it)) }
+                ?: stringResource(R.string.exercise_place, exercise.number, exercise.count),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** A set: last time's result and today's. */
+@Composable
+private fun SetLine(row: SetRow, sharePercent: Int?) {
+    val scheme = MaterialTheme.colorScheme
+    val color = if (row.today != null || row.isNext) scheme.onSurface else scheme.onSurfaceVariant
+    val logged = stringResource(R.string.set_logged)
+    Column(Modifier.semantics(mergeDescendants = true) {}) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 46.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.set_number, row.number),
+                style = MaterialTheme.typography.bodyLarge,
+                color = color,
+                modifier = Modifier.width(56.dp)
+            )
+            Text(
+                text = row.lastTime?.let {
+                    stringResource(
+                        R.string.last_set,
+                        setText(it.weightGrams, it.reps, sharePercent)
+                    )
+                }.orEmpty(),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            val today = row.today
+            Text(
+                text = when {
+                    today != null -> setText(today.weightGrams, today.reps, today.sharePercent)
+                    row.isNext -> stringResource(R.string.set_now)
+                    else -> ""
+                },
+                style = MaterialTheme.typography.titleMedium,
+                color = color,
+                textAlign = TextAlign.End,
+                modifier = Modifier.padding(end = 12.dp)
+            )
+            Box(Modifier.size(22.dp)) {
+                if (today != null) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check),
+                        contentDescription = logged
+                    )
+                }
+            }
+        }
+        HorizontalDivider(color = scheme.outlineVariant)
+    }
+}
+
+/** The next set's weight and reps. */
+@Composable
+private fun Dials(
+    exercise: ShownExercise,
+    viewModel: WorkoutViewModel,
+    tap: (() -> Unit) -> () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val weight = exercise.weightGrams
+    val reps = exercise.reps
+    val asPlan = Plan(reps = reps, weightGrams = weight)
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Dial(
+            label = stringResource(
+                if ((exercise.sharePercent ?: 0) > 0) R.string.added_kg else R.string.kg
+            ),
+            value = weight?.let(::formatKg).orEmpty(),
+            keyboard = KeyboardType.Decimal,
+            fewerLabel = stringResource(R.string.less_weight),
+            moreLabel = stringResource(R.string.more_weight),
+            canLower = asPlan.lighter() != asPlan,
+            canRaise = asPlan.heavier() != asPlan,
+            onFewer = tap(viewModel::lighter),
+            onMore = tap(viewModel::heavier),
+            onStart = { viewModel.startTyping(SetField.Weight) },
+            viewModel = viewModel,
+            modifier = Modifier.weight(1f)
+        )
+        Dial(
+            label = stringResource(R.string.reps),
+            value = reps?.toString().orEmpty(),
+            keyboard = KeyboardType.Number,
+            fewerLabel = stringResource(R.string.fewer_reps),
+            moreLabel = stringResource(R.string.more_reps),
+            canLower = reps == null || asPlan.withReps(reps - 1) != asPlan,
+            canRaise = reps == null || asPlan.withReps(reps + 1) != asPlan,
+            onFewer = tap(viewModel::fewerReps),
+            onMore = tap(viewModel::moreReps),
+            onStart = { viewModel.startTyping(SetField.Reps) },
+            viewModel = viewModel,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+/** A large number to type, with a button under each side. */
+@Composable
+private fun Dial(
+    label: String,
+    value: String,
+    keyboard: KeyboardType,
+    fewerLabel: String,
+    moreLabel: String,
+    canLower: Boolean,
+    canRaise: Boolean,
+    onFewer: () -> Unit,
+    onMore: () -> Unit,
+    onStart: () -> Unit,
+    viewModel: WorkoutViewModel,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(22.dp))
+            .padding(start = 10.dp, top = 14.dp, end = 10.dp, bottom = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        NumberField(
+            label = label,
+            value = value,
+            keyboard = keyboard,
+            onStart = onStart,
+            onType = viewModel::typed,
+            onCommit = viewModel::commitTyped,
+            textStyle = MaterialTheme.typography.displaySmall,
+            background = MaterialTheme.colorScheme.surfaceContainer
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val button = Modifier
+                .weight(1f)
+                .height(48.dp)
+            StepButton(R.drawable.ic_minus, fewerLabel, canLower, onFewer, button)
+            StepButton(R.drawable.ic_add, moreLabel, canRaise, onMore, button)
+        }
+    }
+}
+
+@Composable
+private fun MainAction(
+    button: MainButton,
+    onLog: () -> Unit,
+    onNext: (String) -> Unit,
+    onFinish: () -> Unit
+) {
+    val (text, onClick) = when (button) {
+        is MainButton.Log -> stringResource(R.string.log_set, button.setNumber) to onLog
+
+        is MainButton.Next ->
+            stringResource(R.string.next_exercise, button.name) to { onNext(button.exerciseId) }
+
+        MainButton.Finish -> stringResource(R.string.finish_workout) to onFinish
+    }
+    Button(
+        onClick = onClick,
+        enabled = button !is MainButton.Log || button.enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+    ) {
+        Text(text = text, textAlign = TextAlign.Center)
+    }
+}

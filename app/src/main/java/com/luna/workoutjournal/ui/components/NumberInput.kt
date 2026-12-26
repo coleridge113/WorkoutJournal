@@ -1,0 +1,136 @@
+package com.luna.workoutjournal.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.luna.workoutjournal.R
+
+/** A plus or minus button beside a number. */
+@Composable
+fun StepButton(
+    icon: Int,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilledIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+    ) {
+        Icon(painter = painterResource(icon), contentDescription = label)
+    }
+}
+
+/** Shows [value] until it is focused; what is typed applies on Done or on leaving. */
+@Composable
+fun NumberField(
+    label: String,
+    value: String,
+    keyboard: KeyboardType,
+    onStart: () -> Unit,
+    onType: (String) -> Unit,
+    onCommit: () -> Unit,
+    modifier: Modifier = Modifier,
+    textStyle: TextStyle = MaterialTheme.typography.headlineSmall,
+    background: Color = MaterialTheme.colorScheme.secondaryContainer
+) {
+    val field = rememberTextFieldState(value)
+    var focused by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val commit by rememberUpdatedState(onCommit)
+
+    LaunchedEffect(value, focused) {
+        if (!focused) field.setTextAndPlaceCursorAtEnd(value)
+    }
+    LaunchedEffect(focused) {
+        if (focused) {
+            // So typing replaces the number.
+            field.edit { selection = TextRange(0, length) }
+            snapshotFlow { field.text.toString() }.collect(onType)
+        }
+    }
+    DisposableEffect(Unit) { onDispose { commit() } }
+
+    BasicTextField(
+        state = field,
+        modifier = modifier
+            .onFocusChanged {
+                if (it.isFocused != focused) {
+                    focused = it.isFocused
+                    if (it.isFocused) onStart() else onCommit()
+                }
+            }
+            .semantics { contentDescription = label },
+        textStyle = textStyle.copy(
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
+        ),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Done),
+        onKeyboardAction = { focus.clearFocus() },
+        decorator = { input ->
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .background(background, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (field.text.isEmpty() && !focused) {
+                    Text(
+                        text = stringResource(R.string.blank_value),
+                        style = textStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                input()
+            }
+        }
+    )
+}

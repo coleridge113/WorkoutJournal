@@ -40,10 +40,12 @@ import com.luna.workoutjournal.ui.navigation.PickerKey
 import com.luna.workoutjournal.ui.navigation.PlaylistKey
 import com.luna.workoutjournal.ui.navigation.PlaylistsKey
 import com.luna.workoutjournal.ui.navigation.TopTab
+import com.luna.workoutjournal.ui.navigation.WorkoutKey
 import com.luna.workoutjournal.ui.navigation.rememberNavigationState
 import com.luna.workoutjournal.ui.playlists.PickerScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistsScreen
+import com.luna.workoutjournal.ui.workout.WorkoutScreen
 
 /** The tabs' screens with the floating tab bar over them. */
 @Composable
@@ -99,7 +101,17 @@ fun AppShell(modifier: Modifier = Modifier) {
                                     if (state.currentStack.lastOrNull() == key) {
                                         navigator.navigate(PickerKey(key.id))
                                     }
-                                }
+                                },
+                                onOpenWorkout = navigator::openWorkout
+                            )
+                        }
+                    }
+                    entry<WorkoutKey>(metadata = slideOutOnBack) { key ->
+                        Surface(Modifier.fillMaxSize()) {
+                            WorkoutScreen(
+                                workoutId = key.workoutId,
+                                active = state.currentStack.lastOrNull() == key,
+                                onClose = navigator::closeWorkout
                             )
                         }
                     }

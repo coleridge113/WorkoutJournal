@@ -1,7 +1,9 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/workout-logging (from `main` after PR #5)
-State: tasks 1–4 of 12 done, all four checks green.
-NEXT: task 5, workout screen.
+State: tasks 1–5 of 12 done, all four checks green.
+NEXT: task 6, starting from everywhere.
+Not yet checked on the emulator from task 5: 320 dp, TalkBack, double tap, "Don't keep activities", an empty workout dropped on leaving (task 12). `WorkoutRepository.preFill` has no caller in the app (Review & ship).
+Task 4 review nits, for Review & ship: `requireSetValues` has no upper limits (screens must keep to 1,000 kg and 100 reps); unused `val workout` at `WorkoutRepositoryTest.kt:838`; stale test name at `:217`; share set limits and the add-exercises code; move today's-list tests to their own file.
 Choices made in task 3, to tell the user: an empty open workout over 12 hours old is replaced, not resumed; a refused delete has an "OK" button.
 Task 3 review nits, for Review & ship: two comments in `WorkoutRepository` overstate (`startNow` "another day", `start` "dropped first"); "open with no sets" is worked out in three places; `PlaylistRepository.delete` wants early returns; untested: resume after the playlist is emptied, `finishAndStart` over an empty workout.
 For Review & ship (task 1 review, nit): `WorkoutRepositoryTest.kt:137` undo test would pass if undo sorted by time; make `loggedAt` disagree with `sequence`. Also: drop the Kotlin default `sequence = 0`; share one migration list between the app and `MigrationTest`.

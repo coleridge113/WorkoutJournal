@@ -102,4 +102,34 @@
     <string name="uses_body_weight">Does it use your body weight?</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
+
+    <string name="start_workout">Start workout</string>
+    <string name="leave_workout">Leave workout</string>
+    <string name="finish">Finish</string>
+    <string name="finish_workout">Finish workout</string>
+    <string name="todays_square">Today\'s heatmap square</string>
+    <string name="volume_kg">%1$s kg</string>
+    <string name="goal_needs_more">Your usual shows after 3 finished workouts. %1$d so far.</string>
+    <string name="goal_to_usual">%1$s kg to your usual</string>
+    <string name="goal_to_best">%1$s kg to your best</string>
+    <string name="goal_matches_best">Matches your best</string>
+    <string name="goal_new_best">New best</string>
+    <plurals name="exercise_tab">
+        <item quantity="one">%1$s, %2$d of %3$d set logged</item>
+        <item quantity="other">%1$s, %2$d of %3$d sets logged</item>
+    </plurals>
+    <string name="exercise_place">Exercise %1$d of %2$d</string>
+    <string name="counts_body_weight">Counts your body weight, %1$s kg</string>
+    <string name="set_number">Set %1$d</string>
+    <string name="last_set">Last %1$s</string>
+    <string name="set_now">Now</string>
+    <string name="set_logged">Logged</string>
+    <string name="set_weighted">%1$s × %2$d</string>
+    <string name="set_body">Body × %1$d</string>
+    <string name="set_body_added">Body + %1$s × %2$d</string>
+    <string name="kg">kg</string>
+    <string name="added_kg">Added kg</string>
+    <string name="undo_last_set">Undo last set</string>
+    <string name="log_set">Log set %1$d</string>
+    <string name="next_exercise">Next: %1$s</string>
 </resources>

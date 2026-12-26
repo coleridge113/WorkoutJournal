@@ -13,6 +13,7 @@ import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
+import com.luna.workoutjournal.ui.workout.WorkoutViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -45,6 +46,7 @@ class AppModuleTest {
         assertNotNull(koin.get<PlaylistsViewModel>())
         assertNotNull(koin.get<PlaylistViewModel> { parametersOf("playlist") })
         assertNotNull(koin.get<PickerViewModel> { parametersOf("playlist") })
+        assertNotNull(koin.get<WorkoutViewModel> { parametersOf("workout") })
 
         app.close()
         database.close()

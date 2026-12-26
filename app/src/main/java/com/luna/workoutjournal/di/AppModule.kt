@@ -12,6 +12,8 @@ import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlanSaver
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
+import com.luna.workoutjournal.ui.workout.WorkoutViewModel
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -39,9 +41,11 @@ fun appModule(openDatabase: () -> AppDatabase, readExerciseList: () -> String) =
     single { PlanSaver(get(), get()) }
     viewModel { PlaylistsViewModel(get()) }
     viewModel { (playlistId: String) ->
-        PlaylistViewModel(playlistId, get(), get(), get(), get())
+        PlaylistViewModel(playlistId, get(), get(), get(), get(), get(), get())
     }
     viewModel { (playlistId: String) -> PickerViewModel(playlistId, get(), get(), get()) }
+    single { WorkoutQueue(get()) }
+    viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get()) }
     single<WorkoutRepository> {
         // The zone is read each time: the phone may have travelled.
         RoomWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)

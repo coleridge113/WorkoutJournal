@@ -6,9 +6,12 @@ import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.inOrder
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -35,7 +38,9 @@ data class PlaylistUiState(
     val askingToDelete: Boolean = false,
     /** The delete was refused for an unfinished workout. */
     val deleteRefused: Boolean = false,
-    val saveFailed: Boolean = false
+    val saveFailed: Boolean = false,
+    /** A workout the screen should open, then call [PlaylistViewModel.workoutOpened]. */
+    val openWorkout: String? = null
 )
 
 /** A number being typed. [text] is null until the field reports it. */
@@ -58,7 +63,9 @@ private data class Screen(
     /** [order] has changed since it was last saved. */
     val moved: Boolean = false,
     val savingOrders: Int = 0,
-    val wentBack: Boolean = false
+    val wentBack: Boolean = false,
+    val starting: Boolean = false,
+    val openWorkout: String? = null
 )
 
 /**
@@ -69,7 +76,9 @@ class PlaylistViewModel(
     private val playlists: PlaylistRepository,
     private val exercises: ExerciseRepository,
     private val planSaver: PlanSaver,
-    private val appScope: CoroutineScope
+    private val appScope: CoroutineScope,
+    private val workouts: WorkoutRepository,
+    private val queue: WorkoutQueue
 ) : ViewModel() {
     private val screen = MutableStateFlow(Screen())
 
@@ -107,8 +116,29 @@ class PlaylistViewModel(
         saving = screen.saving,
         askingToDelete = screen.askingToDelete,
         deleteRefused = screen.deleteRefused,
-        saveFailed = screen.saveFailed
+        saveFailed = screen.saveFailed,
+        openWorkout = screen.openWorkout
     )
+
+    fun start() {
+        if (screen.value.starting) return
+        screen.update { it.copy(starting = true, saveFailed = false) }
+        val started = queue.submit { workouts.start(playlistId) }
+        viewModelScope.launch {
+            val result = started.await()
+            screen.update {
+                it.copy(
+                    starting = false,
+                    openWorkout = (result.getOrNull() as? StartResult.Started)?.workoutId,
+                    saveFailed = result.isFailure
+                )
+            }
+        }
+    }
+
+    fun workoutOpened() {
+        screen.update { it.copy(openWorkout = null) }
+    }
 
     fun wentBack() {
         screen.update { it.copy(wentBack = true) }

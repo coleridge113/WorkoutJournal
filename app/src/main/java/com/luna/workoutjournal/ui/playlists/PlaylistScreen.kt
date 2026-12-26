@@ -76,6 +76,7 @@ fun PlaylistScreen(
     playlistId: String,
     onBack: () -> Unit,
     onAddExercise: () -> Unit,
+    onOpenWorkout: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlaylistViewModel = koinViewModel { parametersOf(playlistId) }
 ) {
@@ -86,6 +87,13 @@ fun PlaylistScreen(
         if (state.goBack) {
             viewModel.wentBack()
             onBack()
+        }
+    }
+
+    LaunchedEffect(state.openWorkout) {
+        state.openWorkout?.let {
+            viewModel.workoutOpened()
+            onOpenWorkout(it)
         }
     }
 
@@ -100,91 +108,102 @@ fun PlaylistScreen(
         viewModel.moveExercise(from.key as String, to.key as String)
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier
-            .fillMaxSize()
-            .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-            ),
-        // Narrower than the text's margin, so a lifted row has room around it.
-        contentPadding = PaddingValues(
-            start = 20.dp - LiftMargin,
-            top = 10.dp,
-            end = 20.dp - LiftMargin,
-            bottom = 20.dp + navigationBar
-        )
-    ) {
-        item(key = HEADER_KEY) {
-            Column(
-                modifier = Modifier.padding(
-                    start = LiftMargin,
-                    end = LiftMargin,
-                    bottom = 4.dp
+    // An empty playlist has nothing to start; its page offers adding instead.
+    val canStart = playlist?.exercises?.isNotEmpty() == true
+    Column(modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                    )
                 ),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    // The arrow and the dots line up with the edges of the text below.
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .offset(x = (-12).dp)
-                            .size(48.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_back),
-                            contentDescription = stringResource(R.string.back)
-                        )
+            // Narrower than the text's margin, so a lifted row has room around it.
+            contentPadding = PaddingValues(
+                start = 20.dp - LiftMargin,
+                top = 10.dp,
+                end = 20.dp - LiftMargin,
+                bottom = if (canStart) 0.dp else 20.dp + navigationBar
+            )
+        ) {
+            item(key = HEADER_KEY) {
+                Column(
+                    modifier = Modifier.padding(
+                        start = LiftMargin,
+                        end = LiftMargin,
+                        bottom = 4.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        // The arrow and the dots line up with the edges of the text below.
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier
+                                .offset(x = (-12).dp)
+                                .size(48.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_back),
+                                contentDescription = stringResource(R.string.back)
+                            )
+                        }
+                        if (playlist != null) {
+                            PlaylistMenu(
+                                onRename = viewModel::askRename,
+                                onDelete = viewModel::askDelete
+                            )
+                        }
                     }
                     if (playlist != null) {
-                        PlaylistMenu(
-                            onRename = viewModel::askRename,
-                            onDelete = viewModel::askDelete
+                        Text(
+                            text = playlist.name,
+                            style = MaterialTheme.typography.displaySmall,
+                            modifier = Modifier
+                                .padding(bottom = 14.dp)
+                                .semantics { heading() }
+                        )
+                        if (state.saveFailed && state.panel == null) SaveFailed()
+                    }
+                }
+            }
+            if (playlist != null) {
+                itemsIndexed(
+                    playlist.exercises,
+                    key = { _, it -> it.exerciseId }
+                ) { index, exercise ->
+                    ReorderableItem(
+                        state = reorderState,
+                        key = exercise.exerciseId,
+                        // Rows slide aside, but appear and go at once.
+                        animateItemModifier = Modifier.animateItem(
+                            fadeInSpec = null,
+                            fadeOutSpec = null
+                        )
+                    ) { isDragging ->
+                        ExerciseRow(
+                            exercise = exercise,
+                            isFirst = index == 0,
+                            isLast = index == playlist.exercises.lastIndex,
+                            isDragging = isDragging,
+                            onDragStarted = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onDragStopped = viewModel::saveOrder,
+                            onOpen = { viewModel.openPanel(exercise.exerciseId) },
+                            onMove = { up -> viewModel.move(exercise.exerciseId, up) }
                         )
                     }
                 }
-                if (playlist != null) {
-                    Text(
-                        text = playlist.name,
-                        style = MaterialTheme.typography.displaySmall,
-                        modifier = Modifier
-                            .padding(bottom = 14.dp)
-                            .semantics { heading() }
-                    )
-                    if (state.saveFailed && state.panel == null) SaveFailed()
+                item(key = ADD_KEY) {
+                    AddExerciseRow(onAddExercise, Modifier.padding(horizontal = LiftMargin))
                 }
             }
         }
-        if (playlist != null) {
-            itemsIndexed(playlist.exercises, key = { _, it -> it.exerciseId }) { index, exercise ->
-                ReorderableItem(
-                    state = reorderState,
-                    key = exercise.exerciseId,
-                    // Rows slide aside, but appear and go at once.
-                    animateItemModifier = Modifier.animateItem(
-                        fadeInSpec = null,
-                        fadeOutSpec = null
-                    )
-                ) { isDragging ->
-                    ExerciseRow(
-                        exercise = exercise,
-                        isFirst = index == 0,
-                        isLast = index == playlist.exercises.lastIndex,
-                        isDragging = isDragging,
-                        onDragStarted = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        },
-                        onDragStopped = viewModel::saveOrder,
-                        onOpen = { viewModel.openPanel(exercise.exerciseId) },
-                        onMove = { up -> viewModel.move(exercise.exerciseId, up) }
-                    )
-                }
-            }
-            item(key = ADD_KEY) {
-                AddExerciseRow(onAddExercise, Modifier.padding(horizontal = LiftMargin))
-            }
-        }
+        if (canStart) StartButton(viewModel::start)
     }
 
     if (playlist == null) return
@@ -234,6 +253,24 @@ fun PlaylistScreen(
             onSave = viewModel::rename,
             onDismiss = viewModel::closeName
         )
+    }
+}
+
+@Composable
+private fun StartButton(onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                )
+            )
+            .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 16.dp)
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+    ) {
+        Text(stringResource(R.string.start_workout))
     }
 }
 
