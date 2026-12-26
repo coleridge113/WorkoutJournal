@@ -116,4 +116,16 @@ class NavigatorTest {
         assertEquals(HomeKey, state.currentTab)
         assertEquals(listOf(HomeKey), stack(HomeKey))
     }
+
+    @Test
+    fun `asking twice to leave a page stays on its tab`() {
+        navigator.selectTab(PlaylistsKey)
+        navigator.navigate(DetailKey)
+
+        navigator.goBackFrom(DetailKey)
+        navigator.goBackFrom(DetailKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+    }
 }

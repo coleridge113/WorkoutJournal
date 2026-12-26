@@ -37,6 +37,14 @@ class Navigator(private val state: NavigationState) {
         }
     }
 
+    /**
+     * Goes back only while [page] is on top. A page stays tappable as it slides away, so it
+     * can ask twice, and the second time must not leave its tab.
+     */
+    fun goBackFrom(page: NavKey) {
+        if (state.currentStack.lastOrNull() == page) goBack()
+    }
+
     /** At a tab's first screen, goes to the start tab. At the start tab's, does nothing. */
     fun goBack() {
         val stack = state.currentStack

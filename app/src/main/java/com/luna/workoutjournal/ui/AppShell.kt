@@ -93,7 +93,7 @@ fun AppShell(modifier: Modifier = Modifier) {
                         Surface(Modifier.fillMaxSize()) {
                             PlaylistScreen(
                                 playlistId = key.id,
-                                onBack = navigator::goBack,
+                                onBack = { navigator.goBackFrom(key) },
                                 // A second tap, while the picker is opening, does nothing.
                                 onAddExercise = {
                                     if (state.currentStack.lastOrNull() == key) {
@@ -108,10 +108,7 @@ fun AppShell(modifier: Modifier = Modifier) {
                         Surface(Modifier.fillMaxSize()) {
                             PickerScreen(
                                 playlistId = key.playlistId,
-                                // It can ask twice: the arrow, then a save finishing.
-                                onBack = {
-                                    if (state.currentStack.lastOrNull() == key) navigator.goBack()
-                                }
+                                onBack = { navigator.goBackFrom(key) }
                             )
                         }
                     }
