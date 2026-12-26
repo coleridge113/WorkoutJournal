@@ -16,9 +16,10 @@ import androidx.room3.RoomDatabase
         PlaylistExerciseEntity::class,
         RotationItemEntity::class,
         WorkoutEntity::class,
-        LoggedSetEntity::class
+        LoggedSetEntity::class,
+        WorkoutExerciseEntity::class
     ],
-    version = 1
+    version = 2
 )
 @ColumnTypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

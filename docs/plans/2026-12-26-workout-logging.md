@@ -1,8 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/workout-logging (from `main` after PR #5)
-State: spec and plan approved, including the `workout_exercise` table. Nothing built.
-Before task 1: reread the F03 files named below, since its trial or review may have changed them.
-NEXT: task 1, write the failing test that opens a version 1 database as version 2.
+State: task 1 of 12 done, all four checks green.
+NEXT: task 2, rules.
 
 # Workout logging plan
 Spec: [workout logging design](../specs/2026-12-26-workout-logging-design.md). Execution: subagent-driven (12 tasks), in order, one at a time. Read the spec first: copy, limits and rules are there and not repeated here.

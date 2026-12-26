@@ -134,6 +134,37 @@ class WorkoutRepositoryTest {
     }
 
     @Test
+    fun `undo follows the sequence, not the row or the time`() = test {
+        val workout = repository.start("pull")
+        // The row added first and timed latest is not the last one logged.
+        workouts.insert(
+            LoggedSetEntity("second", workout.id, "bench", 2, 60_000, 9, 0, 0, 2_000, 2)
+        )
+        workouts.insert(
+            LoggedSetEntity("first", workout.id, "bench", 1, 60_000, 10, 0, 0, 1_000, 1)
+        )
+
+        assertEquals(listOf("first", "second"), workouts.sets(workout.id).map { it.id })
+        repository.undoLastSet(workout.id)
+
+        assertEquals(listOf("first"), workouts.sets(workout.id).map { it.id })
+    }
+
+    @Test
+    fun `a set is numbered after the highest in its workout`() = test {
+        bench(50_000)
+        val workout = repository.start("pull")
+        repository.logSet(workout.id, "bench", 60_000, 10)
+        repository.logSet(workout.id, "pullup", 0, 8)
+        repository.logSet(workout.id, "bench", 60_000, 9)
+
+        assertEquals(listOf(1, 2, 3), workouts.sets(workout.id).map { it.sequence })
+        repository.undoLastSet(workout.id)
+        repository.logSet(workout.id, "pullup", 0, 7)
+        assertEquals(listOf(1, 2, 3), workouts.sets(workout.id).map { it.sequence })
+    }
+
+    @Test
     fun `set numbers count per exercise`() = test {
         val workout = repository.start("pull")
         repository.logSet(workout.id, "bench", 60_000, 10)

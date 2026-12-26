@@ -1,0 +1,42 @@
+package com.luna.workoutjournal.data.db
+
+import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
+
+/**
+ * Adds a workout's own exercise list, the order of its sets and the version of
+ * the exercise list, and drops two indexes a unique index already covers.
+ */
+val MIGRATION_1_2 =
+    object : Migration(1, 2) {
+        override suspend fun migrate(connection: SQLiteConnection) {
+            STATEMENTS.forEach { connection.execSQL(it) }
+        }
+    }
+
+private val STATEMENTS =
+    listOf(
+        "CREATE TABLE IF NOT EXISTS `workout_exercise` (`id` TEXT NOT NULL, " +
+            "`workoutId` TEXT NOT NULL, `exerciseId` TEXT NOT NULL, " +
+            "`position` INTEGER NOT NULL, `plannedSets` INTEGER NOT NULL, " +
+            "`plannedReps` INTEGER, `plannedWeightGrams` INTEGER, `restSeconds` INTEGER, " +
+            "PRIMARY KEY(`id`), " +
+            "FOREIGN KEY(`workoutId`) REFERENCES `workout`(`id`) " +
+            "ON UPDATE NO ACTION ON DELETE CASCADE , " +
+            "FOREIGN KEY(`exerciseId`) REFERENCES `exercise`(`id`) " +
+            "ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_workout_exercise_workoutId_exerciseId` " +
+            "ON `workout_exercise` (`workoutId`, `exerciseId`)",
+        "CREATE INDEX IF NOT EXISTS `index_workout_exercise_exerciseId` " +
+            "ON `workout_exercise` (`exerciseId`)",
+        "ALTER TABLE `logged_set` ADD COLUMN `sequence` INTEGER NOT NULL DEFAULT 0",
+        // Until now the order of the rows was the order the sets were logged in.
+        "UPDATE `logged_set` SET `sequence` = (" +
+            "SELECT COUNT(*) FROM `logged_set` AS earlier " +
+            "WHERE earlier.`workoutId` = `logged_set`.`workoutId` " +
+            "AND earlier.rowid <= `logged_set`.rowid)",
+        "ALTER TABLE `settings` ADD COLUMN `exerciseListVersion` INTEGER",
+        "DROP INDEX IF EXISTS `index_logged_set_workoutId`",
+        "DROP INDEX IF EXISTS `index_playlist_exercise_playlistId`"
+    )

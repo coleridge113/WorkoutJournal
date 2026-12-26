@@ -77,17 +77,19 @@ class RoomWorkoutRepository(
             val bodyWeight = settings.get()?.bodyWeightGrams
             require(share == 0 || bodyWeight != null) { "Body weight missing" }
 
+            val sets = workouts.sets(workoutId)
             workouts.insert(
                 LoggedSetEntity(
                     id = newId(),
                     workoutId = workoutId,
                     exerciseId = exerciseId,
-                    setNumber = nextSetNumber(todaySets(workoutId, exerciseId)),
+                    setNumber = nextSetNumber(sets.filter { it.exerciseId == exerciseId }),
                     weightGrams = weightGrams,
                     reps = reps,
                     bodyWeightGrams = bodyWeight ?: 0,
                     sharePercent = share,
-                    loggedAt = now().toEpochMilli()
+                    loggedAt = now().toEpochMilli(),
+                    sequence = (sets.lastOrNull()?.sequence ?: 0) + 1
                 )
             )
         }
