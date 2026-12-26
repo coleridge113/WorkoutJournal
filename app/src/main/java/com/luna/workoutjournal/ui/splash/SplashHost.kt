@@ -76,8 +76,8 @@ fun SplashHost(content: @Composable () -> Unit) {
             exit = if (animate) fadeOut(tween(FADE_MILLIS)) else ExitTransition.None
         ) {
             SplashScreen(
-                innerPlates = inner.value,
-                outerPlates = outer.value,
+                innerPlates = { inner.value },
+                outerPlates = { outer.value },
                 // Absorbs taps so they can't reach the app while the splash fades.
                 modifier = Modifier.pointerInput(Unit) {
                     awaitPointerEventScope {

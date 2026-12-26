@@ -26,9 +26,6 @@ import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
 
-/** Room a screen leaves under its content so it can scroll clear of the floating tab bar. */
-private val TabBarClearance = TabBarHeight + 40.dp
-
 @Composable
 fun EmptyTab(@StringRes title: Int, @StringRes message: Int, modifier: Modifier = Modifier) {
     Column(
