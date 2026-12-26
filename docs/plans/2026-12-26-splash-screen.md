@@ -1,19 +1,22 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/splash-screen (created from feat/clean-slate, because F01 isn't merged)
 State: plan approved, nothing built.
-NEXT: bring in F01's review fixes (see Before starting), then task 1, the launcher icon drawables.
+NEXT: check the emulator connection (see Before starting), then task 1, the launcher icon drawables.
 
 # Splash screen and launcher icon plan
 Spec: [splash screen design](../specs/2026-12-26-splash-screen-design.md). Execution: main session.
 
 Every task is one commit, and all four checks in `CLAUDE.md` must pass. No new dependencies.
 
-**Before starting:** F01's review may have added commits. If PR #1 is merged, bring `main` into this branch; if not, bring in `feat/clean-slate`. Open this feature's PR only after PR #1 merges.
+**Before starting:**
+- F01's review fixes are already merged in. If PR #1 has more commits by now, merge `feat/clean-slate` again, or `main` once the PR is merged. Open this feature's PR only after PR #1 merges.
+- `Preset_Test` boots, but adb reports it offline (2026-12-26, also on a second adb server and another port). Tasks 1 and 3 need it. If it is still offline, ask the user before restarting adb or wiping the emulator.
 
 ## Task 1: Launcher icon and the system's own splash
 Files:
 - Modify: `res/drawable/ic_launcher_foreground.xml`, `res/drawable/ic_launcher_background.xml`, `res/mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`, `res/values-v31/themes.xml`
 - Create: `res/drawable/ic_launcher_monochrome.xml`
+- Move: both files in `res/mipmap-anydpi-v26/` to `res/mipmap-anydpi/`. `minSdk` is 26, so the suffix is not needed (lint `ObsoleteSdkInt`)
 - Delete: the ten `.webp` files in `res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/`
 
 Do:
