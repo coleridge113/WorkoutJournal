@@ -1,0 +1,384 @@
+package com.luna.workoutjournal.data
+
+import androidx.room3.useWriterConnection
+import androidx.sqlite.SQLiteException
+import com.luna.workoutjournal.data.db.ExerciseEntity
+import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
+import com.luna.workoutjournal.data.db.RotationItemEntity
+import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.testDatabase
+import com.luna.workoutjournal.domain.NameCheck
+import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.StarterPlaylists
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PlaylistRepositoryTest {
+    private val database = testDatabase()
+    private val asset = File("src/main/assets/exercises.json").readText()
+    private val seeder = ExerciseSeeder(database.exerciseDao()) { asset }
+    private val now = Instant.parse("2026-12-26T10:00:00Z")
+    private val repository = RoomPlaylistRepository(database, seeder) { now }
+
+    @After
+    fun close() = database.close()
+
+    private suspend fun create(name: String) = (repository.create(name) as CreateResult.Created).id
+
+    private suspend fun names() = repository.playlists.first().map { it.name }
+
+    /** The rotation's names, with a star on the next one. */
+    private suspend fun rotation() = repository.rotation.first().map {
+        if (it.isNext) "${it.playlistName}*" else it.playlistName
+    }
+
+    private suspend fun next() = database.settingsDao().get()?.nextRotationItemId
+
+    private suspend fun repeatInRotation(playlistId: String, position: Int) =
+        database.rotationDao().insert(RotationItemEntity("again$position", playlistId, position))
+
+    /** A playlist holding exercises "a", "b" and "c", each with a rest time. */
+    private suspend fun filled(): String {
+        val id = create("Arms")
+        listOf("a", "b", "c").forEachIndexed { position, exercise ->
+            database.exerciseDao().insert(
+                ExerciseEntity(exercise, "Exercise $exercise", "biceps", "cable", 0)
+            )
+            database.playlistDao().insert(
+                PlaylistExerciseEntity(
+                    "entry-$exercise",
+                    id,
+                    exercise,
+                    position,
+                    plannedSets = 3,
+                    plannedReps = 10,
+                    restSeconds = 60
+                )
+            )
+        }
+        return id
+    }
+
+    private suspend fun entries(playlistId: String) =
+        repository.playlist(playlistId).first()!!.exercises
+
+    private suspend fun order(playlistId: String) = entries(playlistId).map { it.exerciseId }
+
+    private suspend fun failWhen(event: String, condition: String) = database.useWriterConnection {
+        it.usePrepared(
+            "CREATE TRIGGER fail BEFORE $event WHEN $condition " +
+                "BEGIN SELECT RAISE(ABORT, 'no'); END"
+        ) { statement -> statement.step() }
+    }
+
+    @Test
+    fun `a new playlist is empty, listed and in the rotation`() = runTest {
+        val id = create("  Arms ")
+
+        assertEquals(
+            listOf(PlaylistSummary(id, "Arms", 0, inRotation = true)),
+            repository.playlists.first()
+        )
+        assertEquals(PlaylistDetail(id, "Arms", emptyList()), repository.playlist(id).first())
+    }
+
+    @Test
+    fun `a bad or taken name creates nothing`() = runTest {
+        create("Arms")
+
+        assertEquals(CreateResult.Refused(NameCheck.Blank), repository.create("  "))
+        assertEquals(
+            CreateResult.Refused(NameCheck.TooLong),
+            repository.create("a".repeat(41))
+        )
+        assertEquals(CreateResult.Refused(NameCheck.Taken("Arms")), repository.create("ARMS"))
+        assertEquals(listOf("Arms"), names())
+        assertEquals(listOf("Arms*"), rotation())
+    }
+
+    @Test
+    fun `rename saves the trimmed name`() = runTest {
+        val id = create("Arms")
+
+        assertEquals(NameCheck.Ok("Back"), repository.rename(id, " Back "))
+
+        assertEquals(listOf("Back"), names())
+        assertEquals(listOf("Back*"), rotation())
+    }
+
+    @Test
+    fun `rename can change only the capitals`() = runTest {
+        val id = create("arms")
+
+        assertEquals(NameCheck.Ok("Arms"), repository.rename(id, "Arms"))
+        assertEquals(listOf("Arms"), names())
+    }
+
+    @Test
+    fun `rename refuses another playlist's name`() = runTest {
+        create("Arms")
+        val id = create("Back")
+
+        assertEquals(NameCheck.Taken("Arms"), repository.rename(id, "arms"))
+        assertEquals(NameCheck.Blank, repository.rename(id, ""))
+        assertEquals(listOf("Arms", "Back"), names())
+    }
+
+    @Test
+    fun `a deleted playlist's name can be used again`() = runTest {
+        val old = create("Arms")
+        val other = create("Back")
+        repository.delete(old)
+
+        assertEquals(NameCheck.Ok("Arms"), repository.rename(other, "Arms"))
+        repository.delete(other)
+        assertTrue(repository.create("arms") is CreateResult.Created)
+    }
+
+    @Test
+    fun `the first playlist is next and the second joins the end`() = runTest {
+        create("Arms")
+        assertEquals(listOf("Arms*"), rotation())
+
+        create("Back")
+
+        assertEquals(listOf("Arms*", "Back"), rotation())
+    }
+
+    @Test
+    fun `playlists are in rotation order, then the others A to Z`() = runTest {
+        val zebra = create("Zebra")
+        create("Yak")
+        val cow = create("cow")
+        val bee = create("Bee")
+        database.useWriterConnection {
+            it.usePrepared(
+                "DELETE FROM rotation_item WHERE playlistId IN ('$cow', '$bee')"
+            ) { statement -> statement.step() }
+        }
+        // Only the first place of a repeated playlist counts.
+        repeatInRotation(zebra, 10)
+
+        assertEquals(listOf("Zebra", "Yak", "Bee", "cow"), names())
+        assertEquals(
+            listOf(true, true, false, false),
+            repository.playlists.first().map { it.inRotation }
+        )
+    }
+
+    @Test
+    fun `deleting the next playlist makes the following one next`() = runTest {
+        val arms = create("Arms")
+        create("Back")
+        create("Core")
+
+        repository.delete(arms)
+
+        assertEquals(listOf("Back*", "Core"), rotation())
+        assertEquals(listOf("Back", "Core"), names())
+    }
+
+    @Test
+    fun `deleting another playlist leaves next alone`() = runTest {
+        create("Arms")
+        val back = create("Back")
+        val before = next()
+
+        repository.delete(back)
+
+        assertEquals(before, next())
+        assertEquals(listOf("Arms*"), rotation())
+    }
+
+    @Test
+    fun `deleting a repeated playlist removes every place`() = runTest {
+        val arms = create("Arms")
+        create("Back")
+        repeatInRotation(arms, 2)
+        database.settingsDao().moveMarker("again2")
+        repeatInRotation(arms, 3)
+
+        repository.delete(arms)
+
+        assertEquals(listOf("Back*"), rotation())
+    }
+
+    @Test
+    fun `deleting the only playlist empties the rotation`() = runTest {
+        val arms = create("Arms")
+
+        repository.delete(arms)
+
+        assertEquals(emptyList<String>(), rotation())
+        assertEquals(emptyList<String>(), names())
+        assertNull(next())
+        assertNull(repository.playlist(arms).first())
+        assertEquals(now.toEpochMilli(), database.playlistDao().get(arms)!!.hiddenAt)
+    }
+
+    @Test
+    fun `a playlist created after deleting them all is next`() = runTest {
+        val arms = create("Arms")
+        val back = create("Back")
+        repository.delete(arms)
+        repository.delete(back)
+
+        create("Core")
+
+        assertEquals(listOf("Core*"), rotation())
+    }
+
+    @Test
+    fun `a delete that fails partway changes nothing`() = runTest {
+        val arms = create("Arms")
+        create("Back")
+        failWhen("UPDATE ON settings", "1")
+
+        val failure = runCatching { repository.delete(arms) }.exceptionOrNull()
+
+        assertEquals(SQLiteException::class.java, failure?.javaClass)
+        assertEquals(listOf("Arms*", "Back"), rotation())
+        assertEquals(listOf("Arms", "Back"), names())
+    }
+
+    @Test
+    fun `deleting a playlist keeps its finished workouts`() = runTest {
+        val arms = create("Arms")
+        val workout =
+            WorkoutEntity(
+                id = "workout",
+                playlistId = arms,
+                date = LocalDate.of(2026, 12, 25),
+                startedAt = 1,
+                finishedAt = 2,
+                volumeGrams = 500
+            )
+        database.workoutDao().insert(workout)
+
+        repository.delete(arms)
+
+        assertEquals(workout, database.workoutDao().get("workout"))
+    }
+
+    @Test
+    fun `filled starters on an empty database`() = runTest {
+        assertTrue(repository.createStarters(filled = true))
+
+        assertEquals(listOf("Push day", "Pull day", "Leg day"), names())
+        assertEquals(listOf("Push day*", "Pull day", "Leg day"), rotation())
+        repository.playlists.first().zip(StarterPlaylists.playlists).forEach { (saved, starter) ->
+            val entries = entries(saved.id)
+            assertEquals(starter.exerciseIds, entries.map { it.exerciseId })
+            assertEquals(List(5) { Plan() }, entries.map { it.plan })
+            assertEquals(5, saved.exerciseCount)
+        }
+    }
+
+    @Test
+    fun `empty starters need no exercise list`() = runTest {
+        assertTrue(repository.createStarters(filled = false))
+
+        assertEquals(listOf("Push day*", "Pull day", "Leg day"), rotation())
+        assertEquals(listOf(0, 0, 0), repository.playlists.first().map { it.exerciseCount })
+        assertEquals(0, database.exerciseDao().count())
+    }
+
+    @Test
+    fun `starters asked for twice give three playlists`() = runTest {
+        repository.createStarters(filled = true)
+
+        assertFalse(repository.createStarters(filled = true))
+        assertFalse(repository.createStarters(filled = false))
+
+        assertEquals(3, names().size)
+        assertEquals(3, rotation().size)
+    }
+
+    @Test
+    fun `starters are refused beside your own playlist, not a deleted one`() = runTest {
+        val arms = create("Arms")
+
+        assertFalse(repository.createStarters(filled = false))
+        assertEquals(listOf("Arms"), names())
+
+        repository.delete(arms)
+        assertTrue(repository.createStarters(filled = false))
+    }
+
+    @Test
+    fun `starters that fail partway leave nothing`() = runTest {
+        failWhen("INSERT ON playlist_exercise", "(SELECT COUNT(*) FROM playlist_exercise) = 7")
+
+        val failure = runCatching { repository.createStarters(filled = true) }.exceptionOrNull()
+
+        assertEquals(SQLiteException::class.java, failure?.javaClass)
+        assertEquals(emptyList<String>(), names())
+        assertEquals(emptyList<String>(), rotation())
+        assertNull(next())
+    }
+
+    @Test
+    fun `move up and down swaps neighbours`() = runTest {
+        val id = filled()
+
+        repository.move(id, "c", up = true)
+        assertEquals(listOf("a", "c", "b"), order(id))
+
+        repository.move(id, "a", up = false)
+        assertEquals(listOf("c", "a", "b"), order(id))
+    }
+
+    @Test
+    fun `moving past either end does nothing`() = runTest {
+        val id = filled()
+
+        repository.move(id, "a", up = true)
+        repository.move(id, "c", up = false)
+        repository.move(id, "missing", up = true)
+
+        assertEquals(listOf("a", "b", "c"), order(id))
+    }
+
+    @Test
+    fun `move still works after a removal`() = runTest {
+        val id = filled()
+
+        repository.removeExercise(id, "b")
+        assertEquals(listOf("a", "c"), order(id))
+        assertEquals(2, repository.playlists.first().single().exerciseCount)
+
+        repository.move(id, "c", up = true)
+        assertEquals(listOf("c", "a"), order(id))
+    }
+
+    @Test
+    fun `a saved plan is read back and rest time is untouched`() = runTest {
+        val id = filled()
+        val plan = Plan(sets = 5, reps = 8, weightGrams = 62_500)
+
+        repository.savePlan(id, "b", plan)
+        repository.move(id, "b", up = true)
+
+        assertEquals(
+            PlaylistEntry("b", "Exercise b", 0, plan),
+            entries(id).first()
+        )
+        assertEquals(Plan(), entries(id)[1].plan)
+        assertEquals(
+            listOf(60, 60, 60),
+            database.playlistDao().exercises(id).map { it.restSeconds }
+        )
+
+        repository.savePlan(id, "b", plan.copy(weightGrams = null))
+        assertNull(entries(id).first().plan.weightGrams)
+    }
+}

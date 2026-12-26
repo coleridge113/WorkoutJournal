@@ -1,6 +1,8 @@
 package com.luna.workoutjournal.di
 
 import com.luna.workoutjournal.data.ExerciseSeeder
+import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.RoomPlaylistRepository
 import com.luna.workoutjournal.data.RoomWorkoutRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.AppDatabase
@@ -20,6 +22,7 @@ fun appModule(openDatabase: () -> AppDatabase, readExerciseList: () -> String) =
     single { get<AppDatabase>().rotationDao() }
     single { get<AppDatabase>().workoutDao() }
     single { ExerciseSeeder(get(), readExerciseList) }
+    single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
     single<WorkoutRepository> {
         // The zone is read each time: the phone may have travelled.
         RoomWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)

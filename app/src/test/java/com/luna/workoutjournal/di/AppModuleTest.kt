@@ -1,6 +1,7 @@
 package com.luna.workoutjournal.di
 
 import com.luna.workoutjournal.data.ExerciseSeeder
+import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.ExerciseDao
 import com.luna.workoutjournal.data.db.PlaylistDao
@@ -20,6 +21,7 @@ class AppModuleTest {
         val koin = app.koin
 
         assertNotNull(koin.get<ExerciseSeeder>())
+        assertNotNull(koin.get<PlaylistRepository>())
         assertNotNull(koin.get<WorkoutRepository>())
         assertNotNull(koin.get<ExerciseDao>())
         assertNotNull(koin.get<PlaylistDao>())
