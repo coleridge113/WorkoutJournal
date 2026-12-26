@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,7 @@ import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.restLength
 import com.luna.workoutjournal.ui.components.NumberRow
 import com.luna.workoutjournal.ui.components.StepButton
+import com.luna.workoutjournal.ui.theme.Destructive
 import com.luna.workoutjournal.ui.workout.formatRest
 
 /** An exercise's plan and share, edited in place: every change saves. */
@@ -133,6 +135,7 @@ fun ExercisePanel(exercise: PlaylistEntry, saveFailed: Boolean, viewModel: Playl
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             TextButton(
                 onClick = tap(viewModel::askRemove),
+                colors = ButtonDefaults.textButtonColors(contentColor = Destructive),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
