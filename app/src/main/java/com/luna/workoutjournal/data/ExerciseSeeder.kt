@@ -8,6 +8,10 @@ import kotlinx.serialization.json.Json
 /**
  * Puts the built-in exercise list into the database. It only adds what is
  * missing, so edits and hidden exercises stay as they are.
+ *
+ * An entry's id is a version 5 UUID in the URL namespace, made from
+ * `https://github.com/yuhonas/free-exercise-db/` + the source's id. Keep that
+ * recipe if the list is rebuilt, or every exercise is added a second time.
  */
 class ExerciseSeeder(
     private val dao: ExerciseDao,

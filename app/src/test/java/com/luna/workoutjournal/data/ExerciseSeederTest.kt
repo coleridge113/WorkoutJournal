@@ -52,6 +52,29 @@ class ExerciseSeederTest {
     }
 
     @Test
+    fun `a body weight movement filed under equipment is not zero`() {
+        val entries = parseExercises(asset)
+        val shares = entries.associate { it.name to it.bodyWeightSharePercent }
+        val names =
+            listOf(
+                "Bodyweight Flyes",
+                "Glute Ham Raise",
+                "Calf Raise On A Dumbbell",
+                "Barbell Ab Rollout",
+                "Barbell Ab Rollout - On Knees",
+                "Barbell Rollout from Bench",
+                "Weighted Ball Side Bend",
+                "Weighted Crunches",
+                "Weighted Sissy Squat"
+            )
+
+        assertEquals(names.associateWith { null }, names.associateWith { shares.getValue(it) })
+        assertTrue(
+            entries.none { it.equipment == "body only" && it.bodyWeightSharePercent == 0 }
+        )
+    }
+
+    @Test
     fun `seeding twice adds nothing`() = runTest {
         seeder.seed()
         seeder.seed()
