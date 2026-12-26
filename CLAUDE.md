@@ -28,6 +28,7 @@ Must pass before every commit:
 The target for the rebuild (F01 on). Follows Google's recommendations: https://developer.android.com/topic/architecture/recommendations. One module; layers are packages.
 - UI: Compose screens, one ViewModel per screen exposing a single `uiState: StateFlow`, collected with `collectAsStateWithLifecycle`.
 - No events from ViewModel to UI (no navigation `Channel`). Taps that only navigate call the navigator directly; results become state.
+- Text size is fixed at 100% (`MainActivity`), so don't design or test for larger text.
 - Domain: plain Kotlin, no Android imports. Use cases only for shared or complex rules (volume, heat level, rotation, pre-fill); otherwise a ViewModel calls the repository.
 - Data: repositories over Room 3 (`androidx.room3`, KSP). Room is the source of truth; every screen reads from it. Firestore is a copy behind the same repositories, written only when signed in (F10).
 - Injection: Koin, constructor injection, with a test that verifies the graph.

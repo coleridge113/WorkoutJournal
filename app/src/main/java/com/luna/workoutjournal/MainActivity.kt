@@ -1,5 +1,7 @@
 package com.luna.workoutjournal
 
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +17,12 @@ import com.luna.workoutjournal.ui.splash.SplashHost
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
 
 class MainActivity : ComponentActivity() {
+    // The app is laid out for one text size. Set here, so dialogs and sheets get it too.
+    override fun attachBaseContext(newBase: Context) {
+        val fixed = Configuration(newBase.resources.configuration).apply { fontScale = 1f }
+        super.attachBaseContext(newBase.createConfigurationContext(fixed))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Android fades its own black splash out over ours, hiding the start of the animation.
