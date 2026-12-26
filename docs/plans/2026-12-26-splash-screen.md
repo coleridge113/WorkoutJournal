@@ -1,5 +1,5 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
-Branch: feat/splash-screen (created from feat/clean-slate, because F01 isn't merged)
+Branch: feat/splash-screen (up to date with main)
 State: plan approved, nothing built.
 NEXT: check the emulator connection (see Before starting), then task 1, the launcher icon drawables.
 
@@ -9,8 +9,8 @@ Spec: [splash screen design](../specs/2026-12-26-splash-screen-design.md). Execu
 Every task is one commit, and all four checks in `CLAUDE.md` must pass. No new dependencies.
 
 **Before starting:**
-- F01's review fixes are already merged in. If PR #1 has more commits by now, merge `feat/clean-slate` again, or `main` once the PR is merged. Open this feature's PR only after PR #1 merges.
-- `Preset_Test` boots, but adb reports it offline (2026-12-26, also on a second adb server and another port). Tasks 1 and 3 need it. If it is still offline, ask the user before restarting adb or wiping the emulator.
+- F01 is merged, and `main` is merged into this branch.
+- `Preset_Test` boots, but adb reports it offline (2026-12-26). Restarting adb, a second adb server, another port and a cold boot didn't help. Tasks 1 and 3 need an emulator. Next to try: a new emulator beside it, or wiping it. Ask the user first.
 
 ## Task 1: Launcher icon and the system's own splash
 Files:
