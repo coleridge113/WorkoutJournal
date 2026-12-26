@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -34,7 +33,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
-import com.luna.workoutjournal.domain.NameCheck
 
 /** Your own exercise: name, main muscle, and whether it uses your body weight. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,20 +55,7 @@ fun OwnExerciseSheet(
             snapshotFlow { name.text.toString() }.collect(viewModel::ownName)
         }
 
-        val error = when {
-            form.failed -> stringResource(R.string.save_failed)
-
-            else -> when (val problem = form.problem) {
-                NameCheck.Blank -> stringResource(R.string.name_blank)
-
-                NameCheck.TooLong -> stringResource(R.string.name_too_long)
-
-                is NameCheck.Taken ->
-                    stringResource(R.string.exercise_name_taken, problem.existing)
-
-                is NameCheck.Ok, null -> null
-            }
-        }
+        val error = nameError(form.problem, form.failed, R.string.exercise_name_taken)
 
         Column(
             modifier = Modifier
@@ -119,10 +104,7 @@ fun OwnExerciseSheet(
                         },
                         label = { Text(stringResource(label)) },
                         modifier = Modifier.heightIn(min = 40.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                        )
+                        colors = chipColors()
                     )
                 }
             }

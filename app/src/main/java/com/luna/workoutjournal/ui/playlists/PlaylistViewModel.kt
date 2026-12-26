@@ -14,9 +14,7 @@ import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.StartState
 import com.luna.workoutjournal.ui.workout.StartWorkout
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -325,23 +323,10 @@ class PlaylistViewModel(
         screen.update { it.copy(deleteRefused = false) }
     }
 
-    /** Runs [write] to its end even if the page is left, then reports here. */
+    /** A save that outlives the page; by default a failure is shown on it. */
     private fun <T> save(
         write: suspend () -> T,
         failed: () -> Unit = { screen.update { it.copy(saveFailed = true) } },
         done: (T) -> Unit = {}
-    ) {
-        val result = appScope.async {
-            try {
-                Result.success(write())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-        }
-        viewModelScope.launch {
-            result.await().fold(onSuccess = done, onFailure = { failed() })
-        }
-    }
+    ) = save(appScope, write, failed, done)
 }

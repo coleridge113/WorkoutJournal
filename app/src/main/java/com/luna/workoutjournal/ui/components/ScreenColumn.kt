@@ -26,15 +26,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/**
- * A scrolling screen clear of the system bars. A tab leaves room for the floating bar; a screen
- * without it passes a smaller [bottomPadding].
- */
+/** A tab's scrolling screen, clear of the system bars and the floating tab bar. */
 @Composable
 fun ScreenColumn(
     modifier: Modifier = Modifier,
     spacing: Dp = 4.dp,
-    bottomPadding: Dp = TabBarClearance,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
@@ -45,7 +41,7 @@ fun ScreenColumn(
             )
             .verticalScroll(rememberScrollState())
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-            .padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = bottomPadding),
+            .padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = TabBarClearance),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content
     )
