@@ -3,7 +3,7 @@
 ## 1. What it is and current state
 A personal weightlifting log: pick a playlist, log sets, and see each day's effort on a heatmap. Behavior and look: `docs/design/`.
 
-Current state (2026-12-26): F01 is built, tried on a phone and reviewed; merged in PR #1. F12 added the splash screen and launcher icon (PR #2). The app is a shell: three empty tabs in the new look, no data. The old attempt is gone.
+Current state (2026-12-26): F01 is built, tried on a phone and reviewed; merged in PR #1. F12 added the splash screen and launcher icon (merged in PR #2). The app is a shell: three empty tabs in the new look, no data. The old attempt is gone.
 
 ## 2. Goal
 Log a set in one tap, and see at a glance how heavy each training day was compared with your usual.

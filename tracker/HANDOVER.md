@@ -2,10 +2,11 @@
 
 ## Where things stand
 - F01 is merged (PR #1).
-- F12 (splash screen and launcher icon) is tried and reviewed; PR #2 is open.
+- F12 (splash screen and launcher icon) is merged (PR #2).
+- F02 (data and rules) is planned on `feat/data-and-rules`. Local only, nothing built.
 
 ## Next step
-Merge PR #2, then `/freya:plan-feature F02`.
+`/freya:build-plan` for F02, on `feat/data-and-rules`.
 
 ## Waiting on the user
 - F10 only: create a separate Firebase project.
