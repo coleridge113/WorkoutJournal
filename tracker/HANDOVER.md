@@ -1,10 +1,11 @@
 # Handover — 2026-12-26 (Opus 5.6)
 
 ## Where things stand
-- F01 (clean slate) is planned: spec and plan approved, committed on `feat/clean-slate`, not pushed. No app code has changed.
+- F01 is built on `feat/clean-slate`, not pushed. Checks pass.
+- `docs/SPLASH_SCREEN.md` and its zip are untracked, for F12.
 
 ## Next step
-Build F01 in a new Sonnet session: `/freya:build-plan`. Start at task 1 of `docs/plans/2026-12-26-clean-slate.md`.
+User trial of F01, then `/freya:review-ship`.
 
 ## Waiting on the user
 - F10 only: create a separate Firebase project.

@@ -4,5 +4,6 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-26 | F01 build | All 6 tasks done; format, lint, build pass, 10 tests. `compileSdk` 37.1 (Compose BOM needs it). Checked on the API 36 emulator only. Not pushed; not tried on a phone; TalkBack not tried. Splash screen filed as F12. |
 | 2026-12-26 | F01 plan | Spec and plan approved. AGP 9.4.1 chosen over 9.5.3 because Kotlin 2.5.0 supports up to 9.4.1. Unused libraries wait for the feature that needs them; Room 3 is only tried with a throwaway database. Nothing built. |
 | 2026-12-26 | Setup | Tracker started; state as of 2026-12-26. Rebuilding from scratch from the Claude Design handoff. |

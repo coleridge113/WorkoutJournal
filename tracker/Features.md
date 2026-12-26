@@ -4,7 +4,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F01 | Clean slate: old code, dependencies, theme, tab shell | Building | [spec](../docs/specs/2026-12-26-clean-slate-design.md) | [plan](../docs/plans/2026-12-26-clean-slate.md) | Build on Sonnet: `/freya:build-plan` |
+| F01 | Clean slate: old code, dependencies, theme, tab shell | Building | [spec](../docs/specs/2026-12-26-clean-slate-design.md) | [plan](../docs/plans/2026-12-26-clean-slate.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship` |
 | F02 | Data and rules: database, volume, heat levels, rotation | Idea | – | – | `/freya:plan-feature F02` after F01 |
 | F03 | Playlists: first launch, create, edit, exercise picker | Idea | – | – | `/freya:plan-feature F03` after F02 |
 | F04 | Workout logging | Idea | – | – | `/freya:plan-feature F04` after F03 |
@@ -15,6 +15,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | F09 | Settings: kg/lbs, body weight | Idea | – | – | `/freya:plan-feature F09` after F06 |
 | F10 | Sign-in and cloud sync | Idea | – | – | User creates a Firebase project, then `/freya:plan-feature F10` |
 | F11 | Workout detail, fixing mistakes, past months | Idea | – | – | `/freya:plan-feature F11` after F08 |
+| F12 | Splash screen: logo, name and plate animation | Idea | – | – | `/freya:plan-feature F12` after F01 |
 
 ### F02 seed notes
 - Add Room 3 with KSP and the bundled SQLite driver, Koin with its graph test, coroutines-test and Room testing. Versions: see the F01 result in `Spec.md` section 4.
@@ -34,3 +35,8 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 - Signing in with local data must upload or merge it, never delete it. Decide merge rules here.
 - Never await a Firestore write: it hangs offline (budget app gotcha).
 - Touches auth and sync, so it gets its own review.
+
+### F12 seed notes
+- The handoff is `docs/SPLASH_SCREEN.md` and `docs/splash-screen-handoff.zip` (logo, screenshot, mockup); neither is committed yet. Its **[Proposed]** rules need confirming.
+- F01 leaves the system splash black with the old template launcher icon; F12 wants that icon transparent on Android 12+.
+- The handoff doesn't cover a new launcher icon.

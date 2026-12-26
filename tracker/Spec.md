@@ -3,7 +3,7 @@
 ## 1. What it is and current state
 A personal weightlifting log: pick a playlist, log sets, and see each day's effort on a heatmap. Behavior and look: `docs/design/`.
 
-Current state (2026-12-26): an earlier attempt is still in the repo and will be removed in F01. It builds, but has a hardcoded Push/Pull/Leg list, no working database, and only the template tests. Keep the git history, Gradle setup, app ID and launcher icon.
+Current state (2026-12-26): F01 is built on `feat/clean-slate`, not yet tried or merged. The app is a shell: three empty tabs in the new look, no data. The old attempt is gone.
 
 ## 2. Goal
 Log a set in one tap, and see at a glance how heavy each training day was compared with your usual.
