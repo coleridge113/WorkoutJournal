@@ -19,6 +19,7 @@ Opening the app shows the new design's shell: a black screen, the Archivo typefa
 | Always dark | Follow the phone's setting | The design is true black only |
 | Heatmap colors are separate from the Material color scheme | Orange as a theme color | Orange is only for volume; buttons must not pick it up |
 | Tab icons drawn from the mockup | An icon library | Three icons don't need a dependency |
+| Switching tabs animates the pill and the page together, 250 ms, like the budget app | The library's 700 ms page fade with an instant pill | They looked out of step |
 | Hiding the tab bar waits for F03 | Build it now | No screen needs it yet |
 
 ## Behaviour

@@ -1,5 +1,8 @@
 package com.luna.workoutjournal.ui
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -18,6 +21,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.ui.components.EmptyTab
 import com.luna.workoutjournal.ui.components.TabBar
+import com.luna.workoutjournal.ui.components.tabSwitchSpec
 import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
 import com.luna.workoutjournal.ui.navigation.Navigator
@@ -48,7 +52,9 @@ fun AppShell(modifier: Modifier = Modifier) {
                     }
                 }
             ),
-            onBack = navigator::goBack
+            onBack = navigator::goBack,
+            transitionSpec = { fadeIn(tabSwitchSpec()) togetherWith fadeOut(tabSwitchSpec()) },
+            popTransitionSpec = { fadeIn(tabSwitchSpec()) togetherWith fadeOut(tabSwitchSpec()) }
         )
         TabBar(
             currentTab = state.currentTab,

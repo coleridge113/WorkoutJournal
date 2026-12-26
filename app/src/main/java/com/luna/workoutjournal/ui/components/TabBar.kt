@@ -2,9 +2,21 @@ package com.luna.workoutjournal.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,13 +29,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -37,6 +51,9 @@ import com.luna.workoutjournal.ui.theme.TabInactive
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
 
 val TabBarHeight = 64.dp
+
+/** Shared by the pill and the page behind it, so they change together. */
+fun <T> tabSwitchSpec(): FiniteAnimationSpec<T> = tween(250, easing = FastOutSlowInEasing)
 
 private class Tab(val key: NavKey, @StringRes val label: Int, @DrawableRes val icon: Int)
 
@@ -59,39 +76,72 @@ fun TabBar(currentTab: NavKey, onSelectTab: (NavKey) -> Unit, modifier: Modifier
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         tabs.forEach { tab ->
-            val selected = tab.key == currentTab
-            val label = stringResource(tab.label)
-            val contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else TabInactive
-            Row(
-                modifier = Modifier
-                    .weight(if (selected) 1.5f else 1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(
-                        if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
-                    )
-                    .selectable(selected = selected, role = Role.Tab) { onSelectTab(tab.key) }
-                    .padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    painter = painterResource(tab.icon),
-                    // The selected tab's name is read from its label.
-                    contentDescription = if (selected) null else label,
-                    tint = contentColor,
-                    modifier = Modifier.size(if (selected) 22.dp else 24.dp)
-                )
-                if (selected) {
-                    Text(
-                        text = label,
-                        color = contentColor,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+            TabItem(
+                tab = tab,
+                selected = tab.key == currentTab,
+                onClick = { onSelectTab(tab.key) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.TabItem(tab: Tab, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val label = stringResource(tab.label)
+    val weight by animateFloatAsState(
+        targetValue = if (selected) 1.5f else 1f,
+        animationSpec = tabSwitchSpec(),
+        label = "tabWeight"
+    )
+    val pillColor by animateColorAsState(
+        targetValue = if (selected) scheme.primary else scheme.primary.copy(alpha = 0f),
+        animationSpec = tabSwitchSpec(),
+        label = "tabPill"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) scheme.onPrimary else TabInactive,
+        animationSpec = tabSwitchSpec(),
+        label = "tabContent"
+    )
+    val iconSize by animateDpAsState(
+        targetValue = if (selected) 22.dp else 24.dp,
+        animationSpec = tabSwitchSpec(),
+        label = "tabIcon"
+    )
+    Row(
+        modifier = Modifier
+            .weight(weight)
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(26.dp))
+            .background(pillColor)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            // Wipes only the icon and label after it, so the name is read once, even mid-animation.
+            .clearAndSetSemantics { contentDescription = label }
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(tab.icon),
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(iconSize)
+        )
+        AnimatedVisibility(
+            visible = selected,
+            enter = expandHorizontally(tabSwitchSpec()) + fadeIn(tabSwitchSpec()),
+            exit = shrinkHorizontally(tabSwitchSpec()) + fadeOut(tabSwitchSpec())
+        ) {
+            Text(
+                text = label,
+                color = contentColor,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                // No "…" while the pill is still growing.
+                overflow = if (transition.isRunning) TextOverflow.Clip else TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 8.dp)
+            )
         }
     }
 }

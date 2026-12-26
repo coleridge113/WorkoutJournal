@@ -2,7 +2,7 @@
 Branch: feat/clean-slate
 State: all tasks done, checks green (10 tests).
 Notes: `compileSdk` is 37.1, not 37 (Compose BOM 2026.12.00 requires it). Emulator checks passed: back from History and on Home, "Don't keep activities", process death, largest text, wide window.
-NEXT: review and ship (PR #1 open; phone trial passed).
+NEXT: try the tab animation on a phone (added after the trial), then merge PR #1.
 
 # Clean slate plan
 Spec: [clean slate design](../specs/2026-12-26-clean-slate-design.md). Execution: main session.
