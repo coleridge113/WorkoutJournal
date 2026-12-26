@@ -1,0 +1,25 @@
+package com.luna.workoutjournal.domain
+
+data class RotationItem(val id: String, val playlistId: String)
+
+/**
+ * The next item once a workout is finished. It moves on only when the finished
+ * playlist is the one that was next. [items] are in order.
+ */
+fun nextAfterFinish(
+    items: List<RotationItem>,
+    nextId: String?,
+    finishedPlaylistId: String
+): String? {
+    val next = items.indexOfFirst { it.id == nextId }
+    if (next < 0 || items[next].playlistId != finishedPlaylistId) return nextId
+    return items[(next + 1) % items.size].id
+}
+
+/** The next item once [removedId] is gone. [items] still include it. */
+fun nextAfterRemoving(items: List<RotationItem>, nextId: String?, removedId: String): String? {
+    if (nextId != removedId) return nextId
+    val removed = items.indexOfFirst { it.id == removedId }
+    if (removed < 0 || items.size == 1) return null
+    return items[(removed + 1) % items.size].id
+}

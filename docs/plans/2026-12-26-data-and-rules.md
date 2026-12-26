@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/data-and-rules
-State: task 1 done, checks green. Database tests run locally under `testDebugUnitTest` (`sqlite-bundled-jvm`). The five DAOs were created in task 1 with just what its tests need; tasks 3 and 4 extend them. Room 3 names its converters `@ColumnTypeConverter`.
-NEXT: review of task 1, then task 2.
+State: tasks 1 and 2 done, checks green. Task 1 review: no fixes needed; task 4 must break `loggedAt` ties when undoing, and move the rotation marker with its own query, not a whole-settings save. Database tests run locally under `testDebugUnitTest` (`sqlite-bundled-jvm`). The five DAOs were created in task 1 with just what its tests need; tasks 3 and 4 extend them. Room 3 names its converters `@ColumnTypeConverter`.
+NEXT: task 3.
 
 # Data and rules plan
 Spec: [data and rules design](../specs/2026-12-26-data-and-rules-design.md). Execution: main session.

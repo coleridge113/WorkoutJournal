@@ -90,17 +90,16 @@ Days without a workout:
 ### Rotation
 
 - An ordered list of playlists. It starts empty, and each new playlist joins the end. Choosing the Push/Pull/Legs shortcut on first launch gives Push day, Pull day, Leg day.
-- It moves forward only when you finish a workout. A missed day doesn't change what's next.
-- You can reorder it, remove items, repeat a playlist, add rest days, and tap any item to make it next.
+- It moves forward only when you finish the playlist that is next. A missed day doesn't change what's next.
+- It holds playlists only. A day without a workout is a rest day.
+- You can reorder it, remove items, repeat a playlist, and tap any item to make it next.
 - You can always start a different playlist instead of the suggested one.
-- **[Proposed]** Finishing a playlist that is in the rotation, but wasn't next, continues from the item after it.
-- **[Proposed]** Finishing a playlist outside the rotation leaves what's next unchanged.
-- **[Proposed]** A rest day passes by itself at the end of the day. Starting a workout on a rest day skips the rest.
+- Finishing a playlist that wasn't next, whether or not it is in the rotation, leaves what's next unchanged.
 
 ### Filling in weight and reps
 
 - **Weight:** the weight you used for your previous set of this exercise today. For the first set, the weight from set 1 last time.
-- **Reps:** the reps from the same set number last time.
+- **Reps:** the reps from the same set number last time. If last time didn't reach that set, reps are blank.
 - **[Proposed]** With no history, use the weight and reps planned in the playlist.
 - The weight buttons change by 2.5 kg (or 5 lb) and the rep buttons by 1. Weight can't go below 0 and reps can't go below 1.
 
@@ -146,7 +145,7 @@ Days without a workout:
 
 ### Edit rotation
 - The list, with controls to move, remove and make next.
-- Buttons to add a playlist or a rest day.
+- A button to add a playlist.
 - **Coming up:** the next six items, updated as you edit.
 
 ### History
@@ -161,7 +160,7 @@ Days without a workout:
 | Exercise | id, name, body-weight share (0% when it doesn't use body weight) |
 | Playlist | id, name |
 | Playlist exercise | playlist id, exercise id, position, planned sets, reps and weight |
-| Rotation | ordered items (a playlist id or a rest day), position of the next item |
+| Rotation | ordered playlist ids, position of the next item |
 | Workout | id, playlist id, started at, finished at, volume, usual at the time, level |
 | Logged set | workout id, exercise id, set number, weight, reps, body weight and share used, logged at |
 
