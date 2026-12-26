@@ -67,6 +67,22 @@ class AppDatabaseTest {
     }
 
     @Test
+    fun `the marker can move before any setting was saved`() = runTest {
+        database.settingsDao().moveMarker("item")
+
+        assertEquals(SettingsEntity(nextRotationItemId = "item"), database.settingsDao().get())
+    }
+
+    @Test
+    fun `moving the marker keeps the other settings`() = runTest {
+        database.settingsDao().save(settings)
+
+        database.settingsDao().moveMarker("other")
+
+        assertEquals(settings.copy(nextRotationItemId = "other"), database.settingsDao().get())
+    }
+
+    @Test
     fun `refuses a duplicate set number`() = runTest {
         insertAll()
 
