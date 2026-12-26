@@ -1,0 +1,41 @@
+package com.luna.workoutjournal.data.db
+
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
+
+@Entity(
+    tableName = "logged_set",
+    foreignKeys = [
+        ForeignKey(
+            entity = WorkoutEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["workoutId"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = ExerciseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["exerciseId"],
+            onDelete = ForeignKey.RESTRICT
+        )
+    ],
+    indices = [
+        Index(value = ["workoutId", "exerciseId", "setNumber"], unique = true),
+        Index("workoutId"),
+        Index("exerciseId")
+    ]
+)
+data class LoggedSetEntity(
+    @PrimaryKey val id: String,
+    val workoutId: String,
+    val exerciseId: String,
+    val setNumber: Int,
+    val weightGrams: Long,
+    val reps: Int,
+    /** Body weight and share as they were when the set was logged. */
+    val bodyWeightGrams: Long,
+    val sharePercent: Int,
+    val loggedAt: Long
+)
