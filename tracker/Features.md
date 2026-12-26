@@ -14,7 +14,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | F09 | Settings: kg/lbs, body weight | Idea | – | – | `/freya:plan-feature F09` after F06 |
 | F10 | Sign-in and cloud sync | Idea | – | – | User creates a Firebase project, then `/freya:plan-feature F10` |
 | F11 | Workout detail, fixing mistakes, past months | Idea | – | – | `/freya:plan-feature F11` after F08 |
-| F12 | Splash screen and launcher icon | Building | [spec](../docs/specs/2026-12-26-splash-screen-design.md) | [plan](../docs/plans/2026-12-26-splash-screen.md) | Build on Sonnet: `/freya:build-plan` |
+| F12 | Splash screen and launcher icon | Building | [spec](../docs/specs/2026-12-26-splash-screen-design.md) | [plan](../docs/plans/2026-12-26-splash-screen.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship` |
 
 ### F02 seed notes
 - Add Room 3 with KSP and the bundled SQLite driver, Koin with its graph test, coroutines-test and Room testing. Versions: see the F01 result in `Spec.md` section 4.

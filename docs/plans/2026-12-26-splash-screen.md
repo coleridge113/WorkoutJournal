@@ -1,7 +1,6 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/splash-screen
-State: tasks 1 and 2 done, checks green. Added in MainActivity: Android 12+ system splash is removed at once, because its fade hid the first 200 ms of the animation.
-NEXT: task 3, emulator checks and hand over.
+State: all tasks done, checks green. NEXT: user trial.
 
 # Splash screen and launcher icon plan
 Spec: [splash screen design](../specs/2026-12-26-splash-screen-design.md). Execution: main session.

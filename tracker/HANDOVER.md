@@ -1,11 +1,11 @@
-# Handover — 2026-12-26 (Opus 5.6)
+# Handover — 2026-12-26 (Sonnet 5.6)
 
 ## Where things stand
 - F01 is merged (PR #1).
-- F12 (splash screen and launcher icon) is planned on `feat/splash-screen`, with `main` merged in. Local only, nothing built.
+- F12 (splash screen and launcher icon) is built on `feat/splash-screen`, checks green. Local only; waiting for the phone trial.
 
 ## Next step
-`/freya:build-plan` for F12, on `feat/splash-screen`.
+Your call: try F12 on your phone (trial checklist in the spec), then `/freya:review-ship`.
 
 ## Waiting on the user
 - F10 only: create a separate Firebase project.
