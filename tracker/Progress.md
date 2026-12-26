@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-26 | P02 | All four checks pass, 71 tests, 4 lint warnings (none in changed files). Same dp values as before, so not run on a device. No new test: layout constants only. |
 | 2026-12-26 | P01 | All four checks pass, 71 tests, 4 lint warnings (none in changed files). All tabs tapped on `Workout_Test`, no crash. No new test: the compiler now enforces it. |
 | 2026-12-26 | F02 review and ship | No blockers. Fixed: Press Sit-Up counted as 0 kg (104 unknown now), and moving the rotation marker did nothing before any setting was saved. 71 tests pass. User tried it on their phone; if that was the build before these fixes, clear the app's data before real logging. P06 to P09 filed. Not tested: saving a workout on a device, a release build, Android 8 to 11. |
 | 2026-12-26 | F02 build | All 5 tasks done; all four checks pass, 69 tests. Task reviews found: 9 body-weight moves filed under equipment counted as 0 kg (now unknown; 103 unknown in all), and no test for the saved usual. Both fixed. Settings use insert-or-replace because `@Upsert` can't run in local tests. On `Workout_Test`: installed over `main`, 657 exercises loaded, three tabs unchanged, no crash. Cold start median 1036 ms vs 990 on `main` (21 runs each, runs spread 816 to 1676). Local only, not pushed. Not tested: a real phone, saving a workout on a device (no screen does it yet), Android 8 to 11. |

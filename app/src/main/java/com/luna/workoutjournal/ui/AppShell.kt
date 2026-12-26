@@ -15,12 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.ui.components.EmptyTab
 import com.luna.workoutjournal.ui.components.TabBar
+import com.luna.workoutjournal.ui.components.TabBarMargin
 import com.luna.workoutjournal.ui.components.tabSwitchSpec
 import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
@@ -74,7 +74,7 @@ fun AppShell(modifier: Modifier = Modifier) {
                         WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
                     )
                 )
-                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
+                .padding(start = TabBarMargin, end = TabBarMargin, bottom = TabBarMargin)
         )
     }
 }

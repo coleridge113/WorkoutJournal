@@ -46,7 +46,13 @@ import com.luna.workoutjournal.ui.theme.Raised
 import com.luna.workoutjournal.ui.theme.TabInactive
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
 
-val TabBarHeight = 64.dp
+private val TabBarHeight = 64.dp
+
+/** Space between the floating bar and the screen's sides and bottom. */
+val TabBarMargin = 20.dp
+
+/** Room a screen leaves under its content so it can scroll clear of the floating tab bar. */
+val TabBarClearance = TabBarHeight + TabBarMargin * 2
 
 /** Shared by the pill and the page behind it, so they change together. */
 fun <T> tabSwitchSpec(): FiniteAnimationSpec<T> = tween(250, easing = FastOutSlowInEasing)
