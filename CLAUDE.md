@@ -1,0 +1,38 @@
+# Workout Journal
+
+A personal weightlifting log for Android (package `com.luna.workoutjournal`, Kotlin + Jetpack Compose, JDK 21). Tracker in `tracker/`; Freya playbook applies (global rules).
+
+## Checks
+Must pass before every commit:
+- Format: `./gradlew spotlessCheck` (fix with `./gradlew spotlessApply`). Not set up until F01.
+- Lint: `./gradlew lintDebug`
+- Tests: `./gradlew testDebugUnitTest` (single test: `./gradlew testDebugUnitTest --tests "*ClassName.testName"`)
+- Build: `./gradlew assembleDebug`
+
+## Try it
+- Agent: `Preset_Test` emulator (`~/Library/Android/sdk/emulator/emulator -avd Preset_Test`), then `./gradlew installDebug`.
+- User: tries changes on their own phone.
+
+## Boundaries
+- Never touch: `local.properties`, `google-services.json`, keystores.
+- Ask first: pushes, Room or Firestore schema changes, new dependencies, releases.
+
+## Paths
+- Tracker: `tracker/`
+- Specs: `docs/specs/` · Plans: `docs/plans/`
+- Design: `docs/design/APP_FLOW.md` holds the behavior rules and test examples; `screens/` and `screenshots/` hold the look. Where they differ, `APP_FLOW.md` wins.
+- Worktrees: work in place on a feature branch (gitignored files are needed to build).
+
+## Architecture
+The target for the rebuild (F01 on). Follows Google's recommendations: https://developer.android.com/topic/architecture/recommendations. One module; layers are packages.
+- UI: Compose screens, one ViewModel per screen exposing a single `uiState: StateFlow`, collected with `collectAsStateWithLifecycle`.
+- No events from ViewModel to UI (no navigation `Channel`). Taps that only navigate call the navigator directly; results become state.
+- Domain: plain Kotlin, no Android imports. Use cases only for shared or complex rules (volume, heat level, rotation, pre-fill); otherwise a ViewModel calls the repository.
+- Data: repositories over Room 3 (`androidx.room3`, KSP). Room is the source of truth; every screen reads from it. Firestore is a copy behind the same repositories, written only when signed in (F10).
+- Injection: Koin, constructor injection, with a test that verifies the graph.
+- Navigation 3: one saved back stack per tab, after Google's `multiplestacks` recipe (github.com/android/nav3-recipes); back from another tab returns to Home. ViewModels are scoped to their entry. Workout, Finish, Playlist detail and Edit rotation hide the tab bar.
+- Tests: hand-written fakes, no mocking library.
+- Every record's id is a UUID. Weights are `Long` grams everywhere; convert to kg or lbs only in the UI.
+- Export the Room schema from version 1 so migrations can be tested.
+
+## Gotchas

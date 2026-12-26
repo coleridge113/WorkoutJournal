@@ -35,4 +35,12 @@ google-services.json
 
 # Gemini
 .artifacts/
-*.zip
+
+# Kotlin compiler and language server
+.kotlin/
+.kotlin-ls/
+kls_database.db
+kls-classpath
+
+# Original design export (unpacked in docs/design/)
+docs/workout-app-handoff.zip

@@ -1,0 +1,32 @@
+# Spec
+
+## 1. What it is and current state
+A personal weightlifting log: pick a playlist, log sets, and see each day's effort on a heatmap. Behavior and look: `docs/design/`.
+
+Current state (2026-12-26): an earlier attempt is still in the repo and will be removed in F01. It builds, but has a hardcoded Push/Pull/Leg list, no working database, and only the template tests. Keep the git history, Gradle setup, app ID and launcher icon.
+
+## 2. Goal
+Log a set in one tap, and see at a glance how heavy each training day was compared with your usual.
+
+## 3. Architecture
+See `CLAUDE.md`. Decided 2026-12-26:
+
+| Choice | Rejected | Why |
+|---|---|---|
+| Koin | Hilt (Google's recommendation) | Already used in the budget app; a graph test covers its runtime errors |
+| Room 3 | Room 2.8 | Avoids a package-wide migration later |
+| Use cases for shared or complex rules only | One class per action | Mostly pass-through code at this size |
+| One module | Several modules | Solo project of modest size |
+
+## 4. Project-wide facts
+- Repo: `coleridge113/WorkoutJournal`, default branch `main`.
+- Minimum Android version moves from 7 (API 24) to 8 (API 26) in F01: Archivo's wide style and `java.time` need it.
+- Cloud sync follows the budget app (`~/dev/personal/budget/android`): Room first, then an un-awaited Firestore write; Firestore is read at sign-in. Don't copy its sign-in, which replaces local data with the cloud copy and so deletes a guest's data.
+- Needs its own Firebase project, created by the user before F10.
+
+## 5. Constraints and approver
+Solo project; Jose Luna approves.
+
+## 6. Accepted gaps
+| Gap | Why | Where |
+|---|---|---|
