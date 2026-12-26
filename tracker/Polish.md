@@ -13,3 +13,9 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 | P14 | `FirstPlaylist` rewrites `SaveFailed` and repeats `MuscleChip`'s colors; no caller passes `ScreenColumn`'s `bottomPadding`. | Playlists | Open | F03 review | – |
 | P15 | `PlaylistDao` and `RotationDao` import models from `data`, which imports `data.db`. Move the row models to break the cycle. | Data | Open | F03 review | – |
 | P16 | Two unverified points: order saves have no queue, so two drags milliseconds apart might land reversed; and nobody has checked that the shrunk release build restores navigation after Android kills the app. | Playlists | Open | F03 review | Stress-test against a real database; on the emulator, open the picker, `adb shell am kill`, reopen. |
+| P17 | A skipped or undone rest comes back if Android kills the app and it is reopened within the rest length: nothing about the skip is saved (`WorkoutViewModel.resumeRest`). | Workout | Open | F04 review | – |
+| P18 | Remove `WorkoutRepository.preFill`; only tests call it. | Data | Open | F04 review | – |
+| P19 | "Open workout with no sets" is worked out in three places; put it in one. | Data | Open | F04 review | – |
+| P20 | `addExercises` and `addToPlaylist` write the same add-exercises code twice. | Data | Open | F04 review | – |
+| P21 | Split `WorkoutViewModel.kt` (about 800 lines; corrections and body weight can move out), and move the today's-list tests out of `WorkoutRepositoryTest`. | Workout | Open | F04 review | – |
+| P22 | Unreproduced: tap the down arrow, then Resume on Home during the slide; the reused screen may ignore Back, Log and Finish. Try with animations slowed. | Workout | Open | F04 review | – |
