@@ -216,8 +216,7 @@ fun PlaylistScreen(
             question = stringResource(R.string.remove_question, it.name, playlist.name),
             confirmLabel = stringResource(R.string.remove),
             onConfirm = viewModel::remove,
-            onCancel = viewModel::cancelRemove,
-            destructive = true
+            onCancel = viewModel::cancelRemove
         )
     }
     if (state.askingToDelete) {
@@ -414,21 +413,16 @@ private fun Confirmation(
     question: String,
     confirmLabel: String,
     onConfirm: () -> Unit,
-    onCancel: () -> Unit,
-    destructive: Boolean = false
+    onCancel: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
         text = { Text(question, style = MaterialTheme.typography.bodyLarge) },
         confirmButton = {
-            val colors = if (destructive) {
-                ButtonDefaults.buttonColors(
-                    containerColor = Destructive,
-                    contentColor = Background
-                )
-            } else {
-                ButtonDefaults.buttonColors()
-            }
+            val colors = ButtonDefaults.buttonColors(
+                containerColor = Destructive,
+                contentColor = Background
+            )
             Button(onClick = onConfirm, colors = colors) { Text(confirmLabel) }
         },
         dismissButton = {
