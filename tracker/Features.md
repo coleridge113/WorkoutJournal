@@ -14,7 +14,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | F09 | Settings: kg/lbs, body weight | Idea | – | – | `/freya:plan-feature F09` after F06 |
 | F10 | Sign-in and cloud sync | Idea | – | – | User creates a Firebase project, then `/freya:plan-feature F10` |
 | F11 | Workout detail, fixing mistakes, past months | Idea | – | – | `/freya:plan-feature F11` after F08 |
-| F12 | Splash screen: logo, name and plate animation | Idea | – | – | `/freya:plan-feature F12` after F01 |
 
 ### F02 seed notes
 - Add Room 3 with KSP and the bundled SQLite driver, Koin with its graph test, coroutines-test and Room testing. Versions: see the F01 result in `Spec.md` section 4.
@@ -28,14 +27,13 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 ### F04 seed notes
 - Ask for body weight the first time an exercise needs it.
+- If a workout was left unfinished, the splash opens it instead of Home (from the F12 handoff).
 - Decide how the rest timer behaves with the screen off (notification or not).
+
+### F06 seed notes
+- The splash must stay until Home's data is ready, as well as its minimum time (from the F12 handoff). Decide what to show if loading fails.
 
 ### F10 seed notes
 - Signing in with local data must upload or merge it, never delete it. Decide merge rules here.
 - Never await a Firestore write: it hangs offline (budget app gotcha).
 - Touches auth and sync, so it gets its own review.
-
-### F12 seed notes
-- The handoff is `docs/SPLASH_SCREEN.md` and `docs/splash-screen-handoff.zip` (logo, screenshot, mockup); neither is committed yet. Its **[Proposed]** rules need confirming.
-- F01 leaves the system splash black with the old template launcher icon; F12 wants that icon transparent on Android 12+.
-- The handoff doesn't cover a new launcher icon.
