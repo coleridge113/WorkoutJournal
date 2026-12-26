@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-26 | P04 | All four checks pass, 71 tests, 4 lint warnings. Icon area pixel-identical before and after on `Workout_Test` (home screen and App info, also after a reboot). No new test: resources only. Not tested: themed icon (its drawable is unchanged), a real phone, Android 8 to 11. |
 | 2026-12-26 | P03 | All four checks pass, 71 tests, 4 lint warnings. No new test: no Compose UI tests here. Recorded on `Workout_Test` before and after: same animation by eye, lit frame within video noise. Recomposition count not measured. Not tested: a real phone, Android 8 to 11. |
 | 2026-12-26 | P02 | All four checks pass, 71 tests, 4 lint warnings (none in changed files). Same dp values as before, so not run on a device. No new test: layout constants only. |
 | 2026-12-26 | P01 | All four checks pass, 71 tests, 4 lint warnings (none in changed files). All tabs tapped on `Workout_Test`, no crash. No new test: the compiler now enforces it. |
