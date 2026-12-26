@@ -401,6 +401,18 @@ class PlaylistRepositoryTest {
         assertNull(entries(id).first().plan.weightGrams)
     }
 
+    @Test
+    fun `the rotation says which playlist each place holds and how full it is`() = runTest {
+        val arms = filled()
+        val core = create("Core")
+        repeatInRotation(arms, 2)
+
+        val entries = repository.rotation.first()
+
+        assertEquals(listOf(arms, core, arms), entries.map { it.playlistId })
+        assertEquals(listOf(3, 0, 3), entries.map { it.exerciseCount })
+    }
+
     private suspend fun openWorkout(playlistId: String, sets: Int) {
         database.workoutDao().insert(
             WorkoutEntity("open", playlistId, LocalDate.of(2026, 12, 26), startedAt = 1)

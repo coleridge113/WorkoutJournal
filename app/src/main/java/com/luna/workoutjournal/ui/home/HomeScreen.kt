@@ -9,18 +9,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
+import com.luna.workoutjournal.domain.volumeKgText
 import com.luna.workoutjournal.ui.components.ScreenColumn
 import com.luna.workoutjournal.ui.components.ScreenTitle
 import com.luna.workoutjournal.ui.playlists.FirstPlaylist
 import com.luna.workoutjournal.ui.playlists.PlaylistCreation
 import com.luna.workoutjournal.ui.playlists.PlaylistsContent
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
+import com.luna.workoutjournal.ui.playlists.SaveFailed
+import com.luna.workoutjournal.ui.workout.StartWorkoutHost
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun HomeScreen(
     onShowPlaylists: () -> Unit,
-    onOpenNewPlaylist: (String) -> Unit,
+    onOpenPlaylist: (String) -> Unit,
+    onOpenWorkout: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlaylistsViewModel = koinViewModel()
 ) {
@@ -28,17 +32,35 @@ fun HomeScreen(
 
     ScreenColumn(modifier, spacing = 20.dp) {
         ScreenTitle(stringResource(R.string.tab_home))
-        when (state.content) {
+        when (val content = state.content) {
             PlaylistsContent.Loading -> Unit
 
             PlaylistsContent.None -> FirstPlaylist(state, viewModel)
 
-            is PlaylistsContent.Playlists -> Text(
-                text = stringResource(R.string.home_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            is PlaylistsContent.Playlists -> {
+                content.card?.let {
+                    HomeCard(
+                        content = it,
+                        onStart = viewModel.starter::start,
+                        onResume = onOpenWorkout,
+                        onAddExercises = onOpenPlaylist
+                    )
+                }
+                if (state.start.failed) SaveFailed()
+                content.lastFinished?.let {
+                    Text(
+                        text = stringResource(
+                            R.string.last_workout,
+                            it.playlistName,
+                            volumeKgText(it.volumeGrams)
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
-    PlaylistCreation(state, viewModel, onShowPlaylists, onOpenNewPlaylist)
+    PlaylistCreation(state, viewModel, onShowPlaylists, onOpenPlaylist)
+    StartWorkoutHost(state.start, viewModel.starter, onOpenWorkout)
 }

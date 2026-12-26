@@ -497,10 +497,10 @@ class PlaylistViewModelTest {
         workouts.gate?.complete(Unit)
 
         assertEquals(listOf("start pull"), workouts.writes)
-        assertEquals("workout", viewModel.state.openWorkout)
+        assertEquals("workout", viewModel.state.start.openWorkout)
 
-        viewModel.workoutOpened()
-        assertNull(viewModel.state.openWorkout)
+        viewModel.starter.opened()
+        assertNull(viewModel.state.start.openWorkout)
     }
 
     @Test
@@ -510,11 +510,11 @@ class PlaylistViewModelTest {
 
         viewModel.start()
 
-        assertTrue(viewModel.state.saveFailed)
-        assertNull(viewModel.state.openWorkout)
+        assertTrue(viewModel.state.start.failed)
+        assertNull(viewModel.state.start.openWorkout)
         workouts.failing = false
         viewModel.start()
-        assertEquals("workout", viewModel.state.openWorkout)
+        assertEquals("workout", viewModel.state.start.openWorkout)
     }
 
     @Test
@@ -524,6 +524,19 @@ class PlaylistViewModelTest {
 
         viewModel.start()
 
-        assertNull(viewModel.state.openWorkout)
+        assertNull(viewModel.state.start.openWorkout)
+    }
+
+    @Test
+    fun `starting with another workout unfinished asks, naming this playlist`() = test {
+        val viewModel = opened()
+        workouts.startResult = StartResult.OtherOpen("old", "Push day")
+
+        viewModel.start()
+
+        val question = viewModel.state.start.question
+        assertEquals("Push day", question?.workoutName)
+        assertEquals("Pull day", question?.playlistName)
+        assertNull(viewModel.state.start.openWorkout)
     }
 }

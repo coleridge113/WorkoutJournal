@@ -138,6 +138,19 @@ class NavigatorTest {
     }
 
     @Test
+    fun `a page shown on another tab replaces what that tab had open`() {
+        navigator.selectTab(PlaylistsKey)
+        navigator.navigate(DetailKey)
+        navigator.selectTab(HomeKey)
+
+        navigator.showOn(PlaylistsKey, DetailKey)
+        navigator.showOn(PlaylistsKey, DetailKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey, DetailKey), stack(PlaylistsKey))
+    }
+
+    @Test
     fun `closing a workout removes it from every tab and shows Home`() {
         navigator.openWorkout("workout")
         navigator.selectTab(PlaylistsKey)

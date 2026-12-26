@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.PlaylistEntry
+import com.luna.workoutjournal.ui.workout.StartWorkoutHost
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import sh.calvin.reorderable.ReorderableCollectionItemScope
@@ -90,12 +91,7 @@ fun PlaylistScreen(
         }
     }
 
-    LaunchedEffect(state.openWorkout) {
-        state.openWorkout?.let {
-            viewModel.workoutOpened()
-            onOpenWorkout(it)
-        }
-    }
+    StartWorkoutHost(state.start, viewModel.starter, onOpenWorkout)
 
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listState = rememberLazyListState()
@@ -166,7 +162,8 @@ fun PlaylistScreen(
                                 .padding(bottom = 14.dp)
                                 .semantics { heading() }
                         )
-                        if (state.saveFailed && state.panel == null) SaveFailed()
+                        val failed = state.saveFailed || state.start.failed
+                        if (failed && state.panel == null) SaveFailed()
                     }
                 }
             }

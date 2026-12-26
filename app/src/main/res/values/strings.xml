@@ -5,8 +5,17 @@
     <string name="tab_playlists">Playlists</string>
     <string name="tab_history">History</string>
 
-    <string name="home_empty">No workouts yet</string>
-    <string name="history_empty">No finished workouts yet</string>
+    <string name="history_empty">Your workouts will show here</string>
+
+    <string name="card_next">Next in your rotation. %1$s</string>
+    <string name="card_unfinished">Not finished</string>
+    <string name="resume">Resume</string>
+    <string name="add_exercises_button">Add exercises</string>
+    <string name="last_workout">Last workout: %1$s, %2$s kg</string>
+    <string name="start_named">Start %1$s</string>
+    <string name="unfinished_title">%1$s isn\'t finished</string>
+    <string name="resume_named">Resume %1$s</string>
+    <string name="finish_and_start">Finish it and start %1$s</string>
 
     <string name="first_playlist_create">Create your first playlist</string>
     <string name="first_playlist_starters">Use Push, Pull, Legs</string>

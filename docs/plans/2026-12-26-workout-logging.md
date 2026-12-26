@@ -1,7 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/workout-logging (from `main` after PR #5)
-State: tasks 1–5 of 12 done, all four checks green.
-NEXT: task 6, starting from everywhere.
+State: tasks 1–6 of 12 done, all four checks green.
+NEXT: task 7, corrections, extra sets, body weight, finishing.
+Task 6, for task 12: Home's card has no "Change" link (`APP_FLOW.md` and the mockup have one; spec lists none), so fix `APP_FLOW.md`. "Not finished" on the card is new copy. A start of a playlist emptied meanwhile does nothing.
 Not yet checked on the emulator from task 5: 320 dp, TalkBack, double tap, "Don't keep activities", an empty workout dropped on leaving (task 12). `WorkoutRepository.preFill` has no caller in the app (Review & ship).
 Task 4 review nits, for Review & ship: `requireSetValues` has no upper limits (screens must keep to 1,000 kg and 100 reps); unused `val workout` at `WorkoutRepositoryTest.kt:838`; stale test name at `:217`; share set limits and the add-exercises code; move today's-list tests to their own file.
 Choices made in task 3, to tell the user: an empty open workout over 12 hours old is replaced, not resumed; a refused delete has an "OK" button.

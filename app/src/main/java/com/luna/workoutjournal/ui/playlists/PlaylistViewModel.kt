@@ -10,7 +10,8 @@ import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.inOrder
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
-import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.ui.workout.StartState
+import com.luna.workoutjournal.ui.workout.StartWorkout
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -39,8 +40,7 @@ data class PlaylistUiState(
     /** The delete was refused for an unfinished workout. */
     val deleteRefused: Boolean = false,
     val saveFailed: Boolean = false,
-    /** A workout the screen should open, then call [PlaylistViewModel.workoutOpened]. */
-    val openWorkout: String? = null
+    val start: StartState = StartState()
 )
 
 /** A number being typed. [text] is null until the field reports it. */
@@ -63,9 +63,7 @@ private data class Screen(
     /** [order] has changed since it was last saved. */
     val moved: Boolean = false,
     val savingOrders: Int = 0,
-    val wentBack: Boolean = false,
-    val starting: Boolean = false,
-    val openWorkout: String? = null
+    val wentBack: Boolean = false
 )
 
 /**
@@ -77,9 +75,11 @@ class PlaylistViewModel(
     private val exercises: ExerciseRepository,
     private val planSaver: PlanSaver,
     private val appScope: CoroutineScope,
-    private val workouts: WorkoutRepository,
-    private val queue: WorkoutQueue
+    workouts: WorkoutRepository,
+    queue: WorkoutQueue
 ) : ViewModel() {
+    val starter = StartWorkout(workouts, queue, viewModelScope)
+
     private val screen = MutableStateFlow(Screen())
 
     /** What is saved, as of the last read. */
@@ -88,7 +88,9 @@ class PlaylistViewModel(
     val uiState: StateFlow<PlaylistUiState> =
         combine(screen, playlists.playlist(playlistId).onEach { saved = it }, ::Pair)
             .onEach { (screen, playlist) -> dropSavedOrder(screen, playlist) }
-            .map { (screen, playlist) -> toUiState(screen, playlist) }
+            .combine(starter.state) { (screen, playlist), start ->
+                toUiState(screen, playlist).copy(start = start)
+            }
             .stateIn(viewModelScope, SharingStarted.Lazily, PlaylistUiState())
 
     /** Once the saved exercises match, later changes to them show again. */
@@ -116,28 +118,13 @@ class PlaylistViewModel(
         saving = screen.saving,
         askingToDelete = screen.askingToDelete,
         deleteRefused = screen.deleteRefused,
-        saveFailed = screen.saveFailed,
-        openWorkout = screen.openWorkout
+        saveFailed = screen.saveFailed
     )
 
     fun start() {
-        if (screen.value.starting) return
-        screen.update { it.copy(starting = true, saveFailed = false) }
-        val started = queue.submit { workouts.start(playlistId) }
-        viewModelScope.launch {
-            val result = started.await()
-            screen.update {
-                it.copy(
-                    starting = false,
-                    openWorkout = (result.getOrNull() as? StartResult.Started)?.workoutId,
-                    saveFailed = result.isFailure
-                )
-            }
-        }
-    }
-
-    fun workoutOpened() {
-        screen.update { it.copy(openWorkout = null) }
+        val name = saved?.name ?: return
+        screen.update { it.copy(saveFailed = false) }
+        starter.start(playlistId, name)
     }
 
     fun wentBack() {

@@ -57,10 +57,8 @@ fun AppShell(modifier: Modifier = Modifier) {
     val navigator = remember(state) { Navigator(state) }
 
     Box(modifier.fillMaxSize()) {
-        val openNewPlaylist = { id: String ->
-            navigator.selectTab(PlaylistsKey)
-            navigator.navigate(PlaylistKey(id))
-        }
+        // A page left open on the Playlists tab would otherwise stay under this one.
+        val showPlaylist = { id: String -> navigator.showOn(PlaylistsKey, PlaylistKey(id)) }
         // On the tab itself already, selecting it again would close the page just opened.
         val showPlaylists = {
             if (state.currentTab != PlaylistsKey) navigator.selectTab(PlaylistsKey)
@@ -74,14 +72,16 @@ fun AppShell(modifier: Modifier = Modifier) {
                             TopTab.Home -> entry<HomeKey>(metadata = tabSlide(tab)) {
                                 HomeScreen(
                                     onShowPlaylists = showPlaylists,
-                                    onOpenNewPlaylist = openNewPlaylist
+                                    onOpenPlaylist = showPlaylist,
+                                    onOpenWorkout = navigator::openWorkout
                                 )
                             }
 
                             TopTab.Playlists -> entry<PlaylistsKey>(metadata = tabSlide(tab)) {
                                 PlaylistsScreen(
                                     onOpenPlaylist = { navigator.navigate(PlaylistKey(it)) },
-                                    onShowPlaylists = showPlaylists
+                                    onShowPlaylists = showPlaylists,
+                                    onOpenWorkout = navigator::openWorkout
                                 )
                             }
 

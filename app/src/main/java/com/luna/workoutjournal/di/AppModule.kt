@@ -39,7 +39,7 @@ fun appModule(openDatabase: () -> AppDatabase, readExerciseList: () -> String) =
     single<ExerciseRepository> { RoomExerciseRepository(get(), get()) }
     single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
     single { PlanSaver(get(), get()) }
-    viewModel { PlaylistsViewModel(get()) }
+    viewModel { PlaylistsViewModel(get(), get(), get()) }
     viewModel { (playlistId: String) ->
         PlaylistViewModel(playlistId, get(), get(), get(), get(), get(), get())
     }

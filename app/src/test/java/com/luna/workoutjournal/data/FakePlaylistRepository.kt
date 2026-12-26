@@ -31,7 +31,9 @@ class FakePlaylistRepository : PlaylistRepository {
         current = names.map { PlaylistSummary("id of $it", it, 0, inRotation = true) }
         saved.tryEmit(current)
         rotation.tryEmit(
-            names.mapIndexed { index, name -> RotationEntry("item $index", name, index == 0) }
+            names.mapIndexed { index, name ->
+                RotationEntry("item $index", name, index == 0, "id of $name", 0)
+            }
         )
     }
 

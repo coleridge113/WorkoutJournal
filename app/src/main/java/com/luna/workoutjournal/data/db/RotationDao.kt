@@ -18,7 +18,10 @@ interface RotationDao {
     @Query(
         "SELECT rotation_item.id AS itemId, playlist.name AS playlistName, " +
             "rotation_item.id IS " +
-            "(SELECT nextRotationItemId FROM settings WHERE id = '$SETTINGS_ID') AS isNext " +
+            "(SELECT nextRotationItemId FROM settings WHERE id = '$SETTINGS_ID') AS isNext, " +
+            "rotation_item.playlistId, " +
+            "(SELECT COUNT(*) FROM playlist_exercise " +
+            "WHERE playlistId = rotation_item.playlistId) AS exerciseCount " +
             "FROM rotation_item " +
             "JOIN playlist ON playlist.id = rotation_item.playlistId " +
             "ORDER BY rotation_item.position"

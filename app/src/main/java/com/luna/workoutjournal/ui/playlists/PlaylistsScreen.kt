@@ -1,12 +1,15 @@
 package com.luna.workoutjournal.ui.playlists
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -16,8 +19,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -34,12 +39,14 @@ import com.luna.workoutjournal.ui.components.ScreenColumn
 import com.luna.workoutjournal.ui.components.ScreenTitle
 import com.luna.workoutjournal.ui.theme.Raised
 import com.luna.workoutjournal.ui.theme.archivo
+import com.luna.workoutjournal.ui.workout.StartWorkoutHost
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun PlaylistsScreen(
     onOpenPlaylist: (String) -> Unit,
     onShowPlaylists: () -> Unit,
+    onOpenWorkout: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlaylistsViewModel = koinViewModel()
 ) {
@@ -57,9 +64,16 @@ fun PlaylistsScreen(
 
             is PlaylistsContent.Playlists -> {
                 if (content.rotation.isNotEmpty()) RotationCard(content.rotation)
+                if (state.start.failed) SaveFailed()
+                val nextId = content.rotation.firstOrNull { it.isNext }?.playlistId
                 Column {
                     content.playlists.forEach { playlist ->
-                        PlaylistRow(playlist, onClick = { onOpenPlaylist(playlist.id) })
+                        PlaylistRow(
+                            playlist = playlist,
+                            isNext = playlist.id == nextId,
+                            onClick = { onOpenPlaylist(playlist.id) },
+                            onStart = { viewModel.starter.start(playlist.id, playlist.name) }
+                        )
                     }
                 }
             }
@@ -67,6 +81,7 @@ fun PlaylistsScreen(
     }
     // A new playlist opens on top of this tab, so there is no tab to change.
     PlaylistCreation(state, viewModel, onShowPlaylists, onOpenPlaylist)
+    StartWorkoutHost(state.start, viewModel.starter, onOpenWorkout)
 }
 
 @Composable
@@ -129,29 +144,65 @@ private fun RotationCard(rotation: List<RotationEntry>) {
 }
 
 @Composable
-private fun PlaylistRow(playlist: PlaylistSummary, onClick: () -> Unit) {
+private fun PlaylistRow(
+    playlist: PlaylistSummary,
+    isNext: Boolean,
+    onClick: () -> Unit,
+    onStart: () -> Unit
+) {
     val count = pluralStringResource(
         R.plurals.exercise_count,
         playlist.exerciseCount,
         playlist.exerciseCount
     )
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = playlist.name, style = MaterialTheme.typography.headlineSmall)
-        Text(
-            text = if (playlist.inRotation) {
-                count
-            } else {
-                stringResource(R.string.not_in_rotation, count)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onClick)
+                .padding(vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(text = playlist.name, style = MaterialTheme.typography.headlineSmall)
+            Text(
+                text = if (playlist.inRotation) {
+                    count
+                } else {
+                    stringResource(R.string.not_in_rotation, count)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        // An empty playlist has nothing to start.
+        if (playlist.exerciseCount > 0) StartRowButton(playlist.name, isNext, onStart)
+    }
+}
+
+/** Filled for the playlist that is next in the rotation. */
+@Composable
+private fun StartRowButton(name: String, isNext: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(52.dp)
+            .then(
+                if (isNext) Modifier else Modifier.border(2.dp, colors.outline, CircleShape)
+            ),
+        colors = IconButtonDefaults.iconButtonColors(
+            containerColor = if (isNext) colors.primary else Color.Transparent,
+            contentColor = if (isNext) colors.onPrimary else colors.onSurface
+        )
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_play),
+            contentDescription = stringResource(R.string.start_named, name)
         )
     }
 }

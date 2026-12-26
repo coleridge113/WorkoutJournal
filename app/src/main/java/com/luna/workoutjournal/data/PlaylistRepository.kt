@@ -23,7 +23,13 @@ data class PlaylistSummary(
 )
 
 /** One place in the rotation. */
-data class RotationEntry(val itemId: String, val playlistName: String, val isNext: Boolean)
+data class RotationEntry(
+    val itemId: String,
+    val playlistName: String,
+    val isNext: Boolean,
+    val playlistId: String,
+    val exerciseCount: Int
+)
 
 data class PlaylistDetail(val id: String, val name: String, val exercises: List<PlaylistEntry>)
 
