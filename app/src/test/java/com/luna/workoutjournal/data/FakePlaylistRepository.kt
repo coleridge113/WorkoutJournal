@@ -31,7 +31,9 @@ class FakePlaylistRepository : PlaylistRepository {
         current = names.map { PlaylistSummary("id of $it", it, 0, inRotation = true) }
         saved.tryEmit(current)
         rotation.tryEmit(
-            names.mapIndexed { index, name -> RotationEntry("item $index", name, index == 0) }
+            names.mapIndexed { index, name ->
+                RotationEntry("item $index", name, index == 0, "id of $name", 0)
+            }
         )
     }
 
@@ -68,10 +70,15 @@ class FakePlaylistRepository : PlaylistRepository {
         return true
     }
 
-    override suspend fun delete(id: String) {
+    /** Set to refuse deletes, as for an unfinished workout with sets. */
+    var workoutOpen = false
+
+    override suspend fun delete(id: String): Boolean {
         save()
+        if (workoutOpen) return false
         showPage(null)
         show(*current.filter { it.id != id }.map { it.name }.toTypedArray())
+        return true
     }
 
     override suspend fun rename(id: String, name: String): NameCheck {

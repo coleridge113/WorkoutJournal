@@ -1,23 +1,58 @@
 package com.luna.workoutjournal
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import android.util.Log
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.db.AppDatabase
+import com.luna.workoutjournal.data.db.MIGRATION_1_2
 import com.luna.workoutjournal.di.appModule
+import com.luna.workoutjournal.notification.AndroidRestAlarm
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.core.context.startKoin
 
 class WorkoutJournalApp : Application() {
+    private var startedActivities = 0
+
+    /** The app is on screen. */
+    val inView: Boolean get() = startedActivities > 0
+
     override fun onCreate() {
         super.onCreate()
+        registerActivityLifecycleCallbacks(
+            object : ActivityLifecycleCallbacks {
+                override fun onActivityStarted(activity: Activity) {
+                    startedActivities++
+                }
+
+                override fun onActivityStopped(activity: Activity) {
+                    startedActivities--
+                }
+
+                override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+
+                override fun onActivityResumed(activity: Activity) = Unit
+
+                override fun onActivityPaused(activity: Activity) = Unit
+
+                override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+
+                override fun onActivityDestroyed(activity: Activity) = Unit
+            }
+        )
+        AndroidRestAlarm.createChannels(this)
         val koin =
             startKoin {
-                modules(appModule(::openDatabase, ::readExerciseList))
+                modules(
+                    appModule(::openDatabase, ::readExerciseList) {
+                        AndroidRestAlarm(this@WorkoutJournalApp)
+                    }
+                )
             }.koin
 
         koin.get<CoroutineScope>().launch(Dispatchers.IO) {
@@ -33,6 +68,7 @@ class WorkoutJournalApp : Application() {
     private fun openDatabase() = Room
         .databaseBuilder<AppDatabase>(this, "workout.db")
         .setDriver(BundledSQLiteDriver())
+        .addMigrations(MIGRATION_1_2)
         .build()
 
     private fun readExerciseList() = assets.open("exercises.json").bufferedReader().use {

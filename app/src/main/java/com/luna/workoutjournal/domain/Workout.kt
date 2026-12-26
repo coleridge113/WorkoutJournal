@@ -2,14 +2,75 @@ package com.luna.workoutjournal.domain
 
 import java.time.LocalDate
 
-data class Workout(
+/** The body weights that can be saved. */
+val BODY_WEIGHT_GRAMS = 20_000L..300_000L
+
+/** An unfinished workout as its screen shows it. */
+data class WorkoutDetail(
     val id: String,
-    val playlistId: String,
+    val playlistName: String,
     /** The local date the workout started on. */
     val date: LocalDate,
-    val startedAt: Long,
-    val finishedAt: Long? = null
+    /** When the last set was logged, or the start with none. Epoch milliseconds. */
+    val lastActivity: Long,
+    /** The saved body weight; null until it is given. */
+    val bodyWeightGrams: Long?,
+    /** Of the finished workouts of this playlist, newest first. */
+    val earlierVolumes: List<Long>,
+    /** Today's list, in order. */
+    val exercises: List<WorkoutExercise>
+) {
+    /** Null before the first set. */
+    val volumeGrams: Long?
+        get() =
+            exercises
+                .flatMap { it.sets }
+                .takeIf { it.isNotEmpty() }
+                ?.sumOf {
+                    setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
+                }
+}
+
+/** One exercise of today's list. A null share is unknown. */
+data class WorkoutExercise(
+    val exerciseId: String,
+    val name: String,
+    val sharePercent: Int?,
+    val plan: Plan,
+    /** The rest after a set of it, with the default filled in; 0 is off. */
+    val restSeconds: Int,
+    /** Today's, by set number. */
+    val sets: List<WorkoutSet>,
+    val lastTimeSets: List<SetValues>
 )
+
+/** A set logged today, with the body weight and share it counts. */
+data class WorkoutSet(
+    val id: String,
+    val setNumber: Int,
+    val weightGrams: Long,
+    val reps: Int,
+    val bodyWeightGrams: Long,
+    val sharePercent: Int,
+    val loggedAt: Long,
+    /** The order logged across the workout; the highest is the newest. */
+    val sequence: Int
+)
+
+/** What came of asking to start a playlist. */
+sealed interface StartResult {
+    /** A new workout, or the one already open for this playlist. */
+    data class Started(val workoutId: String) : StartResult
+
+    /** Another playlist's workout has sets and isn't finished. */
+    data class OtherOpen(val workoutId: String, val playlistName: String) : StartResult
+
+    /** The playlist is empty or deleted. */
+    data object CannotStart : StartResult
+}
+
+/** The finished workout that started last. */
+data class FinishedSummary(val playlistName: String, val volumeGrams: Long)
 
 sealed interface FinishResult {
     data class Finished(val volumeGrams: Long, val rating: Rating) : FinishResult

@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.data.db
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
@@ -23,7 +24,6 @@ import androidx.room3.PrimaryKey
     ],
     indices = [
         Index(value = ["workoutId", "exerciseId", "setNumber"], unique = true),
-        Index("workoutId"),
         Index("exerciseId")
     ]
 )
@@ -37,5 +37,7 @@ data class LoggedSetEntity(
     /** Body weight and share as they were when the set was logged. */
     val bodyWeightGrams: Long,
     val sharePercent: Int,
-    val loggedAt: Long
+    val loggedAt: Long,
+    /** The order the sets of a workout were logged in, from 1. The clock can move back. */
+    @ColumnInfo(defaultValue = "0") val sequence: Int = 0
 )

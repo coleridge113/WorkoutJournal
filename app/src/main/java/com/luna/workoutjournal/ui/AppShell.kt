@@ -21,7 +21,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
@@ -37,28 +41,35 @@ import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
 import com.luna.workoutjournal.ui.navigation.Navigator
 import com.luna.workoutjournal.ui.navigation.PickerKey
+import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.navigation.PlaylistKey
 import com.luna.workoutjournal.ui.navigation.PlaylistsKey
 import com.luna.workoutjournal.ui.navigation.TopTab
+import com.luna.workoutjournal.ui.navigation.WorkoutKey
 import com.luna.workoutjournal.ui.navigation.rememberNavigationState
 import com.luna.workoutjournal.ui.playlists.PickerScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistsScreen
+import com.luna.workoutjournal.ui.workout.WorkoutScreen
 
-/** The tabs' screens with the floating tab bar over them. */
+/**
+ * The tabs' screens with the floating tab bar over them. A fresh start with [openWorkoutId] opens
+ * on that workout; a restored app keeps the screens it had.
+ */
 @Composable
-fun AppShell(modifier: Modifier = Modifier) {
+fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
     val state = rememberNavigationState(
         startTab = HomeKey,
-        tabs = TopTab.entries.map { it.key }.toSet()
+        tabs = TopTab.entries.map { it.key }.toSet(),
+        onStartTab = openWorkoutId?.let(::WorkoutKey)
     )
     val navigator = remember(state) { Navigator(state) }
+    // The picker's answer to a swap, until the workout has taken it.
+    var swappedIn by rememberSaveable { mutableStateOf<String?>(null) }
 
     Box(modifier.fillMaxSize()) {
-        val openNewPlaylist = { id: String ->
-            navigator.selectTab(PlaylistsKey)
-            navigator.navigate(PlaylistKey(id))
-        }
+        // A page left open on the Playlists tab would otherwise stay under this one.
+        val showPlaylist = { id: String -> navigator.showOn(PlaylistsKey, PlaylistKey(id)) }
         // On the tab itself already, selecting it again would close the page just opened.
         val showPlaylists = {
             if (state.currentTab != PlaylistsKey) navigator.selectTab(PlaylistsKey)
@@ -72,14 +83,16 @@ fun AppShell(modifier: Modifier = Modifier) {
                             TopTab.Home -> entry<HomeKey>(metadata = tabSlide(tab)) {
                                 HomeScreen(
                                     onShowPlaylists = showPlaylists,
-                                    onOpenNewPlaylist = openNewPlaylist
+                                    onOpenPlaylist = showPlaylist,
+                                    onOpenWorkout = navigator::openWorkout
                                 )
                             }
 
                             TopTab.Playlists -> entry<PlaylistsKey>(metadata = tabSlide(tab)) {
                                 PlaylistsScreen(
                                     onOpenPlaylist = { navigator.navigate(PlaylistKey(it)) },
-                                    onShowPlaylists = showPlaylists
+                                    onShowPlaylists = showPlaylists,
+                                    onOpenWorkout = navigator::openWorkout
                                 )
                             }
 
@@ -97,9 +110,29 @@ fun AppShell(modifier: Modifier = Modifier) {
                                 // A second tap, while the picker is opening, does nothing.
                                 onAddExercise = {
                                     if (state.currentStack.lastOrNull() == key) {
-                                        navigator.navigate(PickerKey(key.id))
+                                        navigator.navigate(PickerKey(PickerTarget.Playlist(key.id)))
                                     }
-                                }
+                                },
+                                onOpenWorkout = navigator::openWorkout
+                            )
+                        }
+                    }
+                    entry<WorkoutKey>(metadata = slideOutOnBack) { key ->
+                        // A second tap, while the picker is opening, does nothing.
+                        val pick = { target: PickerTarget ->
+                            if (state.currentStack.lastOrNull() == key) {
+                                navigator.navigate(PickerKey(target))
+                            }
+                        }
+                        Surface(Modifier.fillMaxSize()) {
+                            WorkoutScreen(
+                                workoutId = key.workoutId,
+                                active = state.currentStack.lastOrNull() == key,
+                                onClose = navigator::closeWorkout,
+                                onAddExercise = { pick(PickerTarget.Today(key.workoutId)) },
+                                onSwap = { pick(PickerTarget.Swap(key.workoutId, it)) },
+                                swappedIn = swappedIn,
+                                onSwapShown = { swappedIn = null }
                             )
                         }
                     }
@@ -107,8 +140,9 @@ fun AppShell(modifier: Modifier = Modifier) {
                         SwipeBackLikeButton(state.currentStack.lastOrNull() == key, navigator)
                         Surface(Modifier.fillMaxSize()) {
                             PickerScreen(
-                                playlistId = key.playlistId,
-                                onBack = { navigator.goBackFrom(key) }
+                                target = key.target,
+                                onBack = { navigator.goBackFrom(key) },
+                                onSwapped = { swappedIn = it }
                             )
                         }
                     }

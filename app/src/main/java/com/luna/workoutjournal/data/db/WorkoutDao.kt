@@ -5,6 +5,8 @@ import androidx.room3.Delete
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Update
+import com.luna.workoutjournal.domain.FinishedSummary
+import com.luna.workoutjournal.domain.OpenWorkout
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -15,6 +17,40 @@ interface WorkoutDao {
     @Insert
     suspend fun insert(set: LoggedSetEntity)
 
+    @Insert
+    suspend fun insert(exercise: WorkoutExerciseEntity)
+
+    @Query("SELECT * FROM workout_exercise WHERE workoutId = :workoutId ORDER BY position")
+    suspend fun exercises(workoutId: String): List<WorkoutExerciseEntity>
+
+    @Update
+    suspend fun update(exercise: WorkoutExerciseEntity)
+
+    @Delete
+    suspend fun delete(exercise: WorkoutExerciseEntity)
+
+    /** Frees the position after [position]. */
+    @Query(
+        "UPDATE workout_exercise SET position = position + 1 " +
+            "WHERE workoutId = :workoutId AND position > :position"
+    )
+    suspend fun makeRoomAfter(workoutId: String, position: Int)
+
+    /** The number of sets changed: none if it is gone or its workout is finished. */
+    @Query(
+        "UPDATE logged_set SET weightGrams = :weightGrams, reps = :reps " +
+            "WHERE id = :setId AND " +
+            "workoutId IN (SELECT id FROM workout WHERE finishedAt IS NULL)"
+    )
+    suspend fun correctOpenSet(setId: String, weightGrams: Long, reps: Int): Int
+
+    /** Finished workouts keep the body weight they were lifted at. */
+    @Query(
+        "UPDATE logged_set SET bodyWeightGrams = :grams " +
+            "WHERE workoutId IN (SELECT id FROM workout WHERE finishedAt IS NULL)"
+    )
+    suspend fun setOpenBodyWeight(grams: Long)
+
     @Update
     suspend fun update(workout: WorkoutEntity)
 
@@ -24,8 +60,25 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout WHERE finishedAt IS NULL LIMIT 1")
     suspend fun open(): WorkoutEntity?
 
-    @Query("SELECT * FROM workout WHERE finishedAt IS NULL LIMIT 1")
-    fun openFlow(): Flow<WorkoutEntity?>
+    /** The last activity is the last set's time, by the order logged, or the start. */
+    @Query(
+        "SELECT workout.id, playlist.name AS playlistName, workout.date, " +
+            "COALESCE((SELECT loggedAt FROM logged_set WHERE workoutId = workout.id " +
+            "ORDER BY sequence DESC LIMIT 1), workout.startedAt) AS lastActivity, " +
+            "(SELECT COUNT(*) FROM logged_set WHERE workoutId = workout.id) AS setCount " +
+            "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
+            "WHERE workout.finishedAt IS NULL LIMIT 1"
+    )
+    fun openSummary(): Flow<OpenWorkout?>
+
+    /** The finished workout with the latest start. */
+    @Query(
+        "SELECT playlist.name AS playlistName, workout.volumeGrams " +
+            "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
+            "WHERE workout.finishedAt IS NOT NULL " +
+            "ORDER BY workout.startedAt DESC LIMIT 1"
+    )
+    fun lastFinished(): Flow<FinishedSummary?>
 
     /** Volumes of the finished workouts of a playlist, newest first. */
     @Query(
@@ -35,11 +88,8 @@ interface WorkoutDao {
     )
     suspend fun finishedVolumes(playlistId: String): List<Long>
 
-    /**
-     * The newest row. Not by time: the phone's clock can move back. A migration
-     * or restore that rebuilds the table has to keep the rows in order.
-     */
-    @Query("SELECT * FROM logged_set WHERE workoutId = :workoutId ORDER BY rowid DESC LIMIT 1")
+    /** The last set logged. Not by time: the phone's clock can move back. */
+    @Query("SELECT * FROM logged_set WHERE workoutId = :workoutId ORDER BY sequence DESC LIMIT 1")
     suspend fun lastSet(workoutId: String): LoggedSetEntity?
 
     /** The sets of an exercise in the finished workout with the latest start that has it. */
@@ -56,7 +106,7 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout WHERE id = :id")
     suspend fun get(id: String): WorkoutEntity?
 
-    @Query("SELECT * FROM logged_set WHERE workoutId = :workoutId ORDER BY rowid")
+    @Query("SELECT * FROM logged_set WHERE workoutId = :workoutId ORDER BY sequence")
     suspend fun sets(workoutId: String): List<LoggedSetEntity>
 
     @Delete

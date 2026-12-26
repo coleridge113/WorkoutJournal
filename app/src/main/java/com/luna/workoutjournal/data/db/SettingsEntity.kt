@@ -13,5 +13,7 @@ data class SettingsEntity(
     val bodyWeightGrams: Long? = null,
     val defaultRestSeconds: Int = 90,
     val unit: WeightUnit = WeightUnit.KG,
-    val nextRotationItemId: String? = null
+    val nextRotationItemId: String? = null,
+    /** The version of the bundled exercise list last loaded. */
+    val exerciseListVersion: Int? = null
 )

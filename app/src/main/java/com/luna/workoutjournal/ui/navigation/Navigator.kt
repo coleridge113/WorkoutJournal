@@ -45,6 +45,24 @@ class Navigator(private val state: NavigationState) {
         if (state.currentStack.lastOrNull() == page) goBack()
     }
 
+    /** Switches to [tab] with [page] alone over its first screen. */
+    fun showOn(tab: NavKey, page: NavKey) {
+        state.currentTab = tab
+        selectTab(tab)
+        navigate(page)
+    }
+
+    /** Does nothing if a workout is already on top. */
+    fun openWorkout(workoutId: String) {
+        if (state.currentStack.lastOrNull() !is WorkoutKey) navigate(WorkoutKey(workoutId))
+    }
+
+    /** Removes the workout from every tab's stack and shows the start tab. */
+    fun closeWorkout() {
+        state.backStacks.values.forEach { stack -> stack.removeAll { it is WorkoutKey } }
+        state.currentTab = state.startTab
+    }
+
     /** At a tab's first screen, goes to the start tab. At the start tab's, does nothing. */
     fun goBack() {
         val stack = state.currentStack

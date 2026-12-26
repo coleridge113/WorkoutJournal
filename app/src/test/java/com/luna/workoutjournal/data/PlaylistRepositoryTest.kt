@@ -3,6 +3,7 @@ package com.luna.workoutjournal.data
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
 import com.luna.workoutjournal.data.db.ExerciseEntity
+import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
 import com.luna.workoutjournal.data.db.WorkoutEntity
@@ -379,9 +380,9 @@ class PlaylistRepositoryTest {
     }
 
     @Test
-    fun `a saved plan is read back and rest time is untouched`() = runTest {
+    fun `a saved plan is read back with its rest`() = runTest {
         val id = filled()
-        val plan = Plan(sets = 5, reps = 8, weightGrams = 62_500)
+        val plan = Plan(sets = 5, reps = 8, weightGrams = 62_500, restSeconds = 120)
 
         repository.savePlan(id, "b", plan)
         repository.reorder(id, listOf("b", "a", "c"))
@@ -390,13 +391,93 @@ class PlaylistRepositoryTest {
             PlaylistEntry("b", "Exercise b", 0, plan),
             entries(id).first()
         )
-        assertEquals(Plan(), entries(id)[1].plan)
+        assertEquals(Plan(restSeconds = 60), entries(id)[1].plan)
         assertEquals(
-            listOf(60, 60, 60),
+            listOf(120, 60, 60),
             database.playlistDao().exercises(id).map { it.restSeconds }
         )
 
-        repository.savePlan(id, "b", plan.copy(weightGrams = null))
+        repository.savePlan(id, "b", plan.copy(weightGrams = null, restSeconds = null))
         assertNull(entries(id).first().plan.weightGrams)
+        assertNull(entries(id).first().plan.restSeconds)
+    }
+
+    @Test
+    fun `the rotation says which playlist each place holds and how full it is`() = runTest {
+        val arms = filled()
+        val core = create("Core")
+        repeatInRotation(arms, 2)
+
+        val entries = repository.rotation.first()
+
+        assertEquals(listOf(arms, core, arms), entries.map { it.playlistId })
+        assertEquals(listOf(3, 0, 3), entries.map { it.exerciseCount })
+    }
+
+    private suspend fun openWorkout(playlistId: String, sets: Int) {
+        database.workoutDao().insert(
+            WorkoutEntity("open", playlistId, LocalDate.of(2026, 12, 26), startedAt = 1)
+        )
+        repeat(sets) {
+            database.workoutDao().insert(
+                LoggedSetEntity("set$it", "open", "a", it + 1, 10_000, 8, 0, 0, 1, it + 1)
+            )
+        }
+    }
+
+    @Test
+    fun `a playlist with sets in an unfinished workout can't be deleted`() = runTest {
+        val id = filled()
+        openWorkout(id, sets = 1)
+
+        assertFalse(repository.delete(id))
+
+        assertEquals(listOf("Arms"), names())
+        assertEquals(listOf("Arms*"), rotation())
+        assertEquals(1, database.workoutDao().sets("open").size)
+    }
+
+    @Test
+    fun `deleting drops its unfinished workout without sets`() = runTest {
+        val id = filled()
+        openWorkout(id, sets = 0)
+
+        assertTrue(repository.delete(id))
+
+        assertNull(database.workoutDao().open())
+        assertEquals(emptyList<String>(), names())
+    }
+
+    @Test
+    fun `another playlist's unfinished workout doesn't stop a delete`() = runTest {
+        val id = filled()
+        val other = create("Back")
+        openWorkout(id, sets = 1)
+
+        assertTrue(repository.delete(other))
+
+        assertEquals(listOf("Arms"), names())
+        assertEquals(1, database.workoutDao().sets("open").size)
+    }
+
+    @Test
+    fun `deleting what is already gone succeeds`() = runTest {
+        val id = create("Arms")
+
+        assertTrue(repository.delete(id))
+        assertTrue(repository.delete(id))
+        assertTrue(repository.delete("nothing"))
+    }
+
+    @Test
+    fun `a delete that fails keeps the empty workout too`() = runTest {
+        val id = filled()
+        openWorkout(id, sets = 0)
+        failWhen("UPDATE ON settings", "1")
+
+        val failure = runCatching { repository.delete(id) }.exceptionOrNull()
+
+        assertEquals(SQLiteException::class.java, failure?.javaClass)
+        assertEquals("open", database.workoutDao().open()?.id)
     }
 }

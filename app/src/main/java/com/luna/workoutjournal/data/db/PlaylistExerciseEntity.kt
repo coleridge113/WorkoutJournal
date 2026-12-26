@@ -23,7 +23,6 @@ import androidx.room3.PrimaryKey
     ],
     indices = [
         Index(value = ["playlistId", "exerciseId"], unique = true),
-        Index("playlistId"),
         Index("exerciseId")
     ]
 )

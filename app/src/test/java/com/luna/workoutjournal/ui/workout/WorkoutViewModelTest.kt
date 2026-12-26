@@ -1,0 +1,1014 @@
+package com.luna.workoutjournal.ui.workout
+
+import androidx.lifecycle.ViewModelStore
+import com.luna.workoutjournal.data.FakeWorkoutRepository
+import com.luna.workoutjournal.domain.Goal
+import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.SetValues
+import com.luna.workoutjournal.domain.WorkoutDetail
+import com.luna.workoutjournal.domain.WorkoutExercise
+import com.luna.workoutjournal.domain.WorkoutSet
+import java.time.LocalDate
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+private const val HOUR = 60 * 60 * 1_000L
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WorkoutViewModelTest {
+    private val dispatcher = UnconfinedTestDispatcher()
+    private var clock = 0L
+    private val workouts = FakeWorkoutRepository()
+    private val queue = WorkoutQueue(CoroutineScope(dispatcher))
+    private val alarm = FakeRestAlarm()
+
+    /** Added to the test's time to make the time since the phone started. */
+    private var away = 0L
+    private val rest = RestTimer(alarm) { dispatcher.scheduler.currentTime + away }
+
+    private val bench = exercise(
+        "bench",
+        lastTime = listOf(SetValues(1, 60_000, 10), SetValues(2, 60_000, 8))
+    )
+    private val fly = exercise("fly", plan = Plan(sets = 2, reps = 12, weightGrams = 15_000))
+    private val dip = exercise("dip", share = 100, plan = Plan(sets = 2, reps = 8))
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+
+    private fun exercise(
+        id: String,
+        share: Int? = 0,
+        plan: Plan = Plan(),
+        lastTime: List<SetValues> = emptyList(),
+        sets: List<WorkoutSet> = emptyList()
+    ) = WorkoutExercise(id, id, share, plan, 90, sets, lastTime)
+
+    private fun set(number: Int, grams: Long, reps: Int, sequence: Int = number) =
+        WorkoutSet("set$sequence", number, grams, reps, 0, 0, 0, sequence)
+
+    private fun WorkoutExercise.logged(vararg sets: WorkoutSet) = copy(sets = sets.toList())
+
+    private fun detail(vararg exercises: WorkoutExercise, bodyWeight: Long? = null) = WorkoutDetail(
+        "workout",
+        "Push day",
+        LocalDate.of(2026, 12, 26),
+        lastActivity = 0,
+        bodyWeight,
+        emptyList(),
+        exercises.toList()
+    )
+
+    private suspend fun show(vararg exercises: WorkoutExercise, bodyWeight: Long? = null) =
+        workouts.detail.emit(detail(*exercises, bodyWeight = bodyWeight))
+
+    private fun TestScope.opened(): WorkoutViewModel {
+        val viewModel = WorkoutViewModel("workout", workouts, queue, rest) { clock }
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+        return viewModel
+    }
+
+    private val WorkoutViewModel.state get() = uiState.value
+
+    private val WorkoutViewModel.page get() = state.page!!
+
+    private val WorkoutViewModel.shown get() = page.exercise
+
+    private val WorkoutViewModel.numbers get() = shown.weightGrams to shown.reps
+
+    private val logButton = MainButton.Log(1, enabled = true)
+
+    private fun WorkoutViewModel.type(field: SetField, text: String) {
+        startTyping(field)
+        typed(text)
+        commitTyped()
+    }
+
+    @Test
+    fun `nothing shows and nothing closes before the workout has loaded`() = test {
+        val viewModel = opened()
+
+        assertNull(viewModel.state.page)
+        assertFalse(viewModel.state.close)
+    }
+
+    @Test
+    fun `it opens on the first exercise, pre-filled from last time`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+
+        assertEquals("bench", viewModel.shown.id)
+        assertEquals(60_000L to 10, viewModel.numbers)
+        assertEquals(logButton, viewModel.shown.button)
+        assertEquals(Goal.NeedsMore(0), viewModel.page.volume.goal)
+        assertFalse(viewModel.page.canUndo)
+    }
+
+    @Test
+    fun `after logging, weight follows today and reps follow last time`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.heavier()
+
+        viewModel.log()
+        show(bench.logged(set(1, 62_500, 10)), fly)
+
+        assertEquals(listOf("logSet workout bench 1 62500 10"), workouts.writes)
+        assertEquals(62_500L to 8, viewModel.numbers)
+        assertEquals(MainButton.Log(2, enabled = true), viewModel.shown.button)
+        assertTrue(viewModel.page.canUndo)
+    }
+
+    @Test
+    fun `switching exercise pre-fills it and keeps what was changed`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.moreReps()
+
+        viewModel.select("fly")
+        assertEquals(15_000L to 12, viewModel.numbers)
+
+        viewModel.select("bench")
+        assertEquals(60_000L to 11, viewModel.numbers)
+    }
+
+    @Test
+    fun `typed numbers are kept to the limits`() = test {
+        show(bench)
+        val viewModel = opened()
+
+        viewModel.type(SetField.Weight, "5000")
+        viewModel.type(SetField.Reps, "500")
+        assertEquals(1_000_000L to 100, viewModel.numbers)
+
+        viewModel.heavier()
+        viewModel.moreReps()
+        assertEquals(1_000_000L to 100, viewModel.numbers)
+
+        viewModel.type(SetField.Weight, "0")
+        viewModel.type(SetField.Reps, "0")
+        viewModel.lighter()
+        viewModel.fewerReps()
+        assertEquals(0L to 1, viewModel.numbers)
+    }
+
+    @Test
+    fun `a number still being typed is what gets logged`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.startTyping(SetField.Weight)
+        viewModel.typed("70")
+
+        viewModel.log()
+
+        assertEquals(listOf("logSet workout bench 1 70000 10"), workouts.writes)
+    }
+
+    @Test
+    fun `typing into a blank box enables the log button before Done`() = test {
+        show(fly.copy(plan = Plan()))
+        val viewModel = opened()
+
+        viewModel.startTyping(SetField.Weight)
+        viewModel.typed("60")
+
+        assertEquals(logButton, viewModel.shown.button)
+    }
+
+    @Test
+    fun `blank weight or reps cannot be logged`() = test {
+        show(exercise("row", plan = Plan(reps = null)))
+        val viewModel = opened()
+        assertEquals(null to null, viewModel.numbers)
+        assertEquals(MainButton.Log(1, enabled = false), viewModel.shown.button)
+
+        viewModel.heavier()
+        assertEquals(MainButton.Log(1, enabled = false), viewModel.shown.button)
+        viewModel.log()
+        assertTrue(workouts.writes.isEmpty())
+
+        viewModel.moreReps()
+        assertEquals(2_500L to 1, viewModel.numbers)
+        assertEquals(logButton, viewModel.shown.button)
+    }
+
+    @Test
+    fun `blank reps start from today's previous set`() = test {
+        val row = exercise("row", plan = Plan(reps = null))
+        show(row.logged(set(1, 40_000, 7)))
+        val viewModel = opened()
+
+        viewModel.fewerReps()
+
+        assertEquals(40_000L to 7, viewModel.numbers)
+    }
+
+    @Test
+    fun `a blank weight counts as 0 on a body-weight exercise`() = test {
+        show(dip, bodyWeight = 70_000)
+        val viewModel = opened()
+        assertEquals(null to 8, viewModel.numbers)
+        assertEquals(70_000L, viewModel.shown.bodyWeightGrams)
+
+        viewModel.log()
+
+        assertEquals(listOf("logSet workout dip 1 0 8"), workouts.writes)
+    }
+
+    @Test
+    fun `a body-weight exercise waits for a body weight`() = test {
+        show(dip)
+        val viewModel = opened()
+
+        viewModel.log()
+
+        assertEquals(MainButton.AddBodyWeight, viewModel.shown.button)
+        assertTrue(workouts.writes.isEmpty())
+    }
+
+    @Test
+    fun `a double tap on a slow save logs one set`() = test {
+        show(bench)
+        val viewModel = opened()
+        workouts.gate = CompletableDeferred()
+
+        viewModel.log()
+        viewModel.log()
+        workouts.gate?.complete(Unit)
+        viewModel.log()
+        advanceTimeBy(499)
+        viewModel.log()
+        assertEquals(1, workouts.writes.size)
+
+        advanceTimeBy(2)
+        show(bench.logged(set(1, 60_000, 10)))
+        viewModel.log()
+        assertEquals("logSet workout bench 2 60000 8", workouts.writes.last())
+    }
+
+    @Test
+    fun `a double tap on the last set does not finish the workout`() = test {
+        show(fly.logged(set(1, 1, 1)))
+        val viewModel = opened()
+
+        viewModel.log()
+        show(fly.logged(set(1, 1, 1), set(2, 1, 1)))
+        viewModel.finishTapped()
+        assertEquals(1, workouts.writes.size)
+
+        advanceTimeBy(501)
+        viewModel.finishTapped()
+        assertEquals("finish workout", workouts.writes.last())
+    }
+
+    @Test
+    fun `a double tap on an exercise's last set stays on it`() = test {
+        show(fly.logged(set(1, 1, 1)), bench)
+        val viewModel = opened()
+
+        viewModel.log()
+        show(fly.logged(set(1, 1, 1), set(2, 1, 1)), bench)
+        viewModel.nextTapped("bench")
+        assertEquals("fly", viewModel.shown.id)
+
+        advanceTimeBy(501)
+        viewModel.nextTapped("bench")
+        assertEquals("bench", viewModel.shown.id)
+    }
+
+    @Test
+    fun `a failed save keeps the numbers and says so`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.moreReps()
+        workouts.failing = true
+
+        viewModel.log()
+
+        assertTrue(viewModel.state.saveFailed)
+        assertEquals(60_000L to 11, viewModel.numbers)
+
+        workouts.failing = false
+        advanceTimeBy(501)
+        viewModel.log()
+        assertFalse(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `a set already saved changes nothing`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.moreReps()
+        workouts.refusing = true
+
+        viewModel.log()
+
+        assertFalse(viewModel.state.saveFailed)
+        assertEquals(60_000L to 11, viewModel.numbers)
+    }
+
+    @Test
+    fun `after the planned sets the button leads to the next unfinished exercise`() = test {
+        val doneBench = bench.logged(set(1, 1, 1), set(2, 1, 1), set(3, 1, 1))
+        val doneFly = fly.logged(set(1, 1, 1, 4), set(2, 1, 1, 5))
+        show(exercise("row"), doneBench, doneFly)
+        val viewModel = opened()
+        viewModel.select("bench")
+
+        // Wraps round past the finished one.
+        assertEquals(MainButton.Next("row", "row"), viewModel.shown.button)
+    }
+
+    @Test
+    fun `logging the last planned set stays on the exercise`() = test {
+        show(fly.logged(set(1, 1, 1)), bench)
+        val viewModel = opened()
+
+        show(fly.logged(set(1, 1, 1), set(2, 1, 1)), bench)
+
+        assertEquals("fly", viewModel.shown.id)
+        assertEquals(MainButton.Next("bench", "bench"), viewModel.shown.button)
+    }
+
+    @Test
+    fun `with everything done the button finishes`() = test {
+        show(fly.logged(set(1, 1, 1), set(2, 1, 1)))
+        val viewModel = opened()
+
+        assertEquals(MainButton.Finish, viewModel.shown.button)
+        viewModel.finish()
+
+        assertEquals(listOf("finish workout"), workouts.writes)
+        assertTrue(viewModel.state.close)
+    }
+
+    @Test
+    fun `a failed finish stays open and says so`() = test {
+        show(bench)
+        val viewModel = opened()
+        workouts.failing = true
+
+        viewModel.finish()
+
+        assertTrue(viewModel.state.saveFailed)
+        assertFalse(viewModel.state.close)
+    }
+
+    @Test
+    fun `a workout that is gone closes the screen once`() = test {
+        show(bench)
+        val viewModel = opened()
+
+        workouts.detail.emit(null)
+        assertTrue(viewModel.state.close)
+
+        viewModel.closed()
+        workouts.detail.emit(null)
+        assertFalse(viewModel.state.close)
+    }
+
+    @Test
+    fun `leaving drops the workout if it is empty`() = test {
+        show(bench)
+        val viewModel = opened()
+
+        viewModel.leave()
+        viewModel.leave()
+
+        assertTrue(viewModel.state.close)
+        assertEquals(listOf("discardIfEmpty workout"), workouts.writes)
+    }
+
+    @Test
+    fun `leaving while the first set saves drops nothing before the set is in`() = test {
+        show(bench)
+        val viewModel = opened()
+        workouts.gate = CompletableDeferred()
+
+        viewModel.log()
+        viewModel.leave()
+        assertTrue(viewModel.state.close)
+        assertTrue(workouts.writes.isEmpty())
+        workouts.gate?.complete(Unit)
+
+        assertEquals(
+            listOf("logSet workout bench 1 60000 10", "discardIfEmpty workout"),
+            workouts.writes
+        )
+    }
+
+    @Test
+    fun `undo shows the exercise of the newest set`() = test {
+        show(bench.logged(set(1, 1, 1, 2)), fly.logged(set(1, 1, 1, 1)))
+        val viewModel = opened()
+        viewModel.select("fly")
+
+        viewModel.undo()
+
+        assertEquals(listOf("undoLastSet workout"), workouts.writes)
+        assertEquals("bench", viewModel.shown.id)
+    }
+
+    @Test
+    fun `reopening shows the exercise of the last set`() = test {
+        show(bench.logged(set(1, 1, 1, 2)), fly.logged(set(1, 1, 1, 1)))
+
+        assertEquals("bench", opened().shown.id)
+    }
+
+    @Test
+    fun `reopening shows the next unfinished one if that is done`() = test {
+        val doneFly = fly.logged(set(1, 1, 1, 1), set(2, 1, 1, 2))
+        show(exercise("row"), doneFly, bench)
+
+        assertEquals("bench", opened().shown.id)
+    }
+
+    @Test
+    fun `rows pair last time with today and mark the next set`() = test {
+        val first = set(1, 62_500, 10)
+        show(bench.logged(first))
+        val viewModel = opened()
+
+        assertEquals(
+            listOf(
+                SetRow(1, SetValues(1, 60_000, 10), first, isNext = false),
+                SetRow(2, SetValues(2, 60_000, 8), null, isNext = true),
+                SetRow(3, null, null, isNext = false)
+            ),
+            viewModel.shown.rows
+        )
+        assertEquals(listOf(1), viewModel.page.tabs.map { it.loggedSets })
+    }
+
+    @Test
+    fun `a correction updates untouched numbers but not edited ones`() = test {
+        val first = set(1, 60_000, 10)
+        show(bench.logged(first))
+        val viewModel = opened()
+        viewModel.moreReps()
+
+        viewModel.openCorrection(1)
+        viewModel.correctionHeavier()
+        viewModel.correctionFewerReps()
+        viewModel.saveCorrection()
+        show(bench.logged(first.copy(weightGrams = 62_500, reps = 9)))
+
+        assertEquals(listOf("correctSet set1 62500 9"), workouts.writes)
+        assertNull(viewModel.state.correction)
+        // The weight was not touched, so it follows; the reps were.
+        assertEquals(62_500L to 9, viewModel.numbers)
+    }
+
+    @Test
+    fun `a correction keeps to the limits and needs both numbers`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        val viewModel = opened()
+        viewModel.openCorrection(1)
+
+        viewModel.correctionTyped(SetField.Weight, "")
+        assertFalse(viewModel.state.correction!!.canSave)
+        viewModel.saveCorrection()
+        assertTrue(workouts.writes.isEmpty())
+
+        viewModel.correctionTyped(SetField.Weight, "5000")
+        viewModel.correctionTyped(SetField.Reps, "500")
+        viewModel.saveCorrection()
+
+        assertEquals(listOf("correctSet set1 1000000 100"), workouts.writes)
+    }
+
+    @Test
+    fun `a failed correction keeps the panel and its numbers`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        val viewModel = opened()
+        viewModel.openCorrection(1)
+        viewModel.correctionMoreReps()
+        workouts.failing = true
+
+        viewModel.saveCorrection()
+
+        val correction = viewModel.state.correction!!
+        assertTrue(correction.failed)
+        assertEquals(11, correction.reps)
+        viewModel.closeCorrection()
+        assertNull(viewModel.state.correction)
+    }
+
+    @Test
+    fun `an extra set, a second one, and undoing it`() = test {
+        val done = arrayOf(set(1, 15_000, 12), set(2, 15_000, 12))
+        show(fly.logged(*done))
+        val viewModel = opened()
+        assertTrue(viewModel.shown.canAddSet)
+        assertEquals(MainButton.Finish, viewModel.shown.button)
+
+        viewModel.addSet()
+        assertFalse(viewModel.shown.canAddSet)
+        assertEquals(MainButton.Log(3, enabled = true), viewModel.shown.button)
+        assertEquals(3, viewModel.shown.rows.size)
+
+        viewModel.log()
+        show(fly.logged(*done, set(3, 15_000, 12)))
+        assertEquals(MainButton.Finish, viewModel.shown.button)
+        assertTrue(viewModel.shown.canAddSet)
+
+        viewModel.addSet()
+        assertEquals(MainButton.Log(4, enabled = true), viewModel.shown.button)
+        advanceTimeBy(501)
+        viewModel.log()
+        show(fly.logged(*done, set(3, 15_000, 12), set(4, 15_000, 12)))
+        assertEquals(4, viewModel.shown.rows.size)
+
+        viewModel.undo()
+        show(fly.logged(*done, set(3, 15_000, 12)))
+
+        assertEquals(MainButton.Log(4, enabled = true), viewModel.shown.button)
+        assertEquals("undoLastSet workout", workouts.writes.last())
+    }
+
+    @Test
+    fun `no set can be added before the planned ones are done`() = test {
+        show(bench)
+        val viewModel = opened()
+
+        assertFalse(viewModel.shown.canAddSet)
+        viewModel.addSet()
+
+        assertEquals(1, viewModel.shown.button.let { (it as MainButton.Log).setNumber })
+        assertEquals(3, viewModel.shown.rows.size)
+    }
+
+    @Test
+    fun `body weight is asked once, cancelled, then changed`() = test {
+        show(dip, exercise("pull", share = 100), bench)
+        val viewModel = opened()
+        assertEquals(BodyWeightQuestion(currentGrams = null), viewModel.state.bodyWeight)
+
+        viewModel.cancelBodyWeight()
+        viewModel.select("pull")
+
+        assertNull(viewModel.state.bodyWeight)
+        assertEquals(MainButton.AddBodyWeight, viewModel.shown.button)
+
+        viewModel.askBodyWeight()
+        viewModel.saveBodyWeight(70_000)
+        show(dip, exercise("pull", share = 100), bench, bodyWeight = 70_000)
+        assertNull(viewModel.state.bodyWeight)
+        assertEquals(70_000L, viewModel.shown.bodyWeightGrams)
+
+        viewModel.askBodyWeight()
+        assertEquals(BodyWeightQuestion(currentGrams = 70_000), viewModel.state.bodyWeight)
+        viewModel.saveBodyWeight(71_000)
+
+        assertEquals(
+            listOf("setBodyWeight 70000", "setBodyWeight 71000"),
+            workouts.writes
+        )
+    }
+
+    @Test
+    fun `body weight is not asked for an exercise that doesn't count it`() = test {
+        show(bench)
+
+        assertNull(opened().state.bodyWeight)
+    }
+
+    @Test
+    fun `a body weight outside the range or that fails to save is not taken`() = test {
+        show(dip)
+        val viewModel = opened()
+
+        viewModel.saveBodyWeight(19_999)
+        viewModel.saveBodyWeight(300_001)
+        assertTrue(workouts.writes.isEmpty())
+
+        workouts.failing = true
+        viewModel.saveBodyWeight(70_000)
+
+        assertTrue(viewModel.state.bodyWeight!!.failed)
+    }
+
+    @Test
+    fun `finishing with sets left asks first`() = test {
+        show(bench.logged(set(1, 1, 1)), fly)
+        val viewModel = opened()
+
+        viewModel.finishTapped()
+
+        assertEquals(WorkoutQuestion.SetsLeft(4), viewModel.state.question)
+        assertTrue(workouts.writes.isEmpty())
+        viewModel.closeQuestion()
+        assertNull(viewModel.state.question)
+
+        viewModel.finishTapped()
+        viewModel.finish()
+        assertEquals(listOf("finish workout"), workouts.writes)
+        assertTrue(viewModel.state.close)
+        assertNull(viewModel.state.question)
+    }
+
+    @Test
+    fun `finishing with none left finishes at once`() = test {
+        show(fly.logged(set(1, 1, 1), set(2, 1, 1)))
+        val viewModel = opened()
+
+        viewModel.finishTapped()
+
+        assertNull(viewModel.state.question)
+        assertEquals(listOf("finish workout"), workouts.writes)
+    }
+
+    @Test
+    fun `finishing with nothing logged only offers to discard`() = test {
+        show(bench)
+        val viewModel = opened()
+
+        viewModel.finishTapped()
+
+        assertEquals(WorkoutQuestion.Discard(0), viewModel.state.question)
+        viewModel.discard()
+        assertEquals(listOf("discard workout"), workouts.writes)
+        assertTrue(viewModel.state.close)
+    }
+
+    @Test
+    fun `discard asks twice`() = test {
+        show(bench.logged(set(1, 1, 1), set(2, 1, 1)))
+        val viewModel = opened()
+
+        viewModel.finishTapped()
+        viewModel.askDiscard()
+
+        assertEquals(WorkoutQuestion.Discard(2), viewModel.state.question)
+        assertTrue(workouts.writes.isEmpty())
+        viewModel.discard()
+        assertEquals(listOf("discard workout"), workouts.writes)
+        assertTrue(viewModel.state.close)
+    }
+
+    @Test
+    fun `a failed discard stays open and says so`() = test {
+        show(bench.logged(set(1, 1, 1)))
+        val viewModel = opened()
+        workouts.failing = true
+
+        viewModel.askDiscard()
+        viewModel.discard()
+
+        assertTrue(viewModel.state.saveFailed)
+        assertFalse(viewModel.state.close)
+    }
+
+    @Test
+    fun `a stale workout asks once, and Keep going doesn't ask again`() = test {
+        clock = 13 * HOUR
+        show(dip.logged(set(1, 0, 8)))
+        val viewModel = opened()
+
+        val question = WorkoutQuestion.Stale("Push day", LocalDate.of(2026, 12, 26))
+        assertEquals(question, viewModel.state.question)
+        // Nothing else is asked over it.
+        assertNull(viewModel.state.bodyWeight)
+
+        viewModel.keepGoing()
+        viewModel.checkStale()
+        show(dip.logged(set(1, 0, 8)), bench)
+
+        assertNull(viewModel.state.question)
+        assertTrue(workouts.writes.isEmpty())
+    }
+
+    @Test
+    fun `a workout that goes stale while open asks on coming back`() = test {
+        show(bench.logged(set(1, 1, 1)))
+        val viewModel = opened()
+        assertNull(viewModel.state.question)
+
+        clock = 13 * HOUR
+        viewModel.checkStale()
+
+        assertTrue(viewModel.state.question is WorkoutQuestion.Stale)
+    }
+
+    @Test
+    fun `discarding a stale workout asks again, and cancel goes back`() = test {
+        clock = 13 * HOUR
+        show(bench.logged(set(1, 1, 1)))
+        val viewModel = opened()
+
+        viewModel.askDiscard()
+        assertEquals(WorkoutQuestion.Discard(1), viewModel.state.question)
+
+        viewModel.closeQuestion()
+        assertTrue(viewModel.state.question is WorkoutQuestion.Stale)
+    }
+
+    @Test
+    fun `a stale workout without sets is dropped`() = test {
+        clock = 13 * HOUR
+        show(bench)
+        val viewModel = opened()
+
+        assertNull(viewModel.state.question)
+        assertTrue(viewModel.state.close)
+        assertEquals(listOf("discardIfEmpty workout"), workouts.writes)
+    }
+
+    @Test
+    fun `swap is offered until the planned sets are done`() = test {
+        show(fly, bench)
+        val viewModel = opened()
+        assertTrue(viewModel.shown.canSwap)
+
+        show(fly.logged(set(1, 1, 1)), bench)
+        assertTrue(viewModel.shown.canSwap)
+
+        show(fly.logged(set(1, 1, 1), set(2, 1, 1)), bench)
+        viewModel.select("fly")
+        assertFalse(viewModel.shown.canSwap)
+    }
+
+    @Test
+    fun `remove is offered with no sets and another exercise left`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        assertTrue(viewModel.shown.canRemove)
+
+        show(bench.logged(set(1, 1, 1)), fly)
+        assertFalse(viewModel.shown.canRemove)
+
+        show(fly)
+        assertFalse(viewModel.shown.canRemove)
+    }
+
+    @Test
+    fun `remove takes out the shown exercise, once`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.select("fly")
+        workouts.gate = CompletableDeferred()
+
+        viewModel.removeExercise()
+        viewModel.removeExercise()
+        workouts.gate?.complete(Unit)
+
+        assertEquals(listOf("removeExercise workout fly"), workouts.writes)
+        show(bench)
+        assertEquals("bench", viewModel.shown.id)
+        assertFalse(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `a failed or refused remove says so`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        workouts.failing = true
+
+        viewModel.removeExercise()
+        assertTrue(viewModel.state.saveFailed)
+
+        workouts.failing = false
+        workouts.refusing = true
+        viewModel.select("bench")
+        viewModel.removeExercise()
+        assertTrue(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `an exercise swapped in is shown, even if it is read later`() = test {
+        show(bench.logged(set(1, 1, 1)), fly)
+        val viewModel = opened()
+
+        viewModel.swappedIn("dip")
+        assertEquals("bench", viewModel.shown.id)
+
+        show(bench.logged(set(1, 1, 1)), dip, fly, bodyWeight = 70_000)
+        assertEquals("dip", viewModel.shown.id)
+
+        viewModel.select("fly")
+        show(bench.logged(set(1, 1, 1)), dip, fly, bodyWeight = 71_000)
+        assertEquals("fly", viewModel.shown.id)
+    }
+
+    @Test
+    fun `an exercise swapped in before anything is read is shown`() = test {
+        val viewModel = opened()
+
+        viewModel.swappedIn("fly")
+        show(bench, fly)
+
+        assertEquals("fly", viewModel.shown.id)
+    }
+
+    private val WorkoutViewModel.restLeft get() = state.restLeft
+
+    @Test
+    fun `logging starts a rest that counts down`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        assertNull(viewModel.restLeft)
+
+        viewModel.log()
+
+        assertEquals(90, viewModel.restLeft)
+        assertEquals(listOf("set 90000 bench 2"), alarm.calls)
+        advanceTimeBy(6_001)
+        assertEquals(84, viewModel.restLeft)
+        advanceTimeBy(84_000)
+        assertNull(viewModel.restLeft)
+    }
+
+    @Test
+    fun `the rest is still right after the app was away`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.log()
+
+        away = 60_000
+        advanceTimeBy(1_001)
+
+        assertEquals(29, viewModel.restLeft)
+    }
+
+    @Test
+    fun `an exercise's own rest length is used, and the next set restarts it`() = test {
+        show(bench.copy(restSeconds = 120), fly)
+        val viewModel = opened()
+        viewModel.log()
+        assertEquals(120, viewModel.restLeft)
+
+        advanceTimeBy(30_000)
+        show(bench.copy(restSeconds = 120).logged(set(1, 60_000, 10)), fly)
+        viewModel.log()
+
+        assertEquals(120, viewModel.restLeft)
+    }
+
+    @Test
+    fun `a rest that is off doesn't start`() = test {
+        show(bench.copy(restSeconds = 0))
+        val viewModel = opened()
+
+        viewModel.log()
+
+        assertNull(viewModel.restLeft)
+        assertNull(rest.endsAt.value)
+    }
+
+    @Test
+    fun `no rest after the last planned set, even with an extra row open`() = test {
+        val first = set(1, 15_000, 12)
+        show(fly.logged(first))
+        val viewModel = opened()
+        rest.start(90, NextSet("fly", 2))
+
+        viewModel.log()
+
+        assertNull(rest.endsAt.value)
+        show(fly.logged(first, set(2, 15_000, 12)))
+        viewModel.addSet()
+        advanceTimeBy(501)
+        viewModel.log()
+        assertNull(rest.endsAt.value)
+    }
+
+    @Test
+    fun `after an exercise's last set the rest leads to the next one`() = test {
+        val first = set(1, 15_000, 12)
+        show(fly.logged(first), bench)
+        val viewModel = opened()
+
+        viewModel.log()
+
+        assertEquals("set 90000 bench 1", alarm.calls.last())
+    }
+
+    @Test
+    fun `what is up next follows the list while resting`() = test {
+        show(fly.logged(set(1, 15_000, 12)), bench)
+        val viewModel = opened()
+        viewModel.log()
+
+        val done = fly.logged(set(1, 15_000, 12), set(2, 15_000, 12))
+        show(done, dip, bench)
+
+        assertEquals("set 90000 dip 1", alarm.calls.last())
+        assertEquals(90, viewModel.restLeft)
+    }
+
+    @Test
+    fun `a set that didn't save starts no rest`() = test {
+        show(bench)
+        val viewModel = opened()
+        workouts.refusing = true
+
+        viewModel.log()
+
+        assertNull(rest.endsAt.value)
+    }
+
+    @Test
+    fun `leaving while a set saves still starts its rest`() = test {
+        show(bench)
+        val viewModel = opened()
+        val store = ViewModelStore()
+        store.put("workout", viewModel)
+        workouts.gate = CompletableDeferred()
+
+        viewModel.log()
+        viewModel.leave()
+        store.clear()
+        workouts.gate?.complete(Unit)
+
+        assertEquals(90_000L, rest.endsAt.value)
+    }
+
+    @Test
+    fun `skip, undo, finish and discard stop the rest`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        val viewModel = opened()
+        val stops = listOf(
+            viewModel::skipRest,
+            viewModel::undo,
+            viewModel::discard
+        )
+        stops.forEach { stop ->
+            rest.start(90, NextSet("bench", 2))
+
+            stop()
+
+            assertNull(rest.endsAt.value)
+            assertNull(viewModel.restLeft)
+        }
+    }
+
+    @Test
+    fun `finishing stops the rest, and a failed finish doesn't`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        val viewModel = opened()
+        rest.start(90, NextSet("bench", 2))
+        workouts.failing = true
+
+        viewModel.finish()
+        assertEquals(90, viewModel.restLeft)
+
+        workouts.failing = false
+        viewModel.finish()
+        assertNull(rest.endsAt.value)
+    }
+
+    @Test
+    fun `reopening a closed app takes the rest up from the last set's time`() = test {
+        clock = 30_000
+        show(bench.logged(set(1, 60_000, 10)))
+
+        val viewModel = opened()
+
+        assertEquals(60, viewModel.restLeft)
+        assertEquals("set 60000 bench 2", alarm.calls.last())
+    }
+
+    @Test
+    fun `a skipped rest stays skipped when the screen is opened again`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        opened().skipRest()
+
+        assertNull(opened().restLeft)
+    }
+
+    @Test
+    fun `no rest is taken up once it is over, off or not needed`() = test {
+        clock = 90_000
+        show(bench.logged(set(1, 60_000, 10)))
+        assertNull(opened().restLeft)
+
+        clock = 1_000
+        show(bench.copy(restSeconds = 0).logged(set(1, 60_000, 10)))
+        assertNull(opened().restLeft)
+
+        show(fly.logged(set(1, 15_000, 12), set(2, 15_000, 12)))
+        assertNull(opened().restLeft)
+    }
+}

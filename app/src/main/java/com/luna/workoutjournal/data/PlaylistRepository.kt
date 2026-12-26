@@ -23,7 +23,13 @@ data class PlaylistSummary(
 )
 
 /** One place in the rotation. */
-data class RotationEntry(val itemId: String, val playlistName: String, val isNext: Boolean)
+data class RotationEntry(
+    val itemId: String,
+    val playlistName: String,
+    val isNext: Boolean,
+    val playlistId: String,
+    val exerciseCount: Int
+)
 
 data class PlaylistDetail(val id: String, val name: String, val exercises: List<PlaylistEntry>)
 
@@ -52,7 +58,11 @@ interface PlaylistRepository {
     /** False, changing nothing, if there is a playlist already. */
     suspend fun createStarters(filled: Boolean): Boolean
 
-    suspend fun delete(id: String)
+    /**
+     * False, changing nothing, while its unfinished workout has sets. One
+     * without sets is dropped with it.
+     */
+    suspend fun delete(id: String): Boolean
 
     /**
      * Saves the exercises in the order of [exerciseIds]. Ids not in the playlist are
@@ -73,6 +83,7 @@ class RoomPlaylistRepository(
     private val dao = database.playlistDao()
     private val rotationDao = database.rotationDao()
     private val settings = database.settingsDao()
+    private val workouts = database.workoutDao()
 
     override val playlists: Flow<List<PlaylistSummary>> get() = dao.summaries()
 
@@ -114,10 +125,15 @@ class RoomPlaylistRepository(
         }
     }
 
-    override suspend fun delete(id: String) {
-        database.withWriteTransaction {
-            val playlist = dao.get(id)
-            if (playlist == null || playlist.hiddenAt != null) return@withWriteTransaction
+    override suspend fun delete(id: String): Boolean = database.withWriteTransaction {
+        val playlist = dao.get(id)
+        val open = workouts.open()?.takeIf { it.playlistId == id }
+        if (playlist == null || playlist.hiddenAt != null) {
+            true
+        } else if (open != null && workouts.sets(open.id).isNotEmpty()) {
+            false
+        } else {
+            open?.let { workouts.delete(it) }
 
             val items = rotationDao.items().map { RotationItem(it.id, it.playlistId) }
             val nextId = settings.get()?.nextRotationItemId
@@ -126,6 +142,7 @@ class RoomPlaylistRepository(
             dao.hide(id, now().toEpochMilli())
             rotationDao.removePlaylist(id)
             if (movedTo != nextId) settings.moveMarker(movedTo)
+            true
         }
     }
 
@@ -140,7 +157,14 @@ class RoomPlaylistRepository(
     }
 
     override suspend fun savePlan(playlistId: String, exerciseId: String, plan: Plan) {
-        dao.savePlan(playlistId, exerciseId, plan.sets, plan.reps, plan.weightGrams)
+        dao.savePlan(
+            playlistId,
+            exerciseId,
+            plan.sets,
+            plan.reps,
+            plan.weightGrams,
+            plan.restSeconds
+        )
     }
 
     override suspend fun removeExercise(playlistId: String, exerciseId: String) {
@@ -167,6 +191,6 @@ private fun PlaylistDetailRow.toEntry(): PlaylistEntry? {
         exerciseId = exerciseId,
         name = checkNotNull(exerciseName),
         sharePercent = sharePercent,
-        plan = Plan(checkNotNull(plannedSets), plannedReps, plannedWeightGrams)
+        plan = Plan(checkNotNull(plannedSets), plannedReps, plannedWeightGrams, restSeconds)
     )
 }

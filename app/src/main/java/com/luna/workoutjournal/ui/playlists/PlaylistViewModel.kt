@@ -6,9 +6,14 @@ import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.inOrder
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.ui.workout.RestTimer
+import com.luna.workoutjournal.ui.workout.StartState
+import com.luna.workoutjournal.ui.workout.StartWorkout
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
@@ -33,7 +38,10 @@ data class PlaylistUiState(
     val nameForm: NameForm? = null,
     val saving: Boolean = false,
     val askingToDelete: Boolean = false,
-    val saveFailed: Boolean = false
+    /** The delete was refused for an unfinished workout. */
+    val deleteRefused: Boolean = false,
+    val saveFailed: Boolean = false,
+    val start: StartState = StartState()
 )
 
 /** A number being typed. [text] is null until the field reports it. */
@@ -49,6 +57,7 @@ private data class Screen(
     val nameForm: NameForm? = null,
     val saving: Boolean = false,
     val askingToDelete: Boolean = false,
+    val deleteRefused: Boolean = false,
     val saveFailed: Boolean = false,
     /** The exercise ids as dragged here, which are ahead of the saved ones. */
     val order: List<String>? = null,
@@ -66,8 +75,13 @@ class PlaylistViewModel(
     private val playlists: PlaylistRepository,
     private val exercises: ExerciseRepository,
     private val planSaver: PlanSaver,
-    private val appScope: CoroutineScope
+    private val appScope: CoroutineScope,
+    workouts: WorkoutRepository,
+    queue: WorkoutQueue,
+    rest: RestTimer
 ) : ViewModel() {
+    val starter = StartWorkout(workouts, queue, rest, viewModelScope)
+
     private val screen = MutableStateFlow(Screen())
 
     /** What is saved, as of the last read. */
@@ -76,7 +90,9 @@ class PlaylistViewModel(
     val uiState: StateFlow<PlaylistUiState> =
         combine(screen, playlists.playlist(playlistId).onEach { saved = it }, ::Pair)
             .onEach { (screen, playlist) -> dropSavedOrder(screen, playlist) }
-            .map { (screen, playlist) -> toUiState(screen, playlist) }
+            .combine(starter.state) { (screen, playlist), start ->
+                toUiState(screen, playlist).copy(start = start)
+            }
             .stateIn(viewModelScope, SharingStarted.Lazily, PlaylistUiState())
 
     /** Once the saved exercises match, later changes to them show again. */
@@ -103,8 +119,15 @@ class PlaylistViewModel(
         nameForm = screen.nameForm,
         saving = screen.saving,
         askingToDelete = screen.askingToDelete,
+        deleteRefused = screen.deleteRefused,
         saveFailed = screen.saveFailed
     )
+
+    fun start() {
+        val name = saved?.name ?: return
+        screen.update { it.copy(saveFailed = false) }
+        starter.start(playlistId, name)
+    }
 
     fun wentBack() {
         screen.update { it.copy(wentBack = true) }
@@ -130,6 +153,10 @@ class PlaylistViewModel(
     fun lighter() = step(Plan::lighter)
 
     fun heavier() = step(Plan::heavier)
+
+    fun shorterRest() = step { it.shorterRest() }
+
+    fun longerRest() = step { it.longerRest() }
 
     fun startTyping(field: PlanField) {
         screen.update { it.copy(typing = Typing(field)) }
@@ -289,7 +316,13 @@ class PlaylistViewModel(
 
     fun delete() {
         screen.update { it.copy(askingToDelete = false) }
-        save({ playlists.delete(playlistId) })
+        save({ playlists.delete(playlistId) }) { deleted ->
+            if (!deleted) screen.update { it.copy(deleteRefused = true) }
+        }
+    }
+
+    fun closeDeleteRefused() {
+        screen.update { it.copy(deleteRefused = false) }
     }
 
     /** Runs [write] to its end even if the page is left, then reports here. */

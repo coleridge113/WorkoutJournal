@@ -5,16 +5,20 @@ import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.CreateResult
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.StarterPlaylists
 import com.luna.workoutjournal.domain.searchExercises
+import com.luna.workoutjournal.ui.navigation.PickerTarget
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -87,13 +91,15 @@ private data class Picking(
 )
 
 /**
- * Ticks exercises to add to one playlist. Saves run on [appScope], so leaving
+ * Ticks exercises for [target]. Saves run on [appScope], so leaving
  * doesn't stop them.
  */
 class PickerViewModel(
-    private val playlistId: String,
+    private val target: PickerTarget,
     private val playlists: PlaylistRepository,
     private val exercises: ExerciseRepository,
+    private val workouts: WorkoutRepository,
+    private val queue: WorkoutQueue,
     private val appScope: CoroutineScope,
     private val searchDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
@@ -127,8 +133,18 @@ class PickerViewModel(
         }
         .onEach { found = it }
 
-    private val added = playlists.playlist(playlistId)
-        .map { page -> page?.exercises.orEmpty().map { it.exerciseId }.toSet() }
+    /** The exercises already in the list. */
+    private val added: Flow<Set<String>> = when (target) {
+        is PickerTarget.Playlist -> playlists.playlist(target.playlistId)
+            .map { page -> page?.exercises.orEmpty().map { it.exerciseId }.toSet() }
+
+        is PickerTarget.Today -> inWorkout(target.workoutId)
+
+        is PickerTarget.Swap -> inWorkout(target.workoutId)
+    }
+
+    private fun inWorkout(workoutId: String) = workouts.workout(workoutId)
+        .map { workout -> workout?.exercises.orEmpty().map { it.exerciseId }.toSet() }
 
     val uiState: StateFlow<PickerUiState> =
         combine(picking, searches, added, ::toUiState)
@@ -173,9 +189,16 @@ class PickerViewModel(
             if (exercise.sharePercent == null) {
                 it.copy(askingShareFor = id)
             } else {
-                it.copy(ticked = it.ticked + id)
+                it.ticking(id)
             }
         }
+    }
+
+    /** A swap takes one exercise, so another tick replaces it. */
+    private fun Picking.ticking(id: String): Picking = if (target is PickerTarget.Swap) {
+        copy(ticked = listOf(id), shares = shares.filterKeys { it == id })
+    } else {
+        copy(ticked = ticked + id)
     }
 
     /** The share question's answer, for your own exercise or the one just tapped. */
@@ -189,10 +212,9 @@ class PickerViewModel(
                 )
 
                 id != null -> state.copy(
-                    ticked = state.ticked + id,
                     shares = state.shares + (id to percent),
                     askingShareFor = null
-                )
+                ).ticking(id)
 
                 else -> state
             }
@@ -214,7 +236,7 @@ class PickerViewModel(
         if (state.saving || state.ticked.isEmpty()) return
         picking.update { it.copy(saving = true, saveFailed = false) }
         save(
-            write = { exercises.addToPlaylist(playlistId, state.ticked, state.shares) },
+            write = { write(state.ticked, state.shares) },
             failed = { picking.update { it.copy(saving = false, saveFailed = true) } }
         ) { saved ->
             // Stays saving once saved, so a late tap can't add again.
@@ -223,6 +245,21 @@ class PickerViewModel(
             }
         }
     }
+
+    /** False if the list refused. A workout's writes wait their turn behind its sets. */
+    private suspend fun write(ids: List<String>, shares: Map<String, Int>): Boolean =
+        when (target) {
+            is PickerTarget.Playlist ->
+                exercises.addToPlaylist(target.playlistId, ids, shares)
+
+            is PickerTarget.Today -> queue.submit {
+                workouts.addExercises(target.workoutId, ids, shares)
+            }.await().getOrThrow()
+
+            is PickerTarget.Swap -> queue.submit {
+                workouts.swapExercise(target.workoutId, target.exerciseId, ids.single(), shares)
+            }.await().getOrThrow()
+        }
 
     fun wentBack() {
         picking.update { it.copy(wentBack = true) }
@@ -299,12 +336,11 @@ class PickerViewModel(
                     is CreateResult.Created -> it.copy(
                         saving = false,
                         own = null,
-                        ticked = it.ticked + result.id,
                         // A filter for another muscle would hide the new one.
                         search = it.search.copy(
                             muscle = it.search.muscle?.takeIf { shown -> shown == muscle }
                         )
-                    )
+                    ).ticking(result.id)
 
                     is CreateResult.Refused -> it.copy(
                         saving = false,

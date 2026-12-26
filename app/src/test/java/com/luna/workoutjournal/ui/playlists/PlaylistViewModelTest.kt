@@ -3,10 +3,15 @@ package com.luna.workoutjournal.ui.playlists
 import androidx.lifecycle.ViewModelStore
 import com.luna.workoutjournal.data.FakeExerciseRepository
 import com.luna.workoutjournal.data.FakePlaylistRepository
+import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.ui.workout.NoRestAlarm
+import com.luna.workoutjournal.ui.workout.RestTimer
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +38,8 @@ class PlaylistViewModelTest {
     private val exercises = FakeExerciseRepository()
     private val appScope = CoroutineScope(dispatcher)
     private val saver = PlanSaver(playlists, appScope)
+    private val workouts = FakeWorkoutRepository()
+    private val queue = WorkoutQueue(appScope)
 
     private val pullUp = PlaylistEntry("pull-up", "Pull-up", 100, Plan())
     private val facePull = PlaylistEntry("face-pull", "Face Pull", 0, Plan())
@@ -46,7 +53,16 @@ class PlaylistViewModelTest {
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-    private fun viewModel() = PlaylistViewModel("pull", playlists, exercises, saver, appScope)
+    private fun viewModel() = PlaylistViewModel(
+        "pull",
+        playlists,
+        exercises,
+        saver,
+        appScope,
+        workouts,
+        queue,
+        RestTimer(NoRestAlarm) { 0 }
+    )
 
     /** A ViewModel with the page loaded and its screen watching. */
     private fun TestScope.opened(): PlaylistViewModel {
@@ -121,6 +137,32 @@ class PlaylistViewModelTest {
         assertEquals(20, playlists.plans.last().reps)
         // The values in between were already out of date.
         assertEquals(2, playlists.plans.size)
+    }
+
+    @Test
+    fun `rest steps by 15 seconds from the default, down to off`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+
+        viewModel.longerRest()
+        assertEquals(105, viewModel.draft.restSeconds)
+        assertEquals(105, playlists.plans.last().restSeconds)
+
+        repeat(10) { viewModel.shorterRest() }
+        assertEquals(0, playlists.plans.last().restSeconds)
+    }
+
+    @Test
+    fun `fast rest taps with slow saves end on the last value`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+        playlists.gate = CompletableDeferred()
+
+        repeat(10) { viewModel.longerRest() }
+
+        assertEquals(240, viewModel.draft.restSeconds)
+        playlists.gate?.complete(Unit)
+        assertEquals(240, playlists.plans.last().restSeconds)
     }
 
     @Test
@@ -460,5 +502,77 @@ class PlaylistViewModelTest {
         assertFalse(viewModel.state.goBack)
         assertTrue(viewModel.state.saveFailed)
         assertEquals(page, viewModel.state.playlist)
+    }
+
+    @Test
+    fun `a delete refused for an unfinished workout says so and stays`() = test {
+        val viewModel = opened()
+        playlists.workoutOpen = true
+        viewModel.askDelete()
+
+        viewModel.delete()
+
+        assertFalse(viewModel.state.askingToDelete)
+        assertTrue(viewModel.state.deleteRefused)
+        assertFalse(viewModel.state.goBack)
+        assertFalse(viewModel.state.saveFailed)
+
+        viewModel.closeDeleteRefused()
+
+        assertFalse(viewModel.state.deleteRefused)
+        assertEquals(page, viewModel.state.playlist)
+    }
+
+    @Test
+    fun `starting opens the workout once`() = test {
+        val viewModel = opened()
+        workouts.gate = CompletableDeferred()
+
+        viewModel.start()
+        viewModel.start()
+        workouts.gate?.complete(Unit)
+
+        assertEquals(listOf("start pull"), workouts.writes)
+        assertEquals("workout", viewModel.state.start.openWorkout)
+
+        viewModel.starter.opened()
+        assertNull(viewModel.state.start.openWorkout)
+    }
+
+    @Test
+    fun `a failed start says so and can be tried again`() = test {
+        val viewModel = opened()
+        workouts.failing = true
+
+        viewModel.start()
+
+        assertTrue(viewModel.state.start.failed)
+        assertNull(viewModel.state.start.openWorkout)
+        workouts.failing = false
+        viewModel.start()
+        assertEquals("workout", viewModel.state.start.openWorkout)
+    }
+
+    @Test
+    fun `a start that did not happen opens nothing`() = test {
+        val viewModel = opened()
+        workouts.startResult = StartResult.CannotStart
+
+        viewModel.start()
+
+        assertNull(viewModel.state.start.openWorkout)
+    }
+
+    @Test
+    fun `starting with another workout unfinished asks, naming this playlist`() = test {
+        val viewModel = opened()
+        workouts.startResult = StartResult.OtherOpen("old", "Push day")
+
+        viewModel.start()
+
+        val question = viewModel.state.start.question
+        assertEquals("Push day", question?.workoutName)
+        assertEquals("Pull day", question?.playlistName)
+        assertNull(viewModel.state.start.openWorkout)
     }
 }

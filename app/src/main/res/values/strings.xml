@@ -5,8 +5,17 @@
     <string name="tab_playlists">Playlists</string>
     <string name="tab_history">History</string>
 
-    <string name="home_empty">No workouts yet</string>
-    <string name="history_empty">No finished workouts yet</string>
+    <string name="history_empty">Your workouts will show here</string>
+
+    <string name="card_next">Next in your rotation. %1$s</string>
+    <string name="card_unfinished">Not finished</string>
+    <string name="resume">Resume</string>
+    <string name="add_exercises_button">Add exercises</string>
+    <string name="last_workout">Last workout: %1$s, %2$s kg</string>
+    <string name="start_named">Start %1$s</string>
+    <string name="unfinished_title">%1$s isn\'t finished</string>
+    <string name="resume_named">Resume %1$s</string>
+    <string name="finish_and_start">Finish it and start %1$s</string>
 
     <string name="first_playlist_create">Create your first playlist</string>
     <string name="first_playlist_starters">Use Push, Pull, Legs</string>
@@ -39,6 +48,8 @@
     <string name="save">Save</string>
     <string name="delete">Delete</string>
     <string name="delete_question">Delete %1$s? It leaves your rotation. Past workouts stay in History.</string>
+    <string name="delete_refused">Finish or discard your %1$s workout first.</string>
+    <string name="ok">OK</string>
     <string name="remove">Remove</string>
     <string name="remove_from_playlist">Remove from playlist</string>
     <string name="remove_question">Remove %1$s from %2$s?</string>
@@ -73,6 +84,10 @@
     <string name="change">Change</string>
     <string name="change_share">Change how much body weight you lift</string>
     <string name="share_note">Applies in every playlist. Past workouts keep the old value.</string>
+    <string name="rest">Rest</string>
+    <string name="rest_off">Off</string>
+    <string name="shorter_rest">Shorter rest</string>
+    <string name="longer_rest">Longer rest</string>
 
     <string name="share_question">How much of your body do you lift?</string>
     <string name="share_all" formatted="false">All of it (100%)</string>
@@ -100,4 +115,64 @@
     <string name="uses_body_weight">Does it use your body weight?</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
+
+    <string name="start_workout">Start workout</string>
+    <string name="leave_workout">Leave workout</string>
+    <string name="finish">Finish</string>
+    <string name="finish_workout">Finish workout</string>
+    <string name="todays_square">Today\'s heatmap square</string>
+    <string name="volume_kg">%1$s kg</string>
+    <string name="goal_needs_more">Your usual shows after 3 finished workouts. %1$d so far.</string>
+    <string name="goal_to_usual">%1$s kg to your usual</string>
+    <string name="goal_to_best">%1$s kg to your best</string>
+    <string name="goal_matches_best">Matches your best</string>
+    <string name="goal_new_best">New best</string>
+    <plurals name="exercise_tab">
+        <item quantity="one">%1$s, %2$d of %3$d set logged</item>
+        <item quantity="other">%1$s, %2$d of %3$d sets logged</item>
+    </plurals>
+    <string name="exercise_place">Exercise %1$d of %2$d</string>
+    <string name="counts_body_weight">Counts your body weight, %1$s kg</string>
+    <string name="set_number">Set %1$d</string>
+    <string name="last_set">Last %1$s</string>
+    <string name="set_now">Now</string>
+    <string name="set_logged">Logged</string>
+    <string name="set_weighted">%1$s × %2$d</string>
+    <string name="set_body">Body × %1$d</string>
+    <string name="set_body_added">Body + %1$s × %2$d</string>
+    <string name="kg">kg</string>
+    <string name="added_kg">Added kg</string>
+    <string name="undo_last_set">Undo last set</string>
+    <string name="rest_left">Rest %1$s</string>
+    <string name="skip_rest">Skip</string>
+    <string name="countdown_channel">Rest countdown</string>
+    <string name="rest_over">Rest is over</string>
+    <string name="rest_next">Next: %1$s, set %2$d</string>
+    <string name="log_set">Log set %1$d</string>
+    <string name="next_exercise">Next: %1$s</string>
+    <string name="add_set">Add a set</string>
+    <string name="correct_set">Correct</string>
+    <string name="add_body_weight">Add your body weight</string>
+    <string name="change_body_weight">Change your body weight</string>
+    <string name="body_weight_question">What\'s your body weight?</string>
+    <string name="body_weight_range">20 to 300 kg</string>
+    <string name="workout_menu">Workout options</string>
+    <plurals name="finish_with_sets_left">
+        <item quantity="one">Finish with %1$d set left?</item>
+        <item quantity="other">Finish with %1$d sets left?</item>
+    </plurals>
+    <string name="keep_going">Keep going</string>
+    <string name="swap_for_today">Swap for today</string>
+    <string name="swap_exercise">Swap exercise</string>
+    <string name="remove_for_today">Remove for today</string>
+    <string name="discard_workout">Discard workout</string>
+    <string name="discard_question">Discard this workout?</string>
+    <plurals name="discard_sets">
+        <item quantity="one">Its %1$d set is deleted.</item>
+        <item quantity="other">Its %1$d sets are deleted.</item>
+    </plurals>
+    <string name="nothing_logged">Nothing is logged yet.</string>
+    <string name="discard">Discard</string>
+    <string name="stale_title">%1$s from %2$s isn\'t finished</string>
+    <string name="finish_it">Finish it</string>
 </resources>

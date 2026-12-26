@@ -128,4 +128,39 @@ class NavigatorTest {
         assertEquals(PlaylistsKey, state.currentTab)
         assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
     }
+
+    @Test
+    fun `opening a workout twice shows one`() {
+        navigator.openWorkout("workout")
+        navigator.openWorkout("workout")
+
+        assertEquals(listOf(HomeKey, WorkoutKey("workout")), stack(HomeKey))
+    }
+
+    @Test
+    fun `a page shown on another tab replaces what that tab had open`() {
+        navigator.selectTab(PlaylistsKey)
+        navigator.navigate(DetailKey)
+        navigator.selectTab(HomeKey)
+
+        navigator.showOn(PlaylistsKey, DetailKey)
+        navigator.showOn(PlaylistsKey, DetailKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey, DetailKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `closing a workout removes it from every tab and shows Home`() {
+        navigator.openWorkout("workout")
+        navigator.selectTab(PlaylistsKey)
+        navigator.navigate(DetailKey)
+        navigator.openWorkout("workout")
+
+        navigator.closeWorkout()
+
+        assertEquals(HomeKey, state.currentTab)
+        assertEquals(listOf(HomeKey), stack(HomeKey))
+        assertEquals(listOf(PlaylistsKey, DetailKey), stack(PlaylistsKey))
+    }
 }

@@ -6,7 +6,14 @@ import com.luna.workoutjournal.data.CreateResult
 import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.PlaylistSummary
 import com.luna.workoutjournal.data.RotationEntry
+import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.NameCheck
+import com.luna.workoutjournal.domain.OpenWorkout
+import com.luna.workoutjournal.ui.workout.RestTimer
+import com.luna.workoutjournal.ui.workout.StartState
+import com.luna.workoutjournal.ui.workout.StartWorkout
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,8 +28,22 @@ sealed interface PlaylistsContent {
 
     data object None : PlaylistsContent
 
-    data class Playlists(val playlists: List<PlaylistSummary>, val rotation: List<RotationEntry>) :
-        PlaylistsContent
+    data class Playlists(
+        val playlists: List<PlaylistSummary>,
+        val rotation: List<RotationEntry>,
+        /** Null with no unfinished workout and nothing next. */
+        val card: HomeCardContent? = null,
+        val lastFinished: FinishedSummary? = null
+    ) : PlaylistsContent
+}
+
+/** What Home's card offers. */
+sealed interface HomeCardContent {
+    data class Unfinished(val workoutId: String, val playlistName: String) : HomeCardContent
+
+    /** With no exercises, the playlist can't be started yet. */
+    data class Next(val playlistId: String, val playlistName: String, val exerciseCount: Int) :
+        HomeCardContent
 }
 
 data class NameForm(
@@ -38,27 +59,47 @@ data class PlaylistsUiState(
     val startersFailed: Boolean = false,
     val saving: Boolean = false,
     val openPlaylistId: String? = null,
-    val showPlaylistsTab: Boolean = false
+    val showPlaylistsTab: Boolean = false,
+    val start: StartState = StartState()
 )
 
 /** Both the Home and the Playlists tab use this, each with its own. */
-class PlaylistsViewModel(private val repository: PlaylistRepository) : ViewModel() {
+class PlaylistsViewModel(
+    private val repository: PlaylistRepository,
+    private val workouts: WorkoutRepository,
+    queue: WorkoutQueue,
+    rest: RestTimer
+) : ViewModel() {
+    val starter = StartWorkout(workouts, queue, rest, viewModelScope)
+
     /** What this screen is doing, beside what is saved. */
     private val screen = MutableStateFlow(PlaylistsUiState())
 
     private val content =
-        combine(repository.playlists, repository.rotation) { playlists, rotation ->
+        combine(
+            repository.playlists,
+            repository.rotation,
+            workouts.openWorkout,
+            workouts.lastFinished
+        ) { playlists, rotation, open, lastFinished ->
             if (playlists.isEmpty()) {
                 PlaylistsContent.None
             } else {
-                PlaylistsContent.Playlists(playlists, rotation)
+                PlaylistsContent.Playlists(playlists, rotation, card(open, rotation), lastFinished)
             }
         }
 
     // Kept running while off screen: an old "no playlists" must not show on the way back.
     val uiState: StateFlow<PlaylistsUiState> =
-        combine(screen, content) { state, content -> state.copy(content = content) }
-            .stateIn(viewModelScope, SharingStarted.Lazily, PlaylistsUiState())
+        combine(screen, content, starter.state) { state, content, start ->
+            state.copy(content = content, start = start)
+        }.stateIn(viewModelScope, SharingStarted.Lazily, PlaylistsUiState())
+
+    private fun card(open: OpenWorkout?, rotation: List<RotationEntry>): HomeCardContent? {
+        if (open != null) return HomeCardContent.Unfinished(open.id, open.playlistName)
+        val next = rotation.firstOrNull { it.isNext } ?: return null
+        return HomeCardContent.Next(next.playlistId, next.playlistName, next.exerciseCount)
+    }
 
     fun askName() {
         screen.update { if (it.saving) it else it.copy(nameForm = NameForm()) }

@@ -4,6 +4,7 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
+| F04 | Workout logging | 2026-12-27 | [spec](../docs/specs/2026-12-26-workout-logging-design.md) | [plan](../docs/plans/2026-12-26-workout-logging.md) | [PR #6](https://github.com/coleridge113/WorkoutJournal/pull/6) |
 | F03 | Playlists: first launch, create, edit, exercise picker | 2026-12-26 | [spec](../docs/specs/2026-12-26-playlists-design.md) | [plan](../docs/plans/2026-12-26-playlists.md) | [PR #5](https://github.com/coleridge113/WorkoutJournal/pull/5) |
 | F02 | Data and rules: database, volume, heat levels, rotation | 2026-12-26 | [spec](../docs/specs/2026-12-26-data-and-rules-design.md) | [plan](../docs/plans/2026-12-26-data-and-rules.md) | [PR #3](https://github.com/coleridge113/WorkoutJournal/pull/3) merged 2026-12-26 (`5fc1c27`) |
 | F12 | Splash screen and launcher icon | 2026-12-26 | [spec](../docs/specs/2026-12-26-splash-screen-design.md) | [plan](../docs/plans/2026-12-26-splash-screen.md) | [PR #2](https://github.com/coleridge113/WorkoutJournal/pull/2) merged 2026-12-26 (`b43acdf`) |

@@ -50,21 +50,24 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Exercise
+import com.luna.workoutjournal.ui.navigation.PickerTarget
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** Ticks exercises to add to a playlist. */
+/** Ticks exercises to add to a list, or the one to swap in: [onSwapped] then names it. */
 @Composable
 fun PickerScreen(
-    playlistId: String,
+    target: PickerTarget,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: PickerViewModel = koinViewModel { parametersOf(playlistId) }
+    onSwapped: (String) -> Unit = {},
+    viewModel: PickerViewModel = koinViewModel { parametersOf(target) }
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val query = rememberTextFieldState()
     val focus = LocalFocusManager.current
     val list = rememberLazyListState()
+    val swapping = target is PickerTarget.Swap
 
     LaunchedEffect(query) {
         snapshotFlow { query.text.toString() }.collect(viewModel::search)
@@ -74,6 +77,7 @@ fun PickerScreen(
     LaunchedEffect(state.goBack) {
         if (state.goBack) {
             viewModel.wentBack()
+            if (swapping) onSwapped(state.ticked.single())
             onBack()
         }
     }
@@ -101,7 +105,9 @@ fun PickerScreen(
                 )
             }
             Text(
-                text = stringResource(R.string.add_exercise),
+                text = stringResource(
+                    if (swapping) R.string.swap_for_today else R.string.add_exercise
+                ),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() }
             )
@@ -164,7 +170,13 @@ fun PickerScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp)
                     .heightIn(min = 56.dp)
             ) {
-                Text(pluralStringResource(R.plurals.add_exercises, count, count))
+                Text(
+                    if (swapping) {
+                        stringResource(R.string.swap_exercise)
+                    } else {
+                        pluralStringResource(R.plurals.add_exercises, count, count)
+                    }
+                )
             }
         }
     }

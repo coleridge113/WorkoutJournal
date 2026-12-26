@@ -76,4 +76,37 @@ class PlannedExerciseTest {
     fun `a huge number is still a number, for the limit to catch`() {
         assertEquals(1_000_000L, plan.withWeight(parseKg("9".repeat(40))).weightGrams)
     }
+
+    @Test
+    fun `a new plan has the default rest`() {
+        assertNull(plan.restSeconds)
+    }
+
+    @Test
+    fun `rest stays from 0 to 600 seconds or the default`() {
+        assertEquals(0, plan.withRest(-1).restSeconds)
+        assertEquals(600, plan.withRest(601).restSeconds)
+        assertNull(plan.withRest(120).withRest(null).restSeconds)
+    }
+
+    @Test
+    fun `rest moves in steps of 15 seconds`() {
+        assertEquals(135, plan.withRest(120).longerRest().restSeconds)
+        assertEquals(105, plan.withRest(120).shorterRest().restSeconds)
+    }
+
+    @Test
+    fun `rest stops at both ends`() {
+        assertEquals(600, plan.withRest(600).longerRest().restSeconds)
+        assertEquals(0, plan.withRest(15).shorterRest().restSeconds)
+        assertEquals(0, plan.withRest(0).shorterRest().restSeconds)
+    }
+
+    @Test
+    fun `the first step starts from the default rest`() {
+        assertEquals(105, plan.longerRest().restSeconds)
+        assertEquals(75, plan.shorterRest().restSeconds)
+        assertEquals(135, plan.longerRest(defaultRest = 120).restSeconds)
+        assertEquals(105, plan.shorterRest(defaultRest = 120).restSeconds)
+    }
 }
