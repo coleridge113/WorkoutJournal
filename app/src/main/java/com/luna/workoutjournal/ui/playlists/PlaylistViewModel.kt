@@ -33,6 +33,8 @@ data class PlaylistUiState(
     val nameForm: NameForm? = null,
     val saving: Boolean = false,
     val askingToDelete: Boolean = false,
+    /** The delete was refused for an unfinished workout. */
+    val deleteRefused: Boolean = false,
     val saveFailed: Boolean = false
 )
 
@@ -49,6 +51,7 @@ private data class Screen(
     val nameForm: NameForm? = null,
     val saving: Boolean = false,
     val askingToDelete: Boolean = false,
+    val deleteRefused: Boolean = false,
     val saveFailed: Boolean = false,
     /** The exercise ids as dragged here, which are ahead of the saved ones. */
     val order: List<String>? = null,
@@ -103,6 +106,7 @@ class PlaylistViewModel(
         nameForm = screen.nameForm,
         saving = screen.saving,
         askingToDelete = screen.askingToDelete,
+        deleteRefused = screen.deleteRefused,
         saveFailed = screen.saveFailed
     )
 
@@ -289,7 +293,13 @@ class PlaylistViewModel(
 
     fun delete() {
         screen.update { it.copy(askingToDelete = false) }
-        save({ playlists.delete(playlistId) })
+        save({ playlists.delete(playlistId) }) { deleted ->
+            if (!deleted) screen.update { it.copy(deleteRefused = true) }
+        }
+    }
+
+    fun closeDeleteRefused() {
+        screen.update { it.copy(deleteRefused = false) }
     }
 
     /** Runs [write] to its end even if the page is left, then reports here. */

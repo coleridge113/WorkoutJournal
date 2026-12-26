@@ -208,6 +208,22 @@ fun PlaylistScreen(
             onCancel = viewModel::cancelDelete
         )
     }
+    if (state.deleteRefused) {
+        AlertDialog(
+            onDismissRequest = viewModel::closeDeleteRefused,
+            text = {
+                Text(
+                    stringResource(R.string.delete_refused, playlist.name),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            },
+            confirmButton = {
+                Button(onClick = viewModel::closeDeleteRefused) {
+                    Text(stringResource(R.string.ok))
+                }
+            }
+        )
+    }
     state.nameForm?.let { form ->
         NameDialog(
             title = stringResource(R.string.rename_playlist),

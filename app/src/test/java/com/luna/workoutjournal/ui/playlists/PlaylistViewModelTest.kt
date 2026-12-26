@@ -461,4 +461,23 @@ class PlaylistViewModelTest {
         assertTrue(viewModel.state.saveFailed)
         assertEquals(page, viewModel.state.playlist)
     }
+
+    @Test
+    fun `a delete refused for an unfinished workout says so and stays`() = test {
+        val viewModel = opened()
+        playlists.workoutOpen = true
+        viewModel.askDelete()
+
+        viewModel.delete()
+
+        assertFalse(viewModel.state.askingToDelete)
+        assertTrue(viewModel.state.deleteRefused)
+        assertFalse(viewModel.state.goBack)
+        assertFalse(viewModel.state.saveFailed)
+
+        viewModel.closeDeleteRefused()
+
+        assertFalse(viewModel.state.deleteRefused)
+        assertEquals(page, viewModel.state.playlist)
+    }
 }

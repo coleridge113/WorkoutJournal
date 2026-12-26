@@ -4,13 +4,18 @@ import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.LoggedSetEntity
+import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.domain.FinishResult
+import com.luna.workoutjournal.domain.FinishedSummary
+import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.Rating
 import com.luna.workoutjournal.domain.RotationItem
 import com.luna.workoutjournal.domain.SetValues
-import com.luna.workoutjournal.domain.Workout
+import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.domain.isStale
 import com.luna.workoutjournal.domain.nextAfterFinish
 import com.luna.workoutjournal.domain.preFill as preFillRule
 import com.luna.workoutjournal.domain.rateWorkout
@@ -18,13 +23,21 @@ import com.luna.workoutjournal.domain.setVolumeGrams
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
 interface WorkoutRepository {
     /** The unfinished workout, if there is one. */
-    val openWorkout: Flow<Workout?>
+    val openWorkout: Flow<OpenWorkout?>
 
-    suspend fun start(playlistId: String): Workout
+    val lastFinished: Flow<FinishedSummary?>
+
+    /**
+     * Starts a workout with its own copy of the playlist's exercises, or resumes
+     * the one open for it. An open workout without sets is dropped first.
+     */
+    suspend fun start(playlistId: String): StartResult
+
+    /** Both happen or neither. If the playlist can't start, nothing is finished. */
+    suspend fun finishAndStart(openWorkoutId: String, playlistId: String): StartResult
 
     suspend fun logSet(workoutId: String, exerciseId: String, weightGrams: Long, reps: Int)
 
@@ -34,6 +47,12 @@ interface WorkoutRepository {
     suspend fun preFill(workoutId: String, exerciseId: String): PreFill
 
     suspend fun finish(workoutId: String): FinishResult
+
+    /** Deletes an unfinished workout and its sets. A finished one stays. */
+    suspend fun discard(workoutId: String)
+
+    /** As [discard], but only if nothing was logged. */
+    suspend fun discardIfEmpty(workoutId: String)
 }
 
 class RoomWorkoutRepository(
@@ -44,21 +63,93 @@ class RoomWorkoutRepository(
     private val workouts = database.workoutDao()
     private val settings = database.settingsDao()
 
-    override val openWorkout: Flow<Workout?> = workouts.openFlow().map { it?.toWorkout() }
+    override val openWorkout: Flow<OpenWorkout?> get() = workouts.openSummary()
 
-    override suspend fun start(playlistId: String): Workout = database.withWriteTransaction {
-        workouts.open()?.toWorkout() ?: run {
-            val startedAt = now()
-            val workout =
-                WorkoutEntity(
-                    id = newId(),
-                    playlistId = playlistId,
-                    date = startedAt.atZone(zone()).toLocalDate(),
-                    startedAt = startedAt.toEpochMilli()
-                )
-            workouts.insert(workout)
-            workout.toWorkout()
+    override val lastFinished: Flow<FinishedSummary?> get() = workouts.lastFinished()
+
+    override suspend fun start(playlistId: String): StartResult =
+        database.withWriteTransaction { startNow(playlistId) }
+
+    override suspend fun finishAndStart(openWorkoutId: String, playlistId: String): StartResult =
+        database.withWriteTransaction {
+            if (startable(playlistId).isEmpty()) {
+                StartResult.CannotStart
+            } else {
+                workouts.open()?.takeIf { it.id == openWorkoutId }?.let { finishOpen(it) }
+                startNow(playlistId)
+            }
         }
+
+    override suspend fun discard(workoutId: String) {
+        database.withWriteTransaction {
+            openWorkoutWith(workoutId)?.let { workouts.delete(it) }
+        }
+    }
+
+    override suspend fun discardIfEmpty(workoutId: String) {
+        database.withWriteTransaction {
+            openWorkoutWith(workoutId)
+                ?.takeIf { workouts.sets(it.id).isEmpty() }
+                ?.let { workouts.delete(it) }
+        }
+    }
+
+    /** Only inside a write transaction. */
+    private suspend fun startNow(playlistId: String): StartResult {
+        val open = workouts.open()
+        val openSets = open?.let { workouts.sets(it.id) }.orEmpty()
+        // An empty one from another day isn't resumed: it would keep that date.
+        if (open != null && open.playlistId == playlistId &&
+            (openSets.isNotEmpty() || !isStale(open.startedAt, now().toEpochMilli()))
+        ) {
+            return StartResult.Started(open.id)
+        }
+
+        val entries = startable(playlistId)
+        if (entries.isEmpty()) return StartResult.CannotStart
+        if (open != null) {
+            if (openSets.isNotEmpty()) {
+                val playlist = checkNotNull(database.playlistDao().get(open.playlistId))
+                return StartResult.OtherOpen(open.id, playlist.name)
+            }
+            workouts.delete(open)
+        }
+        return StartResult.Started(create(playlistId, entries))
+    }
+
+    /** What a workout of this playlist would hold: nothing once it is deleted. */
+    private suspend fun startable(playlistId: String): List<PlaylistExerciseEntity> {
+        val playlist = database.playlistDao().get(playlistId)
+        if (playlist == null || playlist.hiddenAt != null) return emptyList()
+        return database.playlistDao().exercises(playlistId)
+    }
+
+    /** Only inside a write transaction. */
+    private suspend fun create(playlistId: String, entries: List<PlaylistExerciseEntity>): String {
+        val startedAt = now()
+        val workout =
+            WorkoutEntity(
+                id = newId(),
+                playlistId = playlistId,
+                date = startedAt.atZone(zone()).toLocalDate(),
+                startedAt = startedAt.toEpochMilli()
+            )
+        workouts.insert(workout)
+        entries.forEachIndexed { position, entry ->
+            workouts.insert(
+                WorkoutExerciseEntity(
+                    id = newId(),
+                    workoutId = workout.id,
+                    exerciseId = entry.exerciseId,
+                    position = position,
+                    plannedSets = entry.plannedSets,
+                    plannedReps = entry.plannedReps,
+                    plannedWeightGrams = entry.plannedWeightGrams,
+                    restSeconds = entry.restSeconds
+                )
+            )
+        }
+        return workout.id
     }
 
     override suspend fun logSet(
@@ -104,13 +195,8 @@ class RoomWorkoutRepository(
 
     override suspend fun preFill(workoutId: String, exerciseId: String): PreFill =
         database.withReadTransaction {
-            val workout = requireNotNull(workouts.get(workoutId)) { "No workout" }
             val today = todaySets(workoutId, exerciseId)
-            val planned =
-                database
-                    .playlistDao()
-                    .exercises(workout.playlistId)
-                    .firstOrNull { it.exerciseId == exerciseId }
+            val planned = workouts.exercises(workoutId).firstOrNull { it.exerciseId == exerciseId }
             preFillRule(
                 setNumber = nextSetNumber(today),
                 lastTimeSets = workouts.lastTimeSets(exerciseId).map { it.toValues() },
@@ -140,9 +226,12 @@ class RoomWorkoutRepository(
                 setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
             }
         val rating = rateWorkout(volume, workouts.finishedVolumes(workout.playlistId))
+        val finishing = now().toEpochMilli()
+        // A workout left for hours ended with its last set, not now.
+        val lastSetAt = sets.last().loggedAt
         workouts.update(
             workout.copy(
-                finishedAt = now().toEpochMilli(),
+                finishedAt = if (isStale(lastSetAt, finishing)) lastSetAt else finishing,
                 volumeGrams = volume,
                 usualGrams = rating.usualGrams,
                 level = rating.level
@@ -159,6 +248,9 @@ class RoomWorkoutRepository(
         if (movedTo != nextId) settings.moveMarker(movedTo)
     }
 
+    private suspend fun openWorkoutWith(workoutId: String) =
+        workouts.get(workoutId)?.takeIf { it.finishedAt == null }
+
     private suspend fun unfinished(workoutId: String) {
         val workout = requireNotNull(workouts.get(workoutId)) { "No workout" }
         require(workout.finishedAt == null) { "The workout is finished" }
@@ -170,8 +262,6 @@ class RoomWorkoutRepository(
     private fun nextSetNumber(sets: List<LoggedSetEntity>) =
         (sets.maxOfOrNull { it.setNumber } ?: 0) + 1
 }
-
-private fun WorkoutEntity.toWorkout() = Workout(id, playlistId, date, startedAt, finishedAt)
 
 private fun WorkoutEntity.savedResult() = FinishResult.Finished(
     volumeGrams = checkNotNull(volumeGrams),

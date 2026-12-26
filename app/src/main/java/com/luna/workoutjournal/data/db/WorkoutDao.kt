@@ -5,6 +5,8 @@ import androidx.room3.Delete
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Update
+import com.luna.workoutjournal.domain.FinishedSummary
+import com.luna.workoutjournal.domain.OpenWorkout
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -30,8 +32,25 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout WHERE finishedAt IS NULL LIMIT 1")
     suspend fun open(): WorkoutEntity?
 
-    @Query("SELECT * FROM workout WHERE finishedAt IS NULL LIMIT 1")
-    fun openFlow(): Flow<WorkoutEntity?>
+    /** The last activity is the last set's time, by the order logged, or the start. */
+    @Query(
+        "SELECT workout.id, playlist.name AS playlistName, workout.date, " +
+            "COALESCE((SELECT loggedAt FROM logged_set WHERE workoutId = workout.id " +
+            "ORDER BY sequence DESC LIMIT 1), workout.startedAt) AS lastActivity, " +
+            "(SELECT COUNT(*) FROM logged_set WHERE workoutId = workout.id) AS setCount " +
+            "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
+            "WHERE workout.finishedAt IS NULL LIMIT 1"
+    )
+    fun openSummary(): Flow<OpenWorkout?>
+
+    /** The finished workout with the latest start. */
+    @Query(
+        "SELECT playlist.name AS playlistName, workout.volumeGrams " +
+            "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
+            "WHERE workout.finishedAt IS NOT NULL " +
+            "ORDER BY workout.startedAt DESC LIMIT 1"
+    )
+    fun lastFinished(): Flow<FinishedSummary?>
 
     /** Volumes of the finished workouts of a playlist, newest first. */
     @Query(

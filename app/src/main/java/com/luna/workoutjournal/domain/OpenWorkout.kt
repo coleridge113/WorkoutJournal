@@ -1,6 +1,19 @@
 package com.luna.workoutjournal.domain
 
+import java.time.LocalDate
+
 private const val STALE_AFTER_MILLIS = 12 * 60 * 60 * 1_000L
+
+/** The unfinished workout, as much as is shown outside its screen. */
+data class OpenWorkout(
+    val id: String,
+    val playlistName: String,
+    /** The local date the workout started on. */
+    val date: LocalDate,
+    /** When the last set was logged, or the start with none. Epoch milliseconds. */
+    val lastActivity: Long,
+    val setCount: Int
+)
 
 /** How far one exercise of a workout has got. */
 data class ExerciseProgress(val id: String, val plannedSets: Int, val loggedSets: Int) {

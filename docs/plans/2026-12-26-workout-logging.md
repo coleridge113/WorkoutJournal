@@ -1,7 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/workout-logging (from `main` after PR #5)
-State: tasks 1–2 of 12 done, all four checks green.
-NEXT: task 3, start, finish, discard, delete.
+State: tasks 1–3 of 12 done, all four checks green.
+NEXT: task 4, today's list, corrections, body weight.
+Choices made in task 3, to tell the user: an empty open workout over 12 hours old is replaced, not resumed; a refused delete has an "OK" button.
 For Review & ship (task 1 review, nit): `WorkoutRepositoryTest.kt:137` undo test would pass if undo sorted by time; make `loggedAt` disagree with `sequence`. Also: drop the Kotlin default `sequence = 0`; share one migration list between the app and `MigrationTest`.
 
 # Workout logging plan

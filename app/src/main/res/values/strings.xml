@@ -39,6 +39,8 @@
     <string name="save">Save</string>
     <string name="delete">Delete</string>
     <string name="delete_question">Delete %1$s? It leaves your rotation. Past workouts stay in History.</string>
+    <string name="delete_refused">Finish or discard your %1$s workout first.</string>
+    <string name="ok">OK</string>
     <string name="remove">Remove</string>
     <string name="remove_from_playlist">Remove from playlist</string>
     <string name="remove_question">Remove %1$s from %2$s?</string>
