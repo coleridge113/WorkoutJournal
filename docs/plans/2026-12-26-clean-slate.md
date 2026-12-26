@@ -1,8 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/clean-slate
-State: tasks 1-4 of 6 done. All four checks pass, 10 tests.
+State: tasks 1-5 of 6 done. All four checks pass, 10 tests.
 Notes: `compileSdk` is 37.1, not 37 (Compose BOM 2026.12.00 requires it). Room 3 check passed; see `tracker/Spec.md` section 4.
-NEXT: task 5, tab shell.
+NEXT: task 6, emulator checks and Try-it notes.
 
 # Clean slate plan
 Spec: [clean slate design](../specs/2026-12-26-clean-slate-design.md). Execution: main session.

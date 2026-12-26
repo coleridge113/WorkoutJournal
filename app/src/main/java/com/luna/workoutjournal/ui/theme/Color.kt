@@ -8,6 +8,7 @@ val Control = Color(0xFF242424)
 val Outline = Color(0xFF3D3D3D)
 val TextPrimary = Color(0xFFFFFFFF)
 val TextSecondary = Color(0xFFA3A3A3)
+val TabInactive = Color(0xFFB5B5B5)
 
 /** Volume on the heatmap only. Kept out of the color scheme so no control picks up orange. */
 object HeatColors {
