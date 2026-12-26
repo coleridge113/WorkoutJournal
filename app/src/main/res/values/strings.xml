@@ -82,4 +82,22 @@
     <string name="share_own">Your own number</string>
     <string name="share_range">From 0 to 100</string>
     <string name="share_use">Use</string>
+
+    <string name="add_exercise">Add exercise</string>
+    <string name="search_exercises">Search exercises</string>
+    <string name="already_added">%1$s. Added</string>
+    <plurals name="add_exercises">
+        <item quantity="one">Add %1$d exercise</item>
+        <item quantity="other">Add %1$d exercises</item>
+    </plurals>
+    <string name="no_match">No exercise matches</string>
+    <string name="list_missing">The exercise list isn\'t here yet.</string>
+    <string name="list_load_failed">Couldn\'t load the exercises.</string>
+    <string name="try_again">Try again</string>
+    <string name="create_exercise">Create an exercise</string>
+    <string name="exercise_name_taken">You already have an exercise called %1$s</string>
+    <string name="main_muscle">Main muscle</string>
+    <string name="uses_body_weight">Does it use your body weight?</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
 </resources>

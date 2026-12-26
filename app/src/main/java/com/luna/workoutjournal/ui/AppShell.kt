@@ -27,10 +27,12 @@ import com.luna.workoutjournal.ui.home.HomeScreen
 import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
 import com.luna.workoutjournal.ui.navigation.Navigator
+import com.luna.workoutjournal.ui.navigation.PickerKey
 import com.luna.workoutjournal.ui.navigation.PlaylistKey
 import com.luna.workoutjournal.ui.navigation.PlaylistsKey
 import com.luna.workoutjournal.ui.navigation.TopTab
 import com.luna.workoutjournal.ui.navigation.rememberNavigationState
+import com.luna.workoutjournal.ui.playlists.PickerScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistsScreen
 
@@ -78,7 +80,25 @@ fun AppShell(modifier: Modifier = Modifier) {
                         }
                     }
                     entry<PlaylistKey> { key ->
-                        PlaylistScreen(playlistId = key.id, onBack = navigator::goBack)
+                        PlaylistScreen(
+                            playlistId = key.id,
+                            onBack = navigator::goBack,
+                            // A second tap, while the picker is opening, does nothing.
+                            onAddExercise = {
+                                if (state.currentStack.lastOrNull() == key) {
+                                    navigator.navigate(PickerKey(key.id))
+                                }
+                            }
+                        )
+                    }
+                    entry<PickerKey> { key ->
+                        PickerScreen(
+                            playlistId = key.playlistId,
+                            // It can ask twice: the arrow, then a save finishing.
+                            onBack = {
+                                if (state.currentStack.lastOrNull() == key) navigator.goBack()
+                            }
+                        )
                     }
                 }
             ),

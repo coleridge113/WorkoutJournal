@@ -8,6 +8,7 @@ import com.luna.workoutjournal.data.RoomPlaylistRepository
 import com.luna.workoutjournal.data.RoomWorkoutRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.AppDatabase
+import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlanSaver
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
@@ -40,6 +41,7 @@ fun appModule(openDatabase: () -> AppDatabase, readExerciseList: () -> String) =
     viewModel { (playlistId: String) ->
         PlaylistViewModel(playlistId, get(), get(), get(), get())
     }
+    viewModel { (playlistId: String) -> PickerViewModel(playlistId, get(), get(), get()) }
     single<WorkoutRepository> {
         // The zone is read each time: the phone may have travelled.
         RoomWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)

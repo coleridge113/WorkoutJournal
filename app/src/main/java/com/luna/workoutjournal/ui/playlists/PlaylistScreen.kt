@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -48,6 +49,7 @@ import org.koin.core.parameter.parametersOf
 fun PlaylistScreen(
     playlistId: String,
     onBack: () -> Unit,
+    onAddExercise: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlaylistViewModel = koinViewModel { parametersOf(playlistId) }
 ) {
@@ -98,6 +100,7 @@ fun PlaylistScreen(
                         onMove = { up -> viewModel.move(exercise.exerciseId, up) }
                     )
                 }
+                AddExerciseRow(onAddExercise)
             }
         }
     }
@@ -214,6 +217,25 @@ private fun ExerciseRow(
             label = stringResource(R.string.move_down, exercise.name),
             enabled = !isLast,
             onClick = { onMove(false) }
+        )
+    }
+}
+
+@Composable
+private fun AddExerciseRow(onClick: () -> Unit) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null)
+        Text(
+            text = stringResource(R.string.add_exercise),
+            style = MaterialTheme.typography.titleMedium
         )
     }
 }
