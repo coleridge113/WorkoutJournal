@@ -168,7 +168,7 @@ private fun slideBack(spec: FiniteAnimationSpec<IntOffset>) =
         slideOutHorizontally(spec) { width -> width }
 
 // Linear, so the screen keeps up with the finger.
-private fun swipeSpec() = tween<IntOffset>(100, easing = LinearEasing)
+private fun swipeSpec() = tween<IntOffset>(150, easing = LinearEasing)
 
 /**
  * Going back from a pushed page, by button or swipe, slides it off to the right
