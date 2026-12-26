@@ -1,0 +1,119 @@
+package com.luna.workoutjournal.ui.navigation
+
+import androidx.compose.runtime.mutableStateOf
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+private data object DetailKey : NavKey
+
+class NavigatorTest {
+    private val state = NavigationState(
+        startTab = HomeKey,
+        currentTab = mutableStateOf<NavKey>(HomeKey),
+        backStacks = listOf(HomeKey, PlaylistsKey, HistoryKey)
+            .associateWith { NavBackStack<NavKey>(it) }
+    )
+    private val navigator = Navigator(state)
+
+    private fun stack(tab: NavKey): List<NavKey> = state.backStacks.getValue(tab).toList()
+
+    @Test
+    fun `starts on Home`() {
+        assertEquals(HomeKey, state.currentTab)
+        assertEquals(listOf(HomeKey), stack(HomeKey))
+    }
+
+    @Test
+    fun `selecting another tab shows its first screen`() {
+        navigator.selectTab(PlaylistsKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `navigate adds to the current tab only`() {
+        navigator.selectTab(PlaylistsKey)
+
+        navigator.navigate(DetailKey)
+
+        assertEquals(listOf(PlaylistsKey, DetailKey), stack(PlaylistsKey))
+        assertEquals(listOf(HomeKey), stack(HomeKey))
+        assertEquals(listOf(HistoryKey), stack(HistoryKey))
+    }
+
+    @Test
+    fun `switching away and back keeps a tab's deeper screen`() {
+        navigator.selectTab(PlaylistsKey)
+        navigator.navigate(DetailKey)
+
+        navigator.selectTab(HistoryKey)
+        navigator.selectTab(PlaylistsKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey, DetailKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `selecting the current tab returns it to its first screen`() {
+        navigator.selectTab(PlaylistsKey)
+        navigator.navigate(DetailKey)
+        navigator.navigate(DetailKey)
+
+        navigator.selectTab(PlaylistsKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `selecting the current tab on its first screen changes nothing`() {
+        navigator.selectTab(PlaylistsKey)
+
+        navigator.selectTab(PlaylistsKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `back on a deeper screen removes only that screen`() {
+        navigator.selectTab(PlaylistsKey)
+        navigator.navigate(DetailKey)
+
+        navigator.goBack()
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `back at the first screen of Playlists goes to Home`() {
+        navigator.selectTab(PlaylistsKey)
+
+        navigator.goBack()
+
+        assertEquals(HomeKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `back at the first screen of History goes to Home`() {
+        navigator.selectTab(HistoryKey)
+
+        navigator.goBack()
+
+        assertEquals(HomeKey, state.currentTab)
+        assertEquals(listOf(HistoryKey), stack(HistoryKey))
+    }
+
+    @Test
+    fun `back at Home's first screen leaves the state unchanged`() {
+        navigator.goBack()
+
+        assertEquals(HomeKey, state.currentTab)
+        assertEquals(listOf(HomeKey), stack(HomeKey))
+    }
+}
