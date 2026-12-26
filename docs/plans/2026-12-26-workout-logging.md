@@ -1,7 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/workout-logging (from `main` after PR #5)
-State: task 1 of 12 done, all four checks green.
-NEXT: task 2, rules.
+State: tasks 1–2 of 12 done, all four checks green.
+NEXT: task 3, start, finish, discard, delete.
+For Review & ship (task 1 review, nit): `WorkoutRepositoryTest.kt:137` undo test would pass if undo sorted by time; make `loggedAt` disagree with `sequence`. Also: drop the Kotlin default `sequence = 0`; share one migration list between the app and `MigrationTest`.
 
 # Workout logging plan
 Spec: [workout logging design](../specs/2026-12-26-workout-logging-design.md). Execution: subagent-driven (12 tasks), in order, one at a time. Read the spec first: copy, limits and rules are there and not repeated here.

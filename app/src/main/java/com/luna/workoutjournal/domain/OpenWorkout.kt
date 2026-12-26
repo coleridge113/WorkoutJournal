@@ -1,0 +1,35 @@
+package com.luna.workoutjournal.domain
+
+private const val STALE_AFTER_MILLIS = 12 * 60 * 60 * 1_000L
+
+/** How far one exercise of a workout has got. */
+data class ExerciseProgress(val id: String, val plannedSets: Int, val loggedSets: Int) {
+    val setsLeft: Int get() = (plannedSets - loggedSets).coerceAtLeast(0)
+}
+
+/** Planned sets [kept] by a swapped-out exercise and [given] to the new one. */
+data class SwapSplit(val kept: Int, val given: Int)
+
+/**
+ * Whether to ask before continuing. Times are epoch milliseconds; a clock moved
+ * back never makes a workout stale.
+ */
+fun isStale(lastActivity: Long, now: Long): Boolean = now - lastActivity > STALE_AFTER_MILLIS
+
+/**
+ * The first exercise with sets left after [currentId], wrapping round to it
+ * last. Null when every one is done.
+ */
+fun nextUnfinished(exercises: List<ExerciseProgress>, currentId: String): String? {
+    val after = exercises.indexOfFirst { it.id == currentId } + 1
+    val inTurn = exercises.drop(after) + exercises.take(after)
+    return inTurn.firstOrNull { it.setsLeft > 0 }?.id
+}
+
+fun setsLeft(exercises: List<ExerciseProgress>): Int = exercises.sumOf { it.setsLeft }
+
+/** With no sets [given], there is nothing to swap. */
+fun swapSplit(plannedSets: Int, loggedSets: Int): SwapSplit {
+    val kept = loggedSets.coerceIn(0, plannedSets)
+    return SwapSplit(kept, plannedSets - kept)
+}
