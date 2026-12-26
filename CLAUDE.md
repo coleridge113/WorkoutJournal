@@ -4,7 +4,7 @@ A personal weightlifting log for Android (package `com.luna.workoutjournal`, Kot
 
 ## Checks
 Must pass before every commit:
-- Format: `./gradlew spotlessCheck` (fix with `./gradlew spotlessApply`). Not set up until F01.
+- Format: `./gradlew spotlessCheck` (fix with `./gradlew spotlessApply`).
 - Lint: `./gradlew lintDebug`
 - Tests: `./gradlew testDebugUnitTest` (single test: `./gradlew testDebugUnitTest --tests "*ClassName.testName"`)
 - Build: `./gradlew assembleDebug`
