@@ -35,7 +35,10 @@ interface WorkoutDao {
     )
     suspend fun finishedVolumes(playlistId: String): List<Long>
 
-    /** The newest row. Not by time: the phone's clock can move back. */
+    /**
+     * The newest row. Not by time: the phone's clock can move back. A migration
+     * or restore that rebuilds the table has to keep the rows in order.
+     */
     @Query("SELECT * FROM logged_set WHERE workoutId = :workoutId ORDER BY rowid DESC LIMIT 1")
     suspend fun lastSet(workoutId: String): LoggedSetEntity?
 

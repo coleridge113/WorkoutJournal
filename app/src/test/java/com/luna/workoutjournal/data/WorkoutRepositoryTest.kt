@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.data
 
+import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
 import com.luna.workoutjournal.data.db.ExerciseEntity
@@ -74,6 +75,23 @@ class WorkoutRepositoryTest {
         val workout = repository.start(playlistId)
         repository.logSet(workout.id, "bench", weightGrams, 10)
         return repository.finish(workout.id)
+    }
+
+    private suspend fun savedUsuals(): List<Long?> = database.useReaderConnection { connection ->
+        connection.usePrepared("SELECT usualGrams FROM workout ORDER BY startedAt") {
+            buildList { while (it.step()) add(if (it.isNull(0)) null else it.getLong(0)) }
+        }
+    }
+
+    @Test
+    fun `last time is the latest start, not the last one saved`() = test {
+        bench(55_000)
+        later(-72 * HOUR)
+        bench(50_000)
+        later(96 * HOUR)
+        val workout = repository.start("pull")
+
+        assertEquals(PreFill(55_000, 10), repository.preFill(workout.id, "bench"))
     }
 
     private suspend fun next() = database.settingsDao().get()?.nextRotationItemId
@@ -224,6 +242,8 @@ class WorkoutRepositoryTest {
             FinishResult.Finished(520_000, Rating(500_000, HeatLevel.NEW_BEST)),
             result
         )
+        // Read back from the database, not from the calculation.
+        assertEquals(listOf(500_000L), savedUsuals().filterNotNull())
     }
 
     @Test
