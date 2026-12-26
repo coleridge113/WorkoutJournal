@@ -51,6 +51,7 @@ data class StartState(
 class StartWorkout(
     private val workouts: WorkoutRepository,
     private val queue: WorkoutQueue,
+    private val rest: RestTimer,
     private val scope: CoroutineScope
 ) {
     private val current = MutableStateFlow(StartState())
@@ -72,6 +73,8 @@ class StartWorkout(
         val question = current.value.question ?: return
         ask(question.playlistId, question.playlistName) {
             workouts.finishAndStart(question.workoutId, question.playlistId)
+                // Anything but a start leaves the old workout, and its rest, as it was.
+                .also { if (it is StartResult.Started) rest.stop() }
         }
     }
 

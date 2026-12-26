@@ -10,6 +10,7 @@ import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.OpenWorkout
+import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.StartState
 import com.luna.workoutjournal.ui.workout.StartWorkout
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
@@ -66,9 +67,10 @@ data class PlaylistsUiState(
 class PlaylistsViewModel(
     private val repository: PlaylistRepository,
     private val workouts: WorkoutRepository,
-    queue: WorkoutQueue
+    queue: WorkoutQueue,
+    rest: RestTimer
 ) : ViewModel() {
-    val starter = StartWorkout(workouts, queue, viewModelScope)
+    val starter = StartWorkout(workouts, queue, rest, viewModelScope)
 
     /** What this screen is doing, beside what is saved. */
     private val screen = MutableStateFlow(PlaylistsUiState())

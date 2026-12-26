@@ -1,7 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/workout-logging (from `main` after PR #5)
-State: tasks 1–9 of 12 done, all four checks green.
-NEXT: task 10, rest timer.
+State: tasks 1–10 of 12 done, all four checks green.
+NEXT: task 11, rest notification.
+Task 10: a skipped or undone rest comes back if Android closes the app within the rest length (nothing about rest is saved). The panel's Rest row uses the 90 s constant, not `settings.defaultRestSeconds` (F09 must connect them).
 From task 9 on, the user wants emulator checks kept to the happy path. Task 12: skip the full trial list, 320 dp, TalkBack, app-killed and clock checks; keep one upgrade-install check over `main`. Skipped in task 9: "Don't keep activities", cold-start comparison.
 Task 8: the spec doesn't say which exercise shows after Remove (the opening rule picks). New copy: "Swap for today", "Swap exercise", "Remove for today". Back during a swap save still saves but may not show the new one.
 Task 7: its new tests failed only at compile time before the code. New copy to tell the user: "Nothing is logged yet.", "20 to 300 kg". An empty extra row stays open after undo and can't be closed (never saved).

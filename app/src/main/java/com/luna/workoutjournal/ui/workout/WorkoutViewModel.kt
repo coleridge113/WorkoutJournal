@@ -21,13 +21,16 @@ import com.luna.workoutjournal.ui.playlists.PlanField
 import com.luna.workoutjournal.ui.playlists.typedPlan
 import java.time.LocalDate
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -48,7 +51,9 @@ data class WorkoutUiState(
     /** Set while asking for the body weight. */
     val bodyWeight: BodyWeightQuestion? = null,
     /** Set while a logged set is being corrected. */
-    val correction: Correction? = null
+    val correction: Correction? = null,
+    /** Whole seconds of rest left; null when not resting. */
+    val restLeft: Int? = null
 )
 
 sealed interface WorkoutQuestion {
@@ -181,6 +186,7 @@ class WorkoutViewModel(
     private val workoutId: String,
     private val workouts: WorkoutRepository,
     private val queue: WorkoutQueue,
+    private val rest: RestTimer,
     private val now: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
     private val screen = MutableStateFlow(Screen())
@@ -198,9 +204,23 @@ class WorkoutViewModel(
     /** When Keep going was last answered. */
     private var keptAt = 0L
 
+    /** Whole seconds of rest left, counted down; null when not resting. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val restLeft: Flow<Int?> = rest.endsAt.transformLatest {
+        var millis = rest.millisLeft()
+        while (millis > 0) {
+            emit(((millis + 999) / 1_000).toInt())
+            // To the next whole second, then read again: a locked phone delays this.
+            delay((millis - 1) % 1_000 + 1)
+            millis = rest.millisLeft()
+        }
+        emit(null)
+    }
+
     val uiState: StateFlow<WorkoutUiState> =
-        combine(screen, workouts.workout(workoutId).onEach(::read)) { screen, _ -> state(screen) }
-            .stateIn(viewModelScope, SharingStarted.Lazily, WorkoutUiState())
+        combine(screen, workouts.workout(workoutId).onEach(::read), restLeft) { screen, _, left ->
+            state(screen).copy(restLeft = left)
+        }.stateIn(viewModelScope, SharingStarted.Lazily, WorkoutUiState())
 
     private fun state(screen: Screen): WorkoutUiState {
         val detail = saved
@@ -243,7 +263,50 @@ class WorkoutViewModel(
         } else if (screen.value.selected?.let { detail.lists(it) } != true) {
             screen.update { it.copy(selected = detail.openingExercise()) }
         }
-        if (first) checkStale()
+        if (first) {
+            resumeRest(detail)
+            checkStale()
+        } else {
+            detail.newestSetExercise()?.let { rest.upNext(detail.nextSet(it.exerciseId)) }
+        }
+    }
+
+    /** If the app was closed during a rest, what is left of it counts from the last set. */
+    private fun resumeRest(detail: WorkoutDetail) {
+        val last = detail.newestSetExercise() ?: return
+        val next = detail.nextSet(last.exerciseId) ?: return
+        val ago = now() - last.sets.maxBy { it.sequence }.loggedAt
+        val length = last.restSeconds * 1_000L
+        // A clock moved back since gives a time that can't be trusted.
+        if (ago in 0 until length) rest.resume(length - ago, next)
+    }
+
+    /**
+     * What comes after a set of [exerciseId], by today's list; null with every
+     * planned set done. [logged] is a set just saved, which may not be read yet.
+     */
+    private fun WorkoutDetail.nextSet(exerciseId: String, logged: Int? = null): NextSet? {
+        val numbers = exercises.associate { exercise ->
+            val read = exercise.sets.map { it.setNumber }
+            val unread = logged?.takeIf { exercise.exerciseId == exerciseId }
+            exercise.exerciseId to (read + listOfNotNull(unread)).toSet()
+        }
+        val progress = exercises.map {
+            ExerciseProgress(it.exerciseId, it.plan.sets, numbers.getValue(it.exerciseId).size)
+        }
+        if (setsLeft(progress) == 0) return null
+
+        val here = progress.firstOrNull { it.id == exerciseId }
+        val id = here?.takeIf { it.setsLeft > 0 }?.id
+            ?: nextUnfinished(progress, exerciseId)
+        val exercise = exercises.firstOrNull { it.exerciseId == id } ?: return null
+        return NextSet(exercise.name, (numbers.getValue(exercise.exerciseId).maxOrNull() ?: 0) + 1)
+    }
+
+    /** The rest after a set that has just been saved. */
+    private fun startRest(exercise: WorkoutExercise, setNumber: Int) {
+        val next = saved?.nextSet(exercise.exerciseId, setNumber)
+        if (next == null) rest.stop() else rest.start(exercise.restSeconds, next)
     }
 
     /**
@@ -523,17 +586,17 @@ class WorkoutViewModel(
         saving = true
         settling = true
         screen.update { it.copy(saveFailed = false) }
-        val saved = queue.submit {
+        val logged = queue.submit {
             workouts.logSet(
                 workoutId = workoutId,
                 exerciseId = exercise.exerciseId,
                 setNumber = button.setNumber,
                 weightGrams = numbers.weightGrams ?: 0,
                 reps = checkNotNull(numbers.reps)
-            )
+            ).also { if (it) startRest(exercise, button.setNumber) }
         }
         viewModelScope.launch {
-            val result = saved.await()
+            val result = logged.await()
             saving = false
             if (result.isFailure) screen.update { it.copy(saveFailed = true) }
             delay(SETTLE_MILLIS)
@@ -548,7 +611,10 @@ class WorkoutViewModel(
         val id = saved?.newestSetExercise()?.exerciseId ?: return
         saving = true
         screen.update { it.copy(saveFailed = false) }
-        val undone = queue.submit { workouts.undoLastSet(workoutId) }
+        val undone = queue.submit {
+            workouts.undoLastSet(workoutId)
+            rest.stop()
+        }
         viewModelScope.launch {
             val result = undone.await()
             saving = false
@@ -652,6 +718,8 @@ class WorkoutViewModel(
         }
     }
 
+    fun skipRest() = rest.stop()
+
     /** The Finish button: asks first if sets are left or nothing is logged. */
     fun finishTapped() {
         commitTyped()
@@ -696,7 +764,7 @@ class WorkoutViewModel(
     private fun end(write: suspend () -> Any) {
         if (screen.value.ending || screen.value.left) return
         screen.update { it.copy(ending = true, asked = null, saveFailed = false) }
-        val ended: Deferred<Result<Any>> = queue.submit(write)
+        val ended: Deferred<Result<Any>> = queue.submit { write().also { rest.stop() } }
         viewModelScope.launch {
             val failed = ended.await().isFailure
             screen.update {

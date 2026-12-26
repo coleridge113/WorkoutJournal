@@ -1,0 +1,120 @@
+package com.luna.workoutjournal.ui.workout
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** Records what the phone was asked to do. */
+class FakeRestAlarm : RestAlarm {
+    val calls = mutableListOf<String>()
+
+    override fun set(endsAt: Long, next: NextSet?) {
+        calls += "set $endsAt ${next?.exerciseName} ${next?.setNumber}"
+    }
+
+    override fun cancel() {
+        calls += "cancel"
+    }
+}
+
+class RestTimerTest {
+    private var elapsed = 1_000L
+    private val alarm = FakeRestAlarm()
+    private val timer = RestTimer(alarm) { elapsed }
+
+    private val row = NextSet("Barbell row", 3)
+
+    @Test
+    fun `a rest counts from the time since the phone started`() {
+        timer.start(90, row)
+
+        assertEquals(91_000L, timer.endsAt.value)
+        assertEquals(listOf("set 91000 Barbell row 3"), alarm.calls)
+        elapsed += 60_000
+        assertEquals(30_000L, timer.millisLeft())
+        elapsed += 60_000
+        assertEquals(0L, timer.millisLeft())
+    }
+
+    @Test
+    fun `the next rest starts over`() {
+        timer.start(90, row)
+        elapsed += 30_000
+
+        timer.start(60, row)
+
+        assertEquals(60_000L, timer.millisLeft())
+    }
+
+    @Test
+    fun `stopping cancels the alarm`() {
+        timer.start(90, row)
+
+        timer.stop()
+
+        assertNull(timer.endsAt.value)
+        assertEquals(0L, timer.millisLeft())
+        assertEquals("cancel", alarm.calls.last())
+    }
+
+    @Test
+    fun `a rest that is off stops the one running`() {
+        timer.start(90, row)
+
+        timer.start(0, row)
+
+        assertNull(timer.endsAt.value)
+        assertEquals("cancel", alarm.calls.last())
+    }
+
+    @Test
+    fun `a closed app takes its rest up again`() {
+        timer.resume(20_000, row)
+
+        assertEquals(20_000L, timer.millisLeft())
+        assertEquals(listOf("set 21000 Barbell row 3"), alarm.calls)
+    }
+
+    @Test
+    fun `a rest skipped or started since opening is not taken up again`() {
+        timer.stop()
+        timer.resume(20_000, row)
+        assertNull(timer.endsAt.value)
+
+        timer.start(90, row)
+        timer.resume(20_000, row)
+        assertEquals(90_000L, timer.millisLeft())
+    }
+
+    @Test
+    fun `changing what is up next keeps the end`() {
+        timer.start(90, row)
+        elapsed += 10_000
+
+        timer.upNext(row)
+        timer.upNext(NextSet("Face pull", 1))
+
+        assertEquals(
+            listOf("set 91000 Barbell row 3", "set 91000 Face pull 1"),
+            alarm.calls
+        )
+    }
+
+    @Test
+    fun `what is up next sets no alarm once rest is over or stopped`() {
+        timer.upNext(row)
+        timer.start(15, row)
+        elapsed += 15_000
+
+        timer.upNext(NextSet("Face pull", 1))
+
+        assertEquals(1, alarm.calls.size)
+    }
+
+    @Test
+    fun `rest is written as minutes and seconds`() {
+        assertEquals("1:24", formatRest(84))
+        assertEquals("0:05", formatRest(5))
+        assertEquals("10:00", formatRest(600))
+    }
+}

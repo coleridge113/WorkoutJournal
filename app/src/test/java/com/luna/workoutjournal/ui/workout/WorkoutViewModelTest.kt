@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui.workout
 
+import androidx.lifecycle.ViewModelStore
 import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.domain.Goal
 import com.luna.workoutjournal.domain.Plan
@@ -35,6 +36,11 @@ class WorkoutViewModelTest {
     private var clock = 0L
     private val workouts = FakeWorkoutRepository()
     private val queue = WorkoutQueue(CoroutineScope(dispatcher))
+    private val alarm = FakeRestAlarm()
+
+    /** Added to the test's time to make the time since the phone started. */
+    private var away = 0L
+    private val rest = RestTimer(alarm) { dispatcher.scheduler.currentTime + away }
 
     private val bench = exercise(
         "bench",
@@ -78,7 +84,7 @@ class WorkoutViewModelTest {
         workouts.detail.emit(detail(*exercises, bodyWeight = bodyWeight))
 
     private fun TestScope.opened(): WorkoutViewModel {
-        val viewModel = WorkoutViewModel("workout", workouts, queue) { clock }
+        val viewModel = WorkoutViewModel("workout", workouts, queue, rest) { clock }
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -784,5 +790,195 @@ class WorkoutViewModelTest {
         show(bench, fly)
 
         assertEquals("fly", viewModel.shown.id)
+    }
+
+    private val WorkoutViewModel.restLeft get() = state.restLeft
+
+    @Test
+    fun `logging starts a rest that counts down`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        assertNull(viewModel.restLeft)
+
+        viewModel.log()
+
+        assertEquals(90, viewModel.restLeft)
+        assertEquals(listOf("set 90000 bench 2"), alarm.calls)
+        advanceTimeBy(6_001)
+        assertEquals(84, viewModel.restLeft)
+        advanceTimeBy(84_000)
+        assertNull(viewModel.restLeft)
+    }
+
+    @Test
+    fun `the rest is still right after the app was away`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.log()
+
+        away = 60_000
+        advanceTimeBy(1_001)
+
+        assertEquals(29, viewModel.restLeft)
+    }
+
+    @Test
+    fun `an exercise's own rest length is used, and the next set restarts it`() = test {
+        show(bench.copy(restSeconds = 120), fly)
+        val viewModel = opened()
+        viewModel.log()
+        assertEquals(120, viewModel.restLeft)
+
+        advanceTimeBy(30_000)
+        show(bench.copy(restSeconds = 120).logged(set(1, 60_000, 10)), fly)
+        viewModel.log()
+
+        assertEquals(120, viewModel.restLeft)
+    }
+
+    @Test
+    fun `a rest that is off doesn't start`() = test {
+        show(bench.copy(restSeconds = 0))
+        val viewModel = opened()
+
+        viewModel.log()
+
+        assertNull(viewModel.restLeft)
+        assertNull(rest.endsAt.value)
+    }
+
+    @Test
+    fun `no rest after the last planned set, even with an extra row open`() = test {
+        val first = set(1, 15_000, 12)
+        show(fly.logged(first))
+        val viewModel = opened()
+        rest.start(90, NextSet("fly", 2))
+
+        viewModel.log()
+
+        assertNull(rest.endsAt.value)
+        show(fly.logged(first, set(2, 15_000, 12)))
+        viewModel.addSet()
+        advanceTimeBy(501)
+        viewModel.log()
+        assertNull(rest.endsAt.value)
+    }
+
+    @Test
+    fun `after an exercise's last set the rest leads to the next one`() = test {
+        val first = set(1, 15_000, 12)
+        show(fly.logged(first), bench)
+        val viewModel = opened()
+
+        viewModel.log()
+
+        assertEquals("set 90000 bench 1", alarm.calls.last())
+    }
+
+    @Test
+    fun `what is up next follows the list while resting`() = test {
+        show(fly.logged(set(1, 15_000, 12)), bench)
+        val viewModel = opened()
+        viewModel.log()
+
+        val done = fly.logged(set(1, 15_000, 12), set(2, 15_000, 12))
+        show(done, dip, bench)
+
+        assertEquals("set 90000 dip 1", alarm.calls.last())
+        assertEquals(90, viewModel.restLeft)
+    }
+
+    @Test
+    fun `a set that didn't save starts no rest`() = test {
+        show(bench)
+        val viewModel = opened()
+        workouts.refusing = true
+
+        viewModel.log()
+
+        assertNull(rest.endsAt.value)
+    }
+
+    @Test
+    fun `leaving while a set saves still starts its rest`() = test {
+        show(bench)
+        val viewModel = opened()
+        val store = ViewModelStore()
+        store.put("workout", viewModel)
+        workouts.gate = CompletableDeferred()
+
+        viewModel.log()
+        viewModel.leave()
+        store.clear()
+        workouts.gate?.complete(Unit)
+
+        assertEquals(90_000L, rest.endsAt.value)
+    }
+
+    @Test
+    fun `skip, undo, finish and discard stop the rest`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        val viewModel = opened()
+        val stops = listOf(
+            viewModel::skipRest,
+            viewModel::undo,
+            viewModel::discard
+        )
+        stops.forEach { stop ->
+            rest.start(90, NextSet("bench", 2))
+
+            stop()
+
+            assertNull(rest.endsAt.value)
+            assertNull(viewModel.restLeft)
+        }
+    }
+
+    @Test
+    fun `finishing stops the rest, and a failed finish doesn't`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        val viewModel = opened()
+        rest.start(90, NextSet("bench", 2))
+        workouts.failing = true
+
+        viewModel.finish()
+        assertEquals(90, viewModel.restLeft)
+
+        workouts.failing = false
+        viewModel.finish()
+        assertNull(rest.endsAt.value)
+    }
+
+    @Test
+    fun `reopening a closed app takes the rest up from the last set's time`() = test {
+        clock = 30_000
+        show(bench.logged(set(1, 60_000, 10)))
+
+        val viewModel = opened()
+
+        assertEquals(60, viewModel.restLeft)
+        assertEquals("set 60000 bench 2", alarm.calls.last())
+    }
+
+    @Test
+    fun `a skipped rest stays skipped when the screen is opened again`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        opened().skipRest()
+
+        assertNull(opened().restLeft)
+    }
+
+    @Test
+    fun `no rest is taken up once it is over, off or not needed`() = test {
+        clock = 90_000
+        show(bench.logged(set(1, 60_000, 10)))
+        assertNull(opened().restLeft)
+
+        clock = 1_000
+        show(bench.copy(restSeconds = 0).logged(set(1, 60_000, 10)))
+        assertNull(opened().restLeft)
+
+        show(fly.logged(set(1, 15_000, 12), set(2, 15_000, 12)))
+        assertNull(opened().restLeft)
     }
 }

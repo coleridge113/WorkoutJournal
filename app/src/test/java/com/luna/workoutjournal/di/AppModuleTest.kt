@@ -15,6 +15,7 @@ import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
+import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,6 +46,7 @@ class AppModuleTest {
         assertNotNull(koin.get<RotationDao>())
         assertNotNull(koin.get<SettingsDao>())
         assertNotNull(koin.get<WorkoutDao>())
+        assertNotNull(koin.get<RestTimer>())
         assertNotNull(koin.get<LaunchViewModel>())
         assertNotNull(koin.get<PlaylistsViewModel>())
         assertNotNull(koin.get<PlaylistViewModel> { parametersOf("playlist") })

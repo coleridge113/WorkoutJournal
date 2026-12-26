@@ -380,9 +380,9 @@ class PlaylistRepositoryTest {
     }
 
     @Test
-    fun `a saved plan is read back and rest time is untouched`() = runTest {
+    fun `a saved plan is read back with its rest`() = runTest {
         val id = filled()
-        val plan = Plan(sets = 5, reps = 8, weightGrams = 62_500)
+        val plan = Plan(sets = 5, reps = 8, weightGrams = 62_500, restSeconds = 120)
 
         repository.savePlan(id, "b", plan)
         repository.reorder(id, listOf("b", "a", "c"))
@@ -391,14 +391,15 @@ class PlaylistRepositoryTest {
             PlaylistEntry("b", "Exercise b", 0, plan),
             entries(id).first()
         )
-        assertEquals(Plan(), entries(id)[1].plan)
+        assertEquals(Plan(restSeconds = 60), entries(id)[1].plan)
         assertEquals(
-            listOf(60, 60, 60),
+            listOf(120, 60, 60),
             database.playlistDao().exercises(id).map { it.restSeconds }
         )
 
-        repository.savePlan(id, "b", plan.copy(weightGrams = null))
+        repository.savePlan(id, "b", plan.copy(weightGrams = null, restSeconds = null))
         assertNull(entries(id).first().plan.weightGrams)
+        assertNull(entries(id).first().plan.restSeconds)
     }
 
     @Test

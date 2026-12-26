@@ -497,7 +497,7 @@ class WorkoutRepositoryTest {
         val workout = started()
         val before = workouts.exercises(workout)
 
-        database.playlistDao().savePlan("pull", "bench", 5, 5, 100_000)
+        database.playlistDao().savePlan("pull", "bench", 5, 5, 100_000, 45)
         database.playlistDao().removeExercise("pull", "bench")
 
         assertEquals(before, workouts.exercises(workout))

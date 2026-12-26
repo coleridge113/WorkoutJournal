@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.di
 
+import android.os.SystemClock
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PlaylistRepository
@@ -14,6 +15,9 @@ import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlanSaver
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
+import com.luna.workoutjournal.ui.workout.NoRestAlarm
+import com.luna.workoutjournal.ui.workout.RestAlarm
+import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import com.luna.workoutjournal.ui.workout.WorkoutViewModel
 import java.time.Instant
@@ -42,15 +46,18 @@ fun appModule(openDatabase: () -> AppDatabase, readExerciseList: () -> String) =
     single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
     single { PlanSaver(get(), get()) }
     viewModel { LaunchViewModel(get()) }
-    viewModel { PlaylistsViewModel(get(), get(), get()) }
+    // Until there is a notification, rest only counts down in the app.
+    single<RestAlarm> { NoRestAlarm }
+    single { RestTimer(get(), SystemClock::elapsedRealtime) }
+    viewModel { PlaylistsViewModel(get(), get(), get(), get()) }
     viewModel { (playlistId: String) ->
-        PlaylistViewModel(playlistId, get(), get(), get(), get(), get(), get())
+        PlaylistViewModel(playlistId, get(), get(), get(), get(), get(), get(), get())
     }
     viewModel { (target: PickerTarget) ->
         PickerViewModel(target, get(), get(), get(), get(), get())
     }
     single { WorkoutQueue(get()) }
-    viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get()) }
+    viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get()) }
     single<WorkoutRepository> {
         // The zone is read each time: the phone may have travelled.
         RoomWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)

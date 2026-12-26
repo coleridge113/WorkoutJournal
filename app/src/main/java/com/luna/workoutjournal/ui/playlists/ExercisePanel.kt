@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,7 +29,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.PlaylistEntry
+import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
+import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.restLength
 import com.luna.workoutjournal.ui.components.NumberRow
+import com.luna.workoutjournal.ui.components.StepButton
+import com.luna.workoutjournal.ui.workout.formatRest
 
 /** An exercise's plan and share, edited in place: every change saves. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,6 +105,11 @@ fun ExercisePanel(exercise: PlaylistEntry, saveFailed: Boolean, viewModel: Playl
                 viewModel = viewModel
             )
             Note(stringResource(R.string.plan_note))
+            RestRow(
+                plan = plan,
+                onFewer = tap(viewModel::shorterRest),
+                onMore = tap(viewModel::longerRest)
+            )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -128,6 +139,49 @@ fun ExercisePanel(exercise: PlaylistEntry, saveFailed: Boolean, viewModel: Playl
             ) {
                 Text(stringResource(R.string.remove_from_playlist), textAlign = TextAlign.Center)
             }
+        }
+    }
+}
+
+/** The rest after a set, stepped rather than typed. */
+@Composable
+private fun RestRow(plan: Plan, onFewer: () -> Unit, onMore: () -> Unit) {
+    val seconds = restLength(plan.restSeconds, DEFAULT_REST_SECONDS)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.rest),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StepButton(
+                icon = R.drawable.ic_minus,
+                label = stringResource(R.string.shorter_rest),
+                enabled = plan.shorterRest() != plan,
+                onClick = onFewer,
+                modifier = Modifier.size(52.dp)
+            )
+            Text(
+                text = if (seconds == 0) {
+                    stringResource(R.string.rest_off)
+                } else {
+                    formatRest(seconds)
+                },
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+            StepButton(
+                icon = R.drawable.ic_add,
+                label = stringResource(R.string.longer_rest),
+                enabled = plan.longerRest() != plan,
+                onClick = onMore,
+                modifier = Modifier.size(52.dp)
+            )
         }
     }
 }

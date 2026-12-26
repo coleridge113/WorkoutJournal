@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -179,8 +180,17 @@ fun WorkoutScreen(
                 .fillMaxWidth()
                 .padding(vertical = 4.dp)
                 .heightIn(min = 48.dp),
-            horizontalArrangement = Arrangement.End
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            state.restLeft?.let {
+                Text(
+                    text = stringResource(R.string.rest_left, formatRest(it)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                UnderlinedButton(R.string.skip_rest, tap(viewModel::skipRest))
+            }
+            Spacer(Modifier.weight(1f))
             if (page.canUndo) UnderlinedButton(R.string.undo_last_set, tap(viewModel::undo))
         }
         MainAction(

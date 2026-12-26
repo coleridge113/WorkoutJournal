@@ -35,7 +35,8 @@ class StartWorkoutTest {
     private val workouts = FakeWorkoutRepository()
     private val scope = CoroutineScope(dispatcher)
     private val queue = WorkoutQueue(scope)
-    private val starter = StartWorkout(workouts, queue, scope)
+    private val rest = RestTimer(NoRestAlarm) { 0 }
+    private val starter = StartWorkout(workouts, queue, rest, scope)
 
     private val state get() = starter.state.value
 
@@ -90,6 +91,29 @@ class StartWorkoutTest {
         assertEquals(listOf("start push", "finishAndStart old push"), workouts.writes)
         assertNull(state.question)
         assertEquals("new", state.openWorkout)
+    }
+
+    @Test
+    fun `finishing to start another stops the rest`() = test {
+        rest.start(90, NextSet("Barbell row", 3))
+        otherOpen()
+        assertEquals(90_000L, rest.endsAt.value)
+
+        workouts.startResult = StartResult.Started("new")
+        starter.finishAndStart()
+
+        assertNull(rest.endsAt.value)
+    }
+
+    @Test
+    fun `a finish and start that can't start leaves the rest`() = test {
+        rest.start(90, NextSet("Barbell row", 3))
+        otherOpen()
+
+        workouts.startResult = StartResult.CannotStart
+        starter.finishAndStart()
+
+        assertEquals(90_000L, rest.endsAt.value)
     }
 
     @Test
@@ -156,7 +180,7 @@ class StartWorkoutTest {
 
     /** Home's screen, with its playlists shown and watched. */
     private fun TestScope.home(): PlaylistsViewModel {
-        val viewModel = PlaylistsViewModel(playlists, workouts, queue)
+        val viewModel = PlaylistsViewModel(playlists, workouts, queue, rest)
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
         return viewModel
     }

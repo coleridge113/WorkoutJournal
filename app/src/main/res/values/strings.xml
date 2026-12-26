@@ -84,6 +84,10 @@
     <string name="change">Change</string>
     <string name="change_share">Change how much body weight you lift</string>
     <string name="share_note">Applies in every playlist. Past workouts keep the old value.</string>
+    <string name="rest">Rest</string>
+    <string name="rest_off">Off</string>
+    <string name="shorter_rest">Shorter rest</string>
+    <string name="longer_rest">Longer rest</string>
 
     <string name="share_question">How much of your body do you lift?</string>
     <string name="share_all" formatted="false">All of it (100%)</string>
@@ -139,6 +143,8 @@
     <string name="kg">kg</string>
     <string name="added_kg">Added kg</string>
     <string name="undo_last_set">Undo last set</string>
+    <string name="rest_left">Rest %1$s</string>
+    <string name="skip_rest">Skip</string>
     <string name="log_set">Log set %1$d</string>
     <string name="next_exercise">Next: %1$s</string>
     <string name="add_set">Add a set</string>

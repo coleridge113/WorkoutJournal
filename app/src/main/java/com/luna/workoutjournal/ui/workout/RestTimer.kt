@@ -1,0 +1,84 @@
+package com.luna.workoutjournal.ui.workout
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+private const val MILLIS = 1_000L
+
+/** The set a rest leads to. */
+data class NextSet(val exerciseName: String, val setNumber: Int)
+
+/**
+ * Tells the phone when rest ends, so it can say so off screen. Neither call may
+ * throw: they are made while a set is being saved.
+ */
+interface RestAlarm {
+    /** Replaces any alarm set before. [endsAt] counts from when the phone started. */
+    fun set(endsAt: Long, next: NextSet?)
+
+    fun cancel()
+}
+
+/** No alarm: rest only counts down in the app. */
+object NoRestAlarm : RestAlarm {
+    override fun set(endsAt: Long, next: NextSet?) = Unit
+
+    override fun cancel() = Unit
+}
+
+/**
+ * The one rest of the app. It counts from when the phone started, so changing the
+ * clock doesn't move it. Call it from the main thread only.
+ */
+class RestTimer(private val alarm: RestAlarm, private val elapsed: () -> Long) {
+    private val end = MutableStateFlow<Long?>(null)
+
+    /** When the last rest started ends, which may be past; null once stopped. */
+    val endsAt: StateFlow<Long?> = end
+
+    /** What the alarm was last told comes after the rest. */
+    private var next: NextSet? = null
+
+    /** A rest has been started or stopped since the app was opened. */
+    private var used = false
+
+    fun millisLeft(): Long = end.value?.let { (it - elapsed()).coerceAtLeast(0) } ?: 0
+
+    /** Starts over, or stops the one running if [seconds] is 0, which is off. */
+    fun start(seconds: Int, next: NextSet) {
+        if (seconds > 0) count(seconds * MILLIS, next) else stop()
+    }
+
+    /**
+     * Takes up a rest the app was closed during. Does nothing once this run has
+     * started or stopped one, so a skipped rest stays skipped.
+     */
+    fun resume(millisLeft: Long, next: NextSet) {
+        if (!used) count(millisLeft, next)
+    }
+
+    /** Changes what comes after a running rest, without moving its end. */
+    fun upNext(next: NextSet?) {
+        val endsAt = end.value
+        if (next == this.next || endsAt == null || millisLeft() == 0L) return
+        this.next = next
+        alarm.set(endsAt, next)
+    }
+
+    fun stop() {
+        used = true
+        end.value = null
+        alarm.cancel()
+    }
+
+    private fun count(millis: Long, next: NextSet) {
+        used = true
+        val endsAt = elapsed() + millis
+        this.next = next
+        end.value = endsAt
+        alarm.set(endsAt, next)
+    }
+}
+
+/** Seconds as minutes and seconds, "1:24". */
+fun formatRest(seconds: Int): String = "%d:%02d".format(seconds / 60, seconds % 60)

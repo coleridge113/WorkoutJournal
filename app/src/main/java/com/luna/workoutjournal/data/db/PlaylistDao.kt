@@ -51,7 +51,8 @@ interface PlaylistDao {
         "SELECT playlist.name AS playlistName, exercise.id AS exerciseId, " +
             "exercise.name AS exerciseName, " +
             "exercise.bodyWeightSharePercent AS sharePercent, " +
-            "entry.plannedSets, entry.plannedReps, entry.plannedWeightGrams " +
+            "entry.plannedSets, entry.plannedReps, entry.plannedWeightGrams, " +
+            "entry.restSeconds " +
             "FROM playlist " +
             "LEFT JOIN playlist_exercise AS entry ON entry.playlistId = playlist.id " +
             "LEFT JOIN exercise ON exercise.id = entry.exerciseId " +
@@ -72,7 +73,7 @@ interface PlaylistDao {
     /** Changes the plan columns only. */
     @Query(
         "UPDATE playlist_exercise SET plannedSets = :sets, plannedReps = :reps, " +
-            "plannedWeightGrams = :weightGrams " +
+            "plannedWeightGrams = :weightGrams, restSeconds = :restSeconds " +
             "WHERE playlistId = :playlistId AND exerciseId = :exerciseId"
     )
     suspend fun savePlan(
@@ -80,7 +81,8 @@ interface PlaylistDao {
         exerciseId: String,
         sets: Int,
         reps: Int?,
-        weightGrams: Long?
+        weightGrams: Long?,
+        restSeconds: Int?
     )
 
     @Query(
@@ -101,5 +103,6 @@ data class PlaylistDetailRow(
     val sharePercent: Int?,
     val plannedSets: Int?,
     val plannedReps: Int?,
-    val plannedWeightGrams: Long?
+    val plannedWeightGrams: Long?,
+    val restSeconds: Int?
 )

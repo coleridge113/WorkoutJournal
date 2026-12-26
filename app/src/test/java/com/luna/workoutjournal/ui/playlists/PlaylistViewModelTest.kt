@@ -9,6 +9,8 @@ import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.ui.workout.NoRestAlarm
+import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -51,8 +53,16 @@ class PlaylistViewModelTest {
 
     private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-    private fun viewModel() =
-        PlaylistViewModel("pull", playlists, exercises, saver, appScope, workouts, queue)
+    private fun viewModel() = PlaylistViewModel(
+        "pull",
+        playlists,
+        exercises,
+        saver,
+        appScope,
+        workouts,
+        queue,
+        RestTimer(NoRestAlarm) { 0 }
+    )
 
     /** A ViewModel with the page loaded and its screen watching. */
     private fun TestScope.opened(): PlaylistViewModel {
@@ -127,6 +137,32 @@ class PlaylistViewModelTest {
         assertEquals(20, playlists.plans.last().reps)
         // The values in between were already out of date.
         assertEquals(2, playlists.plans.size)
+    }
+
+    @Test
+    fun `rest steps by 15 seconds from the default, down to off`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+
+        viewModel.longerRest()
+        assertEquals(105, viewModel.draft.restSeconds)
+        assertEquals(105, playlists.plans.last().restSeconds)
+
+        repeat(10) { viewModel.shorterRest() }
+        assertEquals(0, playlists.plans.last().restSeconds)
+    }
+
+    @Test
+    fun `fast rest taps with slow saves end on the last value`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+        playlists.gate = CompletableDeferred()
+
+        repeat(10) { viewModel.longerRest() }
+
+        assertEquals(240, viewModel.draft.restSeconds)
+        playlists.gate?.complete(Unit)
+        assertEquals(240, playlists.plans.last().restSeconds)
     }
 
     @Test

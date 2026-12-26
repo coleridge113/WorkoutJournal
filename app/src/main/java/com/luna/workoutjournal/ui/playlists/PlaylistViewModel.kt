@@ -10,6 +10,7 @@ import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.inOrder
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.StartState
 import com.luna.workoutjournal.ui.workout.StartWorkout
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
@@ -76,9 +77,10 @@ class PlaylistViewModel(
     private val planSaver: PlanSaver,
     private val appScope: CoroutineScope,
     workouts: WorkoutRepository,
-    queue: WorkoutQueue
+    queue: WorkoutQueue,
+    rest: RestTimer
 ) : ViewModel() {
-    val starter = StartWorkout(workouts, queue, viewModelScope)
+    val starter = StartWorkout(workouts, queue, rest, viewModelScope)
 
     private val screen = MutableStateFlow(Screen())
 
@@ -151,6 +153,10 @@ class PlaylistViewModel(
     fun lighter() = step(Plan::lighter)
 
     fun heavier() = step(Plan::heavier)
+
+    fun shorterRest() = step { it.shorterRest() }
+
+    fun longerRest() = step { it.longerRest() }
 
     fun startTyping(field: PlanField) {
         screen.update { it.copy(typing = Typing(field)) }

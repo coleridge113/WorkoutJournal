@@ -157,7 +157,14 @@ class RoomPlaylistRepository(
     }
 
     override suspend fun savePlan(playlistId: String, exerciseId: String, plan: Plan) {
-        dao.savePlan(playlistId, exerciseId, plan.sets, plan.reps, plan.weightGrams)
+        dao.savePlan(
+            playlistId,
+            exerciseId,
+            plan.sets,
+            plan.reps,
+            plan.weightGrams,
+            plan.restSeconds
+        )
     }
 
     override suspend fun removeExercise(playlistId: String, exerciseId: String) {
@@ -184,6 +191,6 @@ private fun PlaylistDetailRow.toEntry(): PlaylistEntry? {
         exerciseId = exerciseId,
         name = checkNotNull(exerciseName),
         sharePercent = sharePercent,
-        plan = Plan(checkNotNull(plannedSets), plannedReps, plannedWeightGrams)
+        plan = Plan(checkNotNull(plannedSets), plannedReps, plannedWeightGrams, restSeconds)
     )
 }
