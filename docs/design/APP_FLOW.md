@@ -160,7 +160,7 @@ Days without a workout:
 | Exercise | id, name, body-weight share (0% when it doesn't use body weight) |
 | Playlist | id, name |
 | Playlist exercise | playlist id, exercise id, position, planned sets, reps and weight |
-| Rotation | ordered playlist ids, position of the next item |
+| Rotation | ordered playlist ids, id of the next item |
 | Workout | id, playlist id, started at, finished at, volume, usual at the time, level |
 | Logged set | workout id, exercise id, set number, weight, reps, body weight and share used, logged at |
 

@@ -4,7 +4,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F02 | Data and rules: database, volume, heat levels, rotation | Building | [spec](../docs/specs/2026-12-26-data-and-rules-design.md) | [plan](../docs/plans/2026-12-26-data-and-rules.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship` |
 | F03 | Playlists: first launch, create, edit, exercise picker | Idea | – | – | `/freya:plan-feature F03` after F02 |
 | F04 | Workout logging | Idea | – | – | `/freya:plan-feature F04` after F03 |
 | F05 | Finish screen | Idea | – | – | `/freya:plan-feature F05` after F04 |
@@ -17,6 +16,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 ### F03 seed notes
 - When a body-weight exercise with an unknown share is first added, ask for the share.
+- From F02, not in code yet: the first rotation item added becomes next, and hiding a playlist removes it from the rotation (move the marker with `nextAfterRemoving`).
 - Several screens aren't designed; see "Still to design" in `APP_FLOW.md`.
 
 ### F04 seed notes

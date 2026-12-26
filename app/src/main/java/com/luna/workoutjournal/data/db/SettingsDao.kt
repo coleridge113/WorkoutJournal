@@ -19,9 +19,11 @@ interface SettingsDao {
         setMarker(itemId)
     }
 
+    /** Part of [moveMarker]. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addIfMissing(settings: SettingsEntity)
 
+    /** Part of [moveMarker]: on its own it does nothing when there is no row. */
     @Query("UPDATE settings SET nextRotationItemId = :itemId WHERE id = '$SETTINGS_ID'")
     suspend fun setMarker(itemId: String?)
 

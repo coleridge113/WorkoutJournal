@@ -38,3 +38,4 @@ The target for the rebuild (F01 on). Follows Google's recommendations: https://d
 
 ## Gotchas
 - Android 12+ fades its own splash out over the app's first frames, even with a transparent icon, hiding about 200 ms of an opening animation. `splashScreen.setOnExitAnimationListener { it.remove() }` stops it.
+- Local database tests run on a stub `android.database.SQLException` that has no message, so Room's `@Upsert` (which reads it) fails on the second save. Use `@Insert(onConflict = REPLACE)` or `IGNORE` where that is safe.

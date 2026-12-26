@@ -5,7 +5,7 @@ NEXT: user trial.
 
 Differences from the tasks below:
 - DAOs were created in task 1; `SettingsDao.save` is insert-or-replace, not `@Upsert`.
-- Body-weight exercise-ball entries and 9 moves filed under equipment have an unknown share (spec over task 3's "0 for the rest").
+- Body-weight exercise-ball entries and 10 moves filed under equipment have an unknown share (spec over task 3's "0 for the rest").
 - Koin's graph is tested by building it with a test database; `koin-test` wasn't needed.
 
 # Data and rules plan

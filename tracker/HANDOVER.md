@@ -3,10 +3,10 @@
 ## Where things stand
 - F01 is merged (PR #1).
 - F12 (splash screen and launcher icon) is merged (PR #2).
-- F02 (data and rules) is built on `feat/data-and-rules`. Local only, not pushed.
+- F02 (data and rules) is reviewed; its PR is open from `feat/data-and-rules`, not merged.
 
 ## Next step
-Try F02 on the phone (checklist in the spec), then `/freya:review-ship`.
+Merge the F02 PR, then `/freya:plan-feature F03` (P02 comes first). A `/simplify` pass is also due.
 
 ## Waiting on the user
 - F10 only: create a separate Firebase project.
