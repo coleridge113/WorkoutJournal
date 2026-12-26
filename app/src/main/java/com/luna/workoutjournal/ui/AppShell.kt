@@ -52,12 +52,16 @@ import com.luna.workoutjournal.ui.playlists.PlaylistScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistsScreen
 import com.luna.workoutjournal.ui.workout.WorkoutScreen
 
-/** The tabs' screens with the floating tab bar over them. */
+/**
+ * The tabs' screens with the floating tab bar over them. A fresh start with [openWorkoutId] opens
+ * on that workout; a restored app keeps the screens it had.
+ */
 @Composable
-fun AppShell(modifier: Modifier = Modifier) {
+fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
     val state = rememberNavigationState(
         startTab = HomeKey,
-        tabs = TopTab.entries.map { it.key }.toSet()
+        tabs = TopTab.entries.map { it.key }.toSet(),
+        onStartTab = openWorkoutId?.let(::WorkoutKey)
     )
     val navigator = remember(state) { Navigator(state) }
     // The picker's answer to a swap, until the workout has taken it.

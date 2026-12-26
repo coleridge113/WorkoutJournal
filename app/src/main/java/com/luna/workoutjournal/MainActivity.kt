@@ -11,10 +11,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.ui.AppShell
+import com.luna.workoutjournal.ui.LaunchUiState
+import com.luna.workoutjournal.ui.LaunchViewModel
 import com.luna.workoutjournal.ui.splash.SplashHost
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
+import org.koin.compose.viewmodel.koinViewModel
 
 class MainActivity : ComponentActivity() {
     // The app is laid out for one text size. Set here, so dialogs and sheets get it too.
@@ -36,7 +41,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             WorkoutJournalTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    SplashHost { AppShell() }
+                    val launch = koinViewModel<LaunchViewModel>()
+                    val state by launch.uiState.collectAsStateWithLifecycle()
+                    val ready = state as? LaunchUiState.Ready
+                    SplashHost(ready = ready != null) {
+                        AppShell(openWorkoutId = ready?.openWorkoutId)
+                    }
                 }
             }
         }

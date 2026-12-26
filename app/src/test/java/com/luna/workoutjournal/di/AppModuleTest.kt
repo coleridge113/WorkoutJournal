@@ -10,6 +10,7 @@ import com.luna.workoutjournal.data.db.RotationDao
 import com.luna.workoutjournal.data.db.SettingsDao
 import com.luna.workoutjournal.data.db.WorkoutDao
 import com.luna.workoutjournal.data.db.testDatabase
+import com.luna.workoutjournal.ui.LaunchViewModel
 import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
@@ -44,6 +45,7 @@ class AppModuleTest {
         assertNotNull(koin.get<RotationDao>())
         assertNotNull(koin.get<SettingsDao>())
         assertNotNull(koin.get<WorkoutDao>())
+        assertNotNull(koin.get<LaunchViewModel>())
         assertNotNull(koin.get<PlaylistsViewModel>())
         assertNotNull(koin.get<PlaylistViewModel> { parametersOf("playlist") })
         assertNotNull(koin.get<PickerViewModel> { parametersOf(PickerTarget.Playlist("playlist")) })

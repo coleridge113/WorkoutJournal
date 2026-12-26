@@ -34,13 +34,23 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.serialization.NavKeySerializer
 
-/** The current tab and every tab's stack, saved across configuration changes and process death. */
+/**
+ * The current tab and every tab's stack, saved across configuration changes and process death.
+ * [onStartTab] is a page to begin with over the start tab; saved stacks take its place.
+ */
 @Composable
-fun rememberNavigationState(startTab: NavKey, tabs: Set<NavKey>): NavigationState {
+fun rememberNavigationState(
+    startTab: NavKey,
+    tabs: Set<NavKey>,
+    onStartTab: NavKey? = null
+): NavigationState {
     val currentTab = rememberSerializable(stateSerializer = NavKeySerializer()) {
         mutableStateOf(startTab)
     }
-    val backStacks = tabs.associateWith { tab -> rememberNavBackStack(tab) }
+    val backStacks = tabs.associateWith { tab ->
+        val pages = listOfNotNull(tab, onStartTab.takeIf { tab == startTab })
+        rememberNavBackStack(*pages.toTypedArray())
+    }
     return remember(startTab, tabs) { NavigationState(startTab, currentTab, backStacks) }
 }
 
