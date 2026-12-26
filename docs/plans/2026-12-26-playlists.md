@@ -1,11 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/playlists (local, not pushed; includes main up to PR #4)
-State: tasks 1 to 6 of 7 done, plus P10 (`seed()` runs on `Dispatchers.IO` itself). All four checks pass.
-Note: `checkName` has no "own name" argument, so a rename leaves that name out of `taken`. Change a `Plan` only through its `with*`, `heavier` and `lighter` functions. `parseKg` returns null for empty text, so check for empty first.
-NEXT: task 7, check it all and hand over. Smooth scrolling in the picker is not confirmed (debug build on the emulator stuttered); the trial settles it.
-Task 7 still to check: TalkBack, 320 dp, large text on the share and rename dialogs, rotation with a dialog open.
-For task 6: catch a failing `loadBuiltIn()`, and don't offer "Create an exercise" while the list is empty (a built-in name could be taken twice); test that.
-A real phone is on adb: set `ANDROID_SERIAL` to the emulator before any `installDebug` or `adb` command.
+State: all tasks done, checks green. NEXT: user trial.
+For Review & ship: the task 2 review left 2 nits (A to Z ignores capitals for ASCII only; `rename` doesn't check the playlist is still visible) and the task 3 review 1 (`addToPlaylist` doesn't either). Not checked: TalkBack by ear, scrolling smoothness.
 
 # Playlists plan
 Spec: [playlists design](../specs/2026-12-26-playlists-design.md). Execution: subagent-driven (7 tasks), in order, one at a time. Read the spec first: exact copy, limits and lists are there and not repeated here.

@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -21,10 +23,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.luna.workoutjournal.R
 
 private val choices = listOf(
@@ -43,12 +48,26 @@ fun ShareQuestion(onAnswer: (percent: Int) -> Unit, onCancel: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.share_question)) },
+        // A dialog as tall as this is otherwise pushed under the keyboard, Cancel and all.
+        // With the insets as padding it shrinks instead, and the choices scroll.
+        modifier = Modifier
+            .safeDrawingPadding()
+            .padding(vertical = 8.dp),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // Not the title slot, which never scrolls: large text would leave no room.
+                Text(
+                    text = stringResource(R.string.share_question),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .padding(bottom = 8.dp)
+                        .semantics { heading() }
+                )
                 choices.forEach { (label, percent) ->
                     Button(
                         onClick = { onAnswer(percent) },
