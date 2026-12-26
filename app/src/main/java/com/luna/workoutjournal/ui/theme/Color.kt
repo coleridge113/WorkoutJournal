@@ -1,0 +1,19 @@
+package com.luna.workoutjournal.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val Background = Color(0xFF000000)
+val Raised = Color(0xFF111111)
+val Control = Color(0xFF242424)
+val Outline = Color(0xFF3D3D3D)
+val TextPrimary = Color(0xFFFFFFFF)
+val TextSecondary = Color(0xFFA3A3A3)
+
+/** Volume on the heatmap only. Kept out of the color scheme so no control picks up orange. */
+object HeatColors {
+    val level1 = Color(0xFF4A1B0D)
+    val level2 = Color(0xFF8C3012)
+    val level3 = Color(0xFFD94A14)
+    val level4 = Color(0xFFFF8A4C)
+    val newBest = Color(0xFFFFE9DC)
+}
