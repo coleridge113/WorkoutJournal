@@ -145,7 +145,7 @@ fun AppShell(modifier: Modifier = Modifier) {
  */
 private val slideOutOnBack = NavDisplay.popTransitionSpec { slideOut(tabSwitchSpec()) } +
     // Linear, so the page keeps up with the finger.
-    NavDisplay.predictivePopTransitionSpec { slideOut(tween(250, easing = LinearEasing)) }
+    NavDisplay.predictivePopTransitionSpec { slideOut(tween(100, easing = LinearEasing)) }
 
 private fun slideOut(spec: FiniteAnimationSpec<IntOffset>) =
     EnterTransition.None togetherWith slideOutHorizontally(spec) { width -> width }
