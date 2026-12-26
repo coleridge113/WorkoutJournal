@@ -4,7 +4,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F02 | Data and rules: database, volume, heat levels, rotation | Idea | – | – | `/freya:plan-feature F02` after F01 |
 | F03 | Playlists: first launch, create, edit, exercise picker | Idea | – | – | `/freya:plan-feature F03` after F02 |
 | F04 | Workout logging | Idea | – | – | `/freya:plan-feature F04` after F03 |
 | F05 | Finish screen | Idea | – | – | `/freya:plan-feature F05` after F04 |
@@ -15,17 +14,13 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | F10 | Sign-in and cloud sync | Idea | – | – | User creates a Firebase project, then `/freya:plan-feature F10` |
 | F11 | Workout detail, fixing mistakes, past months | Idea | – | – | `/freya:plan-feature F11` after F08 |
 
-### F02 seed notes
-- Add Room 3 with KSP and the bundled SQLite driver, Koin with its graph test, coroutines-test and Room testing. Versions: see the F01 result in `Spec.md` section 4.
-- Turn the examples at the end of `APP_FLOW.md` into tests first.
-- Compare the rounded percent with the cut-offs, as `APP_FLOW.md` says; the Workout mockup compares unrounded volume.
-- Settings live in Room, not DataStore, so there is one store to back up.
-- Touches data, so it gets its own review.
-
 ### F03 seed notes
+- When a body-weight exercise with an unknown share is first added, ask for the share.
+- From F02, not in code yet: the first rotation item added becomes next, and hiding a playlist removes it from the rotation (move the marker with `nextAfterRemoving`).
 - Several screens aren't designed; see "Still to design" in `APP_FLOW.md`.
 
 ### F04 seed notes
+- Decide what the user sees when they start a workout while another is unfinished; F02 returns the open one.
 - Ask for body weight the first time an exercise needs it.
 - If a workout was left unfinished, the splash opens it instead of Home (from the F12 handoff).
 - Decide how the rest timer behaves with the screen off (notification or not).

@@ -1,0 +1,16 @@
+package com.luna.workoutjournal.data.db
+
+import androidx.room3.Entity
+import androidx.room3.PrimaryKey
+
+@Entity(tableName = "exercise")
+data class ExerciseEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val muscle: String,
+    val equipment: String,
+    /** Null means unknown: a set can't be logged until it's filled in. */
+    val bodyWeightSharePercent: Int?,
+    val isCustom: Boolean = false,
+    val hiddenAt: Long? = null
+)
