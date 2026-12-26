@@ -16,7 +16,7 @@ val ktlintRules =
         "ktlint_standard_property-naming" to "disabled",
         // Long backticked test names are fine.
         "ktlint_ignore_back_ticked_identifier" to "true",
-        // `_name` fields without a public twin (icon caches, retry triggers) are intended.
+        // `_name` fields without a public twin are intended.
         "ktlint_standard_backing-property-naming" to "disabled",
         // Spotless runs ktlint without it by default under android_studio; keep imports clean.
         "ktlint_standard_no-unused-imports" to "enabled"
