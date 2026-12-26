@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit rotation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+a{color:#fff;text-decoration:none}a:hover{color:#d6d6d6}
+button{font:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000; color: #fff; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; padding: 48px 20px 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<a href="Playlists.dc.html" aria-label="Back to playlists" style="width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1 style="margin: 0; font-size: 44px; line-height: 48px; font-weight: 850; font-stretch: 115%; letter-spacing: -0.035em">Rotation</h1>
+<div style="font-size: 15px; line-height: 22px; color: #a3a3a3">Miss a day and it waits for you. Tap a playlist to make it next.</div>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ steps }}" as="r" hint-placeholder-count="3">
+<div style="flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px 44px; align-items: center; height: 60px; padding: 0 6px 0 0; border-radius: 18px; background: {{ r.bg }}; color: {{ r.fg }}">
+<button type="button" onClick="{{ r.makeNext }}" aria-pressed="{{ r.isNext }}" style="height: 60px; padding: 0 0 0 16px; border: 0; background: transparent; text-align: left; font-size: 19px; font-weight: 750; display: flex; align-items: center; gap: 10px">{{ r.name }}<span style="font-size: 14px; font-weight: 600">{{ r.tag }}</span></button>
+<button type="button" onClick="{{ r.up }}" aria-label="{{ r.upLabel }}" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; opacity: {{ r.upDim }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+<button type="button" onClick="{{ r.down }}" aria-label="{{ r.downLabel }}" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; opacity: {{ r.downDim }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+<button type="button" onClick="{{ r.remove }}" aria-label="{{ r.removeLabel }}" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 700">Add to rotation</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ adds }}" as="a" hint-placeholder-count="5">
+<button type="button" onClick="{{ a.add }}" style="height: 44px; padding: 0 16px; border: 1.5px solid #4a4a4a; border-radius: 22px; background: transparent; font-size: 15px; font-weight: 600">{{ a.name }}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #242424; padding-top: 16px">
+<h2 style="margin: 0; font-size: 16px; line-height: 22px; font-weight: 700">Coming up</h2>
+<div aria-live="polite" style="font-size: 15px; line-height: 22px; min-height: 44px; color: #a3a3a3">{{ upcoming }}</div>
+</div>
+
+<a href="Playlists.dc.html" style="height: 60px; flex-shrink: 0; border-radius: 30px; background: #fff; color: #000; font-size: 18px; font-weight: 750; display: flex; align-items: center; justify-content: center">Save rotation</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { list: ['Push day', 'Pull day', 'Leg day'], next: 1 }; }
+renderVals() {
+const { list, next } = this.state, n = list.length;
+const swap = (i, j) => {
+if (j < 0 || j >= n) return;
+const l = [...list]; [l[i], l[j]] = [l[j], l[i]];
+this.setState({ list: l, next: next === i ? j : next === j ? i : next });
+};
+const coming = [];
+for (let k = 0; k < 6 && n; k++) coming.push(list[(next + k) % n].replace('Leg day', 'Legs').replace(' day', ''));
+return {
+steps: list.map((name, i) => ({
+name, isNext: i === next, tag: i === next ? 'Next' : '',
+bg: i === next ? '#fff' : '#111', fg: i === next ? '#000' : '#fff',
+upDim: i ? 1 : 0.3, downDim: i < n - 1 ? 1 : 0.3,
+upLabel: 'Move ' + name + ' up', downLabel: 'Move ' + name + ' down', removeLabel: 'Remove ' + name,
+makeNext: () => this.setState({ next: i }), up: () => swap(i, i - 1), down: () => swap(i, i + 1),
+remove: () => { const l = list.filter((_, k) => k !== i); this.setState({ list: l, next: l.length ? (i < next ? next - 1 : next) % l.length : 0 }); }
+})),
+adds: ['Push day', 'Pull day', 'Leg day', 'Upper body', 'Rest day'].map((name) => ({ name, add: () => this.setState({ list: [...list, name] }) })),
+upcoming: n ? coming.join(', ') : 'Add a playlist to start your rotation.'
+};
+}
+}
+</script>
+</body>
+</html>
