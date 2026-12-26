@@ -218,12 +218,16 @@ fun MuscleChip(
         onClick = onClick,
         label = { Text(muscleLabel(muscle)) },
         modifier = modifier.heightIn(min = 40.dp),
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-        )
+        colors = chipColors()
     )
 }
+
+/** A chip that is filled while selected. */
+@Composable
+internal fun chipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = MaterialTheme.colorScheme.primary,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+)
 
 @Composable
 private fun PickerRow(exercise: Exercise, added: Boolean, ticked: Boolean, onToggle: () -> Unit) {

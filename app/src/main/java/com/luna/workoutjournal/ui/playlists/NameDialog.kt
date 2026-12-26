@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui.playlists
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,16 +45,7 @@ fun NameDialog(
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
-    val error = when {
-        form.failed -> stringResource(R.string.save_failed)
-
-        else -> when (val problem = form.problem) {
-            NameCheck.Blank -> stringResource(R.string.name_blank)
-            NameCheck.TooLong -> stringResource(R.string.name_too_long)
-            is NameCheck.Taken -> stringResource(R.string.playlist_name_taken, problem.existing)
-            is NameCheck.Ok, null -> null
-        }
-    }
+    val error = nameError(form.problem, form.failed, R.string.playlist_name_taken)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -89,3 +81,17 @@ fun NameDialog(
         }
     )
 }
+
+/** Why a name wasn't saved, or null. [taken] is the message for a name already in use. */
+@Composable
+internal fun nameError(problem: NameCheck?, failed: Boolean, @StringRes taken: Int): String? =
+    when {
+        failed -> stringResource(R.string.save_failed)
+
+        else -> when (problem) {
+            NameCheck.Blank -> stringResource(R.string.name_blank)
+            NameCheck.TooLong -> stringResource(R.string.name_too_long)
+            is NameCheck.Taken -> stringResource(taken, problem.existing)
+            is NameCheck.Ok, null -> null
+        }
+    }

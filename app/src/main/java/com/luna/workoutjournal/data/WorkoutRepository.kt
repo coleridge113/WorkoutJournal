@@ -13,7 +13,6 @@ import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.Plan
-import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.Rating
 import com.luna.workoutjournal.domain.RotationItem
 import com.luna.workoutjournal.domain.SetValues
@@ -23,7 +22,6 @@ import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.isStale
 import com.luna.workoutjournal.domain.nextAfterFinish
-import com.luna.workoutjournal.domain.preFill as preFillRule
 import com.luna.workoutjournal.domain.rateWorkout
 import com.luna.workoutjournal.domain.restLength
 import com.luna.workoutjournal.domain.setVolumeGrams
@@ -105,9 +103,6 @@ interface WorkoutRepository {
 
     suspend fun undoLastSet(workoutId: String)
 
-    /** What the next set of this exercise starts out showing. */
-    suspend fun preFill(workoutId: String, exerciseId: String): PreFill
-
     suspend fun finish(workoutId: String): FinishResult
 
     /** Deletes an unfinished workout and its sets. A finished one stays. */
@@ -151,7 +146,7 @@ class RoomWorkoutRepository(
     override suspend fun discardIfEmpty(workoutId: String) {
         database.withWriteTransaction {
             openWorkoutWith(workoutId)
-                ?.takeIf { workouts.sets(it.id).isEmpty() }
+                ?.takeIf { !workouts.hasSets(it.id) }
                 ?.let { workouts.delete(it) }
         }
     }
@@ -159,10 +154,10 @@ class RoomWorkoutRepository(
     /** Only inside a write transaction. */
     private suspend fun startNow(playlistId: String): StartResult {
         val open = workouts.open()
-        val openSets = open?.let { workouts.sets(it.id) }.orEmpty()
+        val openHasSets = open != null && workouts.hasSets(open.id)
         // An empty one from another day isn't resumed: it would keep that date.
         if (open != null && open.playlistId == playlistId &&
-            (openSets.isNotEmpty() || !isStale(open.startedAt, now().toEpochMilli()))
+            (openHasSets || !isStale(open.startedAt, now().toEpochMilli()))
         ) {
             return StartResult.Started(open.id)
         }
@@ -170,7 +165,7 @@ class RoomWorkoutRepository(
         val entries = startable(playlistId)
         if (entries.isEmpty()) return StartResult.CannotStart
         if (open != null) {
-            if (openSets.isNotEmpty()) {
+            if (openHasSets) {
                 val playlist = checkNotNull(database.playlistDao().get(open.playlistId))
                 return StartResult.OtherOpen(open.id, playlist.name)
             }
@@ -319,13 +314,11 @@ class RoomWorkoutRepository(
         shares: Map<String, Int>
     ): Boolean = database.withWriteTransaction {
         unfinished(workoutId)
-        val entries = workouts.exercises(workoutId)
-        val there = entries.map { it.exerciseId }.toSet()
-        val added = exerciseIds.distinct().filterNot { it in there }
-        val known = database.exerciseDao().saveAnsweredShares(added, shares)
-        if (known) {
-            // A removal leaves a gap, so the count isn't the next position.
-            val start = (entries.lastOrNull()?.position ?: -1) + 1
+        database.exerciseDao().appendNew(
+            workouts.exercises(workoutId).map { it.exerciseId to it.position },
+            exerciseIds,
+            shares
+        ) { added, start ->
             val plan = Plan()
             added.forEachIndexed { index, exerciseId ->
                 workouts.insert(
@@ -340,7 +333,6 @@ class RoomWorkoutRepository(
                 )
             }
         }
-        known
     }
 
     override suspend fun swapExercise(
@@ -355,7 +347,7 @@ class RoomWorkoutRepository(
         if (old == null || entries.any { it.exerciseId == newId }) {
             return@withWriteTransaction false
         }
-        val logged = todaySets(workoutId, oldId).size
+        val logged = workouts.sets(workoutId, oldId).size
         val split = swapSplit(old.plannedSets, logged)
         // The shares are asked last, so that a refused swap saves none.
         if (split.given == 0 ||
@@ -393,7 +385,7 @@ class RoomWorkoutRepository(
             val entries = workouts.exercises(workoutId)
             val entry = entries.firstOrNull { it.exerciseId == exerciseId }
             val removable =
-                entry != null && entries.size > 1 && todaySets(workoutId, exerciseId).isEmpty()
+                entry != null && entries.size > 1 && workouts.sets(workoutId, exerciseId).isEmpty()
             if (removable) workouts.delete(checkNotNull(entry))
             removable
         }
@@ -412,18 +404,6 @@ class RoomWorkoutRepository(
             workouts.lastSet(workoutId)?.let { workouts.delete(it) }
         }
     }
-
-    override suspend fun preFill(workoutId: String, exerciseId: String): PreFill =
-        database.withReadTransaction {
-            val today = todaySets(workoutId, exerciseId)
-            val planned = workouts.exercises(workoutId).firstOrNull { it.exerciseId == exerciseId }
-            preFillRule(
-                setNumber = nextSetNumber(today),
-                lastTimeSets = workouts.lastTimeSets(exerciseId).map { it.toValues() },
-                todaySets = today.map { it.toValues() },
-                planned = PreFill(planned?.plannedWeightGrams, planned?.plannedReps)
-            )
-        }
 
     override suspend fun finish(workoutId: String): FinishResult = database.withWriteTransaction {
         val workout = workouts.get(workoutId)
@@ -475,9 +455,6 @@ class RoomWorkoutRepository(
         val workout = requireNotNull(workouts.get(workoutId)) { "No workout" }
         require(workout.finishedAt == null) { "The workout is finished" }
     }
-
-    private suspend fun todaySets(workoutId: String, exerciseId: String) =
-        workouts.sets(workoutId).filter { it.exerciseId == exerciseId }
 
     private fun nextSetNumber(sets: List<LoggedSetEntity>) =
         (sets.maxOfOrNull { it.setNumber } ?: 0) + 1

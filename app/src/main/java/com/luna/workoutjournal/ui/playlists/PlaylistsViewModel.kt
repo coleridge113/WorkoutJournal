@@ -4,12 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.CreateResult
 import com.luna.workoutjournal.data.PlaylistRepository
-import com.luna.workoutjournal.data.PlaylistSummary
-import com.luna.workoutjournal.data.RotationEntry
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.OpenWorkout
+import com.luna.workoutjournal.domain.PlaylistSummary
+import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.StartState
 import com.luna.workoutjournal.ui.workout.StartWorkout

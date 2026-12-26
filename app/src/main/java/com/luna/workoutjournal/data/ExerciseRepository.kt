@@ -57,16 +57,10 @@ class RoomExerciseRepository(
         exerciseIds: List<String>,
         shares: Map<String, Int>
     ): Boolean = database.withWriteTransaction {
-        val entries = playlistDao.exercises(playlistId)
-        val there = entries.map { it.exerciseId }.toSet()
-        val added = exerciseIds.distinct().filterNot { it in there }
-        val known = dao.saveAnsweredShares(added, shares)
-        if (known) {
-            // A removal leaves a gap, so the count isn't the next position.
-            val start = (entries.lastOrNull()?.position ?: -1) + 1
+        val entries = playlistDao.exercises(playlistId).map { it.exerciseId to it.position }
+        dao.appendNew(entries, exerciseIds, shares) { added, start ->
             playlistDao.addExercises(playlistId, added, start)
         }
-        known
     }
 
     override suspend fun createOwn(name: String, muscle: String, sharePercent: Int): CreateResult {
@@ -97,6 +91,26 @@ class RoomExerciseRepository(
         requireShare(percent)
         dao.setShare(exerciseId, percent)
     }
+}
+
+/**
+ * Adds the [exerciseIds] not yet in a list to its end. [entries] are its exercise
+ * ids and positions, in order, and [insert] saves the new ones from a position.
+ * False, changing nothing, if a share would still be unknown. Only inside a write
+ * transaction.
+ */
+internal suspend fun ExerciseDao.appendNew(
+    entries: List<Pair<String, Int>>,
+    exerciseIds: List<String>,
+    shares: Map<String, Int>,
+    insert: suspend (added: List<String>, start: Int) -> Unit
+): Boolean {
+    val there = entries.map { it.first }.toSet()
+    val added = exerciseIds.distinct().filterNot { it in there }
+    val known = saveAnsweredShares(added, shares)
+    // A removal leaves a gap, so the count isn't the next position.
+    if (known) insert(added, (entries.lastOrNull()?.second ?: -1) + 1)
+    return known
 }
 
 /**

@@ -14,9 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
@@ -45,13 +42,7 @@ fun FirstPlaylist(
         ) {
             Text(stringResource(R.string.first_playlist_starters), textAlign = TextAlign.Center)
         }
-        if (state.startersFailed) {
-            Text(
-                text = stringResource(R.string.save_failed),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-            )
-        }
+        if (state.startersFailed) SaveFailed()
     }
 }
 

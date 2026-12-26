@@ -4,7 +4,6 @@ import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.OpenWorkout
-import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.Rating
 import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.WorkoutDetail
@@ -23,7 +22,6 @@ class FakeWorkoutRepository : WorkoutRepository {
     val detail = MutableSharedFlow<WorkoutDetail?>(replay = 1)
 
     var startResult: StartResult = StartResult.Started("workout")
-    var preFill = PreFill()
     var finishResult: FinishResult =
         FinishResult.Finished(0, Rating(null, HeatLevel.THREE))
 
@@ -80,8 +78,6 @@ class FakeWorkoutRepository : WorkoutRepository {
     override suspend fun setBodyWeight(grams: Long) = write("setBodyWeight $grams")
 
     override suspend fun undoLastSet(workoutId: String) = write("undoLastSet $workoutId")
-
-    override suspend fun preFill(workoutId: String, exerciseId: String) = preFill
 
     override suspend fun finish(workoutId: String): FinishResult {
         write("finish $workoutId")

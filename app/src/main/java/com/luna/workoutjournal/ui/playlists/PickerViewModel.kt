@@ -17,7 +17,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -236,6 +235,7 @@ class PickerViewModel(
         if (state.saving || state.ticked.isEmpty()) return
         picking.update { it.copy(saving = true, saveFailed = false) }
         save(
+            appScope,
             write = { write(state.ticked, state.shares) },
             failed = { picking.update { it.copy(saving = false, saveFailed = true) } }
         ) { saved ->
@@ -319,6 +319,7 @@ class PickerViewModel(
         val share = form.sharePercent ?: return
         picking.update { it.copy(saving = true) }
         save(
+            appScope,
             write = { exercises.createOwn(name, muscle, share) },
             failed = {
                 // With the form closed meanwhile, the picker says it.
@@ -348,22 +349,6 @@ class PickerViewModel(
                     )
                 }
             }
-        }
-    }
-
-    /** Runs [write] to its end even if the picker is left, then reports here. */
-    private fun <T> save(write: suspend () -> T, failed: () -> Unit, done: (T) -> Unit) {
-        val result = appScope.async {
-            try {
-                Result.success(write())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-        }
-        viewModelScope.launch {
-            result.await().fold(onSuccess = done, onFailure = { failed() })
         }
     }
 }

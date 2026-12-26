@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data
 
 import com.luna.workoutjournal.data.db.testDatabase
 import java.io.File
+import java.security.MessageDigest
 import java.util.UUID
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -13,8 +14,9 @@ import org.junit.Test
 class ExerciseSeederTest {
     private val database = testDatabase()
     private val dao = database.exerciseDao()
+    private val settings = database.settingsDao()
     private val asset = File("src/main/assets/exercises.json").readText()
-    private val seeder = ExerciseSeeder(dao) { asset }
+    private val seeder = ExerciseSeeder(database) { asset }
 
     @After
     fun close() = database.close()
@@ -91,7 +93,7 @@ class ExerciseSeederTest {
         val changed = entry.copy(name = "Mine", bodyWeightSharePercent = 40, hiddenAt = 1)
         dao.update(changed)
 
-        seeder.seed()
+        ExerciseSeeder(database, EXERCISE_LIST_VERSION + 1) { asset }.seed()
 
         assertEquals(changed, dao.get(entry.id))
     }
@@ -101,7 +103,7 @@ class ExerciseSeederTest {
         val caller = Thread.currentThread()
         var reader: Thread? = null
 
-        ExerciseSeeder(dao) {
+        ExerciseSeeder(database) {
             reader = Thread.currentThread()
             list("a")
         }
@@ -112,11 +114,99 @@ class ExerciseSeederTest {
 
     @Test
     fun `a new entry joins an existing list`() = runTest {
-        ExerciseSeeder(dao) { list("a") }.seed()
+        ExerciseSeeder(database) { list("a") }.seed()
 
-        ExerciseSeeder(dao) { list("a", "b") }.seed()
+        ExerciseSeeder(database, version = 3) { list("a", "b") }.seed()
 
         assertEquals(2, dao.count())
         assertEquals("b", dao.get("b")?.name)
+    }
+
+    private fun old(share: Int?, before: Int) = """[{"share":$share,"before":$before}]"""
+
+    private fun entry(share: Int?, was: String = "[]") =
+        """[{"id":"a","name":"a","muscle":"lats","equipment":"cable","share":$share,"was":$was}]"""
+
+    private suspend fun load(version: Int, list: String) =
+        ExerciseSeeder(database, version) { list }.seed()
+
+    @Test
+    fun `a new version corrects a share still as shipped`() = runTest {
+        load(1, entry(0))
+
+        load(2, entry(null, was = old(0, before = 2)))
+
+        assertEquals(null, dao.get("a")?.bodyWeightSharePercent)
+    }
+
+    @Test
+    fun `a new version leaves a share you changed`() = runTest {
+        load(1, entry(0))
+        dao.setShare("a", 40)
+
+        load(2, entry(65, was = old(0, before = 2)))
+
+        assertEquals(40, dao.get("a")?.bodyWeightSharePercent)
+    }
+
+    @Test
+    fun `a share shipped as unknown is filled in until you answer it`() = runTest {
+        load(1, entry(null))
+
+        load(2, entry(65, was = old(null, before = 2)))
+
+        assertEquals(65, dao.get("a")?.bodyWeightSharePercent)
+    }
+
+    @Test
+    fun `a correction is made only once`() = runTest {
+        load(1, entry(0))
+        load(2, entry(65, was = old(0, before = 2)))
+        dao.setShare("a", 0)
+
+        load(3, entry(65, was = old(0, before = 2)))
+
+        assertEquals(0, dao.get("a")?.bodyWeightSharePercent)
+    }
+
+    @Test
+    fun `a list loaded before versions were saved is corrected`() = runTest {
+        dao.insertMissing(parseExercises(entry(0)))
+
+        load(2, entry(65, was = old(0, before = 2)))
+
+        assertEquals(65, dao.get("a")?.bodyWeightSharePercent)
+    }
+
+    @Test
+    fun `a list already loaded isn't read again`() = runTest {
+        load(2, entry(0))
+
+        ExerciseSeeder(database, version = 2) { error("read") }.seed()
+
+        assertEquals(1, dao.count())
+    }
+
+    @Test
+    fun `loading the list keeps your settings`() = runTest {
+        settings.updateBodyWeight(80_000)
+
+        load(2, entry(0))
+
+        assertEquals(80_000L, settings.get()?.bodyWeightGrams)
+        assertEquals(2, settings.get()?.exerciseListVersion)
+    }
+
+    @Test
+    fun `a changed list needs a new version`() {
+        val sha = MessageDigest.getInstance("SHA-256").digest(asset.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+
+        // Changed the list? Raise EXERCISE_LIST_VERSION, then update both values.
+        assertEquals(
+            1 to
+                "0bd646f6eae5a2490c6b32fd4009d146d3e3308a147b097a338c7a7345bb6c42",
+            EXERCISE_LIST_VERSION to sha
+        )
     }
 }
