@@ -10,7 +10,7 @@ Must pass before every commit:
 - Build: `./gradlew assembleDebug`
 
 ## Try it
-- Agent: `Preset_Test` emulator (`~/Library/Android/sdk/emulator/emulator -avd Preset_Test`), then `./gradlew installDebug`.
+- Agent: `Workout_Test` emulator (`~/Library/Android/sdk/emulator/emulator -avd Workout_Test`), then `./gradlew installDebug`.
 - User: tries changes on their own phone.
 
 ## Boundaries

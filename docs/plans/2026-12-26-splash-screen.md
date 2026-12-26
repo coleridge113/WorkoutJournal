@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
 Branch: feat/splash-screen (up to date with main)
 State: plan approved, nothing built.
-NEXT: check the emulator connection (see Before starting), then task 1, the launcher icon drawables.
+NEXT: task 1, the launcher icon drawables.
 
 # Splash screen and launcher icon plan
 Spec: [splash screen design](../specs/2026-12-26-splash-screen-design.md). Execution: main session.
@@ -10,7 +10,7 @@ Every task is one commit, and all four checks in `CLAUDE.md` must pass. No new d
 
 **Before starting:**
 - F01 is merged, and `main` is merged into this branch.
-- `Preset_Test` boots, but adb reports it offline (2026-12-26). Restarting adb, a second adb server, another port and a cold boot didn't help. Tasks 1 and 3 need an emulator. Next to try: a new emulator beside it, or wiping it. Ask the user first.
+- Use the `Workout_Test` emulator. The user's phone is often connected too, so pass `-s emulator-5554` to every `adb` command and install with `adb -s emulator-5554 install -r`, not `installDebug`, which installs on every device.
 
 ## Task 1: Launcher icon and the system's own splash
 Files:
@@ -27,7 +27,7 @@ Do:
 - Don't touch the manifest, `applicationId` or `app_name`.
 
 Tests: none; no logic.
-Done when: on `Preset_Test` the icon matches `docs/design/screenshots/Launcher-icon.png`; with themed icons on, the page lines are visible; a cold start shows plain black before the app, with no icon.
+Done when: on `Workout_Test` the icon matches `docs/design/screenshots/Launcher-icon.png`; with themed icons on, the page lines are visible; a cold start shows plain black before the app, with no icon.
 Review: no
 
 ## Task 2: Splash screen
@@ -54,7 +54,7 @@ Review: no
 ## Task 3: Check on the emulator and hand over
 Files: modify this plan's top block, `tracker/Features.md`, `tracker/Progress.md`, `tracker/HANDOVER.md`; fix files from tasks 1 and 2 if a check fails
 
-Do, on `Preset_Test`. Put every changed setting back afterwards:
+Do, on `Workout_Test`. Put every changed setting back afterwards:
 - **Flash and timing:** in light mode, record a cold start with `adb shell screenrecord` and look at the frames. Black throughout before the logo, no icon; inner plates before outer; done by about 750 ms; leaves at about 1,000 ms.
 - **Restore:** open Playlists, press the phone's home button, run `adb shell am kill com.luna.workoutjournal`, reopen from recents. It lands on Playlists with no splash.
 - **Fresh start:** `am force-stop`, then open. The splash plays.

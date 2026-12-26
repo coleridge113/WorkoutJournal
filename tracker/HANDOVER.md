@@ -11,7 +11,7 @@
 - F10 only: create a separate Firebase project.
 
 ## Context the next chat would otherwise rediscover
-- `Preset_Test` boots but adb reports it offline; see the F12 plan.
+- `Preset_Test` boots but adb always reports it offline, so `Workout_Test` (same image and size) replaced it on 2026-12-26. `Preset_Test` was left as it is.
 - For F02: Room 3's docs show migration tests running on a device; whether they run as local tests isn't stated. DAO functions must be `suspend` or return a Flow.
 - kotlinsense is on as a trial. If its errors disagree with the Gradle build, turn it off in `.claude/settings.local.json`.
 
