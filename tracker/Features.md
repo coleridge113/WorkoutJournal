@@ -4,7 +4,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F01 | Clean slate: old code, dependencies, theme, tab shell | Idea | – | – | `/freya:plan-feature F01` |
+| F01 | Clean slate: old code, dependencies, theme, tab shell | Planned | [spec](../docs/specs/2026-12-26-clean-slate-design.md) | [plan](../docs/plans/2026-12-26-clean-slate.md) | Build on Sonnet: `/freya:build-plan` |
 | F02 | Data and rules: database, volume, heat levels, rotation | Idea | – | – | `/freya:plan-feature F02` after F01 |
 | F03 | Playlists: first launch, create, edit, exercise picker | Idea | – | – | `/freya:plan-feature F03` after F02 |
 | F04 | Workout logging | Idea | – | – | `/freya:plan-feature F04` after F03 |
@@ -16,15 +16,8 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | F10 | Sign-in and cloud sync | Idea | – | – | User creates a Firebase project, then `/freya:plan-feature F10` |
 | F11 | Workout detail, fixing mistakes, past months | Idea | – | – | `/freya:plan-feature F11` after F08 |
 
-### F01 seed notes
-- Drop Retrofit, Gson converter, OkHttp, Paging, DataStore, extended icons, adaptive navigation, serialization JSON.
-- Keep Compose, Material 3, Lifecycle, Navigation 3, Koin, Coroutines, serialization core. Move to the newest stable versions that build together (Navigation 3 was 1.2.2, Room 3 was 3.0.3 on 2026-12-26).
-- Replace Room 2.8 with Room 3 plus an SQLite driver (bundled or framework: decide in the plan; Room 3 won't build a database without one).
-- Add Spotless with ktlint (copy the rules from the budget app's `build.gradle.kts`), coroutines-test, Turbine, Room testing, bundled Archivo font, `.freya/pre-commit`.
-- Firebase and Credential Manager wait for F10.
-- KSP is pinned to 2.0.21-1.0.28 against Kotlin 2.4.10. It builds only because no Room database is declared, so nothing has tested it.
-
 ### F02 seed notes
+- Add Room 3 with KSP and the bundled SQLite driver, Koin with its graph test, coroutines-test and Room testing. Versions: see the F01 result in `Spec.md` section 4.
 - Turn the examples at the end of `APP_FLOW.md` into tests first.
 - Compare the rounded percent with the cut-offs, as `APP_FLOW.md` says; the Workout mockup compares unrounded volume.
 - Settings live in Room, not DataStore, so there is one store to back up.
