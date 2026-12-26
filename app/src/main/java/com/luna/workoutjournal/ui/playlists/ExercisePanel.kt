@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,8 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.PlaylistEntry
-import com.luna.workoutjournal.ui.components.NumberField
-import com.luna.workoutjournal.ui.components.StepButton
+import com.luna.workoutjournal.ui.components.NumberRow
 
 /** An exercise's plan and share, edited in place: every change saves. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,7 +62,7 @@ fun ExercisePanel(exercise: PlaylistEntry, saveFailed: Boolean, viewModel: Playl
                 modifier = Modifier.semantics { heading() }
             )
             if (saveFailed) SaveFailed()
-            NumberRow(
+            PlanRow(
                 label = stringResource(R.string.sets),
                 value = plan.sets.toString(),
                 field = PlanField.Sets,
@@ -76,7 +74,7 @@ fun ExercisePanel(exercise: PlaylistEntry, saveFailed: Boolean, viewModel: Playl
                 onMore = tap(viewModel::moreSets),
                 viewModel = viewModel
             )
-            NumberRow(
+            PlanRow(
                 label = stringResource(R.string.reps),
                 value = plan.reps?.toString().orEmpty(),
                 field = PlanField.Reps,
@@ -88,7 +86,7 @@ fun ExercisePanel(exercise: PlaylistEntry, saveFailed: Boolean, viewModel: Playl
                 onMore = tap(viewModel::moreReps),
                 viewModel = viewModel
             )
-            NumberRow(
+            PlanRow(
                 label = stringResource(R.string.weight_kg),
                 value = plan.weightGrams?.let(::formatKg).orEmpty(),
                 field = PlanField.Weight,
@@ -143,9 +141,9 @@ private fun Note(text: String) {
     )
 }
 
-/** A number with a button each side. Tapping the number types it. */
+/** One number of the plan, saved as it is changed. */
 @Composable
-private fun NumberRow(
+private fun PlanRow(
     label: String,
     value: String,
     field: PlanField,
@@ -157,32 +155,18 @@ private fun NumberRow(
     onMore: () -> Unit,
     viewModel: PlaylistViewModel
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            StepButton(R.drawable.ic_minus, fewerLabel, canLower, onFewer, Modifier.size(52.dp))
-            NumberField(
-                label = label,
-                value = value,
-                keyboard = if (field == PlanField.Weight) {
-                    KeyboardType.Decimal
-                } else {
-                    KeyboardType.Number
-                },
-                onStart = { viewModel.startTyping(field) },
-                onType = viewModel::typed,
-                onCommit = viewModel::commitTyped,
-                modifier = Modifier.weight(1f)
-            )
-            StepButton(R.drawable.ic_add, moreLabel, canRaise, onMore, Modifier.size(52.dp))
-        }
-    }
+    NumberRow(
+        label = label,
+        value = value,
+        keyboard = if (field == PlanField.Weight) KeyboardType.Decimal else KeyboardType.Number,
+        fewerLabel = fewerLabel,
+        moreLabel = moreLabel,
+        canLower = canLower,
+        canRaise = canRaise,
+        onFewer = onFewer,
+        onMore = onMore,
+        onStart = { viewModel.startTyping(field) },
+        onType = viewModel::typed,
+        onCommit = viewModel::commitTyped
+    )
 }

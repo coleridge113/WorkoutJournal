@@ -11,6 +11,8 @@ data class WorkoutDetail(
     val playlistName: String,
     /** The local date the workout started on. */
     val date: LocalDate,
+    /** When the last set was logged, or the start with none. Epoch milliseconds. */
+    val lastActivity: Long,
     /** The saved body weight; null until it is given. */
     val bodyWeightGrams: Long?,
     /** Of the finished workouts of this playlist, newest first. */

@@ -230,7 +230,8 @@ class RoomWorkoutRepository(
     private suspend fun detail(workoutId: String): WorkoutDetail? {
         val workout = openWorkoutWith(workoutId) ?: return null
         val saved = settings.get() ?: SettingsEntity()
-        val sets = workouts.sets(workoutId).groupBy { it.exerciseId }
+        val logged = workouts.sets(workoutId)
+        val sets = logged.groupBy { it.exerciseId }
         val exercises =
             workouts.exercises(workoutId).map { entry ->
                 val exercise = checkNotNull(database.exerciseDao().get(entry.exerciseId))
@@ -257,6 +258,8 @@ class RoomWorkoutRepository(
             id = workoutId,
             playlistName = checkNotNull(database.playlistDao().get(workout.playlistId)).name,
             date = workout.date,
+            // By the order logged, as in the open workout's summary.
+            lastActivity = logged.lastOrNull()?.loggedAt ?: workout.startedAt,
             bodyWeightGrams = saved.bodyWeightGrams,
             earlierVolumes = workouts.finishedVolumes(workout.playlistId),
             exercises = exercises

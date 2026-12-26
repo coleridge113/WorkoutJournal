@@ -692,6 +692,7 @@ class WorkoutRepositoryTest {
                 id = workout,
                 playlistName = "Pull day",
                 date = LocalDate.of(2026, 12, 29),
+                lastActivity = set.loggedAt,
                 bodyWeightGrams = 70_000,
                 earlierVolumes = listOf(500_000),
                 exercises =
@@ -739,7 +740,10 @@ class WorkoutRepositoryTest {
         val seen = Channel<WorkoutDetail?>(Channel.UNLIMITED)
         val collecting = launch { repository.workout(workout).collect { seen.send(it) } }
 
-        assertNull(seen.receive()!!.volumeGrams)
+        val empty = seen.receive()!!
+        assertNull(empty.volumeGrams)
+        // With no sets, the workout was last touched when it started.
+        assertEquals(now.toEpochMilli(), empty.lastActivity)
         log(workout, "bench", 60_000, 10)
         assertEquals(600_000L, seen.receive()!!.volumeGrams)
         repository.setBodyWeight(80_000)

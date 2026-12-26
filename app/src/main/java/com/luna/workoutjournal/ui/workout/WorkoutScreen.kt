@@ -2,6 +2,7 @@ package com.luna.workoutjournal.ui.workout
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,11 +20,14 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +38,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Plan
@@ -85,6 +93,11 @@ fun WorkoutScreen(
         }
     }
     BackHandler(enabled = active, onBack = viewModel::leave)
+    // Back from another app, hours may have gone by.
+    LifecycleStartEffect(viewModel) {
+        viewModel.checkStale()
+        onStopOrDispose {}
+    }
 
     val page = state.page ?: return
 
@@ -103,7 +116,7 @@ fun WorkoutScreen(
         TopBar(
             page.playlistName,
             onLeave = tap(viewModel::leave),
-            onFinish = tap(viewModel::finish)
+            onFinish = tap(viewModel::finishTapped)
         )
         Column(
             Modifier
@@ -116,9 +129,28 @@ fun WorkoutScreen(
                 onSelect = { id -> tap { viewModel.select(id) }() },
                 modifier = Modifier.padding(top = 18.dp)
             )
-            ExerciseTitle(page.exercise, Modifier.padding(top = 22.dp, bottom = 12.dp))
-            page.exercise.rows.forEach { SetLine(it, page.exercise.sharePercent) }
-            if (page.exercise.button is MainButton.Log) {
+            ExerciseTitle(
+                exercise = page.exercise,
+                onChangeBodyWeight = tap(viewModel::askBodyWeight),
+                onDiscard = tap(viewModel::askDiscard),
+                modifier = Modifier.padding(top = 22.dp, bottom = 12.dp)
+            )
+            page.exercise.rows.forEach { row ->
+                SetLine(
+                    row = row,
+                    sharePercent = page.exercise.sharePercent,
+                    onCorrect = tap { viewModel.openCorrection(row.number) }
+                )
+            }
+            if (page.exercise.canAddSet) {
+                UnderlinedButton(
+                    R.string.add_set,
+                    tap(viewModel::addSet),
+                    Modifier.offset(x = (-12).dp)
+                )
+            }
+            val button = page.exercise.button
+            if (button is MainButton.Log || button == MainButton.AddBodyWeight) {
                 // Each exercise gets its own fields, so one can't type into another.
                 key(page.exercise.id) {
                     Dials(page.exercise, viewModel, ::tap, Modifier.padding(top = 18.dp))
@@ -138,10 +170,17 @@ fun WorkoutScreen(
         MainAction(
             button = page.exercise.button,
             onLog = tap(viewModel::log),
+            onBodyWeight = tap(viewModel::askBodyWeight),
             onNext = { id -> tap { viewModel.select(id) }() },
-            onFinish = tap(viewModel::finish)
+            onFinish = tap(viewModel::finishTapped)
         )
     }
+
+    state.question?.let { WorkoutDialog(it, viewModel) }
+    state.bodyWeight?.let {
+        BodyWeightDialog(it, viewModel::saveBodyWeight, viewModel::cancelBodyWeight)
+    }
+    state.correction?.let { SetPanel(it, viewModel) }
 }
 
 @Composable
@@ -254,30 +293,77 @@ private fun Tab(number: Int, tab: ExerciseTab, onClick: () -> Unit, modifier: Mo
 }
 
 @Composable
-private fun ExerciseTitle(exercise: ShownExercise, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = exercise.name,
-            style = MaterialTheme.typography.headlineLarge,
-            modifier = Modifier.semantics { heading() }
-        )
-        Text(
-            text = exercise.bodyWeightGrams
-                ?.let { stringResource(R.string.counts_body_weight, formatKg(it)) }
-                ?: stringResource(R.string.exercise_place, exercise.number, exercise.count),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+private fun ExerciseTitle(
+    exercise: ShownExercise,
+    onChangeBodyWeight: () -> Unit,
+    onDiscard: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = exercise.name,
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.semantics { heading() }
+            )
+            val bodyWeight = exercise.bodyWeightGrams
+            val change = stringResource(R.string.change_body_weight)
+            Text(
+                text = bodyWeight
+                    ?.let { stringResource(R.string.counts_body_weight, formatKg(it)) }
+                    ?: stringResource(R.string.exercise_place, exercise.number, exercise.count),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = if (bodyWeight == null) {
+                    Modifier
+                } else {
+                    Modifier
+                        .clickable(onClickLabel = change, onClick = onChangeBodyWeight)
+                        .heightIn(min = 48.dp)
+                        // Close under the name; the spare height is still tappable.
+                        .wrapContentHeight(Alignment.Top)
+                }
+            )
+        }
+        WorkoutMenu(onDiscard)
     }
 }
 
-/** A set: last time's result and today's. */
 @Composable
-private fun SetLine(row: SetRow, sharePercent: Int?) {
+private fun WorkoutMenu(onDiscard: () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Box(Modifier.offset(x = 12.dp)) {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
+            Icon(
+                painter = painterResource(R.drawable.ic_more),
+                contentDescription = stringResource(R.string.workout_menu)
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.discard_workout)) },
+                onClick = {
+                    open = false
+                    onDiscard()
+                }
+            )
+        }
+    }
+}
+
+/** A set: last time's result and today's. A logged one can be tapped to correct it. */
+@Composable
+private fun SetLine(row: SetRow, sharePercent: Int?, onCorrect: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val color = if (row.today != null || row.isNext) scheme.onSurface else scheme.onSurfaceVariant
     val logged = stringResource(R.string.set_logged)
-    Column(Modifier.semantics(mergeDescendants = true) {}) {
+    val correct = stringResource(R.string.correct_set)
+    val tappable = if (row.today == null) {
+        Modifier.semantics(mergeDescendants = true) {}
+    } else {
+        Modifier.clickable(onClickLabel = correct, onClick = onCorrect)
+    }
+    Column(tappable) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -423,11 +509,14 @@ private fun Dial(
 private fun MainAction(
     button: MainButton,
     onLog: () -> Unit,
+    onBodyWeight: () -> Unit,
     onNext: (String) -> Unit,
     onFinish: () -> Unit
 ) {
     val (text, onClick) = when (button) {
         is MainButton.Log -> stringResource(R.string.log_set, button.setNumber) to onLog
+
+        MainButton.AddBodyWeight -> stringResource(R.string.add_body_weight) to onBodyWeight
 
         is MainButton.Next ->
             stringResource(R.string.next_exercise, button.name) to { onNext(button.exerciseId) }

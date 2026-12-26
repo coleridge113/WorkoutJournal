@@ -141,4 +141,26 @@
     <string name="undo_last_set">Undo last set</string>
     <string name="log_set">Log set %1$d</string>
     <string name="next_exercise">Next: %1$s</string>
+    <string name="add_set">Add a set</string>
+    <string name="correct_set">Correct</string>
+    <string name="add_body_weight">Add your body weight</string>
+    <string name="change_body_weight">Change your body weight</string>
+    <string name="body_weight_question">What\'s your body weight?</string>
+    <string name="body_weight_range">20 to 300 kg</string>
+    <string name="workout_menu">Workout options</string>
+    <plurals name="finish_with_sets_left">
+        <item quantity="one">Finish with %1$d set left?</item>
+        <item quantity="other">Finish with %1$d sets left?</item>
+    </plurals>
+    <string name="keep_going">Keep going</string>
+    <string name="discard_workout">Discard workout</string>
+    <string name="discard_question">Discard this workout?</string>
+    <plurals name="discard_sets">
+        <item quantity="one">Its %1$d set is deleted.</item>
+        <item quantity="other">Its %1$d sets are deleted.</item>
+    </plurals>
+    <string name="nothing_logged">Nothing is logged yet.</string>
+    <string name="discard">Discard</string>
+    <string name="stale_title">%1$s from %2$s isn\'t finished</string>
+    <string name="finish_it">Finish it</string>
 </resources>

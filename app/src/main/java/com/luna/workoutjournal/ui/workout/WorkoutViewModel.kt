@@ -3,6 +3,7 @@ package com.luna.workoutjournal.ui.workout
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
 import com.luna.workoutjournal.domain.ExerciseProgress
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PreFill
@@ -11,11 +12,15 @@ import com.luna.workoutjournal.domain.VolumeGoal
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.domain.isStale
 import com.luna.workoutjournal.domain.nextUnfinished
 import com.luna.workoutjournal.domain.preFill
+import com.luna.workoutjournal.domain.setsLeft
 import com.luna.workoutjournal.domain.volumeGoal
 import com.luna.workoutjournal.ui.playlists.PlanField
 import com.luna.workoutjournal.ui.playlists.typedPlan
+import java.time.LocalDate
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,8 +42,49 @@ data class WorkoutUiState(
     val page: WorkoutPage? = null,
     /** The screen should close, then call [WorkoutViewModel.closed]. */
     val close: Boolean = false,
-    val saveFailed: Boolean = false
+    val saveFailed: Boolean = false,
+    /** What has to be answered before going on. */
+    val question: WorkoutQuestion? = null,
+    /** Set while asking for the body weight. */
+    val bodyWeight: BodyWeightQuestion? = null,
+    /** Set while a logged set is being corrected. */
+    val correction: Correction? = null
 )
+
+sealed interface WorkoutQuestion {
+    /** Finish was tapped with planned sets still to do. */
+    data class SetsLeft(val count: Int) : WorkoutQuestion
+
+    /** Whether to delete the workout and its [setCount] sets. */
+    data class Discard(val setCount: Int) : WorkoutQuestion
+
+    /** The workout was left for hours. [failed] if finishing or discarding it didn't save. */
+    data class Stale(val playlistName: String, val date: LocalDate, val failed: Boolean = false) :
+        WorkoutQuestion
+}
+
+data class BodyWeightQuestion(
+    /** The saved one, when changing it. */
+    val currentGrams: Long?,
+    val saving: Boolean = false,
+    val failed: Boolean = false
+)
+
+/** A logged set's numbers as they are being changed. A null one is blank. */
+data class Correction(
+    val setId: String,
+    val setNumber: Int,
+    val sharePercent: Int,
+    val weightGrams: Long?,
+    val reps: Int?,
+    val saving: Boolean = false,
+    val failed: Boolean = false
+) {
+    /** The weight to save: a blank one is nothing added to the body's. */
+    val savedWeightGrams: Long? get() = weightGrams ?: 0L.takeIf { sharePercent > 0 }
+
+    val canSave: Boolean get() = savedWeightGrams != null && reps != null && !saving
+}
 
 data class WorkoutPage(
     val playlistName: String,
@@ -73,7 +119,9 @@ data class ShownExercise(
     /** What the next set will be logged with; null is blank. */
     val weightGrams: Long?,
     val reps: Int?,
-    val button: MainButton
+    val button: MainButton,
+    /** The planned sets are done and no extra row is open. */
+    val canAddSet: Boolean
 )
 
 data class SetRow(
@@ -85,6 +133,9 @@ data class SetRow(
 
 sealed interface MainButton {
     data class Log(val setNumber: Int, val enabled: Boolean) : MainButton
+
+    /** A set can't be logged until the body weight it counts is known. */
+    data object AddBodyWeight : MainButton
 
     data class Next(val exerciseId: String, val name: String) : MainButton
 
@@ -100,18 +151,31 @@ private data class Typing(val exerciseId: String, val field: SetField, val text:
 private data class Screen(
     val selected: String? = null,
     val drafts: Map<String, Draft> = emptyMap(),
+    /** The number of the set each exercise got a row for, past its plan. */
+    val extraSets: Map<String, Int> = emptyMap(),
     val typing: Typing? = null,
-    val finishing: Boolean = false,
+    /** Being finished or discarded. */
+    val ending: Boolean = false,
     val left: Boolean = false,
     val closed: Boolean = false,
-    val saveFailed: Boolean = false
+    val saveFailed: Boolean = false,
+    val asked: WorkoutQuestion? = null,
+    val stale: Boolean = false,
+    /** The body weight was asked for by a tap. */
+    val bodyWeightOpen: Boolean = false,
+    /** Given or cancelled once, so it isn't asked again unprompted. */
+    val bodyWeightAnswered: Boolean = false,
+    val bodyWeightSaving: Boolean = false,
+    val bodyWeightFailed: Boolean = false,
+    val correction: Correction? = null
 )
 
 /** One workout in progress. Writes go through [queue], so leaving doesn't stop them. */
 class WorkoutViewModel(
     private val workoutId: String,
     private val workouts: WorkoutRepository,
-    private val queue: WorkoutQueue
+    private val queue: WorkoutQueue,
+    private val now: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
     private val screen = MutableStateFlow(Screen())
 
@@ -125,21 +189,66 @@ class WorkoutViewModel(
     /** A set is being saved, or has only just been. */
     private var settling = false
 
+    /** When Keep going was last answered. */
+    private var keptAt = 0L
+
     val uiState: StateFlow<WorkoutUiState> =
-        combine(screen, workouts.workout(workoutId).onEach(::read)) { screen, _ ->
-            WorkoutUiState(
-                page = saved?.let { page(it, screen) },
-                close = (gone || screen.left) && !screen.closed,
-                saveFailed = screen.saveFailed
-            )
-        }.stateIn(viewModelScope, SharingStarted.Lazily, WorkoutUiState())
+        combine(screen, workouts.workout(workoutId).onEach(::read)) { screen, _ -> state(screen) }
+            .stateIn(viewModelScope, SharingStarted.Lazily, WorkoutUiState())
+
+    private fun state(screen: Screen): WorkoutUiState {
+        val detail = saved
+        val page = detail?.let { page(it, screen) }
+        val staying = !gone && !screen.left
+        val question = detail?.takeIf { staying }?.let { question(it, screen) }
+        return WorkoutUiState(
+            page = page,
+            close = !staying && !screen.closed,
+            saveFailed = screen.saveFailed,
+            question = question,
+            bodyWeight = page?.takeIf { staying }?.let { bodyWeight(it.exercise, screen) },
+            correction = screen.correction.takeIf { staying }
+        )
+    }
+
+    private fun question(detail: WorkoutDetail, screen: Screen): WorkoutQuestion? = screen.asked
+        ?: WorkoutQuestion.Stale(detail.playlistName, detail.date, screen.saveFailed)
+            .takeIf { screen.stale }
+
+    private fun bodyWeight(exercise: ShownExercise, screen: Screen): BodyWeightQuestion? {
+        val current = saved?.bodyWeightGrams
+        val unprompted = !screen.bodyWeightAnswered &&
+            current == null &&
+            (exercise.sharePercent ?: 0) > 0 &&
+            !screen.stale &&
+            screen.asked == null
+        if (!screen.bodyWeightOpen && !unprompted) return null
+        return BodyWeightQuestion(current, screen.bodyWeightSaving, screen.bodyWeightFailed)
+    }
 
     private fun read(detail: WorkoutDetail?) {
         gone = detail == null
         if (detail == null) return
+        val first = saved == null
         saved = detail
         if (detail.exercises.none { it.exerciseId == screen.value.selected }) {
             screen.update { it.copy(selected = detail.openingExercise()) }
+        }
+        if (first) checkStale()
+    }
+
+    /**
+     * Asks before going on with a workout left for hours, and drops one that has
+     * nothing in it. Called on opening and each time the screen comes back.
+     */
+    fun checkStale() {
+        val detail = saved ?: return
+        if (gone || screen.value.left || screen.value.ending) return
+        if (!isStale(maxOf(detail.lastActivity, keptAt), now())) return
+        if (detail.volumeGrams == null) {
+            leave()
+        } else {
+            screen.update { it.copy(stale = true) }
         }
     }
 
@@ -161,7 +270,14 @@ class WorkoutViewModel(
     private fun WorkoutDetail.progress() =
         exercises.map { ExerciseProgress(it.exerciseId, it.plan.sets, it.sets.size) }
 
+    private fun WorkoutDetail.setCount() = exercises.sumOf { it.sets.size }
+
     private fun WorkoutExercise.nextSetNumber() = (sets.maxOfOrNull { it.setNumber } ?: 0) + 1
+
+    private fun WorkoutExercise.plannedDone() = sets.size >= plan.sets
+
+    private fun WorkoutExercise.extraOpen(screen: Screen) =
+        plannedDone() && screen.extraSets[exerciseId] == nextSetNumber()
 
     /** The next set's numbers: what was changed here, over the pre-fill. */
     private fun WorkoutExercise.numbers(screen: Screen): PreFill {
@@ -226,8 +342,10 @@ class WorkoutViewModel(
     ): ShownExercise {
         val next = exercise.nextSetNumber()
         val numbers = exercise.numbers(screen)
-        val button = button(detail, exercise, numbers)
-        val rowCount = maxOf(exercise.plan.sets, next - 1)
+        val extra = exercise.extraOpen(screen)
+        val button = button(detail, exercise, numbers, extra)
+        val logging = button is MainButton.Log || button == MainButton.AddBodyWeight
+        val rowCount = maxOf(exercise.plan.sets, if (extra) next else next - 1)
         return ShownExercise(
             id = exercise.exerciseId,
             name = exercise.name,
@@ -241,31 +359,35 @@ class WorkoutViewModel(
                     number = number,
                     lastTime = exercise.lastTimeSets.firstOrNull { it.setNumber == number },
                     today = exercise.sets.firstOrNull { it.setNumber == number },
-                    isNext = button is MainButton.Log && number == next
+                    isNext = logging && number == next
                 )
             },
             weightGrams = numbers.weightGrams,
             reps = numbers.reps,
-            button = button
+            button = button,
+            canAddSet = exercise.plannedDone() && !extra
         )
     }
 
     private fun button(
         detail: WorkoutDetail,
         exercise: WorkoutExercise,
-        numbers: PreFill
+        numbers: PreFill,
+        extra: Boolean
     ): MainButton {
-        if (exercise.sets.size >= exercise.plan.sets) {
+        if (exercise.plannedDone() && !extra) {
             val next = nextUnfinished(detail.progress(), exercise.exerciseId)
                 ?: return MainButton.Finish
             return MainButton.Next(next, detail.exercises.first { it.exerciseId == next }.name)
         }
         val share = exercise.sharePercent
+        if (share != null && share > 0 && detail.bodyWeightGrams == null) {
+            return MainButton.AddBodyWeight
+        }
         val enabled = share != null &&
             numbers.reps != null &&
             // A blank weight is nothing added to the body's.
-            (numbers.weightGrams != null || share > 0) &&
-            (share == 0 || detail.bodyWeightGrams != null)
+            (numbers.weightGrams != null || share > 0)
         return MainButton.Log(exercise.nextSetNumber(), enabled)
     }
 
@@ -275,6 +397,15 @@ class WorkoutViewModel(
     fun select(exerciseId: String) {
         commitTyped()
         screen.update { it.copy(selected = exerciseId, saveFailed = false) }
+    }
+
+    /** Opens one more row once the planned sets are done. */
+    fun addSet() {
+        val exercise = selectedExercise() ?: return
+        if (!exercise.plannedDone()) return
+        screen.update {
+            it.copy(extraSets = it.extraSets + (exercise.exerciseId to exercise.nextSetNumber()))
+        }
     }
 
     fun startTyping(field: SetField) {
@@ -343,11 +474,12 @@ class WorkoutViewModel(
 
     fun log() {
         commitTyped()
-        if (settling || screen.value.finishing || screen.value.left) return
+        if (settling || screen.value.ending || screen.value.left) return
         val detail = saved ?: return
         val exercise = selectedExercise() ?: return
         val numbers = exercise.numbers(screen.value)
-        val button = button(detail, exercise, numbers) as? MainButton.Log ?: return
+        val extra = exercise.extraOpen(screen.value)
+        val button = button(detail, exercise, numbers, extra) as? MainButton.Log ?: return
         if (!button.enabled) return
 
         saving = true
@@ -374,7 +506,7 @@ class WorkoutViewModel(
     /** Removes the newest set and shows its exercise. */
     fun undo() {
         commitTyped()
-        if (saving || screen.value.finishing) return
+        if (saving || screen.value.ending) return
         val id = saved?.newestSetExercise()?.exerciseId ?: return
         saving = true
         screen.update { it.copy(saveFailed = false) }
@@ -388,15 +520,149 @@ class WorkoutViewModel(
         }
     }
 
+    fun openCorrection(setNumber: Int) {
+        commitTyped()
+        if (saving || screen.value.ending || screen.value.left) return
+        val set = selectedExercise()?.sets?.firstOrNull { it.setNumber == setNumber } ?: return
+        screen.update {
+            it.copy(
+                correction = Correction(
+                    set.id,
+                    set.setNumber,
+                    set.sharePercent,
+                    set.weightGrams,
+                    set.reps
+                ),
+                saveFailed = false
+            )
+        }
+    }
+
+    fun correctionLighter() = correct(Plan::lighter)
+
+    fun correctionHeavier() = correct(Plan::heavier)
+
+    fun correctionFewerReps() = correct { it.withReps((it.reps ?: 2) - 1) }
+
+    fun correctionMoreReps() = correct { it.withReps((it.reps ?: 0) + 1) }
+
+    fun correctionTyped(field: SetField, text: String) = correct {
+        val typed = PreFill(it.weightGrams, it.reps).typed(field, text)
+        it.copy(weightGrams = typed.weightGrams, reps = typed.reps)
+    }
+
+    private fun correct(edit: (Plan) -> Plan) {
+        screen.update {
+            val correction = it.correction ?: return@update it
+            val new = edit(Plan(reps = correction.reps, weightGrams = correction.weightGrams))
+            it.copy(correction = correction.copy(weightGrams = new.weightGrams, reps = new.reps))
+        }
+    }
+
+    fun saveCorrection() {
+        val correction = screen.value.correction?.takeIf { it.canSave } ?: return
+        val weight = checkNotNull(correction.savedWeightGrams)
+        val reps = checkNotNull(correction.reps)
+        screen.update { it.copy(correction = correction.copy(saving = true, failed = false)) }
+        val saved = queue.submit { workouts.correctSet(correction.setId, weight, reps) }
+        viewModelScope.launch {
+            val failed = saved.await().isFailure
+            screen.update {
+                // The panel may have been closed, or opened on another set, meanwhile.
+                val open = it.correction?.takeIf { open -> open.setId == correction.setId }
+                when {
+                    open == null -> it.copy(saveFailed = failed)
+                    failed -> it.copy(correction = open.copy(saving = false, failed = true))
+                    else -> it.copy(correction = null)
+                }
+            }
+        }
+    }
+
+    fun closeCorrection() {
+        screen.update { it.copy(correction = null) }
+    }
+
+    fun askBodyWeight() {
+        commitTyped()
+        screen.update { it.copy(bodyWeightOpen = true, bodyWeightFailed = false) }
+    }
+
+    fun cancelBodyWeight() {
+        screen.update {
+            it.copy(bodyWeightOpen = false, bodyWeightAnswered = true, bodyWeightFailed = false)
+        }
+    }
+
+    fun saveBodyWeight(grams: Long) {
+        if (screen.value.bodyWeightSaving || grams !in BODY_WEIGHT_GRAMS) return
+        // Held open until the save is done, so a failed one can be tried again.
+        screen.update {
+            it.copy(bodyWeightOpen = true, bodyWeightSaving = true, bodyWeightFailed = false)
+        }
+        val saved = queue.submit { workouts.setBodyWeight(grams) }
+        viewModelScope.launch {
+            val failed = saved.await().isFailure
+            screen.update {
+                it.copy(
+                    bodyWeightSaving = false,
+                    bodyWeightFailed = failed,
+                    bodyWeightOpen = failed && it.bodyWeightOpen,
+                    bodyWeightAnswered = it.bodyWeightAnswered || !failed
+                )
+            }
+        }
+    }
+
+    /** The Finish button: asks first if sets are left or nothing is logged. */
+    fun finishTapped() {
+        commitTyped()
+        if (saving || screen.value.ending || screen.value.left) return
+        val detail = saved ?: return
+        val left = setsLeft(detail.progress())
+        when {
+            detail.setCount() == 0 -> ask(WorkoutQuestion.Discard(0))
+            left > 0 -> ask(WorkoutQuestion.SetsLeft(left))
+            else -> finish()
+        }
+    }
+
+    fun askDiscard() {
+        commitTyped()
+        ask(WorkoutQuestion.Discard(saved?.setCount() ?: return))
+    }
+
+    private fun ask(question: WorkoutQuestion) {
+        screen.update { it.copy(asked = question, saveFailed = false) }
+    }
+
+    /** Cancels a question that was asked for by a tap. */
+    fun closeQuestion() {
+        screen.update { it.copy(asked = null) }
+    }
+
+    /** Goes on with a workout left for hours. */
+    fun keepGoing() {
+        keptAt = now()
+        screen.update { it.copy(stale = false, saveFailed = false) }
+    }
+
     fun finish() {
         commitTyped()
-        if (screen.value.finishing || screen.value.left) return
-        screen.update { it.copy(finishing = true, saveFailed = false) }
-        val finished = queue.submit { workouts.finish(workoutId) }
+        end { workouts.finish(workoutId) }
+    }
+
+    fun discard() = end { workouts.discard(workoutId) }
+
+    /** Finishes or discards, and leaves once that is saved. */
+    private fun end(write: suspend () -> Any) {
+        if (screen.value.ending || screen.value.left) return
+        screen.update { it.copy(ending = true, asked = null, saveFailed = false) }
+        val ended: Deferred<Result<Any>> = queue.submit(write)
         viewModelScope.launch {
-            val failed = finished.await().isFailure
+            val failed = ended.await().isFailure
             screen.update {
-                if (failed) it.copy(finishing = false, saveFailed = true) else it.copy(left = true)
+                if (failed) it.copy(ending = false, saveFailed = true) else it.copy(left = true)
             }
         }
     }

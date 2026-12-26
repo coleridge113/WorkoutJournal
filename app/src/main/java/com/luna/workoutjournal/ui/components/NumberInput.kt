@@ -1,10 +1,14 @@
 package com.luna.workoutjournal.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -133,4 +137,46 @@ fun NumberField(
             }
         }
     )
+}
+
+/** A labelled number with a button each side. Tapping the number types it. */
+@Composable
+fun NumberRow(
+    label: String,
+    value: String,
+    keyboard: KeyboardType,
+    fewerLabel: String,
+    moreLabel: String,
+    canLower: Boolean,
+    canRaise: Boolean,
+    onFewer: () -> Unit,
+    onMore: () -> Unit,
+    onStart: () -> Unit,
+    onType: (String) -> Unit,
+    onCommit: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StepButton(R.drawable.ic_minus, fewerLabel, canLower, onFewer, Modifier.size(52.dp))
+            NumberField(
+                label = label,
+                value = value,
+                keyboard = keyboard,
+                onStart = onStart,
+                onType = onType,
+                onCommit = onCommit,
+                modifier = Modifier.weight(1f)
+            )
+            StepButton(R.drawable.ic_add, moreLabel, canRaise, onMore, Modifier.size(52.dp))
+        }
+    }
 }
