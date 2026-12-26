@@ -10,13 +10,22 @@ import com.luna.workoutjournal.data.db.RotationDao
 import com.luna.workoutjournal.data.db.SettingsDao
 import com.luna.workoutjournal.data.db.WorkoutDao
 import com.luna.workoutjournal.data.db.testDatabase
+import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.koin.dsl.koinApplication
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AppModuleTest {
     @Test
     fun `the graph resolves`() {
+        // ViewModels need a main thread to be built on.
+        Dispatchers.setMain(UnconfinedTestDispatcher())
         val database = testDatabase()
         val app = koinApplication { modules(appModule({ database }, { "[]" })) }
         val koin = app.koin
@@ -30,8 +39,10 @@ class AppModuleTest {
         assertNotNull(koin.get<RotationDao>())
         assertNotNull(koin.get<SettingsDao>())
         assertNotNull(koin.get<WorkoutDao>())
+        assertNotNull(koin.get<PlaylistsViewModel>())
 
         app.close()
         database.close()
+        Dispatchers.resetMain()
     }
 }

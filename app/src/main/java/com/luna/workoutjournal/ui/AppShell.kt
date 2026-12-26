@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -22,12 +23,16 @@ import com.luna.workoutjournal.ui.components.EmptyTab
 import com.luna.workoutjournal.ui.components.TabBar
 import com.luna.workoutjournal.ui.components.TabBarMargin
 import com.luna.workoutjournal.ui.components.tabSwitchSpec
+import com.luna.workoutjournal.ui.home.HomeScreen
 import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
 import com.luna.workoutjournal.ui.navigation.Navigator
+import com.luna.workoutjournal.ui.navigation.PlaylistKey
 import com.luna.workoutjournal.ui.navigation.PlaylistsKey
 import com.luna.workoutjournal.ui.navigation.TopTab
 import com.luna.workoutjournal.ui.navigation.rememberNavigationState
+import com.luna.workoutjournal.ui.playlists.PlaylistPage
+import com.luna.workoutjournal.ui.playlists.PlaylistsScreen
 
 /** The tabs' screens with the floating tab bar over them. */
 @Composable
@@ -39,6 +44,14 @@ fun AppShell(modifier: Modifier = Modifier) {
     val navigator = remember(state) { Navigator(state) }
 
     Box(modifier.fillMaxSize()) {
+        val openNewPlaylist = { id: String ->
+            navigator.selectTab(PlaylistsKey)
+            navigator.navigate(PlaylistKey(id))
+        }
+        // On the tab itself already, selecting it again would close the page just opened.
+        val showPlaylists = {
+            if (state.currentTab != PlaylistsKey) navigator.selectTab(PlaylistsKey)
+        }
         NavDisplay(
             entries = state.toDecoratedEntries(
                 entryProvider {
@@ -46,11 +59,17 @@ fun AppShell(modifier: Modifier = Modifier) {
                     TopTab.entries.forEach { tab ->
                         when (tab) {
                             TopTab.Home -> entry<HomeKey> {
-                                EmptyTab(title = tab.label, message = R.string.home_empty)
+                                HomeScreen(
+                                    onShowPlaylists = showPlaylists,
+                                    onOpenNewPlaylist = openNewPlaylist
+                                )
                             }
 
                             TopTab.Playlists -> entry<PlaylistsKey> {
-                                EmptyTab(title = tab.label, message = R.string.playlists_empty)
+                                PlaylistsScreen(
+                                    onOpenPlaylist = { navigator.navigate(PlaylistKey(it)) },
+                                    onShowPlaylists = showPlaylists
+                                )
                             }
 
                             TopTab.History -> entry<HistoryKey> {
@@ -58,23 +77,33 @@ fun AppShell(modifier: Modifier = Modifier) {
                             }
                         }
                     }
+                    entry<PlaylistKey> { key ->
+                        PlaylistPage(playlistId = key.id, onBack = navigator::goBack)
+                    }
                 }
             ),
             onBack = navigator::goBack,
             transitionSpec = { fadeIn(tabSwitchSpec()) togetherWith fadeOut(tabSwitchSpec()) },
             popTransitionSpec = { fadeIn(tabSwitchSpec()) togetherWith fadeOut(tabSwitchSpec()) }
         )
-        TabBar(
-            currentTab = state.currentTab,
-            onSelectTab = navigator::selectTab,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(
-                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+        // Only a tab's first screen has the bar. It floats, so nothing moves as it fades.
+        AnimatedVisibility(
+            visible = state.currentStack.size == 1,
+            enter = fadeIn(tabSwitchSpec()),
+            exit = fadeOut(tabSwitchSpec()),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            TabBar(
+                currentTab = state.currentTab,
+                onSelectTab = navigator::selectTab,
+                modifier = Modifier
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(
+                            WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                        )
                     )
-                )
-                .padding(start = TabBarMargin, end = TabBarMargin, bottom = TabBarMargin)
-        )
+                    .padding(start = TabBarMargin, end = TabBarMargin, bottom = TabBarMargin)
+            )
+        }
     }
 }

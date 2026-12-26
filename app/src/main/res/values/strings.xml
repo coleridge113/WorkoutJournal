@@ -6,6 +6,30 @@
     <string name="tab_history">History</string>
 
     <string name="home_empty">No workouts yet</string>
-    <string name="playlists_empty">No playlists yet</string>
     <string name="history_empty">No finished workouts yet</string>
+
+    <string name="first_playlist_create">Create your first playlist</string>
+    <string name="first_playlist_starters">Use Push, Pull, Legs</string>
+    <string name="starters_prompt">Add exercises too?</string>
+    <string name="starters_fill">Fill them for me</string>
+    <string name="starters_empty">I\'ll add my own</string>
+
+    <string name="new_playlist">New playlist</string>
+    <string name="name_label">Name</string>
+    <string name="name_blank">Type a name</string>
+    <string name="name_too_long">Use 40 characters or fewer</string>
+    <string name="playlist_name_taken">You already have a playlist called %1$s</string>
+    <string name="create">Create</string>
+    <string name="cancel">Cancel</string>
+    <string name="save_failed">Couldn\'t save. Try again.</string>
+    <string name="back">Back</string>
+
+    <string name="rotation">Rotation</string>
+    <string name="rotation_next">%1$s next</string>
+    <string name="rotation_separator">", "</string>
+    <plurals name="exercise_count">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <string name="not_in_rotation">%1$s. Not in your rotation</string>
 </resources>
