@@ -3,10 +3,11 @@
 ## Where things stand
 - F01 is merged (PR #1).
 - F12 (splash screen and launcher icon) is merged (PR #2).
-- F02 (data and rules) is reviewed; its PR is open from `feat/data-and-rules`, not merged.
+- F02 (data and rules) is merged (PR #3), and P01 to P05 (PR #4).
+- F03 (playlists): spec approved, plan written on local branch `feat/playlists`, not pushed. Nothing built.
 
 ## Next step
-Merge the F02 PR, then `/freya:plan-feature F03` (P02 comes first). A `/simplify` pass is also due.
+User approves the F03 plan, then build on Sonnet: `/freya:build-plan`. A `/simplify` pass is also due.
 
 ## Waiting on the user
 - F10 only: create a separate Firebase project.

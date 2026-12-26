@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-26 | F03 plan | Spec approved; plan written, 7 tasks, waiting for approval. The Push/Pull/Legs shortcut asks before filling playlists, and removing an exercise asks first (user chose this over Undo). No schema change; one new library approved, `koin-compose-viewmodel`. Nothing built. |
 | 2026-12-26 | P05 | All four checks pass, 71 tests, 4 lint warnings. Comments only, so no new test and not run on a device. |
 | 2026-12-26 | P04 | All four checks pass, 71 tests, 4 lint warnings. Icon area pixel-identical before and after on `Workout_Test` (home screen and App info, also after a reboot). No new test: resources only. Not tested: themed icon (its drawable is unchanged), a real phone, Android 8 to 11. |
 | 2026-12-26 | P03 | All four checks pass, 71 tests, 4 lint warnings. No new test: no Compose UI tests here. Recorded on `Workout_Test` before and after: same animation by eye, lit frame within video noise. Recomposition count not measured. Not tested: a real phone, Android 8 to 11. |
