@@ -4,7 +4,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F01 | Clean slate: old code, dependencies, theme, tab shell | Planned | [spec](../docs/specs/2026-12-26-clean-slate-design.md) | [plan](../docs/plans/2026-12-26-clean-slate.md) | Build on Sonnet: `/freya:build-plan` |
+| F01 | Clean slate: old code, dependencies, theme, tab shell | Building | [spec](../docs/specs/2026-12-26-clean-slate-design.md) | [plan](../docs/plans/2026-12-26-clean-slate.md) | Build on Sonnet: `/freya:build-plan` |
 | F02 | Data and rules: database, volume, heat levels, rotation | Idea | – | – | `/freya:plan-feature F02` after F01 |
 | F03 | Playlists: first launch, create, edit, exercise picker | Idea | – | – | `/freya:plan-feature F03` after F02 |
 | F04 | Workout logging | Idea | – | – | `/freya:plan-feature F04` after F03 |
