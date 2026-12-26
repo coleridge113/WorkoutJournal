@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-26) <<<
-Branch: feat/splash-screen (up to date with main)
-State: plan approved, nothing built.
-NEXT: task 1, the launcher icon drawables.
+Branch: feat/splash-screen
+State: task 1 done, checks green. Themed icon not yet seen on the emulator (check in task 3).
+NEXT: task 2, the splash screen.
 
 # Splash screen and launcher icon plan
 Spec: [splash screen design](../specs/2026-12-26-splash-screen-design.md). Execution: main session.
