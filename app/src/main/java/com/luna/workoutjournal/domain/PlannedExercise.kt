@@ -1,8 +1,5 @@
 package com.luna.workoutjournal.domain
 
-import java.math.BigDecimal
-import java.math.RoundingMode
-
 private val SETS = 1..20
 private val REPS = 1..100
 private val WEIGHT_GRAMS = 0L..1_000_000L
@@ -40,15 +37,5 @@ data class Plan(
         withRest(restLength(restSeconds, defaultRest) - REST_STEP_SECONDS)
 }
 
-private val kilograms = Regex("""\d+([.,]\d*)?|[.,]\d+""")
-
 /** Typed kilograms as grams, or null if it isn't a number. The limits are [Plan]'s. */
-fun parseKg(text: String): Long? {
-    val typed = text.trim()
-    if (!kilograms.matches(typed)) return null
-    return BigDecimal(typed.replace(',', '.'))
-        .movePointRight(3)
-        .setScale(0, RoundingMode.HALF_UP)
-        .min(BigDecimal.valueOf(Long.MAX_VALUE))
-        .toLong()
-}
+fun parseKg(text: String): Long? = readWeight(text, WeightUnit.KG)
