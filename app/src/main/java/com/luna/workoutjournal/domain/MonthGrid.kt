@@ -15,6 +15,9 @@ data class DayWorkout(
     val usualGrams: Long? = null
 )
 
+/** A finished workout and the playlist it was done from. */
+data class PlaylistWorkout(val playlistId: String, val workout: DayWorkout)
+
 enum class DayTime {
     PAST,
     TODAY,

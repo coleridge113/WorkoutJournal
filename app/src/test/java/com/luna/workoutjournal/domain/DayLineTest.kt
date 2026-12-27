@@ -2,6 +2,7 @@ package com.luna.workoutjournal.domain
 
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DayLineTest {
@@ -130,5 +131,14 @@ class DayLineTest {
 
             assertEquals(expected, compareWithUsual(volume * 1_000, usual * 1_000))
         }
+    }
+
+    @Test
+    fun `a workout is compared with its usual, if it has one`() {
+        assertEquals(
+            ResultLine.AboveUsual(20),
+            workout(volumeGrams = 6_000_000, usualGrams = 5_000_000).comparison
+        )
+        assertNull(workout().comparison)
     }
 }

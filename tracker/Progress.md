@@ -4,6 +4,9 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-27 | F08 review & ship | PR #12 open, 588 tests. User tried it: all good. Review: no blockers; the one should-fix (scroll outliving the view and filter after an app restart) is fixed, only smoke-tested. Not checked on a screen: deleting a playlist, empty and failure states, TalkBack, back swipe. Three nits left. |
+| 2026-12-27 | F08 build | All 5 tasks done; all four checks pass, 588 tests. Local only, not pushed. No schema change or new library. Walked on `Workout_Test` with made-up workouts (its own data restored after); not checked: deleting a playlist, empty and failure states, TalkBack, back swipe, a real phone. |
+| 2026-12-27 | F08 plan | Spec approved with all six recommended choices; plan written, 5 tasks, main session. Read only: no schema change or new library. Nothing built. |
 | 2026-12-27 | F07 review & ship | PR #11 open, 561 tests. User tried a release build: all good. Review: no blockers; the one should-fix (a quick "make next" tap dropped) is fixed, not tried on a screen. Not checked: a failed save, edge scrolling, long names, back swipe, TalkBack. |
 | 2026-12-27 | F07 build | All 5 tasks done; all four checks pass, 560 tests. Local only, not pushed. No schema change or new library. Data task reviewed: no blockers or should-fix. Walked on `Workout_Test`; not checked: quick repeated taps, a failed save, edge scrolling, long names, back swipe, TalkBack, a real phone. |
 | 2026-12-27 | F07 plan | Approved, with all eight recommended choices. 5 tasks, main session; the data task gets its own review. Nothing built. |

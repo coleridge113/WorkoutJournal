@@ -27,12 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import com.luna.workoutjournal.R
-import com.luna.workoutjournal.ui.components.EmptyTab
 import com.luna.workoutjournal.ui.components.TabBar
 import com.luna.workoutjournal.ui.components.TabBarMargin
 import com.luna.workoutjournal.ui.components.tabSwitchSpec
 import com.luna.workoutjournal.ui.finish.FinishScreen
+import com.luna.workoutjournal.ui.history.HistoryScreen
 import com.luna.workoutjournal.ui.home.HomeScreen
 import com.luna.workoutjournal.ui.navigation.FinishKey
 import com.luna.workoutjournal.ui.navigation.HistoryKey
@@ -102,7 +101,7 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                             }
 
                             TopTab.History -> entry<HistoryKey>(metadata = tabSlide(tab)) {
-                                EmptyTab(title = tab.label, message = R.string.history_empty)
+                                HistoryScreen()
                             }
                         }
                     }

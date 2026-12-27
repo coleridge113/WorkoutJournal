@@ -197,8 +197,11 @@ The [edit rotation design](../specs/2026-12-27-edit-rotation-design.md) has the 
 - Every change saves at once; there is no save button.
 
 ### History
-- **Workouts:** newest first, filtered by playlist, each with its heat square, volume and comparison.
-- **Lifts:** the heaviest set per exercise over the last five sessions, as a small line.
+Details: [history design](../specs/2026-12-27-history-design.md).
+
+- A switch between **Workouts** and **Lifts**; the tab opens on Workouts.
+- **Workouts:** newest first, each with its heat square, volume and comparison. A scrolling filter row ("All", then playlists A to Z) shows once workouts come from two playlists. A deleted playlist's workouts stay under "All".
+- **Lifts:** the heaviest set per exercise over its last five sessions, as a small line, the most recently trained first. An exercise with no weight in any of them shows the most reps in one set.
 
 ## Suggested data model [Proposed]
 
