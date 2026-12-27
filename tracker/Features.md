@@ -4,16 +4,13 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F05 | Finish screen | Idea | – | – | `/freya:plan-feature F05` |
+| F05 | Finish screen | Planned | [spec](../docs/specs/2026-12-27-finish-screen-design.md) | [plan](../docs/plans/2026-12-27-finish-screen.md) | Build on Sonnet: `/freya:build-plan` |
 | F06 | Home and heatmap | Idea | – | – | `/freya:plan-feature F06` after F05 |
 | F07 | Edit rotation | Idea | – | – | `/freya:plan-feature F07` after F06 |
 | F08 | History: workouts and lifts | Idea | – | – | `/freya:plan-feature F08` after F06 |
 | F09 | Settings: kg/lbs, body weight | Idea | – | – | `/freya:plan-feature F09` after F06 |
 | F10 | Sign-in and cloud sync | Idea | – | – | User creates a Firebase project, then `/freya:plan-feature F10` |
 | F11 | Workout detail, fixing mistakes, past months | Idea | – | – | `/freya:plan-feature F11` after F08 |
-
-### F05 seed notes
-- Left out of F03: recent sessions, last volume, usual and best on the Playlists tab and playlist page.
 
 ### F06 seed notes
 - The splash must stay until Home's data is ready, as well as its minimum time (from the F12 handoff). Decide what to show if loading fails.
