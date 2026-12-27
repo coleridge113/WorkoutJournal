@@ -12,6 +12,7 @@ import com.luna.workoutjournal.ui.playlists.PlanField
 import com.luna.workoutjournal.ui.workout.Correction
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -233,32 +235,37 @@ class PastWorkoutViewModel(
         val question = screen.value.question as? PastQuestion.RemoveSet ?: return
         closeQuestion()
         screen.update { it.copy(saveFailed = false) }
+        // The panel is still up, and mustn't save the set that is going.
+        edit { it.copy(saving = true) }
         write({ past.removeSet(question.setId) }) { result ->
-            screen.update {
-                when (result.getOrNull()) {
-                    true -> it.copy(panel = null)
+            when (result.getOrNull()) {
+                true -> screen.update { it.copy(panel = null) }
 
-                    // It has become the only set.
-                    false -> it.copy(question = PastQuestion.OnlySet)
-
-                    null -> it.copy(panel = null, saveFailed = true)
+                // It has become the only set.
+                false -> {
+                    edit { it.copy(saving = false) }
+                    screen.update { it.copy(question = PastQuestion.OnlySet) }
                 }
+
+                null -> screen.update { it.copy(panel = null, saveFailed = true) }
             }
         }
     }
 
+    /** Does nothing until the workout is read: nothing unseen is deleted. */
     fun askDelete() {
-        if (writing) return
+        if (writing || saved == null) return
         ask(PastQuestion.DeleteWorkout(setCount()))
     }
 
     /** Answers either question about the whole workout. */
     fun delete() {
-        if (writing) return
+        if (writing || saved == null) return
         val question = screen.value.question
         if (question !is PastQuestion.DeleteWorkout && question != PastQuestion.OnlySet) return
         closeQuestion()
         screen.update { it.copy(saveFailed = false) }
+        edit { it.copy(saving = true) }
         write({ past.delete(workoutId) }) { result ->
             screen.update { it.copy(panel = null, saveFailed = result.isFailure) }
         }
@@ -283,8 +290,25 @@ class PastWorkoutViewModel(
         val written = queue.submit(change)
         viewModelScope.launch {
             val result = written.await()
+            readBack()
             writing = false
             done(result)
+        }
+    }
+
+    /**
+     * Reads the workout again, so that nothing starts from the numbers of before
+     * a change. A workout that is gone stays as it was, for the page to leave with.
+     */
+    private suspend fun readBack() {
+        try {
+            past.workout(workoutId).first()?.let { saved = it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Old numbers must not be saved again: forget them, and read the page anew.
+            saved = null
+            retry()
         }
     }
 

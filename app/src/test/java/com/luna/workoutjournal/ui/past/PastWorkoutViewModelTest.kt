@@ -19,6 +19,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -389,6 +391,197 @@ class PastWorkoutViewModelTest {
 
         assertTrue(viewModel.panel.failed)
         assertEquals(4, viewModel.panel.setNumber)
+        past.accepted = true
+        viewModel.save()
+
+        assertEquals(
+            listOf("add w bench 3 63503 6", "add w bench 4 63503 6"),
+            past.changes
+        )
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `a failed add keeps the panel, and can be tried again`() = test {
+        val viewModel = opened()
+        viewModel.addSet("bench")
+        past.failing = true
+
+        viewModel.save()
+
+        assertTrue(viewModel.panel.failed)
+        assertFalse(viewModel.panel.saving)
+        assertEquals(3, viewModel.panel.setNumber)
+
+        past.failing = false
+        viewModel.save()
+
+        assertEquals(listOf("add w bench 3 63503 6"), past.changes)
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `a question open over a running save can't be answered`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b2")
+        viewModel.askRemove()
+        past.gate = CompletableDeferred()
+        viewModel.save()
+
+        viewModel.remove()
+        past.gate!!.complete(Unit)
+
+        past.gate = CompletableDeferred()
+        viewModel.openSet("b1")
+        viewModel.closeQuestion()
+        viewModel.askDelete()
+        viewModel.save()
+        viewModel.delete()
+        past.gate!!.complete(Unit)
+
+        assertEquals(listOf("correct b2 63503 6", "correct b1 62500 8"), past.changes)
+    }
+
+    @Test
+    fun `there is nothing to delete while loading`() = test {
+        val viewModel = watched()
+
+        viewModel.askDelete()
+        viewModel.delete()
+
+        assertNull(viewModel.state.question)
+        assertEquals(emptyList<String>(), past.changes)
+    }
+
+    @Test
+    fun `there is nothing to delete after a failed read`() = test {
+        past.readFailing = true
+        val viewModel = opened()
+
+        viewModel.askDelete()
+        viewModel.delete()
+
+        assertNull(viewModel.state.question)
+        assertEquals(emptyList<String>(), past.changes)
+    }
+
+    /** The bench press with its first set corrected to 9 reps. */
+    private val corrected =
+        workout(exercise("bench", set("b1", 1, 62_500, 9), set("b2", 2, 63_503, 6)))
+
+    private fun PastWorkoutViewModel.correctFirstSet() {
+        openSet("b1")
+        moreReps()
+        save()
+    }
+
+    @Test
+    fun `nothing is taken until the saved workout has been read back`() = test {
+        val viewModel = opened()
+        val read = CompletableDeferred<PastWorkout>()
+        past.laterReads = flow { emit(read.await()) }
+
+        viewModel.correctFirstSet()
+
+        assertTrue(viewModel.panel.saving)
+        viewModel.closePanel()
+        viewModel.openSet("b1")
+        viewModel.addSet("bench")
+        viewModel.askDelete()
+        assertNull(viewModel.state.panel)
+        assertNull(viewModel.state.question)
+
+        read.complete(corrected)
+        viewModel.openSet("b1")
+
+        assertEquals(9, viewModel.panel.reps)
+    }
+
+    @Test
+    fun `a set reopened at once has its new numbers`() = test {
+        val viewModel = opened()
+        // The page's own read still has the old ones.
+        past.laterReads = flowOf(corrected)
+
+        viewModel.correctFirstSet()
+        viewModel.openSet("b1")
+
+        assertEquals(9, viewModel.panel.reps)
+    }
+
+    @Test
+    fun `a save that changed nothing doesn't hold up the next`() = test {
+        val viewModel = opened()
+
+        viewModel.openSet("b1")
+        viewModel.save()
+        viewModel.openSet("b2")
+
+        assertEquals("b2", viewModel.panel.setId)
+    }
+
+    @Test
+    fun `a failed read back says so, and takes actions again once read`() = test {
+        val viewModel = opened()
+        past.readFailing = true
+
+        viewModel.correctFirstSet()
+
+        assertTrue(viewModel.state.failed)
+        assertNull(viewModel.state.panel)
+        viewModel.openSet("b1")
+        assertNull(viewModel.state.panel)
+
+        past.readFailing = false
+        viewModel.retry()
+        viewModel.openSet("b1")
+
+        assertEquals("b1", viewModel.panel.setId)
+    }
+
+    @Test
+    fun `a workout gone by the read back closes the page`() = test {
+        val viewModel = opened()
+        past.gate = CompletableDeferred()
+        viewModel.correctFirstSet()
+
+        past.past.emit(null)
+        past.gate!!.complete(Unit)
+
+        assertTrue(viewModel.state.goBack)
+        past.past.emit(workout)
+        viewModel.openSet("b2")
+        assertEquals("b2", viewModel.panel.setId)
+    }
+
+    @Test
+    fun `the panel can't save while its set is being removed`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b2")
+        viewModel.askRemove()
+        past.gate = CompletableDeferred()
+
+        viewModel.remove()
+
+        assertTrue(viewModel.panel.saving)
+        assertFalse(viewModel.panel.canSave)
+        past.accepted = false
+        past.gate!!.complete(Unit)
+        assertFalse(viewModel.panel.saving)
+    }
+
+    @Test
+    fun `the panel can't save while its workout is being deleted`() = test {
+        val viewModel = opened(workout(squat, pullUp))
+        viewModel.openSet("s1")
+        viewModel.askRemove()
+        past.gate = CompletableDeferred()
+
+        viewModel.delete()
+
+        assertFalse(viewModel.panel.canSave)
+        past.gate!!.complete(Unit)
+        assertNull(viewModel.state.panel)
     }
 
     @Test

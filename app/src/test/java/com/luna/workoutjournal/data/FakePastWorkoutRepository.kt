@@ -26,8 +26,17 @@ class FakePastWorkoutRepository : PastWorkoutRepository {
     /** Set to have [workout] fail instead. */
     var readFailing = false
 
-    override fun workout(id: String): Flow<PastWorkout?> =
-        if (readFailing) flow { throw IllegalStateException("The disk is full") } else past
+    /**
+     * What reads started from now on give, while those already watching keep to
+     * [past], as when the database hasn't told them of a change yet.
+     */
+    var laterReads: Flow<PastWorkout?>? = null
+
+    override fun workout(id: String): Flow<PastWorkout?> = if (readFailing) {
+        flow { throw IllegalStateException("The disk is full") }
+    } else {
+        laterReads ?: past
+    }
 
     override suspend fun correctSet(setId: String, weightGrams: Long, reps: Int) =
         change("correct $setId $weightGrams $reps")
