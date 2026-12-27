@@ -8,7 +8,7 @@ Features, in order: **F09**, then **F11** (stacked on F09). F10 is left out: it 
 | Feature | State |
 |---|---|
 | F09 | Built and reviewed, PR open, waiting for the trial ([#13](https://github.com/coleridge113/WorkoutJournal/pull/13)) |
-| F11 | Next |
+| F11 | Planned |
 
 ## Kickoff answers (the user accepted every recommendation)
 1. F09: Settings also holds the default rest time.
@@ -27,7 +27,7 @@ Pushing: **allowed** for the two feature branches, with a draft PR each. Never m
 - Rest ending with the phone locked has not been tried (F04's main risk).
 - Back up `~/keys/workoutjournal.jks` and its password off this Mac.
 - Not confirmed: the rest timer only vibrates.
-- F10 only: create a separate Firebase project.
+- F10 only: the user has created Firebase projects WorkoutJournal and WorkoutJournalDev; console setup is still to be confirmed.
 
 ## Context the next chat would otherwise rediscover
 - The user's phone is often on adb. Set `ANDROID_SERIAL` to the emulator for every `adb` or `installDebug`.
