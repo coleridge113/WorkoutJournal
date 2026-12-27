@@ -79,7 +79,7 @@ class LaunchViewModelTest {
         }
     )
 
-    private fun ready(openWorkoutId: String?, unit: WeightUnit = WeightUnit.KG) =
+    private fun ready(openWorkoutId: String?, unit: WeightUnit? = WeightUnit.KG) =
         LaunchUiState.Ready(openWorkoutId, unit)
 
     private fun TestScope.reading(openWorkout: Flow<OpenWorkout?>) = launching(
@@ -249,12 +249,12 @@ class LaunchViewModelTest {
     }
 
     @Test
-    fun `a failed read of the unit opens in kg`() = test {
+    fun `a failed read of the unit opens without one, at once`() = test {
         workouts.openWorkout.emit(open)
         val viewModel = launchingWith(flow { throw IllegalStateException("The file is broken") })
         runCurrent()
 
-        assertEquals(ready("old"), viewModel.uiState.value)
+        assertEquals(ready("old", null), viewModel.uiState.value)
         // It tries again for as long as it lives, and the test would not end.
         viewModel.viewModelScope.cancel()
     }
@@ -270,7 +270,7 @@ class LaunchViewModelTest {
             }
         )
         runCurrent()
-        assertEquals(ready("old"), viewModel.uiState.value)
+        assertEquals(ready("old", null), viewModel.uiState.value)
 
         advanceTimeBy(1_001)
         assertEquals(ready("old", WeightUnit.LBS), viewModel.uiState.value)
@@ -306,7 +306,7 @@ class LaunchViewModelTest {
         assertEquals(LaunchUiState.Loading, viewModel.uiState.value)
 
         advanceTimeBy(2)
-        assertEquals(ready("old"), viewModel.uiState.value)
+        assertEquals(ready("old", null), viewModel.uiState.value)
     }
 
     @Test
@@ -319,7 +319,7 @@ class LaunchViewModelTest {
             }
         )
         advanceTimeBy(3_001)
-        assertEquals(ready("old"), viewModel.uiState.value)
+        assertEquals(ready("old", null), viewModel.uiState.value)
 
         advanceTimeBy(7_000)
         assertEquals(ready("old", WeightUnit.LBS), viewModel.uiState.value)

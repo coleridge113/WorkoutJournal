@@ -31,11 +31,14 @@ sealed interface LaunchUiState {
     data object Loading : LaunchUiState
 
     /**
-     * With no [openWorkoutId], the app opens on Home. [unit] follows the saved one;
-     * [openWorkoutId] stays as it was opened.
+     * With no [openWorkoutId], the app opens on Home. [unit] follows the saved one
+     * and is null until it has been read; [openWorkoutId] stays as it was opened.
      */
-    data class Ready(val openWorkoutId: String?, val unit: WeightUnit) : LaunchUiState
+    data class Ready(val openWorkoutId: String?, val unit: WeightUnit?) : LaunchUiState
 }
+
+/** An answer from reading the unit; a null one is a read that failed. */
+private data class UnitRead(val unit: WeightUnit?)
 
 /** Reads what the app should open on, while the splash shows. */
 class LaunchViewModel(workouts: WorkoutRepository, home: HomeSource, settings: SettingsRepository) :
@@ -48,15 +51,15 @@ class LaunchViewModel(workouts: WorkoutRepository, home: HomeSource, settings: S
         // A failed one ends in Home too, and its card still offers the workout.
         val read = viewModelScope.async { runCatching { workouts.openWorkout.first()?.id } }
         val homeRead = viewModelScope.async { home.data.first { it.settled } }
-        // Followed for as long as the app is open. Null until it is read.
+        // Followed for as long as the app is open. Null until the read answers or fails.
         var readOnce = false
-        val unit: StateFlow<WeightUnit?> =
+        val unit: StateFlow<UnitRead?> =
             settings.settings
-                .map { it.unit }
+                .map { UnitRead(it.unit) }
                 .onEach { readOnce = true }
                 // A failed read is tried again, keeping the unit last read.
                 .retryWhen { _, _ ->
-                    if (!readOnce) emit(WeightUnit.KG)
+                    if (!readOnce) emit(UnitRead(null))
                     delay(RETRY_MILLIS)
                     true
                 }
@@ -71,7 +74,7 @@ class LaunchViewModel(workouts: WorkoutRepository, home: HomeSource, settings: S
             }
             read.cancel()
             homeRead.cancel()
-            unit.collect { state.value = LaunchUiState.Ready(id, it ?: WeightUnit.KG) }
+            unit.collect { state.value = LaunchUiState.Ready(id, it?.unit) }
         }
     }
 }
