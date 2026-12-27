@@ -1,5 +1,33 @@
 package com.luna.workoutjournal.domain
 
+import java.time.LocalDate
+
+/** A finished workout with what it is compared with. */
+data class FinishedWorkout(
+    val playlistName: String,
+    /** The local date the workout started on. */
+    val date: LocalDate,
+    val volumeGrams: Long,
+    /** As saved when it was finished. */
+    val rating: Rating,
+    /** Of the other finished workouts of this playlist, newest first. */
+    val earlierVolumes: List<Long>,
+    /** Today's list, in order. */
+    val exercises: List<ResultExercise>
+) {
+    /** Null the first time a playlist is done. */
+    val previousVolumeGrams: Long?
+        get() = earlierVolumes.firstOrNull()
+}
+
+/** An exercise's sets in this workout and in the previous one of the playlist. */
+data class ResultExercise(
+    val exerciseId: String,
+    val name: String,
+    val sets: List<SetValues>,
+    val lastTimeSets: List<SetValues>
+)
+
 /** How a finished workout compares, in one line. */
 sealed interface ResultLine {
     data object NewBest : ResultLine

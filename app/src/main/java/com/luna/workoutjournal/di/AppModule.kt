@@ -4,8 +4,10 @@ import android.os.SystemClock
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.RoomExerciseRepository
 import com.luna.workoutjournal.data.RoomPlaylistRepository
+import com.luna.workoutjournal.data.RoomResultRepository
 import com.luna.workoutjournal.data.RoomWorkoutRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.AppDatabase
@@ -60,6 +62,7 @@ fun appModule(
     }
     single { WorkoutQueue(get()) }
     viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get()) }
+    single<ResultRepository> { RoomResultRepository(get()) }
     single<WorkoutRepository> {
         // The zone is read each time: the phone may have travelled.
         RoomWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)

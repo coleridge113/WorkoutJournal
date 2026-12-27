@@ -1,0 +1,172 @@
+package com.luna.workoutjournal.data
+
+import com.luna.workoutjournal.data.db.ExerciseEntity
+import com.luna.workoutjournal.data.db.PlaylistEntity
+import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
+import com.luna.workoutjournal.data.db.SettingsEntity
+import com.luna.workoutjournal.data.db.testDatabase
+import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.Rating
+import com.luna.workoutjournal.domain.ResultExercise
+import com.luna.workoutjournal.domain.SetValues
+import com.luna.workoutjournal.domain.StartResult
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ResultRepositoryTest {
+    private val database = testDatabase()
+    private var now = Instant.parse("2026-12-10T10:00:00Z")
+    private val logging = RoomWorkoutRepository(database, { now }, { ZoneOffset.UTC })
+    private val repository = RoomResultRepository(database)
+
+    @After
+    fun close() = database.close()
+
+    /** Pull and push day, both with a bench press; pull has a row too. */
+    private fun test(body: suspend () -> Unit) = runTest {
+        database.exerciseDao().insert(ExerciseEntity("bench", "Bench", "chest", "barbell", 0))
+        database.exerciseDao().insert(ExerciseEntity("row", "Row", "lats", "barbell", 0))
+        database.exerciseDao().insert(ExerciseEntity("fly", "Fly", "chest", "cable", 0))
+        database.playlistDao().insert(PlaylistEntity("pull", "Pull day"))
+        database.playlistDao().insert(PlaylistEntity("push", "Push day"))
+        database.playlistDao().insert(PlaylistExerciseEntity("a", "pull", "bench", 0, 3, 8, null))
+        database.playlistDao().insert(PlaylistExerciseEntity("b", "pull", "row", 1, 3, 8, null))
+        database.playlistDao().insert(PlaylistExerciseEntity("c", "push", "bench", 0, 3, 8, null))
+        database.settingsDao().save(SettingsEntity())
+        body()
+    }
+
+    private fun on(date: String) {
+        now = Instant.parse("${date}T10:00:00Z")
+    }
+
+    private suspend fun start(playlistId: String = "pull") =
+        (logging.start(playlistId) as StartResult.Started).workoutId
+
+    /** A finished workout with one bench set of 10 reps. */
+    private suspend fun bench(
+        date: String,
+        weightGrams: Long,
+        playlistId: String = "pull"
+    ): String {
+        on(date)
+        val id = start(playlistId)
+        assertTrue(logging.logSet(id, "bench", 1, weightGrams, 10))
+        logging.finish(id)
+        return id
+    }
+
+    @Test
+    fun `a result is compared with the other finished workouts of its playlist`() = test {
+        bench("2026-12-01", 40_000)
+        bench("2026-12-02", 90_000, "push")
+        bench("2026-12-03", 50_000)
+        val last = bench("2026-12-04", 45_000)
+
+        val result = repository.result(last)!!
+
+        assertEquals("Pull day", result.playlistName)
+        assertEquals(LocalDate.parse("2026-12-04"), result.date)
+        assertEquals(450_000L, result.volumeGrams)
+        assertEquals(Rating(null, HeatLevel.THREE), result.rating)
+        assertEquals(listOf(500_000L, 400_000L), result.earlierVolumes)
+        assertEquals(500_000L, result.previousVolumeGrams)
+        assertEquals(
+            listOf(
+                ResultExercise(
+                    "bench",
+                    "Bench",
+                    listOf(SetValues(1, 45_000, 10)),
+                    listOf(SetValues(1, 50_000, 10))
+                ),
+                ResultExercise("row", "Row", emptyList(), emptyList())
+            ),
+            result.exercises
+        )
+    }
+
+    @Test
+    fun `the first workout has nothing before it`() = test {
+        bench("2026-12-01", 90_000, "push")
+        val first = bench("2026-12-02", 40_000)
+
+        val result = repository.result(first)!!
+
+        assertEquals(emptyList<Long>(), result.earlierVolumes)
+        assertNull(result.previousVolumeGrams)
+        assertEquals(emptyList<SetValues>(), result.exercises.first().lastTimeSets)
+    }
+
+    @Test
+    fun `a swapped-in exercise has no last time, and the previous one only its own`() = test {
+        bench("2026-12-01", 40_000)
+        on("2026-12-02")
+        val id = start()
+        assertTrue(logging.swapExercise(id, "bench", "fly", emptyMap()))
+        assertTrue(logging.logSet(id, "fly", 1, 10_000, 12))
+        logging.finish(id)
+
+        val result = repository.result(id)!!
+
+        assertEquals(listOf("fly", "row"), result.exercises.map { it.exerciseId })
+        assertEquals(emptyList<SetValues>(), result.exercises.first().lastTimeSets)
+    }
+
+    @Test
+    fun `no result for an open or missing workout`() = test {
+        val open = start()
+
+        assertNull(repository.result(open))
+        assertNull(repository.result("gone"))
+    }
+
+    @Test
+    fun `an open workout is never counted`() = test {
+        val first = bench("2026-12-01", 40_000)
+        on("2026-12-02")
+        val open = start()
+        assertTrue(logging.logSet(open, "bench", 1, 99_000, 10))
+
+        assertEquals(emptyList<Long>(), repository.result(first)!!.earlierVolumes)
+        assertEquals(1, repository.month(YearMonth.of(2026, 12)).first().size)
+        assertEquals(1, repository.records.first().getValue("pull").count)
+    }
+
+    @Test
+    fun `a month holds its own days only`() = test {
+        bench("2026-11-30", 40_000)
+        val first = bench("2026-12-01", 40_000)
+        val last = bench("2026-12-31", 40_000, "push")
+        bench("2027-01-01", 40_000)
+        database.playlistDao().hide("push", 1)
+
+        val month = repository.month(YearMonth.of(2026, 12)).first()
+
+        assertEquals(setOf(first, last), month.map { it.id }.toSet())
+        // A deleted playlist's workouts stay.
+        assertEquals("Push day", month.single { it.id == last }.playlistName)
+    }
+
+    @Test
+    fun `records are by playlist and follow a finish`() = test {
+        assertEquals(emptySet<String>(), repository.records.first().keys)
+
+        bench("2026-12-01", 40_000)
+        assertEquals(setOf("pull"), repository.records.first().keys)
+
+        val second = bench("2026-12-02", 50_000)
+        val record = repository.records.first().getValue("pull")
+        assertEquals(2, record.count)
+        assertEquals(500_000L, record.bestGrams)
+        assertEquals(second, record.recent.last().id)
+    }
+}

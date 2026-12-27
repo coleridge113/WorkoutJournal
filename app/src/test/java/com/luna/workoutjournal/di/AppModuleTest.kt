@@ -3,6 +3,7 @@ package com.luna.workoutjournal.di
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.ExerciseDao
 import com.luna.workoutjournal.data.db.PlaylistDao
@@ -43,6 +44,7 @@ class AppModuleTest {
         assertNotNull(koin.get<ExerciseRepository>())
         assertNotNull(koin.get<PlaylistRepository>())
         assertNotNull(koin.get<WorkoutRepository>())
+        assertNotNull(koin.get<ResultRepository>())
         assertNotNull(koin.get<ExerciseDao>())
         assertNotNull(koin.get<PlaylistDao>())
         assertNotNull(koin.get<RotationDao>())

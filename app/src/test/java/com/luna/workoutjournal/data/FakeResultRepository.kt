@@ -1,0 +1,38 @@
+package com.luna.workoutjournal.data
+
+import com.luna.workoutjournal.domain.DayWorkout
+import com.luna.workoutjournal.domain.FinishedWorkout
+import com.luna.workoutjournal.domain.PlaylistRecord
+import java.time.YearMonth
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
+
+/** The flows emit nothing until given a value, like a database still loading. */
+class FakeResultRepository : ResultRepository {
+    /** What [result] gives, whatever the id. */
+    var finished: FinishedWorkout? = null
+
+    var failing = false
+
+    val monthWorkouts = MutableSharedFlow<List<DayWorkout>>(replay = 1)
+
+    /** The months asked for. */
+    val months = mutableListOf<YearMonth>()
+
+    val recordsByPlaylist = MutableSharedFlow<Map<String, PlaylistRecord>>(replay = 1)
+
+    /** Set to have [records] fail instead. */
+    var recordsFailing = false
+
+    override val records
+        get() = if (recordsFailing) flow { fail() } else recordsByPlaylist
+
+    override suspend fun result(workoutId: String): FinishedWorkout? {
+        if (failing) fail()
+        return finished
+    }
+
+    override fun month(month: YearMonth) = monthWorkouts.also { months += month }
+
+    private fun fail(): Nothing = throw IllegalStateException("The disk is full")
+}
