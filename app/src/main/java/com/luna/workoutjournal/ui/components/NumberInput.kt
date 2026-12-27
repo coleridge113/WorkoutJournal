@@ -3,6 +3,7 @@ package com.luna.workoutjournal.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,9 +45,14 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import com.luna.workoutjournal.R
+
+private val SidePadding = 12.dp
+private val CursorRoom = 4.dp
 
 /** A plus or minus button beside a number. */
 @Composable
@@ -100,44 +107,58 @@ fun NumberField(
     // Only the box being typed in: another one leaving would end what this one is typing.
     DisposableEffect(Unit) { onDispose { if (focused) commit() } }
 
-    BasicTextField(
-        state = field,
-        modifier = modifier
-            .onFocusChanged {
-                if (it.isFocused != focused) {
-                    focused = it.isFocused
-                    if (it.isFocused) onStart() else onCommit()
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        // A number too long for the box is written smaller, so that all of it shows.
+        val density = LocalDensity.current
+        val room = with(density) { (maxWidth - SidePadding * 2 - CursorRoom).toPx() }
+        val full =
+            measurer.measure(field.text.toString(), textStyle, softWrap = false, maxLines = 1)
+                .size
+        val size = textStyle.fontSize * if (full.width > room) room / full.width else 1f
+        // The box stays as tall as it is with the full size.
+        val height = max(52.dp, with(density) { full.height.toDp() } + 16.dp)
+        BasicTextField(
+            state = field,
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged {
+                    if (it.isFocused != focused) {
+                        focused = it.isFocused
+                        if (it.isFocused) onStart() else onCommit()
+                    }
+                }
+                .semantics { contentDescription = label },
+            textStyle = textStyle.copy(
+                fontSize = size,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Done),
+            onKeyboardAction = { focus.clearFocus() },
+            decorator = { input ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = height)
+                        .background(background, RoundedCornerShape(16.dp))
+                        .padding(horizontal = SidePadding, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (field.text.isEmpty() && !focused) {
+                        Text(
+                            text = stringResource(R.string.blank_value),
+                            style = textStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    input()
                 }
             }
-            .semantics { contentDescription = label },
-        textStyle = textStyle.copy(
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center
-        ),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-        lineLimits = TextFieldLineLimits.SingleLine,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Done),
-        onKeyboardAction = { focus.clearFocus() },
-        decorator = { input ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .background(background, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (field.text.isEmpty() && !focused) {
-                    Text(
-                        text = stringResource(R.string.blank_value),
-                        style = textStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                input()
-            }
-        }
-    )
+        )
+    }
 }
 
 /** A label over a value with a button each side. [value] takes the width between them. */
