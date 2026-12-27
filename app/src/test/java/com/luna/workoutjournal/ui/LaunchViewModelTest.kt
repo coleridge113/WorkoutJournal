@@ -50,7 +50,7 @@ class LaunchViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        settings.settings.tryEmit(inKg)
+        settings.saved.tryEmit(inKg)
     }
 
     @After

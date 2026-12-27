@@ -25,6 +25,7 @@ import com.luna.workoutjournal.ui.playlists.PlanSaver
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
 import com.luna.workoutjournal.ui.rotation.RotationViewModel
+import com.luna.workoutjournal.ui.settings.SettingsViewModel
 import com.luna.workoutjournal.ui.workout.RestAlarm
 import com.luna.workoutjournal.ui.workout.RestMemory
 import com.luna.workoutjournal.ui.workout.RestTimer
@@ -86,6 +87,7 @@ fun appModule(
         PickerViewModel(target, get(), get(), get(), get(), get())
     }
     viewModel { RotationViewModel(get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get()) }
     single { WorkoutQueue(get()) }
     viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get()) }
     single<ResultRepository> { RoomResultRepository(get()) }

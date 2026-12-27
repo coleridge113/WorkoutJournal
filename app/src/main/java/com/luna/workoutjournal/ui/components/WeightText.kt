@@ -49,6 +49,10 @@ fun addedWeightLabel(unit: WeightUnit): Int = unit.pick(R.string.added_kg, R.str
 @StringRes
 fun unitLabel(unit: WeightUnit): Int = unit.pick(R.string.kg, R.string.lb)
 
+/** The unit's name where it is chosen. */
+@StringRes
+fun unitChoice(unit: WeightUnit): Int = unit.pick(R.string.kg, R.string.lbs)
+
 @StringRes
 fun bodyWeightRange(unit: WeightUnit): Int =
     unit.pick(R.string.body_weight_range_kg, R.string.body_weight_range_lb)

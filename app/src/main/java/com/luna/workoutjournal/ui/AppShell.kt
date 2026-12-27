@@ -42,6 +42,7 @@ import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.navigation.PlaylistKey
 import com.luna.workoutjournal.ui.navigation.PlaylistsKey
 import com.luna.workoutjournal.ui.navigation.RotationKey
+import com.luna.workoutjournal.ui.navigation.SettingsKey
 import com.luna.workoutjournal.ui.navigation.TopTab
 import com.luna.workoutjournal.ui.navigation.WorkoutKey
 import com.luna.workoutjournal.ui.navigation.rememberNavigationState
@@ -49,6 +50,7 @@ import com.luna.workoutjournal.ui.playlists.PickerScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistsScreen
 import com.luna.workoutjournal.ui.rotation.RotationScreen
+import com.luna.workoutjournal.ui.settings.SettingsScreen
 import com.luna.workoutjournal.ui.workout.WorkoutScreen
 
 /**
@@ -85,6 +87,9 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                                     onOpenWorkout = navigator::openWorkout,
                                     onEditRotation = {
                                         navigator.showOn(PlaylistsKey, RotationKey)
+                                    },
+                                    onOpenSettings = {
+                                        navigator.navigateFrom(HomeKey, SettingsKey)
                                     }
                                 )
                             }
@@ -121,6 +126,11 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                     entry<RotationKey>(metadata = slideOutOnBack) { key ->
                         PushedPage(state.currentStack.lastOrNull() == key, navigator) {
                             RotationScreen(onBack = { navigator.goBackFrom(key) })
+                        }
+                    }
+                    entry<SettingsKey>(metadata = slideOutOnBack) { key ->
+                        PushedPage(state.currentStack.lastOrNull() == key, navigator) {
+                            SettingsScreen(onBack = { navigator.goBackFrom(key) })
                         }
                     }
                     entry<WorkoutKey>(metadata = slideOutOnBack) { key ->

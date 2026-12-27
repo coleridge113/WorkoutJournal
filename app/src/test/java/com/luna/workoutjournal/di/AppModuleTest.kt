@@ -18,6 +18,7 @@ import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
 import com.luna.workoutjournal.ui.rotation.RotationViewModel
+import com.luna.workoutjournal.ui.settings.SettingsViewModel
 import com.luna.workoutjournal.ui.workout.FakeRestMemory
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
@@ -65,6 +66,7 @@ class AppModuleTest {
                 koin.get<HistoryViewModel>(),
                 koin.get<PlaylistsViewModel>(),
                 koin.get<RotationViewModel>(),
+                koin.get<SettingsViewModel>(),
                 koin.get<PlaylistViewModel> { parametersOf("playlist") },
                 koin.get<PickerViewModel> { parametersOf(PickerTarget.Playlist("playlist")) },
                 koin.get<WorkoutViewModel> { parametersOf("workout") },

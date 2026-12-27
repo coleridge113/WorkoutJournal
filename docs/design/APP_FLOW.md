@@ -35,7 +35,7 @@ This document describes how the app should behave. The screens in `screens/` sho
 
 | Screen | File | Opens from | Leads to |
 | --- | --- | --- | --- |
-| Home | `Main.dc.html` | App launch, tab bar | Workout, Playlists, Edit rotation |
+| Home | `Main.dc.html` | App launch, tab bar | Workout, Playlists, Edit rotation, Settings |
 | Workout | `Workout.dc.html` | Home, Playlists, Playlist detail | Finish, Home |
 | Finish | `Finish.dc.html` | Workout | Home |
 | Playlists | `Playlists.dc.html` | Tab bar, "Change" on Home | Playlist detail, Edit rotation, Workout |
@@ -43,8 +43,9 @@ This document describes how the app should behave. The screens in `screens/` sho
 | Exercise picker | none | Playlist detail | Playlist detail |
 | Edit rotation | `Rotation.dc.html` | "Edit" on Playlists, "Edit rotation" on Home | Playlists |
 | History | `History.dc.html` | Tab bar | none yet |
+| Settings | none | The gear on Home | Home |
 
-The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout, Finish, Playlist detail, Exercise picker and Edit rotation.
+The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout, Finish, Playlist detail, Exercise picker, Edit rotation and Settings.
 
 ## Rules
 
@@ -55,6 +56,8 @@ The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout
 - Workout volume = the sum of all logged sets.
 - **[Proposed]** Save the body weight and share used with each set, so changing them later doesn't alter past workouts.
 - Weights show in kg or lbs, set by the user. Switching units changes only what is shown and typed, never saved history.
+- A weight shows at most two decimals in kg and one in lbs (1 lb = 453.59237 g), rounded half up. Volumes are whole kg or lb.
+- Differences and lift figures are between the numbers shown, so a change too small to show is no change. Colors, percents and "New best" are worked out from what is saved.
 
 ### Heatmap color
 
@@ -128,7 +131,8 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 - **Weight:** the weight you used for your previous set of this exercise today. For the first set, the weight from set 1 last time.
 - **Reps:** the reps from the same set number last time. If last time didn't reach that set, reps are blank.
 - **[Proposed]** With no history, use the weight and reps planned in the playlist.
-- The weight buttons change by 2.5 kg (or 5 lb) and the rep buttons by 1. Weight can't go below 0 and reps can't go below 1.
+- The weight buttons step from the number shown: 2.5 kg, or in lbs to the next multiple of 5 (137.8 → 140 or 135). The rep buttons change by 1. Weight can't go below 0 and reps can't go below 1.
+- A weight is typed in the unit shown and saved to the nearest gram. Text that reads the same as the weight it replaces changes nothing, so a saved weight changes only when you change it.
 
 ### During a workout
 
@@ -203,6 +207,14 @@ Details: [history design](../specs/2026-12-27-history-design.md).
 - **Workouts:** newest first, each with its heat square, volume and comparison. A scrolling filter row ("All", then playlists A to Z) shows once workouts come from two playlists. A deleted playlist's workouts stay under "All".
 - **Lifts:** the heaviest set per exercise over its last five sessions, as a small line, the most recently trained first. An exercise with no weight in any of them shows the most reps in one set.
 
+### Settings
+Short form; the [settings design](../specs/2026-12-27-settings-design.md) has the exact wording and rules.
+
+- Opens from a gear on Home. Every change saves at once.
+- **Weight unit:** kg or lbs, changing every weight in the app.
+- **Body weight:** saving it also corrects an unfinished workout's sets. Past workouts keep the old value.
+- **Default rest:** for exercises without a rest of their own, in steps of 15 seconds from off to 10 minutes.
+
 ## Suggested data model [Proposed]
 
 | Record | Fields |
@@ -269,5 +281,4 @@ Every record's id is a UUID, so the cloud copy can use the same id. Weights are 
 6. **Body weight:** asked the first time an exercise needs it, then changed in Settings.
 
 **Still to design, in the feature that needs it**
-- F09: settings
 - F11: workout detail, editing or deleting a finished workout, earlier months

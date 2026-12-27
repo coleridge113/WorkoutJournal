@@ -1,17 +1,14 @@
 package com.luna.workoutjournal.ui.history
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -42,11 +39,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.ui.components.EmptyTab
 import com.luna.workoutjournal.ui.components.LoadFailed
+import com.luna.workoutjournal.ui.components.PillSwitch
 import com.luna.workoutjournal.ui.components.ScreenColumn
 import com.luna.workoutjournal.ui.components.ScreenTitle
 import com.luna.workoutjournal.ui.components.TabBarClearance
 import com.luna.workoutjournal.ui.theme.Outline
-import com.luna.workoutjournal.ui.theme.Raised
 import org.koin.compose.viewmodel.koinViewModel
 
 private val PILL = RoundedCornerShape(percent = 50)
@@ -151,41 +148,20 @@ private fun Workouts(page: HistoryUiState.Page, list: LazyListState, padding: Pa
 
 @Composable
 private fun ViewSwitch(chosen: HistoryView, onShow: (HistoryView) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Raised, PILL)
-            .padding(4.dp)
-            .selectableGroup()
-    ) {
-        HistoryView.entries.forEach { view ->
-            val selected = view == chosen
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 44.dp)
-                    .clip(PILL)
-                    .background(if (selected) Color.White else Color.Transparent)
-                    .selectable(selected, role = Role.Tab) { onShow(view) },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(
-                        when (view) {
-                            HistoryView.WORKOUTS -> R.string.history_workouts
-                            HistoryView.LIFTS -> R.string.history_lifts
-                        }
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (selected) {
-                        Color.Black
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
-            }
-        }
-    }
+    PillSwitch(
+        choices = HistoryView.entries,
+        chosen = chosen,
+        label = { view ->
+            stringResource(
+                when (view) {
+                    HistoryView.WORKOUTS -> R.string.history_workouts
+                    HistoryView.LIFTS -> R.string.history_lifts
+                }
+            )
+        },
+        role = Role.Tab,
+        onChoose = onShow
+    )
 }
 
 @Composable
