@@ -7,6 +7,7 @@ import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.ui.playlists.HomeCardContent
 import com.luna.workoutjournal.ui.playlists.PlaylistsContent
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
@@ -181,7 +182,14 @@ class StartWorkoutTest {
 
     /** Home's screen, with its playlists shown and watched. */
     private fun TestScope.home(): PlaylistsViewModel {
-        val viewModel = PlaylistsViewModel(playlists, workouts, queue, rest, FakeResultRepository())
+        val viewModel = PlaylistsViewModel(
+            playlists,
+            workouts,
+            queue,
+            rest,
+            FakeResultRepository(),
+            Today { LocalDate.of(2026, 12, 27) }
+        )
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
         return viewModel
     }
