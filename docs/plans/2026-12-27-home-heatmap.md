@@ -1,8 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
-Branch: `feat/home-heatmap`, not created yet. Create it from `main` (PR #9 is merged) and commit the spec, this plan and the tracker edits first.
-State: approved, with all three recommended choices. No code yet; checks not run on `main` since the merge.
+Branch: `feat/home-heatmap`. Task 1 of 6 done; all four checks pass.
+Task 1 also reads `usualGrams` in `finishedOf`, the third query that builds `DayWorkout`.
 Polish landed as: `domain/Today.kt` (`date`, refreshed in `MainActivity.onStart`), `ui/components/Dates.kt` and `Messages.kt`, `NameForm.typed`, `PushedPage` in `AppShell.kt`.
-NEXT: `/freya:build-plan`: the checks, then "Before task 1", then task 1, tests first.
+NEXT: task 2, tests first.
 
 # Home and heatmap plan
 Spec: [home and heatmap design](../specs/2026-12-27-home-heatmap-design.md). Execution: main session, 6 tasks in order. Read the spec first: copy, limits and rules are there and not repeated here.

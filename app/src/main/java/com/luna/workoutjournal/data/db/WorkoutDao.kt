@@ -112,7 +112,7 @@ interface WorkoutDao {
     /** The finished workouts that started on [first] to [last]. */
     @Query(
         "SELECT workout.id, workout.date, playlist.name AS playlistName, " +
-            "workout.volumeGrams, workout.level " +
+            "workout.volumeGrams, workout.level, workout.usualGrams " +
             "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
             "WHERE workout.finishedAt IS NOT NULL AND workout.date BETWEEN :first AND :last " +
             "ORDER BY workout.startedAt"
@@ -122,7 +122,7 @@ interface WorkoutDao {
     /** Every finished workout, the latest start first. */
     @Query(
         "SELECT workout.playlistId, workout.id, workout.date, playlist.name AS playlistName, " +
-            "workout.volumeGrams, workout.level " +
+            "workout.volumeGrams, workout.level, workout.usualGrams " +
             "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
             "WHERE workout.finishedAt IS NOT NULL " +
             "ORDER BY workout.startedAt DESC"
@@ -132,7 +132,7 @@ interface WorkoutDao {
     /** The finished workouts of one playlist, the latest start first. */
     @Query(
         "SELECT workout.id, workout.date, playlist.name AS playlistName, " +
-            "workout.volumeGrams, workout.level " +
+            "workout.volumeGrams, workout.level, workout.usualGrams " +
             "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
             "WHERE workout.playlistId = :playlistId AND workout.finishedAt IS NOT NULL " +
             "ORDER BY workout.startedAt DESC"

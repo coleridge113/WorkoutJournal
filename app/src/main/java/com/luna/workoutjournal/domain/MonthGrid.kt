@@ -10,7 +10,9 @@ data class DayWorkout(
     val date: LocalDate,
     val playlistName: String,
     val volumeGrams: Long,
-    val level: HeatLevel
+    val level: HeatLevel,
+    /** As saved when it was finished; null with too few earlier workouts. */
+    val usualGrams: Long? = null
 )
 
 enum class DayTime {
@@ -28,7 +30,14 @@ data class DaySquare(
 )
 
 /** A month laid out in weeks that start on Sunday: [blanks] squares, then the days. */
-data class MonthGrid(val blanks: Int, val days: List<DaySquare>)
+data class MonthGrid(val blanks: Int, val days: List<DaySquare>) {
+    /** Lifted in the month. */
+    val totalGrams: Long
+        get() = days.sumOf { day -> day.workouts.sumOf { it.volumeGrams } }
+
+    val weeks: Int
+        get() = (blanks + days.size + 6) / 7
+}
 
 fun monthGrid(month: YearMonth, today: LocalDate, workouts: List<DayWorkout>): MonthGrid {
     val byDate = workouts.groupBy { it.date }
