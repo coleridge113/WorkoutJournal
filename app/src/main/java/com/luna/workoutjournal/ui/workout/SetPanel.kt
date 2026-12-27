@@ -23,9 +23,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.formatKg
 import com.luna.workoutjournal.ui.components.NumberRow
-import com.luna.workoutjournal.ui.playlists.SaveFailed
-import com.luna.workoutjournal.ui.playlists.formatKg
+import com.luna.workoutjournal.ui.components.SaveFailed
 
 /** A logged set's weight and reps, saved by the button. */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -33,6 +33,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
+import com.luna.workoutjournal.ui.components.chipColors
+import com.luna.workoutjournal.ui.components.nameError
 
 /** Your own exercise: name, main muscle, and whether it uses your body weight. */
 @OptIn(ExperimentalMaterial3Api::class)

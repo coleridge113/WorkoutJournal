@@ -31,9 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
+import com.luna.workoutjournal.domain.formatKg
 import com.luna.workoutjournal.domain.parseKg
-import com.luna.workoutjournal.ui.playlists.SaveFailed
-import com.luna.workoutjournal.ui.playlists.formatKg
+import com.luna.workoutjournal.ui.components.SaveFailed
 
 @Composable
 fun BodyWeightDialog(

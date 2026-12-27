@@ -70,10 +70,10 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.formatKg
 import com.luna.workoutjournal.ui.components.NumberField
+import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepButton
-import com.luna.workoutjournal.ui.playlists.SaveFailed
-import com.luna.workoutjournal.ui.playlists.formatKg
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 

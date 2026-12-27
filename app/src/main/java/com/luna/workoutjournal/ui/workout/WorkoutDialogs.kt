@@ -20,12 +20,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.luna.workoutjournal.R
-import com.luna.workoutjournal.ui.playlists.SaveFailed
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-// The app's words are English, so its dates are too.
-private val questionDate = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
+import com.luna.workoutjournal.ui.components.SaveFailed
+import com.luna.workoutjournal.ui.components.weekdayAndDate
 
 /** The questions about finishing, discarding and a workout left for hours. */
 @Composable
@@ -65,7 +61,7 @@ fun WorkoutDialog(question: WorkoutQuestion, viewModel: WorkoutViewModel) {
             title = stringResource(
                 R.string.stale_title,
                 question.playlistName,
-                questionDate.format(question.date)
+                weekdayAndDate.format(question.date)
             ),
             failed = question.failed,
             // Back leaves the workout open, as it does on the screen.

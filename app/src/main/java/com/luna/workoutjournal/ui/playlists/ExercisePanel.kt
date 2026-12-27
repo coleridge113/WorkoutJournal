@@ -31,8 +31,10 @@ import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.formatKg
 import com.luna.workoutjournal.domain.restLength
 import com.luna.workoutjournal.ui.components.NumberRow
+import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepButton
 import com.luna.workoutjournal.ui.theme.Destructive
 import com.luna.workoutjournal.ui.workout.formatRest

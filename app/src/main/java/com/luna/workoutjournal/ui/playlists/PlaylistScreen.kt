@@ -49,17 +49,16 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.ui.components.RecentTotals
+import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.theme.Background
 import com.luna.workoutjournal.ui.theme.Destructive
 import com.luna.workoutjournal.ui.workout.StartWorkoutHost
@@ -279,15 +278,6 @@ private fun StartButton(onClick: () -> Unit) {
     ) {
         Text(stringResource(R.string.start_workout))
     }
-}
-
-@Composable
-fun SaveFailed(modifier: Modifier = Modifier) {
-    Text(
-        text = stringResource(R.string.save_failed),
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    )
 }
 
 @Composable

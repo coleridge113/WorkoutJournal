@@ -39,20 +39,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.ExerciseChange
 import com.luna.workoutjournal.domain.ResultLine
+import com.luna.workoutjournal.domain.formatKg
 import com.luna.workoutjournal.domain.volumeKgText
 import com.luna.workoutjournal.ui.components.MonthHeatmap
 import com.luna.workoutjournal.ui.components.WarmUp
-import com.luna.workoutjournal.ui.playlists.formatKg
+import com.luna.workoutjournal.ui.components.weekdayAndDate
 import com.luna.workoutjournal.ui.theme.HeatColors
 import com.luna.workoutjournal.ui.theme.archivo
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.abs
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-
-// The app's words are English, so its dates are too.
-private val headingDate = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
 private val totalStyle = TextStyle(
     fontFamily = archivo(850, 115f),
@@ -134,7 +130,7 @@ private fun Total(page: FinishUiState.Page) {
             text = stringResource(
                 R.string.finish_heading,
                 page.playlistName,
-                headingDate.format(page.date)
+                weekdayAndDate.format(page.date)
             ),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant

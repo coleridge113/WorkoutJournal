@@ -46,8 +46,6 @@ import com.luna.workoutjournal.ui.theme.Outline
 import com.luna.workoutjournal.ui.theme.TextPrimary
 import com.luna.workoutjournal.ui.theme.heatColor
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -60,9 +58,6 @@ private const val GROWTH = 0.18f
 
 // CSS ease-out.
 private val EaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
-
-// The app's words are English, so its dates are too.
-private val dayDate = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
 /** A month of squares in weeks, with [outlined] ringed in white. */
 @Composable
@@ -187,5 +182,5 @@ private fun DaySquare.description(): String? {
     val spoken = workouts.map {
         stringResource(R.string.day_workout, it.playlistName, volumeKgText(it.volumeGrams))
     }
-    return (listOf(dayDate.format(date)) + spoken).joinToString(". ")
+    return (listOf(weekdayAndDate.format(date)) + spoken).joinToString(". ")
 }
