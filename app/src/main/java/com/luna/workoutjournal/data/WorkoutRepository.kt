@@ -429,10 +429,7 @@ class RoomWorkoutRepository(
             workouts.delete(workout)
             return FinishResult.Discarded
         }
-        val volume =
-            sets.sumOf {
-                setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
-            }
+        val volume = sets.volumeGrams()
         val rating = rateWorkout(volume, workouts.finishedVolumes(workout.playlistId))
         val finishing = now().toEpochMilli()
         // A workout left for hours ended with its last set, not now.
@@ -472,6 +469,10 @@ private fun WorkoutEntity.savedResult() = FinishResult.Finished(
 internal fun requireSetValues(weightGrams: Long, reps: Int) {
     require(reps >= 1) { "A set needs at least one rep" }
     require(weightGrams >= 0) { "Weight can't be below 0" }
+}
+
+internal fun List<LoggedSetEntity>.volumeGrams() = sumOf {
+    setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
 }
 
 private fun LoggedSetEntity.toValues() = SetValues(setNumber, weightGrams, reps)

@@ -8,6 +8,7 @@ import androidx.room3.Query
 import androidx.room3.Update
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.FinishedSummary
+import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.LiftSet
 import com.luna.workoutjournal.domain.OpenWorkout
 import java.time.LocalDate
@@ -57,6 +58,40 @@ interface WorkoutDao {
             "workoutId IN (SELECT id FROM workout WHERE finishedAt IS NULL)"
     )
     suspend fun correctOpenSet(setId: String, weightGrams: Long, reps: Int): Int
+
+    /** As [correctOpenSet], for a finished workout. */
+    @Query(
+        "UPDATE logged_set SET weightGrams = :weightGrams, reps = :reps " +
+            "WHERE id = :setId AND " +
+            "workoutId IN (SELECT id FROM workout WHERE finishedAt IS NOT NULL)"
+    )
+    suspend fun correctFinishedSet(setId: String, weightGrams: Long, reps: Int)
+
+    @Query("SELECT * FROM logged_set WHERE id = :id")
+    suspend fun set(id: String): LoggedSetEntity?
+
+    /** Changes the number only. */
+    @Query("UPDATE logged_set SET setNumber = :setNumber WHERE id = :id")
+    suspend fun renumber(id: String, setNumber: Int)
+
+    /** Changes a finished workout's results only. */
+    @Query(
+        "UPDATE workout SET volumeGrams = :volumeGrams, usualGrams = :usualGrams, " +
+            "level = :level WHERE id = :id AND finishedAt IS NOT NULL"
+    )
+    suspend fun updateResults(id: String, volumeGrams: Long, usualGrams: Long?, level: HeatLevel)
+
+    /**
+     * Volumes of the finished workouts of a playlist that come before the one
+     * with this start and id, newest first.
+     */
+    @Query(
+        "SELECT volumeGrams FROM workout " +
+            "WHERE playlistId = :playlistId AND finishedAt IS NOT NULL " +
+            "AND (startedAt < :startedAt OR (startedAt = :startedAt AND id < :id)) " +
+            "ORDER BY startedAt DESC, id DESC"
+    )
+    suspend fun volumesBefore(playlistId: String, startedAt: Long, id: String): List<Long>
 
     /** Finished workouts keep the body weight they were lifted at. */
     @Query(
