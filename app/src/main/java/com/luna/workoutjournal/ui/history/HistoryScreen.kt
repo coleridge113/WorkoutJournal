@@ -82,6 +82,7 @@ private fun Page(
 ) {
     // Kept here, so each view holds its place while the other is shown.
     val workoutList = rememberLazyListState()
+    val liftList = rememberLazyListState()
     val navigationBar =
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listPadding = PaddingValues(bottom = TabBarClearance + navigationBar)
@@ -108,8 +109,24 @@ private fun Page(
                 Workouts(page, workoutList, listPadding)
             }
 
-            HistoryView.LIFTS -> Unit
+            HistoryView.LIFTS -> Lifts(page, liftList, listPadding)
         }
+    }
+}
+
+@Composable
+private fun Lifts(page: HistoryUiState.Page, list: LazyListState, padding: PaddingValues) {
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding) {
+        // Always first, so a list at the top shows a newly trained exercise.
+        item {
+            Text(
+                text = stringResource(R.string.lifts_heading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+        }
+        items(page.lifts, key = { it.exerciseId }) { LiftRow(it) }
     }
 }
 

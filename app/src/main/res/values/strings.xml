@@ -236,4 +236,27 @@
     <string name="history_above" formatted="false">+%1$d%%</string>
     <string name="history_below" formatted="false">−%1$d%%</string>
     <string name="history_usual">Usual</string>
+
+    <string name="lifts_heading">Heaviest set, last five sessions</string>
+    <string name="lift_added_kg">+%1$s kg</string>
+    <string name="lift_up_kg">Up %1$s kg</string>
+    <string name="lift_down_kg">Down %1$s kg</string>
+    <string name="lift_no_change">No change</string>
+    <string name="lift_first_session">First session</string>
+    <plurals name="lift_reps">
+        <item quantity="one">%1$d rep</item>
+        <item quantity="other">%1$d reps</item>
+    </plurals>
+    <plurals name="lift_up_reps">
+        <item quantity="one">Up %1$d rep</item>
+        <item quantity="other">Up %1$d reps</item>
+    </plurals>
+    <plurals name="lift_down_reps">
+        <item quantity="one">Down %1$d rep</item>
+        <item quantity="other">Down %1$d reps</item>
+    </plurals>
+    <plurals name="lift_over_sessions">
+        <item quantity="one">%1$s over the last %2$d session</item>
+        <item quantity="other">%1$s over the last %2$d sessions</item>
+    </plurals>
 </resources>
