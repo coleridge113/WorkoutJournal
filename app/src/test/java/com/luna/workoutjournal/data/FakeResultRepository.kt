@@ -4,6 +4,7 @@ import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.FinishedWorkout
 import com.luna.workoutjournal.domain.PlaylistRecord
 import java.time.YearMonth
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -16,6 +17,12 @@ class FakeResultRepository : ResultRepository {
     var failing = false
 
     val monthWorkouts = MutableSharedFlow<List<DayWorkout>>(replay = 1)
+
+    /** Months that answer apart from [monthWorkouts]. */
+    val otherMonths = mutableMapOf<YearMonth, MutableSharedFlow<List<DayWorkout>>>()
+
+    /** Set to have [month] fail instead. */
+    var monthFailing = false
 
     /** The months asked for. */
     val months = mutableListOf<YearMonth>()
@@ -35,7 +42,11 @@ class FakeResultRepository : ResultRepository {
         return finished
     }
 
-    override fun month(month: YearMonth) = monthWorkouts.also { months += month }
+    override fun month(month: YearMonth): Flow<List<DayWorkout>> {
+        months += month
+        if (monthFailing) return flow { fail() }
+        return otherMonths[month] ?: monthWorkouts
+    }
 
     private fun fail(): Nothing = throw IllegalStateException("The disk is full")
 }

@@ -17,6 +17,7 @@ import com.luna.workoutjournal.ui.workout.FakeRestMemory
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -59,9 +60,13 @@ class AppModuleTest {
 
         assertNotNull(koin.get<FinishViewModel> { parametersOf("workout") })
 
-        // It reads the database as soon as it is built. A read that ends after the
-        // reset below has no main thread to return to, and fails a later test.
-        runBlocking { launch.viewModelScope.coroutineContext.job.cancelAndJoin() }
+        // It reads the database as soon as it is built, and Home's source keeps reading.
+        // A read that ends after the reset below has no main thread to return to, and
+        // fails a later test.
+        runBlocking {
+            launch.viewModelScope.coroutineContext.job.cancelAndJoin()
+            koin.get<CoroutineScope>().coroutineContext.job.cancelAndJoin()
+        }
         app.close()
         database.close()
         Dispatchers.resetMain()
