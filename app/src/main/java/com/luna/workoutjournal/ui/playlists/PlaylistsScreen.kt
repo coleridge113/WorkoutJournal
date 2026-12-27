@@ -65,12 +65,16 @@ fun PlaylistsScreen(
 
     ScreenColumn(modifier, spacing = 20.dp) {
         ScreenTitle(stringResource(R.string.tab_playlists)) {
-            if (content is PlaylistsContent.Playlists) NewPlaylistButton(viewModel::askName)
+            if (content is PlaylistsContent.Playlists) {
+                NewPlaylistButton(
+                    viewModel.newPlaylist::askName
+                )
+            }
         }
         when (content) {
             PlaylistsContent.Loading -> Unit
 
-            PlaylistsContent.None -> FirstPlaylist(state, viewModel)
+            PlaylistsContent.None -> FirstPlaylist(state.creation, viewModel.newPlaylist)
 
             is PlaylistsContent.Playlists -> {
                 if (content.rotation.isNotEmpty()) RotationCard(content.rotation)
@@ -92,7 +96,7 @@ fun PlaylistsScreen(
         }
     }
     // A new playlist opens on top of this tab, so there is no tab to change.
-    PlaylistCreation(state, viewModel, onShowPlaylists, onOpenPlaylist)
+    PlaylistCreation(state.creation, viewModel.newPlaylist, onShowPlaylists, onOpenPlaylist)
     StartWorkoutHost(state.start, viewModel.starter, onOpenWorkout)
 }
 

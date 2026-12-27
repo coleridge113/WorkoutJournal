@@ -35,7 +35,7 @@ fun HomeScreen(
         when (val content = state.content) {
             PlaylistsContent.Loading -> Unit
 
-            PlaylistsContent.None -> FirstPlaylist(state, viewModel)
+            PlaylistsContent.None -> FirstPlaylist(state.creation, viewModel.newPlaylist)
 
             is PlaylistsContent.Playlists -> {
                 content.card?.let {
@@ -61,6 +61,6 @@ fun HomeScreen(
             }
         }
     }
-    PlaylistCreation(state, viewModel, onShowPlaylists, onOpenPlaylist)
+    PlaylistCreation(state.creation, viewModel.newPlaylist, onShowPlaylists, onOpenPlaylist)
     StartWorkoutHost(state.start, viewModel.starter, onOpenWorkout)
 }

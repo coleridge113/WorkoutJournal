@@ -64,6 +64,25 @@ class PlaylistsViewModelTest {
 
     private val PlaylistsViewModel.state get() = uiState.value
 
+    private fun PlaylistsViewModel.askName() = newPlaylist.askName()
+
+    private fun PlaylistsViewModel.nameChanged(name: String) = newPlaylist.nameChanged(name)
+
+    private fun PlaylistsViewModel.closeName() = newPlaylist.closeName()
+
+    private fun PlaylistsViewModel.create(name: String) = newPlaylist.create(name)
+
+    private fun PlaylistsViewModel.playlistOpened() = newPlaylist.playlistOpened()
+
+    private fun PlaylistsViewModel.askAboutStarters() = newPlaylist.askAboutStarters()
+
+    private fun PlaylistsViewModel.dismissStarters() = newPlaylist.dismissStarters()
+
+    private fun PlaylistsViewModel.createStarters(filled: Boolean) =
+        newPlaylist.createStarters(filled)
+
+    private fun PlaylistsViewModel.playlistsTabShown() = newPlaylist.playlistsTabShown()
+
     private val PlaylistsViewModel.names
         get() = (state.content as PlaylistsContent.Playlists).playlists.map { it.name }
 
@@ -128,13 +147,13 @@ class PlaylistsViewModelTest {
 
         viewModel.create(" Upper body ")
 
-        assertNull(viewModel.state.nameForm)
-        assertFalse(viewModel.state.saving)
-        assertEquals("id of Upper body", viewModel.state.openPlaylistId)
+        assertNull(viewModel.state.creation.nameForm)
+        assertFalse(viewModel.state.creation.saving)
+        assertEquals("id of Upper body", viewModel.state.creation.openPlaylistId)
 
         viewModel.playlistOpened()
 
-        assertNull(viewModel.state.openPlaylistId)
+        assertNull(viewModel.state.creation.openPlaylistId)
     }
 
     @Test
@@ -145,13 +164,13 @@ class PlaylistsViewModelTest {
 
         viewModel.create("push day")
 
-        assertEquals("push day", viewModel.state.nameForm?.name)
-        assertEquals(NameCheck.Taken("Push day"), viewModel.state.nameForm?.problem)
-        assertNull(viewModel.state.openPlaylistId)
+        assertEquals("push day", viewModel.state.creation.nameForm?.name)
+        assertEquals(NameCheck.Taken("Push day"), viewModel.state.creation.nameForm?.problem)
+        assertNull(viewModel.state.creation.openPlaylistId)
 
         viewModel.nameChanged("push day 2")
 
-        assertEquals(NameForm("push day 2"), viewModel.state.nameForm)
+        assertEquals(NameForm("push day 2"), viewModel.state.creation.nameForm)
     }
 
     @Test
@@ -163,13 +182,13 @@ class PlaylistsViewModelTest {
 
         viewModel.create("Upper body")
 
-        assertEquals(NameForm("Upper body", failed = true), viewModel.state.nameForm)
-        assertFalse(viewModel.state.saving)
+        assertEquals(NameForm("Upper body", failed = true), viewModel.state.creation.nameForm)
+        assertFalse(viewModel.state.creation.saving)
 
         repository.failing = false
         viewModel.create("Upper body")
 
-        assertEquals("id of Upper body", viewModel.state.openPlaylistId)
+        assertEquals("id of Upper body", viewModel.state.creation.openPlaylistId)
     }
 
     @Test
@@ -182,7 +201,7 @@ class PlaylistsViewModelTest {
         viewModel.create("Upper body")
         viewModel.create("Upper body")
 
-        assertTrue(viewModel.state.saving)
+        assertTrue(viewModel.state.creation.saving)
         repository.gate?.complete(Unit)
         assertEquals(listOf("Upper body"), repository.creates)
     }
@@ -197,7 +216,7 @@ class PlaylistsViewModelTest {
 
         viewModel.closeName()
 
-        assertEquals("Upper body", viewModel.state.nameForm?.name)
+        assertEquals("Upper body", viewModel.state.creation.nameForm?.name)
     }
 
     @Test
@@ -210,7 +229,7 @@ class PlaylistsViewModelTest {
         viewModel.closeName()
         viewModel.askName()
 
-        assertEquals(NameForm(), viewModel.state.nameForm)
+        assertEquals(NameForm(), viewModel.state.creation.nameForm)
     }
 
     @Test
@@ -218,17 +237,17 @@ class PlaylistsViewModelTest {
         repository.show()
         val (viewModel, _) = watched()
         viewModel.askAboutStarters()
-        assertTrue(viewModel.state.askingAboutStarters)
+        assertTrue(viewModel.state.creation.askingAboutStarters)
 
         viewModel.createStarters(filled = true)
 
-        assertFalse(viewModel.state.askingAboutStarters)
+        assertFalse(viewModel.state.creation.askingAboutStarters)
         assertEquals(listOf(true), repository.starters)
-        assertTrue(viewModel.state.showPlaylistsTab)
+        assertTrue(viewModel.state.creation.showPlaylistsTab)
 
         viewModel.playlistsTabShown()
 
-        assertFalse(viewModel.state.showPlaylistsTab)
+        assertFalse(viewModel.state.creation.showPlaylistsTab)
     }
 
     @Test
@@ -240,7 +259,7 @@ class PlaylistsViewModelTest {
         viewModel.createStarters(filled = false)
 
         assertEquals(listOf(false), repository.starters)
-        assertTrue(viewModel.state.showPlaylistsTab)
+        assertTrue(viewModel.state.creation.showPlaylistsTab)
     }
 
     @Test
@@ -251,7 +270,7 @@ class PlaylistsViewModelTest {
 
         viewModel.dismissStarters()
 
-        assertFalse(viewModel.state.askingAboutStarters)
+        assertFalse(viewModel.state.creation.askingAboutStarters)
         assertTrue(repository.starters.isEmpty())
         assertEquals(PlaylistsContent.None, viewModel.state.content)
     }
@@ -268,8 +287,8 @@ class PlaylistsViewModelTest {
         viewModel.askAboutStarters()
         viewModel.askName()
 
-        assertFalse(viewModel.state.askingAboutStarters)
-        assertNull(viewModel.state.nameForm)
+        assertFalse(viewModel.state.creation.askingAboutStarters)
+        assertNull(viewModel.state.creation.nameForm)
         repository.gate?.complete(Unit)
         assertEquals(listOf(true), repository.starters)
     }
@@ -283,13 +302,13 @@ class PlaylistsViewModelTest {
 
         viewModel.createStarters(filled = true)
 
-        assertTrue(viewModel.state.startersFailed)
-        assertFalse(viewModel.state.saving)
-        assertFalse(viewModel.state.showPlaylistsTab)
+        assertTrue(viewModel.state.creation.startersFailed)
+        assertFalse(viewModel.state.creation.saving)
+        assertFalse(viewModel.state.creation.showPlaylistsTab)
 
         viewModel.askAboutStarters()
 
-        assertFalse(viewModel.state.startersFailed)
+        assertFalse(viewModel.state.creation.startersFailed)
     }
 
     @Test
