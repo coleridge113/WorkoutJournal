@@ -90,7 +90,7 @@ interface WorkoutDao {
         "SELECT playlist.name AS playlistName, workout.volumeGrams " +
             "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
             "WHERE workout.finishedAt IS NOT NULL " +
-            "ORDER BY workout.startedAt DESC LIMIT 1"
+            "ORDER BY workout.startedAt DESC, workout.id DESC LIMIT 1"
     )
     fun lastFinished(): Flow<FinishedSummary?>
 
@@ -98,7 +98,7 @@ interface WorkoutDao {
     @Query(
         "SELECT volumeGrams FROM workout " +
             "WHERE playlistId = :playlistId AND finishedAt IS NOT NULL " +
-            "ORDER BY startedAt DESC"
+            "ORDER BY startedAt DESC, id DESC"
     )
     suspend fun finishedVolumes(playlistId: String): List<Long>
 
@@ -106,7 +106,7 @@ interface WorkoutDao {
     @Query(
         "SELECT * FROM workout " +
             "WHERE playlistId = :playlistId AND id != :id AND finishedAt IS NOT NULL " +
-            "ORDER BY startedAt DESC"
+            "ORDER BY startedAt DESC, id DESC"
     )
     suspend fun otherFinished(playlistId: String, id: String): List<WorkoutEntity>
 
@@ -116,7 +116,7 @@ interface WorkoutDao {
             "workout.volumeGrams, workout.level, workout.usualGrams " +
             "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
             "WHERE workout.finishedAt IS NOT NULL AND workout.date BETWEEN :first AND :last " +
-            "ORDER BY workout.startedAt"
+            "ORDER BY workout.startedAt, workout.id"
     )
     fun finishedBetween(first: LocalDate, last: LocalDate): Flow<List<DayWorkout>>
 
@@ -126,7 +126,7 @@ interface WorkoutDao {
             "workout.volumeGrams, workout.level, workout.usualGrams " +
             "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
             "WHERE workout.finishedAt IS NOT NULL " +
-            "ORDER BY workout.startedAt DESC"
+            "ORDER BY workout.startedAt DESC, workout.id DESC"
     )
     fun finishedByPlaylist(): Flow<List<PlaylistWorkoutRow>>
 
@@ -138,7 +138,7 @@ interface WorkoutDao {
             "logged_set.workoutId, workout.startedAt, logged_set.weightGrams, " +
             "logged_set.reps, logged_set.sharePercent, " +
             "DENSE_RANK() OVER (PARTITION BY logged_set.exerciseId " +
-            "ORDER BY workout.startedAt DESC, workout.id) AS recency " +
+            "ORDER BY workout.startedAt DESC, workout.id DESC) AS recency " +
             "FROM logged_set " +
             "JOIN workout ON workout.id = logged_set.workoutId " +
             "JOIN exercise ON exercise.id = logged_set.exerciseId " +
@@ -153,7 +153,7 @@ interface WorkoutDao {
             "workout.volumeGrams, workout.level, workout.usualGrams " +
             "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
             "WHERE workout.playlistId = :playlistId AND workout.finishedAt IS NOT NULL " +
-            "ORDER BY workout.startedAt DESC"
+            "ORDER BY workout.startedAt DESC, workout.id DESC"
     )
     fun finishedOf(playlistId: String): Flow<List<DayWorkout>>
 
@@ -167,7 +167,7 @@ interface WorkoutDao {
             "SELECT workout.id FROM workout " +
             "JOIN logged_set ON logged_set.workoutId = workout.id " +
             "WHERE logged_set.exerciseId = :exerciseId AND workout.finishedAt IS NOT NULL " +
-            "ORDER BY workout.startedAt DESC LIMIT 1) " +
+            "ORDER BY workout.startedAt DESC, workout.id DESC LIMIT 1) " +
             "ORDER BY setNumber"
     )
     suspend fun lastTimeSets(exerciseId: String): List<LoggedSetEntity>

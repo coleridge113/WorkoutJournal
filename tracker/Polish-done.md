@@ -44,3 +44,4 @@
 | P40 | The five DAO singletons in `AppModule.kt` are resolved only by `AppModuleTest`. Remove them and those assertions. | Fixed | Removed. |
 | P41 | "Keep today current" lives inside `PlaylistsScreen` with its own `LocalDate.now()`. Use one injected, testable source of today that view models put in their state. | Fixed | `domain/Today.kt`, refreshed when the app comes back to the front. F06 uses it. |
 | P42 | Unit tests fail now and then: a Room read left by an earlier test resumes on `Dispatchers.Main` after it is reset, and the next `LaunchViewModelTest` reports it. Find the test that leaks (`AppModuleTest` is a suspect) and cancel its work before the reset. | Fixed | `AppModuleTest` now finishes the launch read before resetting the main thread. |
+| P56 | Two orders for workouts with the same start time | Fixed | One order everywhere: of equal starts the higher id is the later. |

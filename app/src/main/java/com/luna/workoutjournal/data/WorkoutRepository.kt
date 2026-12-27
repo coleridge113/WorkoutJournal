@@ -469,14 +469,14 @@ private fun WorkoutEntity.savedResult() = FinishResult.Finished(
     rating = Rating(usualGrams, checkNotNull(level))
 )
 
-private fun requireSetValues(weightGrams: Long, reps: Int) {
+internal fun requireSetValues(weightGrams: Long, reps: Int) {
     require(reps >= 1) { "A set needs at least one rep" }
     require(weightGrams >= 0) { "Weight can't be below 0" }
 }
 
 private fun LoggedSetEntity.toValues() = SetValues(setNumber, weightGrams, reps)
 
-private fun LoggedSetEntity.toWorkoutSet() = WorkoutSet(
+internal fun LoggedSetEntity.toWorkoutSet() = WorkoutSet(
     id = id,
     setNumber = setNumber,
     weightGrams = weightGrams,

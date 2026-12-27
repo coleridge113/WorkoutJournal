@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
+import com.luna.workoutjournal.data.PastWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.SettingsRepository
@@ -57,6 +58,7 @@ class AppModuleTest {
         assertNotNull(koin.get<PlaylistRepository>())
         assertNotNull(koin.get<WorkoutRepository>())
         assertNotNull(koin.get<ResultRepository>())
+        assertNotNull(koin.get<PastWorkoutRepository>())
         assertNotNull(koin.get<SettingsRepository>())
         assertNotNull(koin.get<RestTimer>())
         val viewModels =

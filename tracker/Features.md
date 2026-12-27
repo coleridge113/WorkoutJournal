@@ -6,7 +6,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 |---|---|---|---|---|---|
 | F09 | Settings: kg/lbs, body weight, default rest | Building | [spec](../docs/specs/2026-12-27-settings-design.md) | [plan](../docs/plans/2026-12-27-settings.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship F09`; reviewed at 848088d; [draft PR #13](https://github.com/coleridge113/WorkoutJournal/pull/13) |
 | F10 | Sign-in and cloud sync | Idea | – | – | User creates a Firebase project, then `/freya:plan-feature F10` |
-| F11 | Workout detail, fixing mistakes, past months | Planned | [spec](../docs/specs/2026-12-27-workout-detail-design.md) | [plan](../docs/plans/2026-12-27-workout-detail.md) | Build on Sonnet: `/freya:build-plan` |
+| F11 | Workout detail, fixing mistakes, past months | Building | [spec](../docs/specs/2026-12-27-workout-detail-design.md) | [plan](../docs/plans/2026-12-27-workout-detail.md) | Build on Sonnet: `/freya:build-plan` |
 
 ### F10 seed notes
 - Signing in with local data must upload or merge it, never delete it. Decide merge rules here.

@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
 Branch: `feat/workout-detail`, stacked on `feat/settings` (F09, draft PR #13). Local, not pushed.
-State: planned on autopilot, nothing built.
-NEXT: task 1, the ordering tests in `ResultRepositoryTest`.
+State: task 1 of 6 done, all four checks pass.
+NEXT: task 2, fixing and deleting, tests first in `PastWorkoutRepositoryTest`.
 
 # Workout detail plan
 Spec: [workout detail design](../specs/2026-12-27-workout-detail-design.md). Execution: main session, 6 tasks in order. Read the spec first: copy, rules, decision and risk numbers (R1 to R13) are there and not repeated here.
