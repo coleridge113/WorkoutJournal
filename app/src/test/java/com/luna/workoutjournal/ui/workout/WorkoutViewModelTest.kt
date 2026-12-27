@@ -43,7 +43,12 @@ class WorkoutViewModelTest {
 
     /** Added to the test's time to make the time since the phone started. */
     private var away = 0L
-    private val rest = RestTimer(alarm) { dispatcher.scheduler.currentTime + away }
+    private val memory = FakeRestMemory()
+    private val rest = newRest()
+
+    private fun newRest() = RestTimer(alarm, memory, { clock }) {
+        dispatcher.scheduler.currentTime + away
+    }
 
     private val bench = exercise(
         "bench",
@@ -1111,6 +1116,18 @@ class WorkoutViewModelTest {
         opened().skipRest()
 
         assertNull(opened().restLeft)
+    }
+
+    @Test
+    fun `a skipped rest stays skipped after the app is killed`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        opened().skipRest()
+
+        // A new run has a new timer, which only the memory reaches.
+        val reopened = WorkoutViewModel("workout", workouts, queue, newRest()) { clock }
+        backgroundScope.launch(dispatcher) { reopened.uiState.collect {} }
+
+        assertNull(reopened.restLeft)
     }
 
     @Test

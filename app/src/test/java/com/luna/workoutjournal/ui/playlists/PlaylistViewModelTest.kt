@@ -10,6 +10,7 @@ import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.ui.workout.FakeRestMemory
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
@@ -63,7 +64,7 @@ class PlaylistViewModelTest {
         appScope,
         workouts,
         queue,
-        RestTimer(NoRestAlarm) { 0 },
+        RestTimer(NoRestAlarm, FakeRestMemory()) { 0 },
         results
     )
 

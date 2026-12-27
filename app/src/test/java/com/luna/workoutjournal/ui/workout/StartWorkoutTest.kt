@@ -37,7 +37,7 @@ class StartWorkoutTest {
     private val workouts = FakeWorkoutRepository()
     private val scope = CoroutineScope(dispatcher)
     private val queue = WorkoutQueue(scope)
-    private val rest = RestTimer(NoRestAlarm) { 0 }
+    private val rest = RestTimer(NoRestAlarm, FakeRestMemory()) { 0 }
     private val starter = StartWorkout(workouts, queue, rest, scope)
 
     private val state get() = starter.state.value

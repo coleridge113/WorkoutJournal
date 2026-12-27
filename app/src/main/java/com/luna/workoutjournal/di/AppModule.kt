@@ -20,6 +20,7 @@ import com.luna.workoutjournal.ui.playlists.PlanSaver
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
 import com.luna.workoutjournal.ui.workout.RestAlarm
+import com.luna.workoutjournal.ui.workout.RestMemory
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import com.luna.workoutjournal.ui.workout.WorkoutViewModel
@@ -39,7 +40,8 @@ import org.koin.dsl.module
 fun appModule(
     openDatabase: () -> AppDatabase,
     readExerciseList: () -> String,
-    createRestAlarm: () -> RestAlarm
+    createRestAlarm: () -> RestAlarm,
+    createRestMemory: () -> RestMemory
 ) = module {
     // Lives as long as the app: for work that must finish after its screen is gone.
     single { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
@@ -54,7 +56,8 @@ fun appModule(
         FinishViewModel(workoutId, get(), get(), Instant::now, ZoneId::systemDefault)
     }
     single<RestAlarm> { createRestAlarm() }
-    single { RestTimer(get(), SystemClock::elapsedRealtime) }
+    single<RestMemory> { createRestMemory() }
+    single { RestTimer(get(), get(), elapsed = SystemClock::elapsedRealtime) }
     viewModel { PlaylistsViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { (playlistId: String) ->
         PlaylistViewModel(

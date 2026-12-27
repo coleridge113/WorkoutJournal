@@ -18,6 +18,10 @@ class FakeRestAlarm : RestAlarm {
 }
 
 /** For tests that don't look at the alarm. */
+class FakeRestMemory : RestMemory {
+    override var stoppedAt: Long? = null
+}
+
 object NoRestAlarm : RestAlarm {
     override fun set(endsAt: Long, next: NextSet?) = Unit
 
@@ -27,7 +31,7 @@ object NoRestAlarm : RestAlarm {
 class RestTimerTest {
     private var elapsed = 1_000L
     private val alarm = FakeRestAlarm()
-    private val timer = RestTimer(alarm) { elapsed }
+    private val timer = RestTimer(alarm, FakeRestMemory()) { elapsed }
 
     private val row = NextSet("Barbell row", 3)
 

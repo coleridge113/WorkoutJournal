@@ -5,6 +5,7 @@ import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.ui.workout.FakeRestMemory
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
@@ -39,7 +40,7 @@ class PlaylistsViewModelTest {
     private var now = LocalDate.of(2026, 12, 27)
     private val today = Today { now }
     private val queue = WorkoutQueue(CoroutineScope(dispatcher))
-    private val rest = RestTimer(NoRestAlarm) { 0 }
+    private val rest = RestTimer(NoRestAlarm, FakeRestMemory()) { 0 }
 
     @Before
     fun setUp() {

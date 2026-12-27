@@ -292,7 +292,10 @@ class WorkoutViewModel(
     private fun resumeRest(detail: WorkoutDetail) {
         val last = detail.newestSetExercise() ?: return
         val next = detail.nextSet(last.exerciseId) ?: return
-        val ago = now() - last.sets.maxBy { it.sequence }.loggedAt
+        val loggedAt = last.sets.maxBy { it.sequence }.loggedAt
+        // Skipped, or an undo since: that rest is not to come back.
+        if (rest.stoppedSince(loggedAt)) return
+        val ago = now() - loggedAt
         val length = last.restSeconds * 1_000L
         // A clock moved back since gives a time that can't be trusted.
         if (ago in 0 until length) rest.resume(length - ago, next)
