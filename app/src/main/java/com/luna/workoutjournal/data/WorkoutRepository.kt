@@ -10,7 +10,6 @@ import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
 import com.luna.workoutjournal.domain.FinishResult
-import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.Rating
@@ -36,8 +35,6 @@ import kotlinx.coroutines.flow.map
 interface WorkoutRepository {
     /** The unfinished workout, if there is one. */
     val openWorkout: Flow<OpenWorkout?>
-
-    val lastFinished: Flow<FinishedSummary?>
 
     /**
      * Starts a workout with its own copy of the playlist's exercises, or resumes
@@ -125,8 +122,6 @@ class RoomWorkoutRepository(
     private val settings = database.settingsDao()
 
     override val openWorkout: Flow<OpenWorkout?> get() = workouts.openSummary()
-
-    override val lastFinished: Flow<FinishedSummary?> get() = workouts.lastFinished()
 
     override suspend fun start(playlistId: String): StartResult =
         database.withWriteTransaction { startNow(playlistId) }

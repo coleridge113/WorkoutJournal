@@ -46,7 +46,6 @@ class PlaylistsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         workouts.openWorkout.tryEmit(null)
-        workouts.lastFinished.tryEmit(null)
     }
 
     @After

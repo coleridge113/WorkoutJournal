@@ -8,7 +8,6 @@ import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.domain.FinishResult
-import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.Plan
@@ -549,17 +548,6 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
         log(workout, "bench", 60_000, 9)
 
         assertEquals(OpenWorkout(workout, "Pull day", date, now.toEpochMilli(), 2), open())
-    }
-
-    @Test
-    fun `the last finished workout is the one that started last`() = test {
-        assertNull(repository.lastFinished.first())
-        bench(50_000)
-        bench(60_000, playlistId = "push")
-        later()
-        log(started(), "bench", 99_000, 1)
-
-        assertEquals(FinishedSummary("Push day", 600_000), repository.lastFinished.first())
     }
 
     @Test

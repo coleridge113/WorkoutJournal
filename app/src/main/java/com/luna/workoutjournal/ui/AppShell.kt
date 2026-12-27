@@ -87,6 +87,9 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                                     onChangePlaylist = { navigator.showFirst(PlaylistsKey) },
                                     onOpenPlaylist = showPlaylist,
                                     onOpenWorkout = navigator::openWorkout,
+                                    onOpenPastWorkout = {
+                                        navigator.navigateFrom(HomeKey, PastWorkoutKey(it))
+                                    },
                                     onEditRotation = {
                                         navigator.showOn(PlaylistsKey, RotationKey)
                                     },

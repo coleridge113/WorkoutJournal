@@ -7,7 +7,6 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Update
 import com.luna.workoutjournal.domain.DayWorkout
-import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.LiftSet
 import com.luna.workoutjournal.domain.OpenWorkout
@@ -120,14 +119,9 @@ interface WorkoutDao {
     )
     fun openSummary(): Flow<OpenWorkout?>
 
-    /** The finished workout with the latest start. */
-    @Query(
-        "SELECT playlist.name AS playlistName, workout.volumeGrams " +
-            "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
-            "WHERE workout.finishedAt IS NOT NULL " +
-            "ORDER BY workout.startedAt DESC, workout.id DESC LIMIT 1"
-    )
-    fun lastFinished(): Flow<FinishedSummary?>
+    /** The earliest date of a finished workout. */
+    @Query("SELECT MIN(date) FROM workout WHERE finishedAt IS NOT NULL")
+    fun firstDate(): Flow<LocalDate?>
 
     /** Volumes of the finished workouts of a playlist, newest first. */
     @Query(

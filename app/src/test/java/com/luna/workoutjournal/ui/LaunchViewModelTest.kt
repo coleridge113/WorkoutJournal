@@ -91,7 +91,7 @@ class LaunchViewModelTest {
     /** Everything Home shows, but for the unfinished workout. */
     private suspend fun loadHome() {
         playlists.show()
-        workouts.lastFinished.emit(null)
+        results.firstDate.emit(null)
         results.monthWorkouts.emit(emptyList())
     }
 
@@ -131,7 +131,7 @@ class LaunchViewModelTest {
         assertEquals(LaunchUiState.Loading, viewModel.uiState.value)
 
         playlists.show()
-        workouts.lastFinished.emit(null)
+        results.firstDate.emit(null)
         runCurrent()
         assertEquals(ready(null), viewModel.uiState.value)
     }
@@ -141,7 +141,7 @@ class LaunchViewModelTest {
         results.monthFailing = true
         workouts.openWorkout.emit(null)
         playlists.show()
-        workouts.lastFinished.emit(null)
+        results.firstDate.emit(null)
         val viewModel = launching()
         runCurrent()
 

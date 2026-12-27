@@ -46,3 +46,4 @@
 | P42 | Unit tests fail now and then: a Room read left by an earlier test resumes on `Dispatchers.Main` after it is reset, and the next `LaunchViewModelTest` reports it. Find the test that leaks (`AppModuleTest` is a suspect) and cancel its work before the reset. | Fixed | `AppModuleTest` now finishes the launch read before resetting the main thread. |
 | P56 | Two orders for workouts with the same start time | Fixed | One order everywhere: of equal starts the higher id is the later. |
 | P53 | The comparison wording is mapped twice | Fixed | `usualText` in `ui/components/UsualText.kt`. |
+| P43 | `lastFinished` is read only to know whether any workout was finished | Fixed | `ResultRepository.firstDate` replaces it. |

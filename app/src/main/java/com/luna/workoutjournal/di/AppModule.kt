@@ -64,7 +64,7 @@ fun appModule(
     single { HomeSource(get(), get(), get(), get(), get()) }
     single<SettingsRepository> { RoomSettingsRepository(get()) }
     viewModel { LaunchViewModel(get(), get(), get()) }
-    viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get(), get()) }
     viewModel { (workoutId: String) ->
         FinishViewModel(workoutId, get(), get(), Instant::now, ZoneId::systemDefault)

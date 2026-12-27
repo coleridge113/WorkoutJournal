@@ -1,6 +1,8 @@
 package com.luna.workoutjournal.ui.home
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,11 +13,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -35,7 +37,7 @@ import com.luna.workoutjournal.ui.components.ScreenColumn
 import com.luna.workoutjournal.ui.components.ScreenTitle
 import com.luna.workoutjournal.ui.components.WeekdayLetters
 import com.luna.workoutjournal.ui.components.liftedIn
-import com.luna.workoutjournal.ui.components.monthName
+import com.luna.workoutjournal.ui.components.monthCaption
 import com.luna.workoutjournal.ui.playlists.FirstPlaylist
 import com.luna.workoutjournal.ui.playlists.PlaylistCreation
 import com.luna.workoutjournal.ui.theme.archivo
@@ -51,12 +53,22 @@ fun HomeScreen(
     onChangePlaylist: () -> Unit,
     onOpenPlaylist: (String) -> Unit,
     onOpenWorkout: (String) -> Unit,
+    onOpenPastWorkout: (String) -> Unit,
     onEditRotation: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
+    DisposableEffect(viewModel) {
+        // Turning the phone builds the screen again without leaving it.
+        onDispose { if (activity?.isChangingConfigurations != true) viewModel.left() }
+    }
+    val openPast = { id: String ->
+        viewModel.openingWorkout()
+        onOpenPastWorkout(id)
+    }
 
     ScreenColumn(modifier, spacing = 20.dp) {
         // With no total to head the page: someone new, or a month that can't load.
@@ -67,7 +79,7 @@ fun HomeScreen(
         }
         when (val month = state.month) {
             MonthSection.Failed -> LoadFailed(viewModel::retry)
-            is MonthSection.Shown -> Month(month.month, onOpenSettings)
+            is MonthSection.Shown -> Month(month.month, viewModel, openPast, onOpenSettings)
             MonthSection.Loading, null -> Unit
         }
         when (val bottom = state.bottom) {
@@ -96,17 +108,28 @@ fun HomeScreen(
 
 /** The total, the heatmap with its key, and the tapped day. */
 @Composable
-private fun Month(month: MonthPage, onOpenSettings: () -> Unit) {
-    // Not saved: leaving Home forgets the day, and a new day starts at today.
-    var selected by remember(month.today) { mutableStateOf(month.today) }
+private fun Month(
+    month: MonthPage,
+    viewModel: HomeViewModel,
+    onOpenWorkout: (String) -> Unit,
+    onOpenSettings: () -> Unit
+) {
     val spoken = month.lines.mapValues { (date, lines) ->
         lines.map { words(it, date).spoken }.joinToString(". ")
     }
 
-    // The button is beside the total's heading, not part of what it says.
-    Row(Modifier.fillMaxWidth()) {
-        Total(month, Modifier.weight(1f))
-        SettingsButton(onOpenSettings)
+    // The buttons are beside the total's heading, not part of what it says.
+    Box(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth()) {
+            Total(month, Modifier.weight(1f))
+            SettingsButton(onOpenSettings)
+        }
+        MonthArrows(
+            month,
+            onEarlier = viewModel::earlierMonth,
+            onLater = viewModel::laterMonth,
+            modifier = Modifier.align(Alignment.BottomEnd)
+        )
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         WeekdayLetters()
@@ -114,13 +137,58 @@ private fun Month(month: MonthPage, onOpenSettings: () -> Unit) {
             grid = month.grid,
             outlined = month.today,
             squareHeight = if (month.grid.weeks == LONG_MONTH_WEEKS) 40.dp else 45.dp,
-            selected = selected,
-            onSelect = { selected = it },
+            selected = month.selected,
+            onSelect = viewModel::selectDay,
             label = { spoken[it.date] }
         )
         ColorKey()
     }
-    DayDetails(month.lines[selected].orEmpty(), selected)
+    DayDetails(month.lines[month.selected].orEmpty(), month.selected, onOpenWorkout)
+}
+
+/**
+ * ‹ and › at the end of the total's caption line. They are 48 high without
+ * making that line taller.
+ */
+@Composable
+private fun MonthArrows(
+    month: MonthPage,
+    onEarlier: () -> Unit,
+    onLater: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .offset(x = 12.dp)
+            .layout { measurable, constraints ->
+                val into = 13.dp.roundToPx()
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, placeable.height - into * 2) {
+                    placeable.place(0, -into)
+                }
+            }
+    ) {
+        IconButton(
+            onClick = onEarlier,
+            enabled = month.canGoBack,
+            modifier = Modifier.size(48.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_earlier),
+                contentDescription = stringResource(R.string.earlier_month)
+            )
+        }
+        IconButton(
+            onClick = onLater,
+            enabled = month.canGoForward,
+            modifier = Modifier.size(48.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_later),
+                contentDescription = stringResource(R.string.later_month)
+            )
+        }
+    }
 }
 
 /** The gear, at the end of the page's first row. */
@@ -157,7 +225,7 @@ private fun Total(month: MonthPage, modifier: Modifier = Modifier) {
             )
         )
         Text(
-            text = stringResource(liftedIn(unit), monthName.format(month.today)),
+            text = stringResource(liftedIn(unit), monthCaption(month.month, month.today)),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

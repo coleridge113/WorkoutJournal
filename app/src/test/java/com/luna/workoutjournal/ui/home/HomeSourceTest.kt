@@ -5,7 +5,6 @@ import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.DayWorkout
-import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.Today
@@ -20,6 +19,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -62,7 +62,7 @@ class HomeSourceTest {
     private suspend fun loadCard() {
         playlists.show("Pull day")
         workouts.openWorkout.emit(null)
-        workouts.lastFinished.emit(null)
+        results.firstDate.emit(null)
     }
 
     private val HomeData.loadedMonth get() = (month as HomePart.Loaded).value
@@ -105,7 +105,7 @@ class HomeSourceTest {
 
         playlists.show("Pull day")
         workouts.openWorkout.emit(null)
-        workouts.lastFinished.emit(FinishedSummary("Pull day", 1_000))
+        results.firstDate.emit(LocalDate.parse("2026-12-01"))
         settle()
         assertEquals(HomePart.Loading, source.data.value.month)
         assertEquals(false, source.data.value.settled)
@@ -113,7 +113,7 @@ class HomeSourceTest {
         assertEquals(listOf("Pull day"), card.playlists.map { it.name })
         assertEquals(listOf("Pull day"), card.rotation.map { it.playlistName })
         assertEquals(null, card.open)
-        assertEquals(true, card.everFinished)
+        assertEquals(LocalDate.parse("2026-12-01"), card.firstDate)
 
         results.monthWorkouts.emit(emptyList())
         settle()
@@ -128,7 +128,7 @@ class HomeSourceTest {
         settle()
 
         assertEquals(HomePart.Failed, source.data.value.month)
-        assertEquals(false, source.data.value.loadedCard.everFinished)
+        assertNull(source.data.value.loadedCard.firstDate)
         assertEquals(true, source.data.value.settled)
 
         results.monthFailing = false

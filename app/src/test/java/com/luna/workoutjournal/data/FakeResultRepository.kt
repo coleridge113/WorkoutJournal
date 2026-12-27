@@ -5,6 +5,7 @@ import com.luna.workoutjournal.domain.FinishedWorkout
 import com.luna.workoutjournal.domain.LiftTrend
 import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.PlaylistWorkout
+import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -43,6 +44,8 @@ class FakeResultRepository : ResultRepository {
 
     /** Set to have [lifts] fail instead. */
     var liftsFailing = false
+
+    override val firstDate = MutableSharedFlow<LocalDate?>(replay = 1)
 
     override val history
         get() = if (historyFailing) flow { fail() } else historyWorkouts

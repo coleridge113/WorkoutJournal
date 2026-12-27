@@ -6,20 +6,22 @@ import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.domain.DayLine
 import com.luna.workoutjournal.domain.DayTime
 import com.luna.workoutjournal.domain.DayWorkout
-import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.ui.components.monthCaption
 import com.luna.workoutjournal.ui.workout.FakeRestMemory
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -60,7 +62,7 @@ class HomeViewModelTest {
         HomeSource(playlists, workouts, results, today, backgroundScope)
 
     private fun viewModel(source: HomeSource) =
-        HomeViewModel(source, playlists, workouts, queue, rest)
+        HomeViewModel(source, playlists, workouts, results, today, queue, rest)
 
     /** Home with its screen watching. */
     private fun TestScope.home(): HomeViewModel {
@@ -76,9 +78,7 @@ class HomeViewModelTest {
 
     private fun loaded(open: OpenWorkout? = null, everFinished: Boolean = false) {
         workouts.openWorkout.tryEmit(open)
-        workouts.lastFinished.tryEmit(
-            FinishedSummary("Pull day", 1).takeIf { everFinished }
-        )
+        results.firstDate.tryEmit(LocalDate.parse("2026-12-01").takeIf { everFinished })
     }
 
     private fun month(vararg workouts: DayWorkout) {
@@ -300,5 +300,236 @@ class HomeViewModelTest {
         viewModel.newPlaylist.create("Arms")
 
         assertEquals("id of Arms", viewModel.state.creation.openPlaylistId)
+    }
+
+    private fun otherMonth(month: String) = results.otherMonths.getOrPut(YearMonth.parse(month)) {
+        MutableSharedFlow(replay = 1)
+    }
+
+    private fun since(date: String?) {
+        results.firstDate.tryEmit(date?.let { LocalDate.parse(it) })
+    }
+
+    private fun date(text: String): LocalDate = LocalDate.parse(text)
+
+    private val november =
+        listOf(dayWorkout("2026-11-10", 2_000_000), dayWorkout("2026-11-20", 3_000_000))
+
+    /** Home on 27 December, with workouts back to 5 October. */
+    private fun TestScope.threeMonths(): HomeViewModel {
+        show(push)
+        loaded()
+        since("2026-10-05")
+        month(dayWorkout("2026-12-01"))
+        otherMonth("2026-11").tryEmit(november)
+        otherMonth("2026-10").tryEmit(listOf(dayWorkout("2026-10-05", 1_000_000)))
+        return home()
+    }
+
+    private val HomeViewModel.month get() = shown.month.toString()
+
+    private val HomeViewModel.selected get() = shown.selected.toString()
+
+    @Test
+    fun `back shows an earlier month, and forward returns`() = test {
+        val viewModel = threeMonths()
+        assertEquals("2026-12" to "2026-12-27", viewModel.month to viewModel.selected)
+
+        viewModel.earlierMonth()
+
+        assertEquals("2026-11", viewModel.month)
+        assertEquals(30, viewModel.shown.grid.days.size)
+        assertEquals(5_000_000L, viewModel.shown.totalGrams)
+        assertEquals(now, viewModel.shown.today)
+        assertEquals(
+            listOf(DayLine.Done(november[1], null, newBest = false)),
+            viewModel.shown.lines.getValue(viewModel.shown.selected)
+        )
+
+        viewModel.laterMonth()
+
+        assertEquals("2026-12" to "2026-12-27", viewModel.month to viewModel.selected)
+        assertEquals(6_000_000L, viewModel.shown.totalGrams)
+    }
+
+    @Test
+    fun `back stops at the first workout's month and forward at this one`() = test {
+        val viewModel = threeMonths()
+        assertEquals(true to false, viewModel.shown.canGoBack to viewModel.shown.canGoForward)
+        viewModel.laterMonth()
+        assertEquals("2026-12", viewModel.month)
+
+        viewModel.earlierMonth()
+        assertEquals(true to true, viewModel.shown.canGoBack to viewModel.shown.canGoForward)
+        viewModel.earlierMonth()
+        viewModel.earlierMonth()
+
+        assertEquals("2026-10", viewModel.month)
+        assertEquals(false to true, viewModel.shown.canGoBack to viewModel.shown.canGoForward)
+    }
+
+    @Test
+    fun `with no workouts there is nowhere to go back to`() = test {
+        show(push)
+        loaded()
+        month()
+        val viewModel = home()
+
+        viewModel.earlierMonth()
+
+        assertEquals("2026-12", viewModel.month)
+        assertEquals(false, viewModel.shown.canGoBack)
+    }
+
+    @Test
+    fun `the caption names the year only when it isn't this one`() {
+        assertEquals("December", monthCaption(YearMonth.of(2026, 12), now))
+        assertEquals("January", monthCaption(YearMonth.of(2026, 1), now))
+        assertEquals("December 2025", monthCaption(YearMonth.of(2025, 12), now))
+    }
+
+    @Test
+    fun `two quick taps go two months, and a month is only shown whole`() = test {
+        results.otherMonths[YearMonth.of(2026, 11)] = MutableSharedFlow()
+        results.otherMonths[YearMonth.of(2026, 10)] = MutableSharedFlow()
+        show(push)
+        loaded()
+        since("2026-10-05")
+        month(dayWorkout("2026-12-01"))
+        val viewModel = home()
+
+        viewModel.earlierMonth()
+        viewModel.earlierMonth()
+
+        assertEquals("2026-12", viewModel.month)
+        assertEquals(6_000_000L, viewModel.shown.totalGrams)
+        assertEquals(31, viewModel.shown.grid.days.size)
+        assertEquals(false to true, viewModel.shown.canGoBack to viewModel.shown.canGoForward)
+
+        // The month passed over answers late.
+        otherMonth("2026-11").emit(november)
+        assertEquals("2026-12", viewModel.month)
+
+        otherMonth("2026-10").emit(listOf(dayWorkout("2026-10-05", 1_000_000)))
+
+        assertEquals("2026-10", viewModel.month)
+        assertEquals(1_000_000L, viewModel.shown.totalGrams)
+        assertEquals("2026-10-05", viewModel.selected)
+    }
+
+    @Test
+    fun `an earlier month without workouts opens on its last day`() = test {
+        val viewModel = threeMonths()
+        otherMonth("2026-11").tryEmit(emptyList())
+
+        viewModel.earlierMonth()
+
+        assertEquals("2026-11-30", viewModel.selected)
+    }
+
+    @Test
+    fun `a tapped day is selected`() = test {
+        val viewModel = threeMonths()
+
+        viewModel.selectDay(date("2026-12-01"))
+        assertEquals("2026-12-01", viewModel.selected)
+
+        viewModel.earlierMonth()
+        viewModel.selectDay(date("2026-11-10"))
+        assertEquals("2026-11-10", viewModel.selected)
+    }
+
+    @Test
+    fun `leaving Home returns it to this month and today`() = test {
+        val viewModel = threeMonths()
+        viewModel.earlierMonth()
+        viewModel.selectDay(date("2026-11-10"))
+
+        viewModel.left()
+
+        assertEquals("2026-12" to "2026-12-27", viewModel.month to viewModel.selected)
+    }
+
+    @Test
+    fun `opening a workout keeps the month, until the leave after`() = test {
+        val viewModel = threeMonths()
+        viewModel.earlierMonth()
+        viewModel.selectDay(date("2026-11-10"))
+
+        viewModel.openingWorkout()
+        viewModel.left()
+        assertEquals("2026-11" to "2026-11-10", viewModel.month to viewModel.selected)
+
+        viewModel.left()
+        assertEquals("2026-12" to "2026-12-27", viewModel.month to viewModel.selected)
+    }
+
+    @Test
+    fun `an opened workout's day stays selected after it is deleted`() = test {
+        val viewModel = threeMonths()
+        viewModel.earlierMonth()
+        assertEquals("2026-11-20", viewModel.selected)
+
+        viewModel.openingWorkout()
+        viewModel.left()
+        otherMonth("2026-11").tryEmit(november.take(1))
+
+        assertEquals("2026-11-20", viewModel.selected)
+        assertEquals(2_000_000L, viewModel.shown.totalGrams)
+    }
+
+    @Test
+    fun `a new day returns to today`() = test {
+        val viewModel = threeMonths()
+        viewModel.earlierMonth()
+
+        now = LocalDate.parse("2026-12-28")
+        today.refresh()
+
+        assertEquals("2026-12" to "2026-12-28", viewModel.month to viewModel.selected)
+    }
+
+    @Test
+    fun `a failed earlier month can be tried again`() = test {
+        val viewModel = threeMonths()
+        results.monthFailing = true
+        viewModel.earlierMonth()
+        assertEquals(MonthSection.Failed, viewModel.state.month)
+
+        results.monthFailing = false
+        viewModel.retry()
+
+        assertEquals("2026-11", viewModel.month)
+        assertEquals(5_000_000L, viewModel.shown.totalGrams)
+    }
+
+    @Test
+    fun `deleting a month's only workout keeps the month shown`() = test {
+        val viewModel = threeMonths()
+        viewModel.earlierMonth()
+        viewModel.earlierMonth()
+
+        otherMonth("2026-10").tryEmit(emptyList())
+        since("2026-11-10")
+
+        assertEquals("2026-10", viewModel.month)
+        assertEquals(0L, viewModel.shown.totalGrams)
+        assertEquals(false to true, viewModel.shown.canGoBack to viewModel.shown.canGoForward)
+    }
+
+    @Test
+    fun `deleting the last workout with no playlists brings the offer back`() = test {
+        playlists.show()
+        loaded()
+        since("2026-11-10")
+        month()
+        otherMonth("2026-11").tryEmit(november)
+        val viewModel = home()
+        viewModel.earlierMonth()
+
+        since(null)
+
+        assertNull(viewModel.state.month)
+        assertEquals(BottomSection.Offer, viewModel.state.bottom)
     }
 }

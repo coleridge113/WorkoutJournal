@@ -1,7 +1,6 @@
 package com.luna.workoutjournal.data
 
 import com.luna.workoutjournal.domain.FinishResult
-import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.Rating
@@ -17,7 +16,6 @@ import kotlinx.coroutines.flow.map
  */
 class FakeWorkoutRepository : WorkoutRepository {
     override val openWorkout = MutableSharedFlow<OpenWorkout?>(replay = 1)
-    override val lastFinished = MutableSharedFlow<FinishedSummary?>(replay = 1)
 
     /** What [workout] gives, whatever the id. */
     val detail = MutableSharedFlow<WorkoutDetail?>(replay = 1)

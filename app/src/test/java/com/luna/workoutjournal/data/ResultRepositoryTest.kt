@@ -244,6 +244,29 @@ class ResultRepositoryTest {
         assertNull(repository.record("push").first())
     }
 
+    @Test
+    fun `the first date is the earliest finished workout's`() = test {
+        val first = repository.firstDate
+        assertNull(first.first())
+
+        bench("2026-12-03", 40_000)
+        bench("2026-11-20", 40_000, "push")
+        assertEquals(LocalDate.parse("2026-11-20"), first.first())
+
+        // A deleted playlist's workouts still count.
+        database.playlistDao().hide("push", 1)
+        assertEquals(LocalDate.parse("2026-11-20"), first.first())
+    }
+
+    @Test
+    fun `an unfinished workout never counts in the first date`() = test {
+        on("2026-12-01")
+        val open = start()
+        assertTrue(logging.logSet(open, "bench", 1, 40_000, 10))
+
+        assertNull(repository.firstDate.first())
+    }
+
     /** A finished workout written straight to the database, so its id is known. */
     private suspend fun finished(id: String, date: String, weightGrams: Long) {
         val start = Instant.parse("${date}T10:00:00Z").toEpochMilli()

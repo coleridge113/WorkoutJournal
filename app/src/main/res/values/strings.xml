@@ -26,6 +26,8 @@
     <string name="lifted_in_kg">kg lifted in %1$s</string>
     <string name="lifted_in_lb">lb lifted in %1$s</string>
     <string name="workouts_load_failed">Couldn\'t load your workouts.</string>
+    <string name="earlier_month">Earlier month</string>
+    <string name="later_month">Later month</string>
     <string name="day_rest">Rest day</string>
     <string name="day_today">Today</string>
     <string name="day_nothing_logged">%1$s. Nothing logged yet</string>
