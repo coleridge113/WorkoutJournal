@@ -1,10 +1,11 @@
 # Handover — 2026-12-27 (Opus 5.6)
 
 ## Where things stand
-- F07 is shipped as PR #11 from `feat/edit-rotation`, not merged.
+- F07 is shipped and merged (PR #11). Polish P43 to P51 are open.
+- F08 is shipped as PR #12 from `feat/history`, not merged.
 
 ## Next step
-The user merges PR #11. Then Opus: `/freya:plan-feature F08`.
+The user merges PR #12. Then Opus: `/freya:plan-feature F11` or `F09`. A `/simplify` pass is also due (none yet); it could cover P49 to P51.
 
 ## Waiting on the user
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.

@@ -4,7 +4,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F08 | History: workouts and lifts | Building | [spec](../docs/specs/2026-12-27-history-design.md) | [plan](../docs/plans/2026-12-27-history.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship` |
 | F09 | Settings: kg/lbs, body weight | Idea | – | – | `/freya:plan-feature F09` after F06 |
 | F10 | Sign-in and cloud sync | Idea | – | – | User creates a Firebase project, then `/freya:plan-feature F10` |
 | F11 | Workout detail, fixing mistakes, past months | Idea | – | – | `/freya:plan-feature F11` after F08 |
