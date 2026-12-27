@@ -58,6 +58,10 @@ data class NameForm(
     val failed: Boolean = false
 )
 
+/** The form once [name] is in its field. Typing again clears the message. */
+internal fun NameForm?.typed(name: String): NameForm? =
+    if (this == null || this.name == name) this else NameForm(name)
+
 data class PlaylistsUiState(
     val content: PlaylistsContent = PlaylistsContent.Loading,
     val nameForm: NameForm? = null,
@@ -122,15 +126,8 @@ class PlaylistsViewModel(
         screen.update { if (it.saving) it else it.copy(nameForm = NameForm()) }
     }
 
-    /** Typing again clears the message. */
     fun nameChanged(name: String) {
-        screen.update {
-            if (it.nameForm == null || it.nameForm.name == name) {
-                it
-            } else {
-                it.copy(nameForm = NameForm(name))
-            }
-        }
+        screen.update { it.copy(nameForm = it.nameForm.typed(name)) }
     }
 
     fun closeName() {

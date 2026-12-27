@@ -42,5 +42,5 @@ The target for the rebuild (F01 on). Follows Google's recommendations: https://d
 - Android 12+ fades its own splash out over the app's first frames, even with a transparent icon, hiding about 200 ms of an opening animation. `splashScreen.setOnExitAnimationListener { it.remove() }` stops it.
 - Local database tests run on a stub `android.database.SQLException` that has no message, so Room's `@Upsert` (which reads it) fails on the second save. Use `@Insert(onConflict = REPLACE)` or `IGNORE` where that is safe.
 - A tall `AlertDialog` with a text field is pushed under the keyboard, buttons and all. Use `decorFitsSystemWindows = false` with `safeDrawingPadding()`, and keep the title inside the scrolling part (see `ShareQuestion.kt`).
-- Navigation 3 (1.2.2) drops a popped page as soon as a back swipe is released, so it has no exit animation. Pushed pages take the swipe over with a `BackHandler` (`SwipeBackLikeButton` in `AppShell.kt`).
+- Navigation 3 (1.2.2) drops a popped page as soon as a back swipe is released, so it has no exit animation. Pushed pages take the swipe over with a `BackHandler` (`PushedPage` in `AppShell.kt`).
 - `./gradlew installRelease` installs on every connected device, and fails on an emulator holding a debug build (signature mismatch). Set `ANDROID_SERIAL` to the phone on the same line.

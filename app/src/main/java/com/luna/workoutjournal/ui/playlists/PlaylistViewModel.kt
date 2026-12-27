@@ -296,15 +296,8 @@ class PlaylistViewModel(
         screen.update { it.copy(nameForm = NameForm(name), saveFailed = false) }
     }
 
-    /** Typing again clears the message. */
     fun nameChanged(name: String) {
-        screen.update {
-            if (it.nameForm == null || it.nameForm.name == name) {
-                it
-            } else {
-                it.copy(nameForm = NameForm(name))
-            }
-        }
+        screen.update { it.copy(nameForm = it.nameForm.typed(name)) }
     }
 
     fun closeName() {

@@ -1,11 +1,8 @@
 package com.luna.workoutjournal.ui.playlists
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +27,7 @@ import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.NumberRow
 import com.luna.workoutjournal.ui.components.SaveFailed
-import com.luna.workoutjournal.ui.components.StepButton
+import com.luna.workoutjournal.ui.components.StepRow
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.theme.Destructive
 import com.luna.workoutjournal.ui.workout.formatRest
@@ -129,42 +126,21 @@ fun ExercisePanel(
 @Composable
 private fun RestRow(plan: Plan, defaultRest: Int, onFewer: () -> Unit, onMore: () -> Unit) {
     val seconds = restLength(plan.restSeconds, defaultRest)
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    StepRow(
+        label = stringResource(R.string.rest),
+        fewerLabel = stringResource(R.string.shorter_rest),
+        moreLabel = stringResource(R.string.longer_rest),
+        canLower = plan.shorterRest(defaultRest) != plan,
+        canRaise = plan.longerRest(defaultRest) != plan,
+        onFewer = onFewer,
+        onMore = onMore
+    ) { modifier ->
         Text(
-            text = stringResource(R.string.rest),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            text = if (seconds == 0) stringResource(R.string.rest_off) else formatRest(seconds),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            modifier = modifier
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            StepButton(
-                icon = R.drawable.ic_minus,
-                label = stringResource(R.string.shorter_rest),
-                enabled = plan.shorterRest(defaultRest) != plan,
-                onClick = onFewer,
-                modifier = Modifier.size(52.dp)
-            )
-            Text(
-                text = if (seconds == 0) {
-                    stringResource(R.string.rest_off)
-                } else {
-                    formatRest(seconds)
-                },
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-            StepButton(
-                icon = R.drawable.ic_add,
-                label = stringResource(R.string.longer_rest),
-                enabled = plan.longerRest(defaultRest) != plan,
-                onClick = onMore,
-                modifier = Modifier.size(52.dp)
-            )
-        }
     }
 }
 

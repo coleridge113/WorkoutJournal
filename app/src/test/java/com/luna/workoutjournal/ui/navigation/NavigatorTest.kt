@@ -130,6 +130,16 @@ class NavigatorTest {
     }
 
     @Test
+    fun `a second tap while the next page opens does nothing`() {
+        navigator.navigate(DetailKey)
+
+        navigator.navigateFrom(DetailKey, HistoryKey)
+        navigator.navigateFrom(DetailKey, HistoryKey)
+
+        assertEquals(listOf(HomeKey, DetailKey, HistoryKey), stack(HomeKey))
+    }
+
+    @Test
     fun `opening a workout twice shows one`() {
         navigator.openWorkout("workout")
         navigator.openWorkout("workout")

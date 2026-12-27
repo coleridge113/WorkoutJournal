@@ -2,7 +2,7 @@ package com.luna.workoutjournal.ui.components
 
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,9 +55,6 @@ data class WarmUp(val from: HeatLevel?)
 private const val WARM_UP_MILLIS = 1_400
 private const val WARM_UP_DELAY_MILLIS = 300
 private const val GROWTH = 0.18f
-
-// CSS ease-out.
-private val EaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 
 /** A month of squares in weeks, with [outlined] ringed in white. */
 @Composable

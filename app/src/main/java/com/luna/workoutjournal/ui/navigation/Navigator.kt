@@ -27,6 +27,14 @@ class Navigator(private val state: NavigationState) {
         state.currentStack.add(key)
     }
 
+    /**
+     * As [navigate], but only while [page] is on top, so a second tap while the next
+     * page is opening does nothing.
+     */
+    fun navigateFrom(page: NavKey, next: NavKey) {
+        if (state.currentStack.lastOrNull() == page) navigate(next)
+    }
+
     /** Selecting the current tab again returns it to its first screen. */
     fun selectTab(tab: NavKey) {
         if (tab == state.currentTab) {
