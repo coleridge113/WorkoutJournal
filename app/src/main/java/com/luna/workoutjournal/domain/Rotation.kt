@@ -35,3 +35,10 @@ fun nextAfterRemovingPlaylist(
     val fromNext = items.drop(next) + items.take(next)
     return fromNext.firstOrNull { it.playlistId != playlistId }?.id
 }
+
+/** The playlist names of the next [count] workouts, going round the [rotation] again. */
+fun comingUp(rotation: List<RotationEntry>, count: Int = 6): List<String> {
+    if (rotation.isEmpty()) return emptyList()
+    val next = rotation.indexOfFirst { it.isNext }.coerceAtLeast(0)
+    return List(count) { rotation[(next + it) % rotation.size].playlistName }
+}

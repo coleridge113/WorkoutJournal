@@ -4,7 +4,7 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
-| F06 | Home and heatmap | 2026-12-27 | [spec](../docs/specs/2026-12-27-home-heatmap-design.md) | [plan](../docs/plans/2026-12-27-home-heatmap.md) | [PR #10](https://github.com/coleridge113/WorkoutJournal/pull/10) open |
+| F06 | Home and heatmap | 2026-12-27 | [spec](../docs/specs/2026-12-27-home-heatmap-design.md) | [plan](../docs/plans/2026-12-27-home-heatmap.md) | [PR #10](https://github.com/coleridge113/WorkoutJournal/pull/10) merged 2026-12-27 (`ad7d559`) |
 | F05 | Finish screen | 2026-12-27 | [spec](../docs/specs/2026-12-27-finish-screen-design.md) | [plan](../docs/plans/2026-12-27-finish-screen.md) | [PR #8](https://github.com/coleridge113/WorkoutJournal/pull/8) merged 2026-12-27 (`c33f307`) |
 | F04 | Workout logging | 2026-12-27 | [spec](../docs/specs/2026-12-26-workout-logging-design.md) | [plan](../docs/plans/2026-12-26-workout-logging.md) | [PR #6](https://github.com/coleridge113/WorkoutJournal/pull/6) merged 2026-12-26 (`f5c59aa`) |
 | F03 | Playlists: first launch, create, edit, exercise picker | 2026-12-26 | [spec](../docs/specs/2026-12-26-playlists-design.md) | [plan](../docs/plans/2026-12-26-playlists.md) | [PR #5](https://github.com/coleridge113/WorkoutJournal/pull/5) merged 2026-12-26 (`637ed45`) |

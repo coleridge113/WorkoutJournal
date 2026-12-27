@@ -1,7 +1,6 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
-Branch: `feat/edit-rotation`, not created yet. It starts from `main` once F06 is merged.
-State: spec approved, nothing built. Spec and plan are uncommitted.
-NEXT: check F06's PR is merged, update `main`, create the branch, commit the spec, this plan and the tracker rows (`docs: plan the rotation page`), then task 1: write `comingUp` tests.
+Branch: `feat/edit-rotation`. Task 1 done; all four checks pass.
+NEXT: task 2, tests first.
 
 # Edit rotation plan
 Spec: [edit rotation design](../specs/2026-12-27-edit-rotation-design.md). Execution: main session, 5 tasks in order. Read the spec first: copy and rules are there and not repeated here.
