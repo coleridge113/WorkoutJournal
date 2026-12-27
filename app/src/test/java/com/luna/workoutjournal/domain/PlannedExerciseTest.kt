@@ -91,22 +91,22 @@ class PlannedExerciseTest {
 
     @Test
     fun `rest moves in steps of 15 seconds`() {
-        assertEquals(135, plan.withRest(120).longerRest().restSeconds)
-        assertEquals(105, plan.withRest(120).shorterRest().restSeconds)
+        assertEquals(135, plan.withRest(120).longerRest(90).restSeconds)
+        assertEquals(105, plan.withRest(120).shorterRest(90).restSeconds)
     }
 
     @Test
     fun `rest stops at both ends`() {
-        assertEquals(600, plan.withRest(600).longerRest().restSeconds)
-        assertEquals(0, plan.withRest(15).shorterRest().restSeconds)
-        assertEquals(0, plan.withRest(0).shorterRest().restSeconds)
+        assertEquals(600, plan.withRest(600).longerRest(90).restSeconds)
+        assertEquals(0, plan.withRest(15).shorterRest(90).restSeconds)
+        assertEquals(0, plan.withRest(0).shorterRest(90).restSeconds)
     }
 
     @Test
     fun `the first step starts from the default rest`() {
-        assertEquals(105, plan.longerRest().restSeconds)
-        assertEquals(75, plan.shorterRest().restSeconds)
-        assertEquals(135, plan.longerRest(defaultRest = 120).restSeconds)
-        assertEquals(105, plan.shorterRest(defaultRest = 120).restSeconds)
+        assertEquals(105, plan.longerRest(90).restSeconds)
+        assertEquals(75, plan.shorterRest(90).restSeconds)
+        assertEquals(135, plan.longerRest(120).restSeconds)
+        assertEquals(105, plan.shorterRest(120).restSeconds)
     }
 }

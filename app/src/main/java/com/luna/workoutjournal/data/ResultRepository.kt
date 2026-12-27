@@ -20,6 +20,9 @@ interface ResultRepository {
     /** By playlist id; a playlist with no finished workout is absent. */
     val records: Flow<Map<String, PlaylistRecord>>
 
+    /** Null with no finished workout of the playlist. */
+    fun record(playlistId: String): Flow<PlaylistRecord?>
+
     /** Null if the workout is missing or unfinished. */
     suspend fun result(workoutId: String): FinishedWorkout?
 
@@ -38,6 +41,10 @@ class RoomResultRepository(private val database: AppDatabase) : ResultRepository
                         .mapValues { playlistRecord(it.value) }
                 }
                 .distinctUntilChanged()
+
+    override fun record(playlistId: String): Flow<PlaylistRecord?> = workouts.finishedOf(playlistId)
+        .map { if (it.isEmpty()) null else playlistRecord(it) }
+        .distinctUntilChanged()
 
     override suspend fun result(workoutId: String): FinishedWorkout? =
         database.withReadTransaction {

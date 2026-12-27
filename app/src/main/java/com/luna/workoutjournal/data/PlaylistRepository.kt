@@ -5,6 +5,7 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.PlaylistDetailRow
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
+import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistSummary
@@ -32,6 +33,9 @@ interface PlaylistRepository {
     val playlists: Flow<List<PlaylistSummary>>
 
     val rotation: Flow<List<RotationEntry>>
+
+    /** The rest of an exercise that plans none of its own. */
+    val defaultRestSeconds: Flow<Int>
 
     /** Null once the playlist is deleted. */
     fun playlist(id: String): Flow<PlaylistDetail?>
@@ -85,6 +89,9 @@ class RoomPlaylistRepository(
     override val playlists: Flow<List<PlaylistSummary>> get() = dao.summaries()
 
     override val rotation: Flow<List<RotationEntry>> get() = rotationDao.entries()
+
+    override val defaultRestSeconds: Flow<Int>
+        get() = settings.defaultRest().map { it ?: DEFAULT_REST_SECONDS }
 
     override fun playlist(id: String): Flow<PlaylistDetail?> = dao.detail(id).map { rows ->
         rows.firstOrNull()?.let { first ->

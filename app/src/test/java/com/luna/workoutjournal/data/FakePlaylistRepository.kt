@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.data
 
+import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistSummary
@@ -8,6 +9,7 @@ import com.luna.workoutjournal.domain.checkName
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Emits nothing until [show] or a change, like a database still loading. */
 class FakePlaylistRepository : PlaylistRepository {
@@ -15,6 +17,7 @@ class FakePlaylistRepository : PlaylistRepository {
     private var current = emptyList<PlaylistSummary>()
 
     override val playlists: Flow<List<PlaylistSummary>> = saved
+    override val defaultRestSeconds = MutableStateFlow(DEFAULT_REST_SECONDS)
     override val rotation = MutableSharedFlow<List<RotationEntry>>(replay = 1)
 
     /** Every name passed to [create] and every answer passed to [createStarters]. */

@@ -129,6 +129,16 @@ interface WorkoutDao {
     )
     fun finishedByPlaylist(): Flow<List<PlaylistWorkoutRow>>
 
+    /** The finished workouts of one playlist, the latest start first. */
+    @Query(
+        "SELECT workout.id, workout.date, playlist.name AS playlistName, " +
+            "workout.volumeGrams, workout.level " +
+            "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
+            "WHERE workout.playlistId = :playlistId AND workout.finishedAt IS NOT NULL " +
+            "ORDER BY workout.startedAt DESC"
+    )
+    fun finishedOf(playlistId: String): Flow<List<DayWorkout>>
+
     /** The last set logged. Not by time: the phone's clock can move back. */
     @Query("SELECT * FROM logged_set WHERE workoutId = :workoutId ORDER BY sequence DESC LIMIT 1")
     suspend fun lastSet(workoutId: String): LoggedSetEntity?

@@ -28,7 +28,7 @@ class RecentWorkoutsTest {
     fun `a record of one workout has no usual`() {
         val record = playlistRecord(listOf(workout(1, 5_000)))
 
-        assertEquals(PlaylistRecord(null, 5_000, 1, listOf(workout(1, 5_000))), record)
+        assertEquals(PlaylistRecord(null, 5_000, listOf(workout(1, 5_000))), record)
     }
 
     @Test
@@ -40,7 +40,6 @@ class RecentWorkoutsTest {
         // The average of the latest 8: 2,000 to 9,000.
         assertEquals(5_500L, record.usualGrams)
         assertEquals(9_000L, record.bestGrams)
-        assertEquals(9, record.count)
         assertEquals((4..9).map { "w$it" }, record.recent.map { it.id })
     }
 }

@@ -3,14 +3,10 @@ package com.luna.workoutjournal.ui.playlists
 import com.luna.workoutjournal.data.FakePlaylistRepository
 import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
-import com.luna.workoutjournal.domain.DayWorkout
-import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.NameCheck
-import com.luna.workoutjournal.domain.playlistRecord
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
-import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -290,18 +286,6 @@ class PlaylistsViewModelTest {
 
         assertFalse(viewModel.state.startersFailed)
     }
-
-    private fun record(count: Int) = playlistRecord(
-        (count downTo 1).map {
-            DayWorkout(
-                "w$it",
-                LocalDate.of(2026, 12, it),
-                "Pull day",
-                it * 1_000L,
-                HeatLevel.THREE
-            )
-        }
-    )
 
     private val PlaylistsViewModel.records
         get() = (state.content as PlaylistsContent.Playlists).records

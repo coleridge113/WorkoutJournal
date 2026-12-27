@@ -6,11 +6,16 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
 import com.luna.workoutjournal.domain.WeightUnit
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface SettingsDao {
     @Query("SELECT * FROM settings WHERE id = '$SETTINGS_ID'")
     suspend fun get(): SettingsEntity?
+
+    /** Null until a setting is saved. */
+    @Query("SELECT defaultRestSeconds FROM settings WHERE id = '$SETTINGS_ID'")
+    fun defaultRest(): Flow<Int?>
 
     /** Changes the marker only, so it can't undo another settings change. */
     @Transaction

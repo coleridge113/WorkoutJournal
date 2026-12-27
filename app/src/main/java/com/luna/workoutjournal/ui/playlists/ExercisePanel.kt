@@ -30,7 +30,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.PlaylistEntry
-import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.restLength
 import com.luna.workoutjournal.ui.components.NumberRow
@@ -41,7 +40,12 @@ import com.luna.workoutjournal.ui.workout.formatRest
 /** An exercise's plan and share, edited in place: every change saves. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExercisePanel(exercise: PlaylistEntry, saveFailed: Boolean, viewModel: PlaylistViewModel) {
+fun ExercisePanel(
+    exercise: PlaylistEntry,
+    defaultRest: Int,
+    saveFailed: Boolean,
+    viewModel: PlaylistViewModel
+) {
     val plan = exercise.plan
     ModalBottomSheet(
         onDismissRequest = viewModel::closePanel,
@@ -109,6 +113,7 @@ fun ExercisePanel(exercise: PlaylistEntry, saveFailed: Boolean, viewModel: Playl
             Note(stringResource(R.string.plan_note))
             RestRow(
                 plan = plan,
+                defaultRest = defaultRest,
                 onFewer = tap(viewModel::shorterRest),
                 onMore = tap(viewModel::longerRest)
             )
@@ -148,8 +153,8 @@ fun ExercisePanel(exercise: PlaylistEntry, saveFailed: Boolean, viewModel: Playl
 
 /** The rest after a set, stepped rather than typed. */
 @Composable
-private fun RestRow(plan: Plan, onFewer: () -> Unit, onMore: () -> Unit) {
-    val seconds = restLength(plan.restSeconds, DEFAULT_REST_SECONDS)
+private fun RestRow(plan: Plan, defaultRest: Int, onFewer: () -> Unit, onMore: () -> Unit) {
+    val seconds = restLength(plan.restSeconds, defaultRest)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = stringResource(R.string.rest),
@@ -164,7 +169,7 @@ private fun RestRow(plan: Plan, onFewer: () -> Unit, onMore: () -> Unit) {
             StepButton(
                 icon = R.drawable.ic_minus,
                 label = stringResource(R.string.shorter_rest),
-                enabled = plan.shorterRest() != plan,
+                enabled = plan.shorterRest(defaultRest) != plan,
                 onClick = onFewer,
                 modifier = Modifier.size(52.dp)
             )
@@ -181,7 +186,7 @@ private fun RestRow(plan: Plan, onFewer: () -> Unit, onMore: () -> Unit) {
             StepButton(
                 icon = R.drawable.ic_add,
                 label = stringResource(R.string.longer_rest),
-                enabled = plan.longerRest() != plan,
+                enabled = plan.longerRest(defaultRest) != plan,
                 onClick = onMore,
                 modifier = Modifier.size(52.dp)
             )

@@ -212,7 +212,9 @@ fun PlaylistScreen(
     }
 
     if (playlist == null) return
-    state.panel?.let { ExercisePanel(it, state.saveFailed, viewModel) }
+    state.panel?.let {
+        ExercisePanel(it, state.defaultRestSeconds, state.saveFailed, viewModel)
+    }
     if (state.askingShare) {
         ShareQuestion(onAnswer = viewModel::setShare, onCancel = viewModel::cancelShare)
     }

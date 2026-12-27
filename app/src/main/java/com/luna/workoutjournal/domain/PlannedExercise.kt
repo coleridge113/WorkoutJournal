@@ -33,10 +33,10 @@ data class Plan(
 
     fun withRest(seconds: Int?): Plan = copy(restSeconds = seconds?.coerceIn(REST_SECONDS))
 
-    fun longerRest(defaultRest: Int = DEFAULT_REST_SECONDS): Plan =
+    fun longerRest(defaultRest: Int): Plan =
         withRest(restLength(restSeconds, defaultRest) + REST_STEP_SECONDS)
 
-    fun shorterRest(defaultRest: Int = DEFAULT_REST_SECONDS): Plan =
+    fun shorterRest(defaultRest: Int): Plan =
         withRest(restLength(restSeconds, defaultRest) - REST_STEP_SECONDS)
 }
 

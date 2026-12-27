@@ -11,7 +11,6 @@ data class PlaylistRecord(
     /** Includes the latest workout, as the next one is compared with it. */
     val usualGrams: Long?,
     val bestGrams: Long,
-    val count: Int,
     /** Oldest first. */
     val recent: List<DayWorkout>
 )
@@ -22,7 +21,6 @@ fun playlistRecord(newestFirst: List<DayWorkout>): PlaylistRecord {
     return PlaylistRecord(
         usualGrams = usualOf(volumes),
         bestGrams = volumes.max(),
-        count = volumes.size,
         recent = newestFirst.take(RECENT_WORKOUTS).reversed()
     )
 }

@@ -7,16 +7,12 @@ import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
-import com.luna.workoutjournal.domain.DayWorkout
-import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.StartResult
-import com.luna.workoutjournal.domain.playlistRecord
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
-import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -157,6 +153,18 @@ class PlaylistViewModelTest {
 
         repeat(10) { viewModel.shorterRest() }
         assertEquals(0, playlists.plans.last().restSeconds)
+    }
+
+    @Test
+    fun `rest steps from the saved default`() = test {
+        playlists.defaultRestSeconds.value = 120
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+
+        viewModel.longerRest()
+
+        assertEquals(120, viewModel.state.defaultRestSeconds)
+        assertEquals(135, playlists.plans.last().restSeconds)
     }
 
     @Test
@@ -582,18 +590,6 @@ class PlaylistViewModelTest {
         assertEquals("Pull day", question?.playlistName)
         assertNull(viewModel.state.start.openWorkout)
     }
-
-    private fun record(count: Int) = playlistRecord(
-        (count downTo 1).map {
-            DayWorkout(
-                "w$it",
-                LocalDate.of(2026, 12, it),
-                "Pull day",
-                it * 1_000L,
-                HeatLevel.THREE
-            )
-        }
-    )
 
     @Test
     fun `the page shows its record, from none to more than five`() = test {
