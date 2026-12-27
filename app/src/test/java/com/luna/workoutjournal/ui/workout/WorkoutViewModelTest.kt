@@ -932,6 +932,21 @@ class WorkoutViewModelTest {
     private val WorkoutViewModel.restLeft get() = state.restLeft
 
     @Test
+    fun `a screen brought back after leaving works again`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.leave()
+        viewModel.closed()
+
+        viewModel.shownAgain()
+        viewModel.log()
+
+        assertEquals("logSet workout bench 1 60000 10", workouts.writes.last())
+        viewModel.leave()
+        assertTrue(viewModel.state.close)
+    }
+
+    @Test
     fun `a second of rest doesn't rebuild the page`() = test {
         show(bench, fly)
         val viewModel = opened()

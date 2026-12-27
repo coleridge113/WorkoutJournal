@@ -457,4 +457,12 @@ class WorkoutViewModel(
     fun closed() {
         screen.update { it.copy(closed = true) }
     }
+
+    /**
+     * The screen is on top. Reopened while still sliding away, it is the same one,
+     * which has left and would otherwise ignore every tap.
+     */
+    fun shownAgain() {
+        screen.update { if (it.closed) it.copy(left = false, closed = false) else it }
+    }
 }

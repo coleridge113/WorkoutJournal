@@ -107,6 +107,9 @@ fun WorkoutScreen(
             if (state.showResult) onFinished() else onClose()
         }
     }
+    LaunchedEffect(active) {
+        if (active) viewModel.shownAgain()
+    }
     AskToNotify(resting = state.restLeft != null, onAllowed = viewModel::notificationsAllowed)
     BackHandler(enabled = active, onBack = viewModel::leave)
     // Back from another app, hours may have gone by.
