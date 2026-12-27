@@ -1,26 +1,15 @@
 package com.luna.workoutjournal.ui.workout
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.ui.components.MainChoice
+import com.luna.workoutjournal.ui.components.OtherChoice
+import com.luna.workoutjournal.ui.components.PlainChoice
+import com.luna.workoutjournal.ui.components.Question
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -137,46 +126,15 @@ private fun OtherWorkoutQuestion(
     onFinishAndStart: () -> Unit,
     onCancel: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = {
-            Text(
-                text = stringResource(R.string.unfinished_title, question.workoutName),
-                style = MaterialTheme.typography.headlineSmall
-            )
-        },
-        // Stacked: the names make these too long to sit side by side.
-        confirmButton = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val wide = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                Button(onClick = onResume, modifier = wide) {
-                    Text(
-                        stringResource(R.string.resume_named, question.workoutName),
-                        textAlign = TextAlign.Center
-                    )
-                }
-                // The default outline and text disappear into the dialog's grey.
-                val colors = MaterialTheme.colorScheme
-                OutlinedButton(
-                    onClick = onFinishAndStart,
-                    modifier = wide,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
-                    border = BorderStroke(1.dp, colors.onSurfaceVariant)
-                ) {
-                    Text(
-                        stringResource(
-                            R.string.finish_and_start,
-                            question.playlistName
-                        ),
-                        textAlign = TextAlign.Center
-                    )
-                }
-                TextButton(onClick = onCancel, modifier = wide) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        }
-    )
+    Question(
+        title = stringResource(R.string.unfinished_title, question.workoutName),
+        onDismiss = onCancel
+    ) {
+        MainChoice(stringResource(R.string.resume_named, question.workoutName), onResume)
+        OtherChoice(
+            stringResource(R.string.finish_and_start, question.playlistName),
+            onFinishAndStart
+        )
+        PlainChoice(stringResource(R.string.cancel), onCancel)
+    }
 }

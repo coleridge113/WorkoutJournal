@@ -1,26 +1,13 @@
 package com.luna.workoutjournal.ui.workout
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import com.luna.workoutjournal.R
-import com.luna.workoutjournal.ui.components.SaveFailed
+import com.luna.workoutjournal.ui.components.MainChoice
+import com.luna.workoutjournal.ui.components.OtherChoice
+import com.luna.workoutjournal.ui.components.PlainChoice
+import com.luna.workoutjournal.ui.components.Question
 import com.luna.workoutjournal.ui.components.weekdayAndDate
 
 /** The questions about finishing, discarding and a workout left for hours. */
@@ -35,9 +22,9 @@ fun WorkoutDialog(question: WorkoutQuestion, viewModel: WorkoutViewModel) {
             ),
             onDismiss = viewModel::closeQuestion
         ) {
-            MainChoice(R.string.finish, viewModel::finish)
-            OtherChoice(R.string.keep_going, viewModel::closeQuestion)
-            PlainChoice(R.string.discard_workout, viewModel::askDiscard)
+            MainChoice(stringResource(R.string.finish), viewModel::finish)
+            OtherChoice(stringResource(R.string.keep_going), viewModel::closeQuestion)
+            PlainChoice(stringResource(R.string.discard_workout), viewModel::askDiscard)
         }
 
         is WorkoutQuestion.Discard -> Question(
@@ -53,8 +40,8 @@ fun WorkoutDialog(question: WorkoutQuestion, viewModel: WorkoutViewModel) {
             },
             onDismiss = viewModel::closeQuestion
         ) {
-            MainChoice(R.string.discard, viewModel::discard)
-            OtherChoice(R.string.keep_going, viewModel::closeQuestion)
+            MainChoice(stringResource(R.string.discard), viewModel::discard)
+            OtherChoice(stringResource(R.string.keep_going), viewModel::closeQuestion)
         }
 
         is WorkoutQuestion.Stale -> Question(
@@ -68,72 +55,9 @@ fun WorkoutDialog(question: WorkoutQuestion, viewModel: WorkoutViewModel) {
             onDismiss = viewModel::leave,
             dismissOnOutsideTap = false
         ) {
-            MainChoice(R.string.finish_it, viewModel::finish)
-            OtherChoice(R.string.keep_going, viewModel::keepGoing)
-            PlainChoice(R.string.discard, viewModel::askDiscard)
+            MainChoice(stringResource(R.string.finish_it), viewModel::finish)
+            OtherChoice(stringResource(R.string.keep_going), viewModel::keepGoing)
+            PlainChoice(stringResource(R.string.discard), viewModel::askDiscard)
         }
-    }
-}
-
-/** Choices stacked, as their words are too long to sit side by side. */
-@Composable
-private fun Question(
-    title: String,
-    onDismiss: () -> Unit,
-    message: String? = null,
-    failed: Boolean = false,
-    dismissOnOutsideTap: Boolean = true,
-    choices: @Composable () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnClickOutside = dismissOnOutsideTap),
-        title = { Text(text = title, style = MaterialTheme.typography.headlineSmall) },
-        text = when {
-            message != null -> {
-                { Text(message) }
-            }
-
-            failed -> {
-                { SaveFailed() }
-            }
-
-            else -> null
-        },
-        confirmButton = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { choices() }
-        }
-    )
-}
-
-private val wide = Modifier
-    .fillMaxWidth()
-    .heightIn(min = 48.dp)
-
-@Composable
-private fun MainChoice(label: Int, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = wide) {
-        Text(stringResource(label), textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-private fun OtherChoice(label: Int, onClick: () -> Unit) {
-    // The default outline and text disappear into the dialog's grey.
-    val colors = MaterialTheme.colorScheme
-    OutlinedButton(
-        onClick = onClick,
-        modifier = wide,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
-        border = BorderStroke(1.dp, colors.onSurfaceVariant)
-    ) {
-        Text(stringResource(label), textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-private fun PlainChoice(label: Int, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = wide) {
-        Text(stringResource(label), textAlign = TextAlign.Center)
     }
 }
