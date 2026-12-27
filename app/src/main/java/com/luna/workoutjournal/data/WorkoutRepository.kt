@@ -50,6 +50,9 @@ interface WorkoutRepository {
     /** Null once the workout is finished or gone. */
     fun workout(id: String): Flow<WorkoutDetail?>
 
+    /** The exercises in today's list; none once the workout is finished or gone. */
+    fun exerciseIds(workoutId: String): Flow<Set<String>>
+
     /**
      * False, saving nothing, unless [setNumber] is the exercise's next one. The
      * exercise must be in today's list.
@@ -220,6 +223,9 @@ class RoomWorkoutRepository(
         )
         .map { database.withReadTransaction { detail(id) } }
         .distinctUntilChanged()
+
+    override fun exerciseIds(workoutId: String): Flow<Set<String>> =
+        workouts.openExerciseIds(workoutId).map { it.toSet() }
 
     /** Only inside a transaction. */
     private suspend fun detail(workoutId: String): WorkoutDetail? {
@@ -452,8 +458,7 @@ class RoomWorkoutRepository(
         workouts.get(workoutId)?.takeIf { it.finishedAt == null }
 
     private suspend fun unfinished(workoutId: String) {
-        val workout = requireNotNull(workouts.get(workoutId)) { "No workout" }
-        require(workout.finishedAt == null) { "The workout is finished" }
+        requireNotNull(openWorkoutWith(workoutId)) { "No unfinished workout" }
     }
 
     private fun nextSetNumber(sets: List<LoggedSetEntity>) =

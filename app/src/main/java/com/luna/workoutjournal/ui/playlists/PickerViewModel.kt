@@ -137,13 +137,10 @@ class PickerViewModel(
         is PickerTarget.Playlist -> playlists.playlist(target.playlistId)
             .map { page -> page?.exercises.orEmpty().map { it.exerciseId }.toSet() }
 
-        is PickerTarget.Today -> inWorkout(target.workoutId)
+        is PickerTarget.Today -> workouts.exerciseIds(target.workoutId)
 
-        is PickerTarget.Swap -> inWorkout(target.workoutId)
+        is PickerTarget.Swap -> workouts.exerciseIds(target.workoutId)
     }
-
-    private fun inWorkout(workoutId: String) = workouts.workout(workoutId)
-        .map { workout -> workout?.exercises.orEmpty().map { it.exerciseId }.toSet() }
 
     val uiState: StateFlow<PickerUiState> =
         combine(picking, searches, added, ::toUiState)

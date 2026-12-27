@@ -28,6 +28,14 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_exercise WHERE workoutId = :workoutId ORDER BY position")
     suspend fun exercises(workoutId: String): List<WorkoutExerciseEntity>
 
+    /** None once the workout is finished. */
+    @Query(
+        "SELECT workout_exercise.exerciseId FROM workout_exercise " +
+            "JOIN workout ON workout.id = workout_exercise.workoutId " +
+            "WHERE workout.id = :workoutId AND workout.finishedAt IS NULL"
+    )
+    fun openExerciseIds(workoutId: String): Flow<List<String>>
+
     @Update
     suspend fun update(exercise: WorkoutExerciseEntity)
 

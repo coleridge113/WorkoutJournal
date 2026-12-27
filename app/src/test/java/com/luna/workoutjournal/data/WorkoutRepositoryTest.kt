@@ -804,6 +804,17 @@ class WorkoutRepositoryTest {
     }
 
     @Test
+    fun `today's exercise ids are gone once the workout is finished`() = test {
+        val workout = started()
+        log(workout, "bench", 40_000, 10)
+        assertEquals(setOf("bench"), repository.exerciseIds(workout).first())
+
+        repository.finish(workout)
+
+        assertEquals(emptySet<String>(), repository.exerciseIds(workout).first())
+    }
+
+    @Test
     fun `adding goes to the end of today's list only`() = test {
         exercise("curl", share = null)
         val workout = started()
