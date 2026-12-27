@@ -49,7 +49,11 @@ import org.koin.compose.viewmodel.koinViewModel
 private val PILL = RoundedCornerShape(percent = 50)
 
 @Composable
-fun HistoryScreen(modifier: Modifier = Modifier, viewModel: HistoryViewModel = koinViewModel()) {
+fun HistoryScreen(
+    onOpenWorkout: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: HistoryViewModel = koinViewModel()
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val title = stringResource(R.string.tab_history)
 
@@ -70,6 +74,7 @@ fun HistoryScreen(modifier: Modifier = Modifier, viewModel: HistoryViewModel = k
             liftList = viewModel.liftList,
             onShow = viewModel::show,
             onFilter = viewModel::filter,
+            onOpenWorkout = onOpenWorkout,
             modifier = modifier
         )
     }
@@ -83,6 +88,7 @@ private fun Page(
     liftList: LazyListState,
     onShow: (HistoryView) -> Unit,
     onFilter: (String?) -> Unit,
+    onOpenWorkout: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val navigationBar =
@@ -108,7 +114,7 @@ private fun Page(
                         workoutList.requestScrollToItem(0)
                     }
                 }
-                Workouts(page, workoutList, listPadding)
+                Workouts(page, workoutList, listPadding, onOpenWorkout)
             }
 
             HistoryView.LIFTS -> Lifts(page, liftList, listPadding)
@@ -133,7 +139,12 @@ private fun Lifts(page: HistoryUiState.Page, list: LazyListState, padding: Paddi
 }
 
 @Composable
-private fun Workouts(page: HistoryUiState.Page, list: LazyListState, padding: PaddingValues) {
+private fun Workouts(
+    page: HistoryUiState.Page,
+    list: LazyListState,
+    padding: PaddingValues,
+    onOpen: (String) -> Unit
+) {
     // A list at the top stays there when a new workout arrives, instead of
     // holding on to the row that was first.
     Snapshot.withoutReadObservation {
@@ -142,7 +153,9 @@ private fun Workouts(page: HistoryUiState.Page, list: LazyListState, padding: Pa
         }
     }
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding) {
-        items(page.workouts, key = { it.id }) { WorkoutRow(it, page.today) }
+        items(page.workouts, key = { it.id }) {
+            WorkoutRow(it, page.today, onClick = { onOpen(it.id) })
+        }
     }
 }
 

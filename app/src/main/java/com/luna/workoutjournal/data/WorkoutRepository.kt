@@ -10,7 +10,6 @@ import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
 import com.luna.workoutjournal.domain.FinishResult
-import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.Rating
@@ -36,8 +35,6 @@ import kotlinx.coroutines.flow.map
 interface WorkoutRepository {
     /** The unfinished workout, if there is one. */
     val openWorkout: Flow<OpenWorkout?>
-
-    val lastFinished: Flow<FinishedSummary?>
 
     /**
      * Starts a workout with its own copy of the playlist's exercises, or resumes
@@ -126,8 +123,6 @@ class RoomWorkoutRepository(
 
     override val openWorkout: Flow<OpenWorkout?> get() = workouts.openSummary()
 
-    override val lastFinished: Flow<FinishedSummary?> get() = workouts.lastFinished()
-
     override suspend fun start(playlistId: String): StartResult =
         database.withWriteTransaction { startNow(playlistId) }
 
@@ -214,14 +209,7 @@ class RoomWorkoutRepository(
     }
 
     override fun workout(id: String): Flow<WorkoutDetail?> = database.invalidationTracker
-        .createFlow(
-            "workout",
-            "workout_exercise",
-            "logged_set",
-            "exercise",
-            "playlist",
-            "settings"
-        )
+        .createFlow(*WORKOUT_TABLES)
         .map { database.withReadTransaction { detail(id) } }
         .distinctUntilChanged()
 
@@ -241,13 +229,7 @@ class RoomWorkoutRepository(
                     exerciseId = entry.exerciseId,
                     name = exercise.name,
                     sharePercent = exercise.bodyWeightSharePercent,
-                    plan =
-                        Plan(
-                            entry.plannedSets,
-                            entry.plannedReps,
-                            entry.plannedWeightGrams,
-                            entry.restSeconds
-                        ),
+                    plan = entry.toPlan(),
                     restSeconds = restLength(entry.restSeconds, saved.defaultRestSeconds),
                     sets =
                         sets[entry.exerciseId].orEmpty()
@@ -429,10 +411,7 @@ class RoomWorkoutRepository(
             workouts.delete(workout)
             return FinishResult.Discarded
         }
-        val volume =
-            sets.sumOf {
-                setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
-            }
+        val volume = sets.volumeGrams()
         val rating = rateWorkout(volume, workouts.finishedVolumes(workout.playlistId))
         val finishing = now().toEpochMilli()
         // A workout left for hours ended with its last set, not now.
@@ -469,14 +448,25 @@ private fun WorkoutEntity.savedResult() = FinishResult.Finished(
     rating = Rating(usualGrams, checkNotNull(level))
 )
 
-private fun requireSetValues(weightGrams: Long, reps: Int) {
+/** What reading one workout with its sets depends on. */
+internal val WORKOUT_TABLES =
+    arrayOf("workout", "workout_exercise", "logged_set", "exercise", "playlist", "settings")
+
+internal fun WorkoutExerciseEntity.toPlan() =
+    Plan(plannedSets, plannedReps, plannedWeightGrams, restSeconds)
+
+internal fun requireSetValues(weightGrams: Long, reps: Int) {
     require(reps >= 1) { "A set needs at least one rep" }
     require(weightGrams >= 0) { "Weight can't be below 0" }
 }
 
+internal fun List<LoggedSetEntity>.volumeGrams() = sumOf {
+    setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
+}
+
 private fun LoggedSetEntity.toValues() = SetValues(setNumber, weightGrams, reps)
 
-private fun LoggedSetEntity.toWorkoutSet() = WorkoutSet(
+internal fun LoggedSetEntity.toWorkoutSet() = WorkoutSet(
     id = id,
     setNumber = setNumber,
     weightGrams = weightGrams,

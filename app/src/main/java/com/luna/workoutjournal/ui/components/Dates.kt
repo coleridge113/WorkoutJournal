@@ -1,5 +1,7 @@
 package com.luna.workoutjournal.ui.components
 
+import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -7,6 +9,12 @@ import java.util.Locale
 
 /** "December" */
 internal val monthName = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)
+
+/** A month as Home's caption names it, with the year if it isn't [today]'s. */
+fun monthCaption(month: YearMonth, today: LocalDate): String =
+    (if (month.year == today.year) monthName else monthAndYear).format(month)
+
+private val monthAndYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 
 /** "Sat" */
 internal val weekdayName = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)

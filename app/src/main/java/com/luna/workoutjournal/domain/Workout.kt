@@ -69,9 +69,6 @@ sealed interface StartResult {
     data object CannotStart : StartResult
 }
 
-/** The finished workout that started last. */
-data class FinishedSummary(val playlistName: String, val volumeGrams: Long)
-
 sealed interface FinishResult {
     data class Finished(val volumeGrams: Long, val rating: Rating) : FinishResult
 

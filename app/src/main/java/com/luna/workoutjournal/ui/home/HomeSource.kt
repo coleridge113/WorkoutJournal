@@ -40,7 +40,8 @@ data class HomeCardData(
     val playlists: List<PlaylistSummary>,
     val rotation: List<RotationEntry>,
     val open: OpenWorkout?,
-    val everFinished: Boolean
+    /** Of the first finished workout; null with none. */
+    val firstDate: LocalDate?
 )
 
 /** The two parts load and fail apart. */
@@ -96,10 +97,10 @@ class HomeSource(
         playlists.playlists,
         playlists.rotation,
         workouts.openWorkout,
-        workouts.lastFinished
-    ) { all, rotation, open, last ->
+        results.firstDate
+    ) { all, rotation, open, firstDate ->
         val loaded: HomePart<HomeCardData> =
-            HomePart.Loaded(HomeCardData(all, rotation, open, everFinished = last != null))
+            HomePart.Loaded(HomeCardData(all, rotation, open, firstDate))
         loaded
     }.catch { emit(HomePart.Failed) }
 }

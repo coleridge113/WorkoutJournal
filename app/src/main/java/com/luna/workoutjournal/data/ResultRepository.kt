@@ -13,6 +13,7 @@ import com.luna.workoutjournal.domain.ResultExercise
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.liftTrends
 import com.luna.workoutjournal.domain.playlistRecord
+import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -31,6 +32,9 @@ interface ResultRepository {
 
     /** The finished workouts of a month, deleted playlists included. */
     fun month(month: YearMonth): Flow<List<DayWorkout>>
+
+    /** The earliest date of a finished workout; null with none. */
+    val firstDate: Flow<LocalDate?>
 
     /** Every finished workout, the latest start first, deleted playlists included. */
     val history: Flow<List<PlaylistWorkout>>
@@ -83,6 +87,9 @@ class RoomResultRepository(private val database: AppDatabase) : ResultRepository
 
     override fun month(month: YearMonth): Flow<List<DayWorkout>> =
         workouts.finishedBetween(month.atDay(1), month.atEndOfMonth())
+
+    override val firstDate: Flow<LocalDate?>
+        get() = workouts.firstDate().distinctUntilChanged()
 
     override val history: Flow<List<PlaylistWorkout>>
         get() =

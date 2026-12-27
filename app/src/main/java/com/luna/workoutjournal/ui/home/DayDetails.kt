@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,18 +12,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.DayLine
-import com.luna.workoutjournal.domain.ResultLine
+import com.luna.workoutjournal.ui.components.usualText
 import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.weekdayAndDate
 import com.luna.workoutjournal.ui.theme.Control
 import java.time.LocalDate
 
 /** A day's line in words, as it is shown and as its square says it. */
-internal data class DayWords(val title: String, val note: String, val volume: String?) {
+internal data class DayWords(
+    val title: String,
+    val note: String,
+    val volume: String?,
+    /** Of a finished workout, which its line opens. */
+    val workoutId: String? = null
+) {
     val spoken: String
         get() = listOfNotNull(title, note, volume).joinToString(", ")
 }
@@ -34,7 +42,8 @@ internal fun words(line: DayLine, date: LocalDate): DayWords {
         is DayLine.Done -> DayWords(
             title = line.workout.playlistName,
             note = doneNote(day, line),
-            volume = volumeWithUnit(line.workout.volumeGrams)
+            volume = volumeWithUnit(line.workout.volumeGrams),
+            workoutId = line.workout.id
         )
 
         DayLine.Rest -> DayWords(stringResource(R.string.day_rest), day, null)
@@ -52,43 +61,43 @@ private fun today(note: String) = DayWords(stringResource(R.string.day_today), n
 
 @Composable
 private fun doneNote(day: String, line: DayLine.Done): String {
-    val compared =
-        when (val comparison = line.comparison) {
-            is ResultLine.AboveUsual ->
-                stringResource(R.string.line_above_usual, comparison.percent)
-
-            is ResultLine.BelowUsual ->
-                stringResource(R.string.line_below_usual, comparison.percent)
-
-            ResultLine.SameAsUsual -> stringResource(R.string.line_same_as_usual)
-
-            // Without a usual there is only the date.
-            else -> return day
-        }
+    // Without a usual there is only the date.
+    val compared = usualText(line.comparison) ?: return day
     val note = stringResource(R.string.day_compared, day, compared)
     return if (line.newBest) stringResource(R.string.day_new_best, note) else note
 }
 
 /** What happened on the tapped day. */
 @Composable
-fun DayDetails(lines: List<DayLine>, date: LocalDate, modifier: Modifier = Modifier) {
+fun DayDetails(
+    lines: List<DayLine>,
+    date: LocalDate,
+    onOpenWorkout: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         HorizontalDivider(color = Control)
         Column(
             modifier = Modifier.heightIn(min = 44.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            // Small, as each finished line is already a button of its own height.
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            lines.forEach { Line(words(it, date)) }
+            lines.forEach { Line(words(it, date), onOpenWorkout) }
         }
     }
 }
 
 @Composable
-private fun Line(words: DayWords) {
+private fun Line(words: DayWords, onOpenWorkout: (String) -> Unit) {
+    val opens = words.workoutId?.let { id ->
+        Modifier
+            .clickable(role = Role.Button) { onOpenWorkout(id) }
+            .heightIn(min = 44.dp)
+    } ?: Modifier.semantics(mergeDescendants = true) {}
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) {},
+            .then(opens),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

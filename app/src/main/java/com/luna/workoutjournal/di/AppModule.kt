@@ -3,9 +3,11 @@ package com.luna.workoutjournal.di
 import android.os.SystemClock
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
+import com.luna.workoutjournal.data.PastWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.RoomExerciseRepository
+import com.luna.workoutjournal.data.RoomPastWorkoutRepository
 import com.luna.workoutjournal.data.RoomPlaylistRepository
 import com.luna.workoutjournal.data.RoomResultRepository
 import com.luna.workoutjournal.data.RoomSettingsRepository
@@ -20,6 +22,7 @@ import com.luna.workoutjournal.ui.history.HistoryViewModel
 import com.luna.workoutjournal.ui.home.HomeSource
 import com.luna.workoutjournal.ui.home.HomeViewModel
 import com.luna.workoutjournal.ui.navigation.PickerTarget
+import com.luna.workoutjournal.ui.past.PastWorkoutViewModel
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlanSaver
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
@@ -61,7 +64,7 @@ fun appModule(
     single { HomeSource(get(), get(), get(), get(), get()) }
     single<SettingsRepository> { RoomSettingsRepository(get()) }
     viewModel { LaunchViewModel(get(), get(), get()) }
-    viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get(), get()) }
     viewModel { (workoutId: String) ->
         FinishViewModel(workoutId, get(), get(), Instant::now, ZoneId::systemDefault)
@@ -88,9 +91,11 @@ fun appModule(
     }
     viewModel { RotationViewModel(get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
+    viewModel { (workoutId: String) -> PastWorkoutViewModel(workoutId, get(), get(), get()) }
     single { WorkoutQueue(get()) }
     viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get()) }
     single<ResultRepository> { RoomResultRepository(get()) }
+    single<PastWorkoutRepository> { RoomPastWorkoutRepository(get()) }
     single<WorkoutRepository> {
         // The zone is read each time: the phone may have travelled.
         RoomWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)

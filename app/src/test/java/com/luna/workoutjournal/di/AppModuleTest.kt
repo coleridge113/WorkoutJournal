@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
+import com.luna.workoutjournal.data.PastWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.SettingsRepository
@@ -14,6 +15,7 @@ import com.luna.workoutjournal.ui.finish.FinishViewModel
 import com.luna.workoutjournal.ui.history.HistoryViewModel
 import com.luna.workoutjournal.ui.home.HomeViewModel
 import com.luna.workoutjournal.ui.navigation.PickerTarget
+import com.luna.workoutjournal.ui.past.PastWorkoutViewModel
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
@@ -57,6 +59,7 @@ class AppModuleTest {
         assertNotNull(koin.get<PlaylistRepository>())
         assertNotNull(koin.get<WorkoutRepository>())
         assertNotNull(koin.get<ResultRepository>())
+        assertNotNull(koin.get<PastWorkoutRepository>())
         assertNotNull(koin.get<SettingsRepository>())
         assertNotNull(koin.get<RestTimer>())
         val viewModels =
@@ -67,6 +70,7 @@ class AppModuleTest {
                 koin.get<PlaylistsViewModel>(),
                 koin.get<RotationViewModel>(),
                 koin.get<SettingsViewModel>(),
+                koin.get<PastWorkoutViewModel> { parametersOf("workout") },
                 koin.get<PlaylistViewModel> { parametersOf("playlist") },
                 koin.get<PickerViewModel> { parametersOf(PickerTarget.Playlist("playlist")) },
                 koin.get<WorkoutViewModel> { parametersOf("workout") },

@@ -317,29 +317,25 @@ class WorkoutViewModel(
 
     fun correctionHeavier(unit: WeightUnit) = correct { it.heavier(unit) }
 
-    fun correctionFewerReps() = correct { it.withReps((it.reps ?: 2) - 1) }
+    fun correctionFewerReps() = correct { it.fewerReps() }
 
-    fun correctionMoreReps() = correct { it.withReps((it.reps ?: 0) + 1) }
+    fun correctionMoreReps() = correct { it.moreReps() }
 
-    fun correctionTyped(field: PlanField, text: String, unit: WeightUnit) {
-        val logged = screen.value.correction?.loggedWeightGrams
-        correct { it.typed(field, text, unit, logged) }
-    }
+    fun correctionTyped(field: PlanField, text: String, unit: WeightUnit) =
+        correct { it.typed(field, text, unit) }
 
-    private fun correct(edit: (PreFill) -> PreFill) {
-        screen.update {
-            val correction = it.correction ?: return@update it
-            val new = edit(PreFill(correction.weightGrams, correction.reps))
-            it.copy(correction = correction.copy(weightGrams = new.weightGrams, reps = new.reps))
-        }
+    private fun correct(edit: (Correction) -> Correction) {
+        screen.update { it.copy(correction = it.correction?.let(edit)) }
     }
 
     fun saveCorrection() {
         val correction = screen.value.correction?.takeIf { it.canSave } ?: return
+        // Only a logged set is opened here.
+        val setId = checkNotNull(correction.setId)
         val weight = checkNotNull(correction.savedWeightGrams)
         val reps = checkNotNull(correction.reps)
         screen.update { it.copy(correction = correction.copy(saving = true, failed = false)) }
-        val saved = queue.submit { workouts.correctSet(correction.setId, weight, reps) }
+        val saved = queue.submit { workouts.correctSet(setId, weight, reps) }
         viewModelScope.launch {
             val failed = saved.await().isFailure
             screen.update {

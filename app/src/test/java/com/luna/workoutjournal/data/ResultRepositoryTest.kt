@@ -1,9 +1,12 @@
 package com.luna.workoutjournal.data
 
 import com.luna.workoutjournal.data.db.ExerciseEntity
+import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.SettingsEntity
+import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.LiftTrend
@@ -239,5 +242,82 @@ class ResultRepositoryTest {
         assertEquals(second, record.recent.last().id)
         assertEquals(record, repository.record("pull").first())
         assertNull(repository.record("push").first())
+    }
+
+    @Test
+    fun `the first date is the earliest finished workout's`() = test {
+        val first = repository.firstDate
+        assertNull(first.first())
+
+        bench("2026-12-03", 40_000)
+        bench("2026-11-20", 40_000, "push")
+        assertEquals(LocalDate.parse("2026-11-20"), first.first())
+
+        // A deleted playlist's workouts still count.
+        database.playlistDao().hide("push", 1)
+        assertEquals(LocalDate.parse("2026-11-20"), first.first())
+    }
+
+    @Test
+    fun `an unfinished workout never counts in the first date`() = test {
+        on("2026-12-01")
+        val open = start()
+        assertTrue(logging.logSet(open, "bench", 1, 40_000, 10))
+
+        assertNull(repository.firstDate.first())
+    }
+
+    /** A finished workout written straight to the database, so its id is known. */
+    private suspend fun finished(id: String, date: String, weightGrams: Long) {
+        val start = Instant.parse("${date}T10:00:00Z").toEpochMilli()
+        val workouts = database.workoutDao()
+        workouts.insert(
+            WorkoutEntity(
+                id = id,
+                playlistId = "pull",
+                date = LocalDate.parse(date),
+                startedAt = start,
+                finishedAt = start,
+                volumeGrams = weightGrams * 10,
+                level = HeatLevel.THREE
+            )
+        )
+        workouts.insert(WorkoutExerciseEntity("$id entry", id, "bench", 0, 3))
+        workouts.insert(
+            LoggedSetEntity("$id set", id, "bench", 1, weightGrams, 10, 0, 0, start, 1)
+        )
+    }
+
+    @Test
+    fun `of two equal starts the higher id is the later, in every list`() = test {
+        // Out of order, so that no list can come out right by how they were written.
+        finished("b", "2026-12-01", 50_000)
+        finished("a", "2026-12-01", 40_000)
+        finished("c", "2026-12-01", 60_000)
+
+        assertEquals(listOf("c", "b", "a"), repository.history.first().map { it.workout.id })
+        val month = repository.month(YearMonth.of(2026, 12)).first()
+        assertEquals(listOf("a", "b", "c"), month.map { it.id })
+        val record = repository.records.first().getValue("pull")
+        assertEquals(listOf("a", "b", "c"), record.recent.map { it.id })
+        assertEquals(record, repository.record("pull").first())
+        assertEquals(listOf(600_000L, 400_000L), repository.result("b")!!.earlierVolumes)
+        assertEquals(
+            listOf(600_000L, 500_000L, 400_000L),
+            database.workoutDao().finishedVolumes("pull")
+        )
+        val last = database.workoutDao().lastTimeSets("bench")
+        assertEquals(listOf(60_000L), last.map { it.weightGrams })
+    }
+
+    @Test
+    fun `the lifts' five sessions keep the higher id of two equal starts`() = test {
+        finished("a", "2026-12-01", 10_000)
+        finished("b", "2026-12-01", 20_000)
+        (2..5).forEach { finished("c$it", "2026-12-0$it", it * 10_000L + 10_000) }
+
+        val lift = repository.lifts.first().single()
+
+        assertEquals(listOf(20_000L, 30_000L, 40_000L, 50_000L, 60_000L), lift.values)
     }
 }

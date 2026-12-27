@@ -26,6 +26,8 @@
     <string name="lifted_in_kg">kg lifted in %1$s</string>
     <string name="lifted_in_lb">lb lifted in %1$s</string>
     <string name="workouts_load_failed">Couldn\'t load your workouts.</string>
+    <string name="earlier_month">Earlier month</string>
+    <string name="later_month">Later month</string>
     <string name="day_rest">Rest day</string>
     <string name="day_today">Today</string>
     <string name="day_nothing_logged">%1$s. Nothing logged yet</string>
@@ -166,6 +168,17 @@
     <string name="exercise_place">Exercise %1$d of %2$d</string>
     <string name="counts_body_weight">Counts your body weight, %1$s</string>
     <string name="set_number">Set %1$d</string>
+    <string name="remove_set">Remove set</string>
+    <string name="no_sets">No sets</string>
+    <string name="set_needs_body_weight">Set your body weight in Settings to add a set.</string>
+    <string name="remove_set_question">Remove set %1$d?</string>
+    <string name="only_set_question">This is the only set. Delete the workout?</string>
+    <string name="delete_workout">Delete workout</string>
+    <string name="delete_workout_question">Delete this workout?</string>
+    <plurals name="delete_workout_sets">
+        <item quantity="one">Its %1$d set is deleted. This can\'t be undone.</item>
+        <item quantity="other">Its %1$d sets are deleted. This can\'t be undone.</item>
+    </plurals>
     <string name="last_set">Last %1$s</string>
     <string name="set_now">Now</string>
     <string name="set_logged">Logged</string>

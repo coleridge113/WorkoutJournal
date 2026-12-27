@@ -4,8 +4,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F10 | Sign-in and cloud sync | Idea | – | – | User creates a Firebase project, then `/freya:plan-feature F10` |
-| F11 | Workout detail, fixing mistakes, past months | Idea | – | – | `/freya:plan-feature F11` after F08 |
+| F10 | Sign-in and cloud sync | Idea | – | – | `/freya:plan-feature F10` after F11 is merged |
 
 ### F10 seed notes
 - Signing in with local data must upload or merge it, never delete it. Decide merge rules here.

@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -35,7 +34,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,10 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.PlaylistEntry
+import com.luna.workoutjournal.ui.components.Confirmation
 import com.luna.workoutjournal.ui.components.RecentTotals
 import com.luna.workoutjournal.ui.components.SaveFailed
-import com.luna.workoutjournal.ui.theme.Background
-import com.luna.workoutjournal.ui.theme.Destructive
 import com.luna.workoutjournal.ui.workout.StartWorkoutHost
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -403,27 +400,4 @@ private fun AddExerciseRow(onClick: () -> Unit, modifier: Modifier = Modifier) =
             style = MaterialTheme.typography.titleMedium
         )
     }
-}
-
-@Composable
-private fun Confirmation(
-    question: String,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    onCancel: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        text = { Text(question, style = MaterialTheme.typography.bodyLarge) },
-        confirmButton = {
-            val colors = ButtonDefaults.buttonColors(
-                containerColor = Destructive,
-                contentColor = Background
-            )
-            Button(onClick = onConfirm, colors = colors) { Text(confirmLabel) }
-        },
-        dismissButton = {
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-        }
-    )
 }

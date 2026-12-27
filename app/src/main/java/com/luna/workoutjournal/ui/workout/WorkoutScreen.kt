@@ -214,7 +214,18 @@ fun WorkoutScreen(
             viewModel::cancelBodyWeight
         )
     }
-    state.correction?.let { SetPanel(it, viewModel) }
+    state.correction?.let {
+        SetPanel(
+            correction = it,
+            onDismiss = viewModel::closeCorrection,
+            onLighter = viewModel::correctionLighter,
+            onHeavier = viewModel::correctionHeavier,
+            onFewerReps = viewModel::correctionFewerReps,
+            onMoreReps = viewModel::correctionMoreReps,
+            onType = viewModel::correctionTyped,
+            onSave = viewModel::saveCorrection
+        )
+    }
 }
 
 /**
