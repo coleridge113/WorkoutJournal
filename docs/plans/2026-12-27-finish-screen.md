@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
 Branch: feat/finish-screen (from `main` after PR #7)
-State: spec approved, plan written, nothing built.
-NEXT: task 1, write `MonthGridTest` first.
+State: task 1 done, checks green.
+NEXT: task 2, `ResultRepositoryTest` first.
 
 # Finish screen plan
 Spec: [finish screen design](../specs/2026-12-27-finish-screen-design.md). Execution: main session, 6 tasks in order. Read the spec first: copy, limits and rules are there and not repeated here.

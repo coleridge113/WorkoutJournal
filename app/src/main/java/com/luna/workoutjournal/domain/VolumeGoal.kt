@@ -44,7 +44,10 @@ fun volumeGoal(volumeGrams: Long?, earlierVolumes: List<Long>): VolumeGoal {
 }
 
 /** A volume in whole kilograms, to the nearest one. */
-fun volumeKgText(grams: Long): String = kgText((grams + 500) / 1_000)
+fun volumeKgText(grams: Long): String = kgText(wholeKg(grams))
+
+/** To the nearest whole kilogram. */
+fun wholeKg(grams: Long): Long = (grams + 500) / 1_000
 
 /** A distance still to lift in whole kilograms, rounded up so it never reads 0. */
 fun distanceKgText(grams: Long): String = kgText((grams + 999) / 1_000)
