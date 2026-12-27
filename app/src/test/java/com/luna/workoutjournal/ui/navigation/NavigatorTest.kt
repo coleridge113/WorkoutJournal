@@ -26,6 +26,27 @@ class NavigatorTest {
     }
 
     @Test
+    fun `showing a tab's first screen closes the page open on it`() {
+        navigator.selectTab(PlaylistsKey)
+        navigator.navigate(DetailKey)
+        navigator.selectTab(HomeKey)
+
+        navigator.showFirst(PlaylistsKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `showing a tab's first screen twice stays there`() {
+        navigator.showFirst(PlaylistsKey)
+        navigator.showFirst(PlaylistsKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+    }
+
+    @Test
     fun `selecting another tab shows its first screen`() {
         navigator.selectTab(PlaylistsKey)
 

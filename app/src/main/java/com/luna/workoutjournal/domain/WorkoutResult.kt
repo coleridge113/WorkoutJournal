@@ -62,6 +62,11 @@ fun resultLine(volumeGrams: Long, rating: Rating, earlierVolumes: List<Long>): R
     }
     if (volumeGrams == earlierVolumes.maxOrNull()) return ResultLine.MatchesBest
 
+    return compareWithUsual(volumeGrams, usual)
+}
+
+/** Above, below or the same as the usual, in the percent the color is picked by. */
+fun compareWithUsual(volumeGrams: Long, usual: Long): ResultLine {
     val percent = percentOfUsual(volumeGrams, usual)
     return when {
         percent > 0 -> ResultLine.AboveUsual(percent)

@@ -152,10 +152,13 @@ Short form; the [workout logging design](../specs/2026-12-26-workout-logging-des
 ## Screens
 
 ### Home
-- Total kg lifted this month, as the largest thing on the screen.
+Short form; the [home and heatmap design](../specs/2026-12-27-home-heatmap-design.md) has the exact wording and rules.
+
+- Total kg lifted this month, as the largest thing on the screen. Finished workouts only.
 - This month's heatmap, weeks starting on Sunday, with a color key.
-- Tapping a day shows the playlist, date, volume and how it compared with your usual.
-- A card for the next playlist, with **Start workout**, or for the unfinished workout, with **Resume**. **[Not built]** **Change**.
+- Today is selected on opening. Tapping a day shows its workouts (playlist, date, volume, and how each compared with your usual), or that it was a rest day, is today, or is still ahead.
+- A card for the next playlist, with **Start workout** and **Change** (opens Playlists; the rotation stays as it is), or for the unfinished workout, with **Resume**.
+- With no playlists and nothing ever finished, only the offer of a first playlist.
 
 ### Workout
 - Today's square, live volume and progress bar.

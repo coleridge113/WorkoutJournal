@@ -69,4 +69,28 @@ class MonthGridTest {
         assertNull(days.first().level)
         assertEquals(emptyList<DayWorkout>(), days.first().workouts)
     }
+
+    @Test
+    fun `an empty month totals nothing`() {
+        assertEquals(0L, grid("2026-12").totalGrams)
+    }
+
+    @Test
+    fun `the total counts every workout, on the first and last day too`() {
+        val workouts =
+            listOf(
+                workout("2026-12-01", HeatLevel.ONE, "first"),
+                workout("2026-12-10", HeatLevel.ONE, "a"),
+                workout("2026-12-10", HeatLevel.ONE, "b"),
+                workout("2026-12-31", HeatLevel.ONE, "last")
+            )
+
+        assertEquals(24_000_000L, grid("2026-12", workouts).totalGrams)
+    }
+
+    @Test
+    fun `the weeks a month takes`() {
+        assertEquals(5, grid("2026-12").weeks)
+        assertEquals(6, grid("2027-01").weeks)
+    }
 }

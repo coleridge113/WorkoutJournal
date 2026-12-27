@@ -10,13 +10,19 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 
 /** Emits nothing until [show] or a change, like a database still loading. */
 class FakePlaylistRepository : PlaylistRepository {
     private val saved = MutableSharedFlow<List<PlaylistSummary>>(replay = 1)
     private var current = emptyList<PlaylistSummary>()
 
-    override val playlists: Flow<List<PlaylistSummary>> = saved
+    /** Set to have [playlists] fail instead. */
+    var failingToRead = false
+
+    override val playlists: Flow<List<PlaylistSummary>>
+        get() =
+            if (failingToRead) flow { throw IllegalStateException("The disk is full") } else saved
     override val defaultRestSeconds = MutableStateFlow(DEFAULT_REST_SECONDS)
     override val rotation = MutableSharedFlow<List<RotationEntry>>(replay = 1)
 

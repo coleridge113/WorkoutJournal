@@ -4,15 +4,11 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F06 | Home and heatmap | Idea | – | – | `/freya:plan-feature F06` after PR #8 is merged |
 | F07 | Edit rotation | Idea | – | – | `/freya:plan-feature F07` after F06 |
 | F08 | History: workouts and lifts | Idea | – | – | `/freya:plan-feature F08` after F06 |
 | F09 | Settings: kg/lbs, body weight | Idea | – | – | `/freya:plan-feature F09` after F06 |
 | F10 | Sign-in and cloud sync | Idea | – | – | User creates a Firebase project, then `/freya:plan-feature F10` |
 | F11 | Workout detail, fixing mistakes, past months | Idea | – | – | `/freya:plan-feature F11` after F08 |
-
-### F06 seed notes
-- The splash must stay until Home's data is ready, as well as its minimum time (from the F12 handoff). Decide what to show if loading fails.
 
 ### F07 seed notes
 - Add "Edit" to the rotation card; F03 left it out.

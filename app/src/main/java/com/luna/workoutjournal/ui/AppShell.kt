@@ -79,6 +79,7 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                             TopTab.Home -> entry<HomeKey>(metadata = tabSlide(tab)) {
                                 HomeScreen(
                                     onShowPlaylists = showPlaylists,
+                                    onChangePlaylist = { navigator.showFirst(PlaylistsKey) },
                                     onOpenPlaylist = showPlaylist,
                                     onOpenWorkout = navigator::openWorkout
                                 )

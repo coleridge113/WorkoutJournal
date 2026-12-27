@@ -157,6 +157,18 @@ class ResultRepositoryTest {
     }
 
     @Test
+    fun `a month gives each workout its saved usual`() = test {
+        bench("2026-12-01", 40_000)
+        bench("2026-12-02", 50_000)
+        bench("2026-12-03", 60_000)
+        bench("2026-12-04", 45_000)
+
+        val month = repository.month(YearMonth.of(2026, 12)).first()
+
+        assertEquals(listOf(null, null, null, 500_000L), month.map { it.usualGrams })
+    }
+
+    @Test
     fun `records are by playlist and follow a finish`() = test {
         assertEquals(emptySet<String>(), repository.records.first().keys)
 

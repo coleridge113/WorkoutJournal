@@ -9,6 +9,7 @@ import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.ui.LaunchViewModel
 import com.luna.workoutjournal.ui.finish.FinishViewModel
+import com.luna.workoutjournal.ui.home.HomeViewModel
 import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
@@ -17,6 +18,7 @@ import com.luna.workoutjournal.ui.workout.FakeRestMemory
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -52,6 +54,7 @@ class AppModuleTest {
         assertNotNull(koin.get<ResultRepository>())
         assertNotNull(koin.get<RestTimer>())
         val launch = koin.get<LaunchViewModel>()
+        assertNotNull(koin.get<HomeViewModel>())
         assertNotNull(koin.get<PlaylistsViewModel>())
         assertNotNull(koin.get<PlaylistViewModel> { parametersOf("playlist") })
         assertNotNull(koin.get<PickerViewModel> { parametersOf(PickerTarget.Playlist("playlist")) })
@@ -59,9 +62,13 @@ class AppModuleTest {
 
         assertNotNull(koin.get<FinishViewModel> { parametersOf("workout") })
 
-        // It reads the database as soon as it is built. A read that ends after the
-        // reset below has no main thread to return to, and fails a later test.
-        runBlocking { launch.viewModelScope.coroutineContext.job.cancelAndJoin() }
+        // It reads the database as soon as it is built, and Home's source keeps reading.
+        // A read that ends after the reset below has no main thread to return to, and
+        // fails a later test.
+        runBlocking {
+            launch.viewModelScope.coroutineContext.job.cancelAndJoin()
+            koin.get<CoroutineScope>().coroutineContext.job.cancelAndJoin()
+        }
         app.close()
         database.close()
         Dispatchers.resetMain()

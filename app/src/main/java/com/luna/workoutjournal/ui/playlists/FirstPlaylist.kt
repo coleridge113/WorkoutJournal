@@ -22,19 +22,19 @@ import com.luna.workoutjournal.ui.components.SaveFailed
 /** The two ways to begin, shown while there are no playlists. */
 @Composable
 fun FirstPlaylist(
-    state: PlaylistsUiState,
-    viewModel: PlaylistsViewModel,
+    state: NewPlaylistState,
+    newPlaylist: NewPlaylist,
     modifier: Modifier = Modifier
 ) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val button = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-        Button(onClick = viewModel::askName, modifier = button) {
+        Button(onClick = newPlaylist::askName, modifier = button) {
             Text(stringResource(R.string.first_playlist_create), textAlign = TextAlign.Center)
         }
         Button(
-            onClick = viewModel::askAboutStarters,
+            onClick = newPlaylist::askAboutStarters,
             modifier = button,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -50,20 +50,20 @@ fun FirstPlaylist(
 /** The dialogs for making playlists, and where to go once they are made. */
 @Composable
 fun PlaylistCreation(
-    state: PlaylistsUiState,
-    viewModel: PlaylistsViewModel,
+    state: NewPlaylistState,
+    newPlaylist: NewPlaylist,
     onShowPlaylists: () -> Unit,
     onOpenNewPlaylist: (String) -> Unit
 ) {
     LaunchedEffect(state.openPlaylistId) {
         state.openPlaylistId?.let {
-            viewModel.playlistOpened()
+            newPlaylist.playlistOpened()
             onOpenNewPlaylist(it)
         }
     }
     LaunchedEffect(state.showPlaylistsTab) {
         if (state.showPlaylistsTab) {
-            viewModel.playlistsTabShown()
+            newPlaylist.playlistsTabShown()
             onShowPlaylists()
         }
     }
@@ -74,15 +74,15 @@ fun PlaylistCreation(
             confirmLabel = stringResource(R.string.create),
             form = form,
             saving = state.saving,
-            onNameChange = viewModel::nameChanged,
-            onSave = viewModel::create,
-            onDismiss = viewModel::closeName
+            onNameChange = newPlaylist::nameChanged,
+            onSave = newPlaylist::create,
+            onDismiss = newPlaylist::closeName
         )
     }
     if (state.askingAboutStarters) {
         StarterPrompt(
-            onAnswer = viewModel::createStarters,
-            onDismiss = viewModel::dismissStarters
+            onAnswer = newPlaylist::createStarters,
+            onDismiss = newPlaylist::dismissStarters
         )
     }
 }

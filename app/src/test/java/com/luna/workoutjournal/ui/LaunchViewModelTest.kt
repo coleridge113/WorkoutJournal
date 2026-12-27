@@ -1,8 +1,12 @@
 package com.luna.workoutjournal.ui
 
+import com.luna.workoutjournal.data.FakePlaylistRepository
+import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.OpenWorkout
+import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.ui.home.HomeSource
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,17 +40,38 @@ class LaunchViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private val playlists = FakePlaylistRepository()
+    private val results = FakeResultRepository()
+
     private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-    private fun reading(openWorkout: Flow<OpenWorkout?>) = LaunchViewModel(
+    private fun TestScope.launching(repository: WorkoutRepository = workouts) = LaunchViewModel(
+        repository,
+        HomeSource(
+            playlists,
+            repository,
+            results,
+            Today { LocalDate.of(2026, 12, 27) },
+            backgroundScope
+        )
+    )
+
+    private fun TestScope.reading(openWorkout: Flow<OpenWorkout?>) = launching(
         object : WorkoutRepository by workouts {
             override val openWorkout = openWorkout
         }
     )
 
+    /** Everything Home shows, but for the unfinished workout. */
+    private suspend fun loadHome() {
+        playlists.show()
+        workouts.lastFinished.emit(null)
+        results.monthWorkouts.emit(emptyList())
+    }
+
     @Test
     fun `waits for the saved data`() = test {
-        val viewModel = LaunchViewModel(workouts)
+        val viewModel = launching()
         runCurrent()
 
         assertEquals(LaunchUiState.Loading, viewModel.uiState.value)
@@ -55,7 +80,7 @@ class LaunchViewModelTest {
     @Test
     fun `opens the unfinished workout`() = test {
         workouts.openWorkout.emit(open)
-        val viewModel = LaunchViewModel(workouts)
+        val viewModel = launching()
         runCurrent()
 
         assertEquals(LaunchUiState.Ready("old"), viewModel.uiState.value)
@@ -64,14 +89,53 @@ class LaunchViewModelTest {
     @Test
     fun `with none unfinished opens Home`() = test {
         workouts.openWorkout.emit(null)
-        val viewModel = LaunchViewModel(workouts)
+        loadHome()
+        val viewModel = launching()
         runCurrent()
 
         assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
     }
 
     @Test
+    fun `waits for the card and the month`() = test {
+        workouts.openWorkout.emit(null)
+        val viewModel = launching()
+        results.monthWorkouts.emit(emptyList())
+        runCurrent()
+        assertEquals(LaunchUiState.Loading, viewModel.uiState.value)
+
+        playlists.show()
+        workouts.lastFinished.emit(null)
+        runCurrent()
+        assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a failed month doesn't hold the splash`() = test {
+        results.monthFailing = true
+        workouts.openWorkout.emit(null)
+        playlists.show()
+        workouts.lastFinished.emit(null)
+        val viewModel = launching()
+        runCurrent()
+
+        assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `Home's data hanging holds the splash for 3 seconds`() = test {
+        workouts.openWorkout.emit(null)
+        val viewModel = launching()
+        advanceTimeBy(2_999)
+        assertEquals(LaunchUiState.Loading, viewModel.uiState.value)
+
+        advanceTimeBy(2)
+        assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
+    }
+
+    @Test
     fun `a failed load opens Home`() = test {
+        results.monthFailing = true
         val viewModel = reading(flow { throw IllegalStateException("The file is broken") })
         runCurrent()
 
@@ -93,7 +157,7 @@ class LaunchViewModelTest {
 
     @Test
     fun `slower data opens Home and stays there`() = test {
-        val viewModel = LaunchViewModel(workouts)
+        val viewModel = launching()
         advanceTimeBy(2_999)
         assertEquals(LaunchUiState.Loading, viewModel.uiState.value)
 

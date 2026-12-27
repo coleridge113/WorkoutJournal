@@ -44,3 +44,6 @@ The target for the rebuild (F01 on). Follows Google's recommendations: https://d
 - A tall `AlertDialog` with a text field is pushed under the keyboard, buttons and all. Use `decorFitsSystemWindows = false` with `safeDrawingPadding()`, and keep the title inside the scrolling part (see `ShareQuestion.kt`).
 - Navigation 3 (1.2.2) drops a popped page as soon as a back swipe is released, so it has no exit animation. Pushed pages take the swipe over with a `BackHandler` (`PushedPage` in `AppShell.kt`).
 - `./gradlew installRelease` installs on every connected device, and fails on an emulator holding a debug build (signature mismatch). Set `ANDROID_SERIAL` to the phone on the same line.
+- Room moves a write to its own thread before it queues for the database, so two writes started in turn can land reversed. Where order matters, take a `Mutex` first (`PlaylistRepository.reorder`).
+- To test a restore after Android kills the app on the emulator, launch it as the icon does (`am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER`). A plain `am start -n` stacks a second activity, and nothing restores.
+- To move the emulator's date (`adb shell date` is refused on `Workout_Test`): `adb shell settings put global auto_time 0`, then `adb shell cmd alarm set-time <epoch millis>`. Turn auto time back on afterwards.
