@@ -8,6 +8,7 @@ import androidx.room3.Query
 import androidx.room3.Update
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.FinishedSummary
+import com.luna.workoutjournal.domain.LiftSet
 import com.luna.workoutjournal.domain.OpenWorkout
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -128,6 +129,23 @@ interface WorkoutDao {
             "ORDER BY workout.startedAt DESC"
     )
     fun finishedByPlaylist(): Flow<List<PlaylistWorkoutRow>>
+
+    /** The sets of each exercise's last five finished workouts, in no set order. */
+    @Query(
+        "SELECT exerciseId, exerciseName, workoutId, startedAt, weightGrams, reps, " +
+            "sharePercent FROM (" +
+            "SELECT logged_set.exerciseId, exercise.name AS exerciseName, " +
+            "logged_set.workoutId, workout.startedAt, logged_set.weightGrams, " +
+            "logged_set.reps, logged_set.sharePercent, " +
+            "DENSE_RANK() OVER (PARTITION BY logged_set.exerciseId " +
+            "ORDER BY workout.startedAt DESC, workout.id) AS recency " +
+            "FROM logged_set " +
+            "JOIN workout ON workout.id = logged_set.workoutId " +
+            "JOIN exercise ON exercise.id = logged_set.exerciseId " +
+            "WHERE workout.finishedAt IS NOT NULL) " +
+            "WHERE recency <= 5"
+    )
+    fun recentLiftSets(): Flow<List<LiftSet>>
 
     /** The finished workouts of one playlist, the latest start first. */
     @Query(

@@ -5,10 +5,13 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.FinishedWorkout
+import com.luna.workoutjournal.domain.LiftTrend
 import com.luna.workoutjournal.domain.PlaylistRecord
+import com.luna.workoutjournal.domain.PlaylistWorkout
 import com.luna.workoutjournal.domain.Rating
 import com.luna.workoutjournal.domain.ResultExercise
 import com.luna.workoutjournal.domain.SetValues
+import com.luna.workoutjournal.domain.liftTrends
 import com.luna.workoutjournal.domain.playlistRecord
 import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +31,12 @@ interface ResultRepository {
 
     /** The finished workouts of a month, deleted playlists included. */
     fun month(month: YearMonth): Flow<List<DayWorkout>>
+
+    /** Every finished workout, the latest start first, deleted playlists included. */
+    val history: Flow<List<PlaylistWorkout>>
+
+    /** Each exercise's last five finished sessions, the latest trained first. */
+    val lifts: Flow<List<LiftTrend>>
 }
 
 class RoomResultRepository(private val database: AppDatabase) : ResultRepository {
@@ -74,6 +83,15 @@ class RoomResultRepository(private val database: AppDatabase) : ResultRepository
 
     override fun month(month: YearMonth): Flow<List<DayWorkout>> =
         workouts.finishedBetween(month.atDay(1), month.atEndOfMonth())
+
+    override val history: Flow<List<PlaylistWorkout>>
+        get() =
+            workouts.finishedByPlaylist()
+                .map { rows -> rows.map { PlaylistWorkout(it.playlistId, it.workout) } }
+                .distinctUntilChanged()
+
+    override val lifts: Flow<List<LiftTrend>>
+        get() = workouts.recentLiftSets().map(::liftTrends).distinctUntilChanged()
 
     private fun List<LoggedSetEntity>.byExercise() =
         groupBy({ it.exerciseId }, { SetValues(it.setNumber, it.weightGrams, it.reps) })

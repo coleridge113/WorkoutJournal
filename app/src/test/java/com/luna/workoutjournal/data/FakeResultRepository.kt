@@ -2,7 +2,9 @@ package com.luna.workoutjournal.data
 
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.FinishedWorkout
+import com.luna.workoutjournal.domain.LiftTrend
 import com.luna.workoutjournal.domain.PlaylistRecord
+import com.luna.workoutjournal.domain.PlaylistWorkout
 import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -31,6 +33,22 @@ class FakeResultRepository : ResultRepository {
 
     /** Set to have [records] fail instead. */
     var recordsFailing = false
+
+    val historyWorkouts = MutableSharedFlow<List<PlaylistWorkout>>(replay = 1)
+
+    /** Set to have [history] fail instead. */
+    var historyFailing = false
+
+    val liftTrends = MutableSharedFlow<List<LiftTrend>>(replay = 1)
+
+    /** Set to have [lifts] fail instead. */
+    var liftsFailing = false
+
+    override val history
+        get() = if (historyFailing) flow { fail() } else historyWorkouts
+
+    override val lifts
+        get() = if (liftsFailing) flow { fail() } else liftTrends
 
     override val records
         get() = if (recordsFailing) flow { fail() } else recordsByPlaylist

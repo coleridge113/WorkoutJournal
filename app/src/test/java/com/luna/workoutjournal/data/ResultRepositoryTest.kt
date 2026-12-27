@@ -6,6 +6,8 @@ import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.LiftTrend
+import com.luna.workoutjournal.domain.PlaylistWorkout
 import com.luna.workoutjournal.domain.Rating
 import com.luna.workoutjournal.domain.ResultExercise
 import com.luna.workoutjournal.domain.SetValues
@@ -166,6 +168,61 @@ class ResultRepositoryTest {
         val month = repository.month(YearMonth.of(2026, 12)).first()
 
         assertEquals(listOf(null, null, null, 500_000L), month.map { it.usualGrams })
+    }
+
+    @Test
+    fun `history is newest first and keeps a deleted playlist's workouts`() = test {
+        val first = bench("2026-12-01", 40_000)
+        val second = bench("2026-12-02", 50_000, "push")
+        database.playlistDao().hide("push", 1)
+
+        val history = repository.history.first()
+
+        assertEquals(listOf(second, first), history.map { it.workout.id })
+        assertEquals(listOf("push", "pull"), history.map { it.playlistId })
+        assertEquals("Push day", history.first().workout.playlistName)
+    }
+
+    @Test
+    fun `an open workout is in neither history nor lifts`() = test {
+        val open = start()
+        assertTrue(logging.logSet(open, "bench", 1, 99_000, 10))
+
+        assertEquals(emptyList<PlaylistWorkout>(), repository.history.first())
+        assertEquals(emptyList<LiftTrend>(), repository.lifts.first())
+    }
+
+    @Test
+    fun `a lift shows its latest five sessions`() = test {
+        (1..6).forEach { bench("2026-12-0$it", it * 10_000L) }
+
+        val lift = repository.lifts.first().single()
+
+        assertEquals(listOf(20_000L, 30_000L, 40_000L, 50_000L, 60_000L), lift.values)
+    }
+
+    @Test
+    fun `an exercise in two playlists is one lift, and one with no set is absent`() = test {
+        bench("2026-12-01", 40_000)
+        bench("2026-12-02", 50_000, "push")
+
+        val lift = repository.lifts.first().single()
+
+        assertEquals("Bench", lift.name)
+        assertEquals(listOf(40_000L, 50_000L), lift.values)
+    }
+
+    @Test
+    fun `finishing a workout updates history and lifts`() = test {
+        bench("2026-12-01", 40_000)
+        val history = repository.history
+        val lifts = repository.lifts
+        assertEquals(1, history.first().size)
+
+        bench("2026-12-02", 50_000)
+
+        assertEquals(2, history.first().size)
+        assertEquals(10_000L, lifts.first().single().change)
     }
 
     @Test
