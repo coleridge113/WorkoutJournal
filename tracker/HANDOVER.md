@@ -1,10 +1,10 @@
 # Handover — 2026-12-27 (Opus 5.6)
 
 ## Where things stand
-- F07 is built on `feat/edit-rotation`, local only. F06 is merged.
+- F07 is shipped as PR #11 from `feat/edit-rotation`, not merged.
 
 ## Next step
-The user tries F07 (trial checklist in its spec). Then Sonnet: `/freya:review-ship`.
+The user merges PR #11. Then Opus: `/freya:plan-feature F08`.
 
 ## Waiting on the user
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
