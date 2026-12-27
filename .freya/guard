@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Freya project guard for Android: agents reach emulators only, never a phone.
+
+Copy to `<project>/.freya/guard` and make it executable. Freya's hook gives it every
+Bash command on stdin; exit 1 blocks the command and shows what is printed here.
+
+A command that reaches a device must name the emulator itself:
+    ANDROID_SERIAL=emulator-5554 ./gradlew installDebug
+    adb -s emulator-5554 shell ...
+It reads the command's text, so it can't see inside a script the command runs.
+"""
+import re
+import shlex
+import sys
+
+EMULATOR = re.compile(r"emulator-\d+")
+ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)=(.*)", re.S)
+DEVICE_TASK = re.compile(r"(?:.*:)?(?:(?:un)?install|connected|device)[A-Z]\w*|.*AndroidTest")
+ADB_VARIABLE = re.compile(r"\$\{?adb\}?", re.I)
+MENTION = re.compile(r"\badb\b|\bgradlew?\b.*(?:install|connected)", re.S)
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?^\s*\2\s*$", re.S | re.M)
+SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
+
+NO_DEVICE = {"devices", "version", "help", "start-server", "kill-server"}
+SHELL_WORDS = {"do", "then", "else", "if", "elif", "while", "until", "!", "{", "time"}
+WRAPPERS = {"env", "command", "exec", "nohup", "sudo", "timeout", "nice", "xargs"}
+SHELLS = {"bash", "sh", "zsh"}
+
+
+class Unreadable(Exception):
+    pass
+
+
+def segments(command):
+    """The simple commands in [command], each as its words."""
+    text = command.replace("\\\n", " ")
+    text = re.sub(r"^\s*#.*$", "", text, flags=re.M)
+    lexer = shlex.shlex(text, posix=True, punctuation_chars="();<>|&\n")
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    found, words = [], []
+    try:
+        for token in lexer:
+            if token and set(token) <= set("();|&\n"):
+                found.append(words)
+                words = []
+            else:
+                words.append(token)
+    except ValueError as error:
+        raise Unreadable from error
+    return [s for s in found + [words] if s]
+
+
+def base(word):
+    return "adb" if ADB_VARIABLE.fullmatch(word) else word.rsplit("/", 1)[-1]
+
+
+def adb_reaches_phone(args, serial):
+    i = 0
+    while i < len(args) and args[i].startswith("-"):
+        if args[i] == "-s":
+            serial = args[i + 1] if i + 1 < len(args) else ""
+            i += 1
+        elif args[i].startswith("-s"):
+            serial = args[i][2:]
+        elif args[i] == "-e":
+            serial = "emulator-0"
+        elif args[i] == "-d":
+            serial = "a phone"
+        elif args[i] in ("-H", "-P", "-L", "-t"):
+            i += 1
+        i += 1
+    action = args[i] if i < len(args) else "help"
+    if action in NO_DEVICE:
+        return False
+    return action == "connect" or not EMULATOR.fullmatch(serial)
+
+
+def refused(command, exported=""):
+    """The first part of [command] that could reach a phone, or None."""
+    text = HEREDOC.sub(r"\3\n", command)
+    for inner in SUBSTITUTION.finditer(text):
+        found = refused(inner.group(1) or inner.group(2) or "", exported)
+        if found:
+            return found
+    for words in segments(text):
+        serial = exported
+        wrapped = False
+        i = 0
+        while i < len(words):
+            assigned = ASSIGNMENT.fullmatch(words[i])
+            if assigned:
+                if assigned[1] == "ANDROID_SERIAL":
+                    serial = assigned[2]
+            elif base(words[i]) in WRAPPERS:
+                wrapped = True
+            elif words[i] in SHELL_WORDS:
+                pass
+            # A wrapper's own options, such as the seconds of `timeout 60`.
+            elif not (wrapped and re.fullmatch(r"-.*|\d+\w?", words[i])):
+                break
+            i += 1
+        if i == len(words):
+            # `ANDROID_SERIAL=x` on its own: a shell uses it only if it was exported before.
+            exported = serial if exported else ""
+            continue
+        name, args = base(words[i]), words[i + 1:]
+        if name == "export":
+            for word in args:
+                assigned = ASSIGNMENT.fullmatch(word)
+                if assigned and assigned[1] == "ANDROID_SERIAL":
+                    exported = assigned[2]
+        elif name == "unset" and "ANDROID_SERIAL" in args:
+            exported = ""
+        elif name in SHELLS and "-c" in args[:-1]:
+            found = refused(args[args.index("-c") + 1], serial)
+            if found:
+                return found
+        elif name == "adb":
+            if adb_reaches_phone(args, serial):
+                return " ".join(words)
+        elif name in ("gradlew", "gradle"):
+            if any(DEVICE_TASK.fullmatch(a) for a in args) and not EMULATOR.fullmatch(serial):
+                return " ".join(words)
+    return None
+
+
+def main():
+    command = sys.stdin.read()
+    try:
+        found = refused(command)
+    except Unreadable:
+        found = command.strip() if MENTION.search(command) else None
+    if not found:
+        return 0
+    print(
+        f"This could reach a real phone: {found[:200]}\n"
+        "Name the emulator in the same command: "
+        "`ANDROID_SERIAL=emulator-5554 ./gradlew ...` or `adb -s emulator-5554 ...` "
+        "(the serial written out, from `adb devices`). "
+        "Installing on a phone is for the user, in their own terminal."
+    )
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

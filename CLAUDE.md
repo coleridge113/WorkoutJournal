@@ -10,7 +10,7 @@ Must pass before every commit:
 - Build: `./gradlew assembleDebug`
 
 ## Try it
-- Agent: `Workout_Test` emulator (`~/Library/Android/sdk/emulator/emulator -avd Workout_Test`), then `./gradlew installDebug`.
+- Agent: `Workout_Test` emulator (`~/Library/Android/sdk/emulator/emulator -avd Workout_Test`), then `ANDROID_SERIAL=emulator-5554 ./gradlew installDebug` (serial from `adb devices`). `.freya/guard` blocks any install or `adb` command that doesn't name an emulator.
 - User: tries changes on their own phone.
 - Release: `./gradlew installRelease`, signed with the user's key (`~/keys/`, password in `~/.gradle/gradle.properties`; read neither). Without the password it builds unsigned. The phone holds real data: never uninstall the app from it or install on it.
 
