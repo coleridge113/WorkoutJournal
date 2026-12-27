@@ -17,6 +17,8 @@ import com.luna.workoutjournal.domain.nextAfterRemovingPlaylist
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class PlaylistDetail(val id: String, val name: String, val exercises: List<PlaylistEntry>)
 
@@ -85,6 +87,12 @@ class RoomPlaylistRepository(
     private val rotationDao = database.rotationDao()
     private val settings = database.settingsDao()
     private val workouts = database.workoutDao()
+
+    /**
+     * Room moves a write to another thread before it queues, so two orders saved
+     * close together could land reversed. This is taken first, and is fair.
+     */
+    private val ordering = Mutex()
 
     override val playlists: Flow<List<PlaylistSummary>> get() = dao.summaries()
 
@@ -162,12 +170,14 @@ class RoomPlaylistRepository(
     }
 
     override suspend fun reorder(playlistId: String, exerciseIds: List<String>) {
-        database.withWriteTransaction {
-            dao.exercises(playlistId)
-                .inOrder(exerciseIds) { it.exerciseId }
-                .forEachIndexed { position, entry ->
-                    if (entry.position != position) dao.setPosition(entry.id, position)
-                }
+        ordering.withLock {
+            database.withWriteTransaction {
+                dao.exercises(playlistId)
+                    .inOrder(exerciseIds) { it.exerciseId }
+                    .forEachIndexed { position, entry ->
+                        if (entry.position != position) dao.setPosition(entry.id, position)
+                    }
+            }
         }
     }
 
