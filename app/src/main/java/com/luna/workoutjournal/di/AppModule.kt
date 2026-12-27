@@ -14,6 +14,7 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.ui.LaunchViewModel
 import com.luna.workoutjournal.ui.finish.FinishViewModel
+import com.luna.workoutjournal.ui.history.HistoryViewModel
 import com.luna.workoutjournal.ui.home.HomeSource
 import com.luna.workoutjournal.ui.home.HomeViewModel
 import com.luna.workoutjournal.ui.navigation.PickerTarget
@@ -57,6 +58,7 @@ fun appModule(
     single { HomeSource(get(), get(), get(), get(), get()) }
     viewModel { LaunchViewModel(get(), get()) }
     viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
+    viewModel { HistoryViewModel(get(), get(), get()) }
     viewModel { (workoutId: String) ->
         FinishViewModel(workoutId, get(), get(), Instant::now, ZoneId::systemDefault)
     }
