@@ -16,3 +16,6 @@ internal val dayAndMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
 /** "Sat 26 Dec" */
 internal val weekdayAndDate = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
+
+/** "Wed 23 Dec 2025" */
+internal val weekdayDateAndYear = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)

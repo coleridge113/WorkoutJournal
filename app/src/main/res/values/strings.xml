@@ -228,4 +228,12 @@
     <string name="recent_totals">Recent totals in kg: %1$s</string>
     <string name="usual_and_best">Usual %1$s kg. Best %2$s kg</string>
     <string name="best_without_usual">Best %1$s kg. Your usual shows after 3 finished workouts.</string>
+
+    <string name="history_workouts">Workouts</string>
+    <string name="history_lifts">Lifts</string>
+    <string name="history_all">All</string>
+    <string name="history_new_best">New best</string>
+    <string name="history_above" formatted="false">+%1$d%%</string>
+    <string name="history_below" formatted="false">−%1$d%%</string>
+    <string name="history_usual">Usual</string>
 </resources>
