@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui
 
+import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.AppSettings
 import com.luna.workoutjournal.data.FakePlaylistRepository
 import com.luna.workoutjournal.data.FakeResultRepository
@@ -15,6 +16,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -253,6 +255,47 @@ class LaunchViewModelTest {
         runCurrent()
 
         assertEquals(ready("old"), viewModel.uiState.value)
+        // It tries again for as long as it lives, and the test would not end.
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `a failed read of the unit is tried again`() = test {
+        workouts.openWorkout.emit(open)
+        var reads = 0
+        val viewModel = launchingWith(
+            flow {
+                if (reads++ == 0) throw IllegalStateException("The disk is busy")
+                emit(inLbs)
+            }
+        )
+        runCurrent()
+        assertEquals(ready("old"), viewModel.uiState.value)
+
+        advanceTimeBy(1_001)
+        assertEquals(ready("old", WeightUnit.LBS), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a failure after lbs was read stays in lbs`() = test {
+        workouts.openWorkout.emit(open)
+        var reads = 0
+        val viewModel = launchingWith(
+            flow {
+                if (reads++ == 0) emit(inLbs)
+                throw IllegalStateException("The disk is busy")
+            }
+        )
+        runCurrent()
+        assertEquals(ready("old", WeightUnit.LBS), viewModel.uiState.value)
+
+        advanceTimeBy(2_001)
+        assertEquals(ready("old", WeightUnit.LBS), viewModel.uiState.value)
+
+        viewModel.viewModelScope.cancel()
+        val readsWhenGone = reads
+        advanceTimeBy(5_000)
+        assertEquals(readsWhenGone, reads)
     }
 
     @Test

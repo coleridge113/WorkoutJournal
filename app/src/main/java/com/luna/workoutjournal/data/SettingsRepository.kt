@@ -46,7 +46,9 @@ class RoomSettingsRepository(database: AppDatabase) : SettingsRepository {
     }
 
     override suspend fun setDefaultRest(seconds: Int) {
-        require(seconds in REST_SECONDS) { "A rest is 0 to 600 seconds" }
+        require(seconds in REST_SECONDS) {
+            "A rest is ${REST_SECONDS.first} to ${REST_SECONDS.last} seconds"
+        }
         dao.updateDefaultRest(seconds)
     }
 }

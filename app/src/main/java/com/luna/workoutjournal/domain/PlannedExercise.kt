@@ -1,5 +1,9 @@
 package com.luna.workoutjournal.domain
 
+// Under their own names, they would be hidden by the ones in [Plan].
+import com.luna.workoutjournal.domain.longerRest as oneStepLonger
+import com.luna.workoutjournal.domain.shorterRest as oneStepShorter
+
 private val SETS = 1..20
 private val REPS = 1..100
 private val WEIGHT_GRAMS = 0L..1_000_000L
@@ -28,14 +32,11 @@ data class Plan(
 
     fun withRest(seconds: Int?): Plan = copy(restSeconds = seconds?.coerceIn(REST_SECONDS))
 
-    // Named in full below: the functions of the same name here would be picked instead.
-    fun longerRest(defaultRest: Int): Plan = withRest(
-        com.luna.workoutjournal.domain.longerRest(restLength(restSeconds, defaultRest))
-    )
+    fun longerRest(defaultRest: Int): Plan =
+        withRest(oneStepLonger(restLength(restSeconds, defaultRest)))
 
-    fun shorterRest(defaultRest: Int): Plan = withRest(
-        com.luna.workoutjournal.domain.shorterRest(restLength(restSeconds, defaultRest))
-    )
+    fun shorterRest(defaultRest: Int): Plan =
+        withRest(oneStepShorter(restLength(restSeconds, defaultRest)))
 }
 
 /** Typed kilograms as grams, or null if it isn't a number. The limits are [Plan]'s. */

@@ -8,19 +8,24 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.home.HomeSource
 import com.luna.workoutjournal.ui.splash.SPLASH_MINIMUM_MILLIS
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long the splash can be held for the saved data, counted from the launch. */
 private const val LIMIT_MILLIS = SPLASH_MINIMUM_MILLIS + 2_000
+
+/** How long after a failed read of the unit it is read again. */
+private const val RETRY_MILLIS = 1_000L
 
 sealed interface LaunchUiState {
     data object Loading : LaunchUiState
@@ -44,10 +49,17 @@ class LaunchViewModel(workouts: WorkoutRepository, home: HomeSource, settings: S
         val read = viewModelScope.async { runCatching { workouts.openWorkout.first()?.id } }
         val homeRead = viewModelScope.async { home.data.first { it.settled } }
         // Followed for as long as the app is open. Null until it is read.
+        var readOnce = false
         val unit: StateFlow<WeightUnit?> =
             settings.settings
                 .map { it.unit }
-                .catch { emit(WeightUnit.KG) }
+                .onEach { readOnce = true }
+                // A failed read is tried again, keeping the unit last read.
+                .retryWhen { _, _ ->
+                    if (!readOnce) emit(WeightUnit.KG)
+                    delay(RETRY_MILLIS)
+                    true
+                }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
         viewModelScope.launch {
             var id: String? = null
