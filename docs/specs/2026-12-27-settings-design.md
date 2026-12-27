@@ -14,11 +14,13 @@ A gear on Home opens Settings: kg or lbs, your body weight, and the default rest
 - Totals, differences and lift figures switch too.
 - No schema change and no new library. Neither is needed.
 
+**From the user, 2026-12-27, during the build**
+- Kg shows at most two decimals: 63,503 g reads "63.5 kg". The saved grams stay exact.
+
 **Auto-decided in planning**
 
 | # | Decision |
 |---|---|
-| 1 | Auto-decided: kg stays exactly as it is, all decimals shown, so 140 lb reads "63.503 kg" after switching back. Rejected: rounding kg to two decimals, because it changes the screens of someone who never leaves kg. **Low confidence.** |
 | 2 | Auto-decided: text that reads the same as the weight it replaces changes nothing. Rejected: converting whatever is in the box, because tapping 137.8 and leaving would turn 62,500 g into 62,505 g. |
 | 3 | Auto-decided: differences are taken between the numbers as shown. Rejected: converting the difference in grams, because 62.5 kg against a typed 137.8 lb would read "+0 lb" and hide a change in reps. Totals already work this way. |
 | 4 | Auto-decided: whole pounds for volumes. Rejected: one decimal, because kg volumes are whole and long totals wouldn't fit. |
@@ -39,6 +41,13 @@ A gear on Home opens Settings: kg or lbs, your body weight, and the default rest
 3. **Default rest:** − "1:30" +, "Off" at 0. Under it: "For exercises without a rest of their own." A new value applies from the next set, in an unfinished workout too. A rest already running isn't changed.
 
 While loading: only the title. A failed read: "Couldn't load your settings." with **Try again**. A failed save: the usual "Couldn't save. Try again.", and the control returns to what is saved.
+
+**Kilograms.**
+- A weight shows at most two decimals, rounded half up, and none it doesn't need: 62,500 g → 62.5; 63,503 g → 63.5.
+- Typed kg is read to the nearest gram. Text that reads the same as the weight it replaces changes nothing: "63.5" left as it is stays 63,503 g.
+- + and − step 2.5 kg from the number shown: 63.5 → 66 or 61; 62.5 → 65 or 60.
+- Differences and lift figures are between the numbers shown, so 63,503 g against 63,500 g is no change.
+- Volumes, colors, percents and "New best" are worked out as before.
 
 **Pounds.** 1 lb = 453.59237 g.
 
@@ -68,9 +77,9 @@ While loading: only the title. A failed read: "Couldn't load your settings." wit
 | Risk | Caught by |
 |---|---|
 | **R1. A place still shows, types or says kg** | The kg-only functions are deleted, and the new ones need a unit, so a missed caller doesn't compile. A test reads `strings.xml` and the Kotlin sources (plan, task 4). Trial step 3 |
-| **R2. Exact grams drift when nothing was changed** | Tests in lbs: focus and leave, log with the box open, open and save a correction, save an untouched body weight. All keep 62,500 g |
+| **R2. Exact grams drift when nothing was changed** | Tests in lbs (62,500 g) and in kg (63,503 g): focus and leave, log with the box open, open and save a correction, save an untouched body weight. All keep the grams |
 | **R3. A number is shown in one unit and read in the other**, saving a wrong weight | What is typed carries the unit of the screen that showed it; view model tests; own review of task 3 |
-| **R4. Mixed histories give "+0 lb", "Up 0 lb" or a jagged line for no change** | Tests with 62,500 g against 62,505 g |
+| **R4. Mixed histories give "+0 lb", "Up 0 lb" or a jagged line for no change** | Tests with 62,500 g against 62,505 g in lbs, and 63,503 g against 63,500 g in kg |
 | **R5. A settings write undoes another setting, or quick taps land out of order** | Each write changes one column; writes share the workout's queue; database and view model tests; own review of task 2 |
 | **R6. Body weight from Settings skips the unfinished workout's sets** | It calls the existing `setBodyWeight`; view model test; trial step 5 |
 | **R7. The app opens in kg for a moment, then jumps to lbs** | The splash waits for the unit, also when an unfinished workout opens; launch tests |

@@ -7,6 +7,7 @@ import java.util.Locale
 private val GRAMS_PER_POUND = BigDecimal("453.59237")
 
 private const val KG_STEP_GRAMS = 2_500L
+private const val GRAMS_PER_HUNDREDTH_KG = 10L
 
 /** 5 lb, in the tenths that pounds are shown in. */
 private const val LB_STEP_TENTHS = 50L
@@ -17,16 +18,16 @@ private val typedNumber = Regex("""\d+([.,]\d*)?|[.,]\d+""")
 private val WeightUnit.places
     get() =
         when (this) {
-            WeightUnit.KG -> 3
+            WeightUnit.KG -> 2
             WeightUnit.LBS -> 1
         }
 
 /**
- * A weight as the unit shows it, in the smallest amount it shows: a gram in kg
- * and a tenth of a pound in lbs.
+ * A weight as the unit shows it, in the smallest amount it shows: 10 g (0.01 kg)
+ * in kg and a tenth of a pound in lbs.
  */
 fun shownAmount(grams: Long, unit: WeightUnit): Long = when (unit) {
-    WeightUnit.KG -> grams
+    WeightUnit.KG -> (grams + GRAMS_PER_HUNDREDTH_KG / 2) / GRAMS_PER_HUNDREDTH_KG
 
     WeightUnit.LBS ->
         BigDecimal.valueOf(grams)
@@ -70,7 +71,7 @@ fun readWeight(text: String, unit: WeightUnit, vararg replaced: Long?): Long? {
 
 /** One step up from the weight shown; blank counts as 0. The upper limit is the caller's. */
 fun heavier(grams: Long?, unit: WeightUnit): Long = when (unit) {
-    WeightUnit.KG -> (grams ?: 0) + KG_STEP_GRAMS
+    WeightUnit.KG -> shownGrams(grams ?: 0) + KG_STEP_GRAMS
 
     WeightUnit.LBS -> {
         val steps = shownAmount(grams ?: 0, unit) / LB_STEP_TENTHS
@@ -81,7 +82,7 @@ fun heavier(grams: Long?, unit: WeightUnit): Long = when (unit) {
 /** One step down, not below 0. A blank weight stays blank. */
 fun lighter(grams: Long?, unit: WeightUnit): Long? = grams?.let {
     when (unit) {
-        WeightUnit.KG -> (it - KG_STEP_GRAMS).coerceAtLeast(0)
+        WeightUnit.KG -> (shownGrams(it) - KG_STEP_GRAMS).coerceAtLeast(0)
 
         WeightUnit.LBS -> {
             // Rounded up to a step first, so that a weight between two goes to the lower one.
@@ -90,6 +91,10 @@ fun lighter(grams: Long?, unit: WeightUnit): Long? = grams?.let {
         }
     }
 }
+
+/** The grams of the number shown in kg. */
+private fun shownGrams(grams: Long): Long =
+    shownAmount(grams, WeightUnit.KG) * GRAMS_PER_HUNDREDTH_KG
 
 private fun gramsOfTenths(tenths: Long): Long = BigDecimal.valueOf(tenths)
     .movePointLeft(1)

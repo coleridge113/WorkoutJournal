@@ -19,13 +19,33 @@ class WeightTest {
     }
 
     @Test
-    fun `kilograms show every decimal they need`() {
+    fun `kilograms show at most two decimals, none they don't need`() {
         assertEquals("62.5", formatWeight(62_500, KG))
-        assertEquals("63.503", formatWeight(63_503, KG))
+        assertEquals("63.5", formatWeight(63_503, KG))
         assertEquals("60", formatWeight(60_000, KG))
         assertEquals("1000", formatWeight(1_000_000, KG))
         assertEquals("0", formatWeight(0, KG))
-        assertEquals(62_500L, shownAmount(62_500, KG))
+        assertEquals("1.25", formatWeight(1_250, KG))
+        assertEquals("1.01", formatWeight(1_005, KG))
+        assertEquals("1", formatWeight(1_004, KG))
+        assertEquals(6_250L, shownAmount(62_500, KG))
+        assertEquals("63.5", amountText(6_350, KG))
+    }
+
+    @Test
+    fun `typing the kilograms already shown changes nothing`() {
+        listOf("63.5", "63,5", "63.50").forEach {
+            assertEquals(it, 63_503L, readWeight(it, KG, 63_503))
+        }
+        assertEquals(63_500L, readWeight("63.5", KG))
+        assertEquals(63_503L, readWeight("63.503", KG))
+        assertEquals(63_510L, readWeight("63.51", KG, 63_503))
+    }
+
+    @Test
+    fun `kilograms step from the number shown`() {
+        assertEquals(66_000L, heavier(63_503, KG))
+        assertEquals(61_000L, lighter(63_503, KG))
     }
 
     @Test
