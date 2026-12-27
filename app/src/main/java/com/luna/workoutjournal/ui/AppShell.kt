@@ -36,7 +36,9 @@ import com.luna.workoutjournal.ui.components.EmptyTab
 import com.luna.workoutjournal.ui.components.TabBar
 import com.luna.workoutjournal.ui.components.TabBarMargin
 import com.luna.workoutjournal.ui.components.tabSwitchSpec
+import com.luna.workoutjournal.ui.finish.FinishScreen
 import com.luna.workoutjournal.ui.home.HomeScreen
+import com.luna.workoutjournal.ui.navigation.FinishKey
 import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
 import com.luna.workoutjournal.ui.navigation.Navigator
@@ -129,10 +131,20 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                                 workoutId = key.workoutId,
                                 active = state.currentStack.lastOrNull() == key,
                                 onClose = navigator::closeWorkout,
+                                onFinished = { navigator.showResult(key.workoutId) },
                                 onAddExercise = { pick(PickerTarget.Today(key.workoutId)) },
                                 onSwap = { pick(PickerTarget.Swap(key.workoutId, it)) },
                                 swappedIn = swappedIn,
                                 onSwapShown = { swappedIn = null }
+                            )
+                        }
+                    }
+                    entry<FinishKey>(metadata = slideOutOnBack) { key ->
+                        SwipeBackLikeButton(state.currentStack.lastOrNull() == key, navigator)
+                        Surface(Modifier.fillMaxSize()) {
+                            FinishScreen(
+                                workoutId = key.workoutId,
+                                onDone = { navigator.goBackFrom(key) }
                             )
                         }
                     }

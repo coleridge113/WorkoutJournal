@@ -2,6 +2,7 @@ package com.luna.workoutjournal.ui.workout
 
 import androidx.lifecycle.ViewModelStore
 import com.luna.workoutjournal.data.FakeWorkoutRepository
+import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.Goal
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.SetValues
@@ -386,6 +387,83 @@ class WorkoutViewModelTest {
         viewModel.closed()
         workouts.detail.emit(null)
         assertFalse(viewModel.state.close)
+    }
+
+    @Test
+    fun `gone before the answer to a finish still shows the result`() = test {
+        show(bench.logged(set(1, 1, 1)))
+        val viewModel = opened()
+        workouts.gate = CompletableDeferred()
+
+        viewModel.finish()
+        workouts.detail.emit(null)
+        assertFalse(viewModel.state.close)
+
+        workouts.gate?.complete(Unit)
+
+        assertTrue(viewModel.state.close)
+        assertTrue(viewModel.state.showResult)
+    }
+
+    @Test
+    fun `gone after the answer to a finish shows the result once`() = test {
+        show(bench.logged(set(1, 1, 1)))
+        val viewModel = opened()
+
+        viewModel.finish()
+        assertTrue(viewModel.state.close)
+        assertTrue(viewModel.state.showResult)
+        viewModel.closed()
+        workouts.detail.emit(null)
+
+        assertFalse(viewModel.state.close)
+    }
+
+    @Test
+    fun `discarding, leaving and finishing nothing show no result`() = test {
+        show(bench.logged(set(1, 1, 1)))
+        val discarded = opened()
+        discarded.discard()
+        assertTrue(discarded.state.close)
+        assertFalse(discarded.state.showResult)
+
+        val left = opened()
+        left.leave()
+        assertTrue(left.state.close)
+        assertFalse(left.state.showResult)
+
+        workouts.finishResult = FinishResult.Discarded
+        val empty = opened()
+        empty.finish()
+        assertTrue(empty.state.close)
+        assertFalse(empty.state.showResult)
+    }
+
+    @Test
+    fun `gone during a failed finish closes without a result`() = test {
+        show(bench.logged(set(1, 1, 1)))
+        val viewModel = opened()
+        workouts.gate = CompletableDeferred()
+        workouts.failing = true
+
+        viewModel.finish()
+        workouts.detail.emit(null)
+        workouts.gate?.complete(Unit)
+
+        assertTrue(viewModel.state.close)
+        assertFalse(viewModel.state.showResult)
+    }
+
+    @Test
+    fun `finishing a stale workout shows the result`() = test {
+        clock = 13 * HOUR
+        show(bench.logged(set(1, 1, 1)))
+        val viewModel = opened()
+        assertTrue(viewModel.state.question is WorkoutQuestion.Stale)
+
+        viewModel.finish()
+
+        assertTrue(viewModel.state.showResult)
     }
 
     @Test
