@@ -1,10 +1,10 @@
 # Handover — 2026-12-27, autopilot run finished
 
-Start with: `/freya:review-ship F09` (Sonnet)
+Start with: `/freya:review-ship F11` (Sonnet)
 
 ## Next step
-F09 and F11 are built, reviewed and tried by the user on 2026-12-27: everything seems good. To ship:
-1. `/freya:review-ship F09`, then `/freya:review-ship F11`. The fix commit 8802044 was reviewed after PR #14 opened: no blockers, nits are P68.
+F09 is shipped (PR #13 ready, merged into this branch). F11 was tried by the user on 2026-12-27: all good. To ship:
+1. `/freya:review-ship F11`. The fix commit 8802044 was reviewed after PR #14 opened: no blockers, nits are P68.
 2. Merge [PR #13](https://github.com/coleridge113/WorkoutJournal/pull/13) first, then [PR #14](https://github.com/coleridge113/WorkoutJournal/pull/14) (F11), both with merge commits, never squash.
 
 ## Waiting on the user

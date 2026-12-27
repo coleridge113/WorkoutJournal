@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-27 | F09 review & ship | PR #13, 658 tests. User tried it: all good. The two review fixes were reviewed: no blockers or should-fix. Not tried: a real failed save or load, TalkBack, six-week month. `MainActivity`'s fallback to the last unit has no test. |
 | 2026-12-27 | F11 review & close | Final review: no blockers; fixed a failed change that could be out of view, a failed month with no way back, and a month kept after a very fast open and back. 747 tests. Draft PR #14 open against `feat/settings`. Built on autopilot, not tried by the user. The fixes were not reviewed again, and the failure states were not seen on a screen. Nits are P63 to P67. |
 | 2026-12-27 | F11 build | All 6 tasks done on autopilot; all four checks pass, 743 tests. Local only, not pushed, not tried by the user. No schema change or new library. Tasks 1 to 3 reviewed. Walked on `Workout_Test` (trial 1 to 7, six-week month); not checked: failed save or load, TalkBack, back swipe, turning the phone, a real phone. |
 | 2026-12-27 | F11 plan | Planned in an autopilot run, so not approved by the user: 14 auto-decisions, four with low confidence (a missed set's starting numbers, asking before removing a set, the day selected in an earlier month, when Home returns to today). 6 tasks, main session; tasks 2 and 3 get their own review. No schema change or new library needed. Nothing built. |
