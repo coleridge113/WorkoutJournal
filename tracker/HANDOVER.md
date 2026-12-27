@@ -1,11 +1,11 @@
-# Handover — 2026-12-27 (Sonnet 5.6)
+# Handover — 2026-12-27 (Opus 5.6)
 
 ## Where things stand
-- F06 is shipped as a PR from `feat/home-heatmap`, not merged.
-- F07 is being planned in a separate session, in this same folder; its spec is untracked.
+- F06 is shipped as PR #10 from `feat/home-heatmap`, not merged.
+- F07 is planned and approved, not built. Its spec, plan and tracker edits are uncommitted in this folder.
 
 ## Next step
-The user merges F06's PR. Then finish planning F07 (Opus), and commit its files on F07's own branch from the updated `main`.
+The user merges PR #10. Then Sonnet: `/freya:build-plan` for F07. The plan's top block says how to start: branch from the updated `main`, carry the uncommitted files over, commit them first.
 
 ## Waiting on the user
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
