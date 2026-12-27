@@ -1,7 +1,7 @@
 # Handover — 2026-12-27 (Opus 5.6)
 
 ## Where things stand
-- F07 is shipped and merged (PR #11). Polish P43 to P51 are open.
+- F07 is shipped and merged (PR #11). Polish P43 to P56 are open.
 - F08 is shipped as PR #12 from `feat/history`, not merged.
 
 ## Next step
