@@ -4,7 +4,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F06 | Home and heatmap | Building | [spec](../docs/specs/2026-12-27-home-heatmap-design.md) | [plan](../docs/plans/2026-12-27-home-heatmap.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship` |
 | F07 | Edit rotation | Idea | – | – | `/freya:plan-feature F07` after F06 |
 | F08 | History: workouts and lifts | Idea | – | – | `/freya:plan-feature F08` after F06 |
 | F09 | Settings: kg/lbs, body weight | Idea | – | – | `/freya:plan-feature F09` after F06 |
