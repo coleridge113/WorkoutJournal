@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.di
 
+import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PlaylistRepository
@@ -18,6 +19,9 @@ import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -47,7 +51,7 @@ class AppModuleTest {
         assertNotNull(koin.get<WorkoutRepository>())
         assertNotNull(koin.get<ResultRepository>())
         assertNotNull(koin.get<RestTimer>())
-        assertNotNull(koin.get<LaunchViewModel>())
+        val launch = koin.get<LaunchViewModel>()
         assertNotNull(koin.get<PlaylistsViewModel>())
         assertNotNull(koin.get<PlaylistViewModel> { parametersOf("playlist") })
         assertNotNull(koin.get<PickerViewModel> { parametersOf(PickerTarget.Playlist("playlist")) })
@@ -55,6 +59,9 @@ class AppModuleTest {
 
         assertNotNull(koin.get<FinishViewModel> { parametersOf("workout") })
 
+        // It reads the database as soon as it is built. A read that ends after the
+        // reset below has no main thread to return to, and fails a later test.
+        runBlocking { launch.viewModelScope.coroutineContext.job.cancelAndJoin() }
         app.close()
         database.close()
         Dispatchers.resetMain()
