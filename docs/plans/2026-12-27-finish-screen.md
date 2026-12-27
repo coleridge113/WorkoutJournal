@@ -1,7 +1,16 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
-Branch: feat/finish-screen (from `main` after PR #7)
-State: tasks 1-5 done, checks green.
-NEXT: task 6, APP_FLOW.md, full check and Try-it notes.
+Branch: feat/finish-screen
+State: all tasks done, checks green. NEXT: user trial.
+
+Try it on your phone: `ANDROID_SERIAL=<phone> ./gradlew installRelease` (install over, never uninstall), then the spec's trial checklist:
+1. Finish with everything logged: total shows, today's square warms up. Tap **Done** twice quickly: Home, no workout behind it.
+2. Same playlist again, a heavier set on one exercise and a rep fewer on another: both show under "Since last ...", with the right total difference.
+3. Finish early with sets left, then back swipe: Home.
+4. Log a set and discard: Home, no Finish screen.
+5. Playlists: last total and squares. A playlist page: usual or best and recent workouts. Drag an exercise.
+6. "Remove animations" on, finish a workout: the square is filled at once.
+
+Not checked on the emulator: the warm-up animation by eye, step 1 with everything logged and the double tap, steps 3, 4 and 6, TalkBack.
 
 # Finish screen plan
 Spec: [finish screen design](../specs/2026-12-27-finish-screen-design.md). Execution: main session, 6 tasks in order. Read the spec first: copy, limits and rules are there and not repeated here.

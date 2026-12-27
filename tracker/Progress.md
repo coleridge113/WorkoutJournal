@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-27 | F05 build | All 6 tasks done; all four checks pass, 469 tests. Local only, not pushed. On `Workout_Test`: finish, Done, Playlists tab, playlist page, drag, and a second finish showing "Since last". Not checked there: the warm-up animation by eye, "Remove animations", back swipe, discard, TalkBack. No real phone. |
 | 2026-12-27 | F05 plan | Spec approved; plan written, 6 tasks, main session. User took all six recommendations; the playlist numbers left out of F03 are included. No schema change or new library. Nothing built. |
 | 2026-12-27 | P07–P09, P13–P15, P18–P20 | Shipped in PR #7 and merged, 424 tests. Review caught the first version resetting 0% answers on 10 moves to "not set" (the list on `main` never had 0 there, so no correction ships). The load changes made after that were not reviewed again. On `Workout_Test`: installed over, data kept; no screens tapped through. |
 | 2026-12-27 | F04 review & ship | PR #6 open, 416 tests. User tried a release build. Review: no blockers; the double tap that could finish a workout is fixed, not tried on a screen. Rest ending with the phone locked was not tried. Tickets P17 to P22. |

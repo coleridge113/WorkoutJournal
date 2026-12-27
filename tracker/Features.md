@@ -4,7 +4,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F05 | Finish screen | Planned | [spec](../docs/specs/2026-12-27-finish-screen-design.md) | [plan](../docs/plans/2026-12-27-finish-screen.md) | Build on Sonnet: `/freya:build-plan` |
+| F05 | Finish screen | Building | [spec](../docs/specs/2026-12-27-finish-screen-design.md) | [plan](../docs/plans/2026-12-27-finish-screen.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship` |
 | F06 | Home and heatmap | Idea | – | – | `/freya:plan-feature F06` after F05 |
 | F07 | Edit rotation | Idea | – | – | `/freya:plan-feature F07` after F06 |
 | F08 | History: workouts and lifts | Idea | – | – | `/freya:plan-feature F08` after F06 |
