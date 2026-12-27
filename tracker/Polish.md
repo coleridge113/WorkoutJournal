@@ -21,3 +21,8 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 | P60 | A failed read of the unit retries every second forever | Data | Open | F09 review | `LaunchViewModel`; also in the background |
 | P61 | The default rest is read through two repositories | Data | Open | F09 review | `PlaylistRepository.defaultRestSeconds` and `SettingsRepository.settings` |
 | P62 | A six-digit total breaks over two lines on Finish | Finish | Open | F09 review | "220,460 lb" at 360 dp wraps before the last digit; Home fits |
+| P63 | Workout detail and History each write a date with the year and add ", new best" their own way | UI | Open | F11 review | The date choice is in `PastWorkoutScreen.Summary` and `WorkoutRow`; the suffix is added in two places. One helper for each |
+| P64 | The back button is written out on five pages | UI | Open | F11 review | One shared composable |
+| P65 | `HomeViewModel` also does all the month browsing | Home | Open | F11 review | Move the choice of month and day and the earlier-month reading into its own class |
+| P66 | Leftovers around `Correction` | UI | Open | F11 review | One helper to build it from a `WorkoutSet`; its name and private `with`; `setCount()` and `nextNumber()` in `PastWorkoutViewModel` repeat `WorkoutPages.kt` |
+| P67 | `PastWorkoutRepositoryTest` has helpers in the middle of the class | Tests | Open | F11 review | `finished()` nearly repeats the fixture's `bench()` |
