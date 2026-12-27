@@ -4,7 +4,7 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
-| F05 | Finish screen | 2026-12-27 | [spec](../docs/specs/2026-12-27-finish-screen-design.md) | [plan](../docs/plans/2026-12-27-finish-screen.md) | [PR #8](https://github.com/coleridge113/WorkoutJournal/pull/8) open |
+| F05 | Finish screen | 2026-12-27 | [spec](../docs/specs/2026-12-27-finish-screen-design.md) | [plan](../docs/plans/2026-12-27-finish-screen.md) | [PR #8](https://github.com/coleridge113/WorkoutJournal/pull/8) merged 2026-12-27 (`c33f307`) |
 | F04 | Workout logging | 2026-12-27 | [spec](../docs/specs/2026-12-26-workout-logging-design.md) | [plan](../docs/plans/2026-12-26-workout-logging.md) | [PR #6](https://github.com/coleridge113/WorkoutJournal/pull/6) merged 2026-12-26 (`f5c59aa`) |
 | F03 | Playlists: first launch, create, edit, exercise picker | 2026-12-26 | [spec](../docs/specs/2026-12-26-playlists-design.md) | [plan](../docs/plans/2026-12-26-playlists.md) | [PR #5](https://github.com/coleridge113/WorkoutJournal/pull/5) merged 2026-12-26 (`637ed45`) |
 | F02 | Data and rules: database, volume, heat levels, rotation | 2026-12-26 | [spec](../docs/specs/2026-12-26-data-and-rules-design.md) | [plan](../docs/plans/2026-12-26-data-and-rules.md) | [PR #3](https://github.com/coleridge113/WorkoutJournal/pull/3) merged 2026-12-26 (`5fc1c27`) |
