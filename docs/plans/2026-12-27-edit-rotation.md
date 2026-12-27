@@ -1,6 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
-Branch: `feat/edit-rotation`. Tasks 1 and 2 done; all four checks pass.
-NEXT: task 2 data review, then task 3.
+Branch: `feat/edit-rotation`. Tasks 1 to 3 done; all four checks pass.
+NEXT: task 4.
+From the task 2 review, for Review & ship: the "add after a removal" database test can't catch a count-based position (remove two places first); the fake's `create` and `delete` reset `showRotation`; place-removal and position-write loops are duplicated.
 
 # Edit rotation plan
 Spec: [edit rotation design](../specs/2026-12-27-edit-rotation-design.md). Execution: main session, 5 tasks in order. Read the spec first: copy and rules are there and not repeated here.
