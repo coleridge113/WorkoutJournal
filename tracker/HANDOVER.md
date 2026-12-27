@@ -7,7 +7,7 @@ Features, in order: **F09**, then **F11** (stacked on F09). F10 is left out: it 
 
 | Feature | State |
 |---|---|
-| F09 | Built and reviewed, PR open, waiting for the trial |
+| F09 | Built and reviewed, PR open, waiting for the trial ([#13](https://github.com/coleridge113/WorkoutJournal/pull/13)) |
 | F11 | Next |
 
 ## Kickoff answers (the user accepted every recommendation)
