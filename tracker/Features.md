@@ -4,8 +4,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F10 | Sign-in and cloud sync | Idea | – | – | `/freya:plan-feature F10` after F09 and F11 are merged |
-| F11 | Workout detail, fixing mistakes, past months | Building | [spec](../docs/specs/2026-12-27-workout-detail-design.md) | [plan](../docs/plans/2026-12-27-workout-detail.md) | Tried by the user, all good. `/freya:review-ship F11`; reviewed at 1ce4ee7; [draft PR #14](https://github.com/coleridge113/WorkoutJournal/pull/14) |
+| F10 | Sign-in and cloud sync | Idea | – | – | `/freya:plan-feature F10` after F11 is merged |
 
 ### F10 seed notes
 - Signing in with local data must upload or merge it, never delete it. Decide merge rules here.

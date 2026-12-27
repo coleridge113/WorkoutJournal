@@ -1,13 +1,12 @@
-# Handover — 2026-12-27, autopilot run finished
+# Handover — 2026-12-27, F11 shipped
 
-Start with: `/freya:review-ship F11` (Sonnet)
+Start with: merge [PR #14](https://github.com/coleridge113/WorkoutJournal/pull/14) (merge commit, never squash), then `resume`.
 
 ## Next step
-F09 is shipped (PR #13 ready, merged into this branch). F11 was tried by the user on 2026-12-27: all good. To ship:
-1. `/freya:review-ship F11`. The fix commit 8802044 was reviewed after PR #14 opened: no blockers, nits are P68.
-2. Merge [PR #13](https://github.com/coleridge113/WorkoutJournal/pull/13) first, then [PR #14](https://github.com/coleridge113/WorkoutJournal/pull/14) (F11), both with merge commits, never squash.
+F09 is merged. F11's PR is ready for the user to merge. After that, `/freya:plan-feature F10` (Opus) once the user has a Firebase project, or a `/simplify` pass first (due, none yet; it could cover P49 to P51).
 
 ## Waiting on the user
+- Before F10: the changes to autopilot proposed from its first run.
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
 - Rest ending with the phone locked has not been tried (F04's main risk).
 - Back up `~/keys/workoutjournal.jks` and its password off this Mac.
@@ -19,4 +18,3 @@ F09 is shipped (PR #13 ready, merged into this branch). F11 was tried by the use
 - The user tunes animation speeds in `ui/AppShell.kt` themselves; reread the file before editing it.
 - `Preset_Test` shows offline in adb; use `Workout_Test`.
 - kotlinsense is on as a trial. If its errors disagree with the Gradle build, turn it off in `.claude/settings.local.json`.
-- A `/simplify` pass is due (none yet); it could cover P49 to P51.
