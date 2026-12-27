@@ -58,6 +58,7 @@
     <string name="rotation_separator">", "</string>
     <string name="rotation_empty">Add a playlist to start your rotation.</string>
     <string name="edit">Edit</string>
+    <string name="edit_rotation">Edit rotation</string>
     <string name="rotation_hint">Miss a day and it waits for you. Tap a playlist to make it next.</string>
     <string name="next_tag">Next</string>
     <string name="add_to_rotation">Add to rotation</string>

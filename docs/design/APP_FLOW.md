@@ -35,13 +35,13 @@ This document describes how the app should behave. The screens in `screens/` sho
 
 | Screen | File | Opens from | Leads to |
 | --- | --- | --- | --- |
-| Home | `Main.dc.html` | App launch, tab bar | Workout, Playlists |
+| Home | `Main.dc.html` | App launch, tab bar | Workout, Playlists, Edit rotation |
 | Workout | `Workout.dc.html` | Home, Playlists, Playlist detail | Finish, Home |
 | Finish | `Finish.dc.html` | Workout | Home |
 | Playlists | `Playlists.dc.html` | Tab bar, "Change" on Home | Playlist detail, Edit rotation, Workout |
 | Playlist detail | `PullDay.dc.html` | Playlists | Workout, Playlists, Exercise picker |
 | Exercise picker | none | Playlist detail | Playlist detail |
-| Edit rotation | `Rotation.dc.html` | "Edit" on Playlists | Playlists |
+| Edit rotation | `Rotation.dc.html` | "Edit" on Playlists, "Edit rotation" on Home | Playlists |
 | History | `History.dc.html` | Tab bar | none yet |
 
 The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout, Finish, Playlist detail, Exercise picker and Edit rotation.
@@ -94,6 +94,7 @@ Days without a workout:
 - It moves forward only when you finish the playlist that is next. A missed day doesn't change what's next.
 - It holds playlists only. A day without a workout is a rest day.
 - You can reorder it, remove items, repeat a playlist, and tap any item to make it next.
+- Removing the next item makes the one after it next. The last item can be removed too.
 - You can always start a different playlist instead of the suggested one.
 - Finishing a playlist that wasn't next, whether or not it is in the rotation, leaves what's next unchanged.
 
@@ -158,6 +159,7 @@ Short form; the [home and heatmap design](../specs/2026-12-27-home-heatmap-desig
 - This month's heatmap, weeks starting on Sunday, with a color key.
 - Today is selected on opening. Tapping a day shows its workouts (playlist, date, volume, and how each compared with your usual), or that it was a rest day, is today, or is still ahead.
 - A card for the next playlist, with **Start workout** and **Change** (opens Playlists; the rotation stays as it is), or for the unfinished workout, with **Resume**.
+- With an empty rotation and no unfinished workout, the card says so, with **Edit rotation** (opens over Playlists, so Back goes there).
 - With no playlists and nothing ever finished, only the offer of a first playlist.
 
 ### Workout
@@ -177,7 +179,7 @@ Short form; the [finish screen design](../specs/2026-12-27-finish-screen-design.
 - What's next in the rotation.
 
 ### Playlists
-- The rotation in short, with **Edit**.
+- The rotation in short, with **Edit**. When it is empty the card stays, saying so.
 - Every playlist with its exercise count and a start button. Once finished, also its last total and day, and up to six recent workouts as heat squares.
 - A **+** button to create a playlist: it asks for a name, then opens the new playlist.
 
@@ -187,9 +189,12 @@ Short form; the [finish screen design](../specs/2026-12-27-finish-screen-design.
 - **Add exercise** opens the exercise picker.
 
 ### Edit rotation
-- The list, with controls to move, remove and make next.
-- A button to add a playlist.
+The [edit rotation design](../specs/2026-12-27-edit-rotation-design.md) has the exact wording and rules.
+
+- The list: tap an item to make it next, drag its handle to move it, ✕ to remove it.
+- A button for each playlist, A to Z, that adds it to the end.
 - **Coming up:** the next six items, updated as you edit.
+- Every change saves at once; there is no save button.
 
 ### History
 - **Workouts:** newest first, filtered by playlist, each with its heat square, volume and comparison.

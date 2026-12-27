@@ -1,11 +1,10 @@
 # Handover — 2026-12-27 (Opus 5.6)
 
 ## Where things stand
-- F06 is shipped as PR #10 from `feat/home-heatmap`, not merged.
-- F07 is planned and approved, not built. Its spec, plan and tracker edits are uncommitted in this folder.
+- F07 is built on `feat/edit-rotation`, local only. F06 is merged.
 
 ## Next step
-The user merges PR #10. Then Sonnet: `/freya:build-plan` for F07. The plan's top block says how to start: branch from the updated `main`, carry the uncommitted files over, commit them first.
+The user tries F07 (trial checklist in its spec). Then Sonnet: `/freya:review-ship`.
 
 ## Waiting on the user
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
@@ -16,7 +15,7 @@ The user merges PR #10. Then Sonnet: `/freya:build-plan` for F07. The plan's top
 
 ## Context the next chat would otherwise rediscover
 - The user's phone is often on adb. Set `ANDROID_SERIAL` to the emulator for every `adb` or `installDebug`.
-- `Workout_Test` is shut down. It was found empty on 2026-12-27 and now holds an "Arms" playlist with test workouts.
+- `Workout_Test` is shut down. It holds "Arms" (with test workouts) and an empty "Core" playlist.
 - The user tunes animation speeds in `ui/AppShell.kt` themselves; reread the file before editing it.
 - `Preset_Test` shows offline in adb; use `Workout_Test`.
 - kotlinsense is on as a trial. If its errors disagree with the Gradle build, turn it off in `.claude/settings.local.json`.

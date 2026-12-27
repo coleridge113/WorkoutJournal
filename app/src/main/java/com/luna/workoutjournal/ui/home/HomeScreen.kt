@@ -45,6 +45,7 @@ fun HomeScreen(
     onChangePlaylist: () -> Unit,
     onOpenPlaylist: (String) -> Unit,
     onOpenWorkout: (String) -> Unit,
+    onEditRotation: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel()
 ) {
@@ -64,15 +65,14 @@ fun HomeScreen(
             BottomSection.Offer -> FirstPlaylist(state.creation, viewModel.newPlaylist)
 
             is BottomSection.Card -> {
-                bottom.content?.let {
-                    HomeCard(
-                        content = it,
-                        onStart = viewModel.starter::start,
-                        onResume = onOpenWorkout,
-                        onAddExercises = onOpenPlaylist,
-                        onChange = onChangePlaylist
-                    )
-                }
+                HomeCard(
+                    content = bottom.content,
+                    onStart = viewModel.starter::start,
+                    onResume = onOpenWorkout,
+                    onAddExercises = onOpenPlaylist,
+                    onChange = onChangePlaylist,
+                    onEditRotation = onEditRotation
+                )
                 if (state.start.failed) SaveFailed()
             }
 

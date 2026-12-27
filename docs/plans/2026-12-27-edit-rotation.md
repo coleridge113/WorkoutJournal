@@ -1,6 +1,6 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
-Branch: `feat/edit-rotation`. Tasks 1 to 4 done; all four checks pass. Task 4 walked on `Workout_Test` (add, repeat, make next, drag, ✕, kept after a restart).
-NEXT: task 5.
+Branch: `feat/edit-rotation`, local only. State: all tasks done, checks green (560 tests). NEXT: user trial.
+On `Workout_Test`: add, repeat, make next, drag, ✕, kept after a restart, both empty states, **Edit rotation** from Home with Back to Playlists, and a finish moving the rotation on. Not checked: quick repeated taps (trial step 3), removing one copy of a repeat on screen (step 4 is covered by tests), a failed save, edge scrolling with a long list, long names, back swipe, TalkBack, a real phone.
 From the task 2 review, for Review & ship: the "add after a removal" database test can't catch a count-based position (remove two places first); the fake's `create` and `delete` reset `showRotation`; place-removal and position-write loops are duplicated.
 
 # Edit rotation plan

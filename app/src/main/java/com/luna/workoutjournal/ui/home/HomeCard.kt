@@ -25,6 +25,9 @@ import com.luna.workoutjournal.ui.theme.Raised
 
 /** What Home's card offers. */
 sealed interface HomeCardContent {
+    /** Nothing is next, so the way to the rotation's page. */
+    data object EmptyRotation : HomeCardContent
+
     data class Unfinished(val workoutId: String, val playlistName: String) : HomeCardContent
 
     /** With no exercises, the playlist can't be started yet. */
@@ -32,10 +35,11 @@ sealed interface HomeCardContent {
         HomeCardContent
 }
 
-/** The unfinished workout before the next playlist; null with neither. */
-internal fun cardFor(data: HomeCardData): HomeCardContent? {
+/** The unfinished workout before the next playlist, or the empty rotation. */
+internal fun cardFor(data: HomeCardData): HomeCardContent {
     data.open?.let { return HomeCardContent.Unfinished(it.id, it.playlistName) }
-    val next = data.rotation.firstOrNull { it.isNext } ?: return null
+    val next = data.rotation.firstOrNull { it.isNext }
+        ?: return HomeCardContent.EmptyRotation
     return HomeCardContent.Next(next.playlistId, next.playlistName, next.exerciseCount)
 }
 
@@ -47,6 +51,7 @@ fun HomeCard(
     onResume: (workoutId: String) -> Unit,
     onAddExercises: (playlistId: String) -> Unit,
     onChange: () -> Unit,
+    onEditRotation: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -58,6 +63,14 @@ fun HomeCard(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         when (content) {
+            HomeCardContent.EmptyRotation -> {
+                Text(
+                    text = stringResource(R.string.rotation_empty),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                CardButton(R.string.edit_rotation, onEditRotation)
+            }
+
             is HomeCardContent.Unfinished -> {
                 Heading(content.playlistName, stringResource(R.string.card_unfinished))
                 CardButton(R.string.resume) { onResume(content.workoutId) }
