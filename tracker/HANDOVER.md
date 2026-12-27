@@ -2,11 +2,11 @@
 
 ## Where things stand
 - PR #7 (built-in list version and cleanups) is merged. `main` is current.
-- F05 (Finish screen) is planned on `feat/finish-screen`, local only, nothing built.
+- F05 (Finish screen) is in PR #8, not merged.
 - Not reported whether the user's phone has a build with PR #7 or the double-tap fix (`81a0870`); install over it, never uninstall.
 
 ## Next step
-`/freya:build-plan` (Sonnet) on `feat/finish-screen`. Start from the plan's top block.
+Merge PR #8, then finish planning F06 (`/freya:plan-feature F06`): the questions were asked, no answers yet, nothing written.
 
 ## Waiting on the user
 - PR #7 was merged without a reported phone trial. Worth a look: playlists and body weight still there, add an exercise, a taken name for your own exercise, swap and log a set.
