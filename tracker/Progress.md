@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-27 | F06 build | All 6 tasks done; all four checks pass, 520 tests. Local only, not pushed. No schema change or new library. On `Workout_Test` (found empty): Home, tapping days, Change, Start, Resume, finish, a six-week month. Not checked: first-playlist offer on the new Home, load failure, midnight with the app open, TalkBack, a real phone. |
 | 2026-12-27 | F06 plan | Approved, with all three recommended choices. 6 tasks, main session. Nothing built. |
 | 2026-12-27 | Polish P06–P42 | All 26 open tickets, PR #9 merged, checks passing. Partial: P06, P30, P31, P32 (see Polish-done). Not tried on a screen by the agent: naming dialogs, own exercise, body weight, finish and discard. |
 | 2026-12-27 | F06 spec | Approved, all 12 recommendations taken. Plan not written; spec file not committed (it was kept out of PR #8). |

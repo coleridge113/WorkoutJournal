@@ -1,8 +1,11 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
-Branch: `feat/home-heatmap`. Tasks 1 to 5 of 6 done; all four checks pass.
+Branch: `feat/home-heatmap`, local only. State: all tasks done, checks green (520 tests).
+Try it: the spec's trial checklist, on the phone.
+Checked on `Workout_Test`: Home filled on opening, tapping a past, today and a future day, Change, Start, leave, Resume, finish, two workouts on a day, a six-week January.
+Not checked: the first-playlist offer on the new Home (with or without past workouts), the load-failure message, passing midnight with the app open, TalkBack, a real phone.
 Task 1 also reads `usualGrams` in `finishedOf`, the third query that builds `DayWorkout`.
 Polish landed as: `domain/Today.kt` (`date`, refreshed in `MainActivity.onStart`), `ui/components/Dates.kt` and `Messages.kt`, `NameForm.typed`, `PushedPage` in `AppShell.kt`.
-NEXT: task 6. `Workout_Test` started empty; it now holds an "Arms" playlist, one finished workout and one unfinished.
+NEXT: user trial.
 
 # Home and heatmap plan
 Spec: [home and heatmap design](../specs/2026-12-27-home-heatmap-design.md). Execution: main session, 6 tasks in order. Read the spec first: copy, limits and rules are there and not repeated here.
