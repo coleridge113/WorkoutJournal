@@ -5,11 +5,6 @@ import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.WorkoutRepository
-import com.luna.workoutjournal.data.db.ExerciseDao
-import com.luna.workoutjournal.data.db.PlaylistDao
-import com.luna.workoutjournal.data.db.RotationDao
-import com.luna.workoutjournal.data.db.SettingsDao
-import com.luna.workoutjournal.data.db.WorkoutDao
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.ui.LaunchViewModel
 import com.luna.workoutjournal.ui.finish.FinishViewModel
@@ -46,11 +41,6 @@ class AppModuleTest {
         assertNotNull(koin.get<PlaylistRepository>())
         assertNotNull(koin.get<WorkoutRepository>())
         assertNotNull(koin.get<ResultRepository>())
-        assertNotNull(koin.get<ExerciseDao>())
-        assertNotNull(koin.get<PlaylistDao>())
-        assertNotNull(koin.get<RotationDao>())
-        assertNotNull(koin.get<SettingsDao>())
-        assertNotNull(koin.get<WorkoutDao>())
         assertNotNull(koin.get<RestTimer>())
         assertNotNull(koin.get<LaunchViewModel>())
         assertNotNull(koin.get<PlaylistsViewModel>())

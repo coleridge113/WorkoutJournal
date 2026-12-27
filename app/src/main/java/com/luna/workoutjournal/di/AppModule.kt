@@ -42,11 +42,6 @@ fun appModule(
     // Lives as long as the app: for work that must finish after its screen is gone.
     single { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     single { openDatabase() }
-    single { get<AppDatabase>().settingsDao() }
-    single { get<AppDatabase>().exerciseDao() }
-    single { get<AppDatabase>().playlistDao() }
-    single { get<AppDatabase>().rotationDao() }
-    single { get<AppDatabase>().workoutDao() }
     single { ExerciseSeeder(get(), readList = readExerciseList) }
     single<ExerciseRepository> { RoomExerciseRepository(get(), get()) }
     single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
