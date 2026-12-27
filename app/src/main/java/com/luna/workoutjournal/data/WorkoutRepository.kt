@@ -22,6 +22,7 @@ import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.isStale
 import com.luna.workoutjournal.domain.nextAfterFinish
+import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.rateWorkout
 import com.luna.workoutjournal.domain.restLength
 import com.luna.workoutjournal.domain.setVolumeGrams
@@ -287,7 +288,8 @@ class RoomWorkoutRepository(
             require(share == 0 || bodyWeight != null) { "Body weight missing" }
 
             val sets = workouts.sets(workoutId)
-            val expected = setNumber == nextSetNumber(sets.filter { it.exerciseId == exerciseId })
+            val expected = setNumber ==
+                nextSetNumber(sets.filter { it.exerciseId == exerciseId }.map { it.setNumber })
             if (expected) {
                 workouts.insert(
                     LoggedSetEntity(
@@ -460,9 +462,6 @@ class RoomWorkoutRepository(
     private suspend fun unfinished(workoutId: String) {
         requireNotNull(openWorkoutWith(workoutId)) { "No unfinished workout" }
     }
-
-    private fun nextSetNumber(sets: List<LoggedSetEntity>) =
-        (sets.maxOfOrNull { it.setNumber } ?: 0) + 1
 }
 
 private fun WorkoutEntity.savedResult() = FinishResult.Finished(

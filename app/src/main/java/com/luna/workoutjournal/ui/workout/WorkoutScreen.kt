@@ -69,12 +69,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
-import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.formatKg
 import com.luna.workoutjournal.ui.components.NumberField
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepButton
 import com.luna.workoutjournal.ui.components.tap
+import com.luna.workoutjournal.ui.playlists.PlanField
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -499,7 +500,7 @@ private fun Dials(
 ) {
     val weight = exercise.weightGrams
     val reps = exercise.reps
-    val asPlan = Plan(reps = reps, weightGrams = weight)
+    val numbers = PreFill(weight, reps)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Dial(
             label = stringResource(
@@ -509,11 +510,11 @@ private fun Dials(
             keyboard = KeyboardType.Decimal,
             fewerLabel = stringResource(R.string.less_weight),
             moreLabel = stringResource(R.string.more_weight),
-            canLower = asPlan.lighter() != asPlan,
-            canRaise = asPlan.heavier() != asPlan,
+            canLower = numbers.lighter() != numbers,
+            canRaise = numbers.heavier() != numbers,
             onFewer = tap(viewModel::lighter),
             onMore = tap(viewModel::heavier),
-            onStart = { viewModel.startTyping(SetField.Weight) },
+            onStart = { viewModel.startTyping(PlanField.Weight) },
             viewModel = viewModel,
             modifier = Modifier.weight(1f)
         )
@@ -523,11 +524,11 @@ private fun Dials(
             keyboard = KeyboardType.Number,
             fewerLabel = stringResource(R.string.fewer_reps),
             moreLabel = stringResource(R.string.more_reps),
-            canLower = reps == null || asPlan.withReps(reps - 1) != asPlan,
-            canRaise = reps == null || asPlan.withReps(reps + 1) != asPlan,
+            canLower = reps == null || numbers.withReps(reps - 1) != numbers,
+            canRaise = reps == null || numbers.withReps(reps + 1) != numbers,
             onFewer = tap(viewModel::fewerReps),
             onMore = tap(viewModel::moreReps),
-            onStart = { viewModel.startTyping(SetField.Reps) },
+            onStart = { viewModel.startTyping(PlanField.Reps) },
             viewModel = viewModel,
             modifier = Modifier.weight(1f)
         )

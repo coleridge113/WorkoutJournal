@@ -14,9 +14,11 @@ import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.isStale
+import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.nextUnfinished
 import com.luna.workoutjournal.domain.preFill
 import com.luna.workoutjournal.domain.setsLeft
+import com.luna.workoutjournal.domain.stayOrNext
 import com.luna.workoutjournal.domain.volumeGoal
 import com.luna.workoutjournal.ui.playlists.PlanField
 import com.luna.workoutjournal.ui.playlists.typedPlan
@@ -37,9 +39,6 @@ import kotlinx.coroutines.launch
 
 /** How long after a save taps on the log button are still ignored. */
 private const val SETTLE_MILLIS = 500L
-
-/** The numbers of the next set, each of which can be changed. */
-enum class SetField { Weight, Reps }
 
 data class WorkoutUiState(
     /** Null while loading. */
@@ -155,10 +154,10 @@ sealed interface MainButton {
 }
 
 /** Numbers changed for one set and not yet logged. A null value is blank. */
-private data class Draft(val setNumber: Int, val changed: Map<SetField, Long?>)
+private data class Draft(val setNumber: Int, val changed: Map<PlanField, Long?>)
 
 /** A number being typed. [text] is null until the field reports it. */
-private data class Typing(val exerciseId: String, val field: SetField, val text: String? = null)
+private data class Typing(val exerciseId: String, val field: PlanField, val text: String? = null)
 
 private data class Screen(
     val selected: String? = null,
@@ -301,13 +300,9 @@ class WorkoutViewModel(
         val progress = exercises.map {
             ExerciseProgress(it.exerciseId, it.plan.sets, numbers.getValue(it.exerciseId).size)
         }
-        if (setsLeft(progress) == 0) return null
-
-        val here = progress.firstOrNull { it.id == exerciseId }
-        val id = here?.takeIf { it.setsLeft > 0 }?.id
-            ?: nextUnfinished(progress, exerciseId)
+        val id = stayOrNext(progress, exerciseId)
         val exercise = exercises.firstOrNull { it.exerciseId == id } ?: return null
-        return NextSet(exercise.name, (numbers.getValue(exercise.exerciseId).maxOrNull() ?: 0) + 1)
+        return NextSet(exercise.name, nextSetNumber(numbers.getValue(exercise.exerciseId)))
     }
 
     /** The rest after a set that has just been saved. */
@@ -335,11 +330,7 @@ class WorkoutViewModel(
     private fun WorkoutDetail.openingExercise(): String? {
         val last = newestSetExercise()
             ?: return nextUnfinished(progress(), "") ?: exercises.firstOrNull()?.exerciseId
-        return if (last.sets.size < last.plan.sets) {
-            last.exerciseId
-        } else {
-            nextUnfinished(progress(), last.exerciseId) ?: last.exerciseId
-        }
+        return stayOrNext(progress(), last.exerciseId) ?: last.exerciseId
     }
 
     private fun WorkoutDetail.newestSetExercise(): WorkoutExercise? = exercises
@@ -354,16 +345,16 @@ class WorkoutViewModel(
     private fun WorkoutDetail.lists(exerciseId: String) =
         exercises.any { it.exerciseId == exerciseId }
 
-    private fun WorkoutExercise.nextSetNumber() = (sets.maxOfOrNull { it.setNumber } ?: 0) + 1
+    private fun WorkoutExercise.nextNumber() = nextSetNumber(sets.map { it.setNumber })
 
     private fun WorkoutExercise.plannedDone() = sets.size >= plan.sets
 
     private fun WorkoutExercise.extraOpen(screen: Screen) =
-        plannedDone() && screen.extraSets[exerciseId] == nextSetNumber()
+        plannedDone() && screen.extraSets[exerciseId] == nextNumber()
 
     /** The next set's numbers: what was changed here, over the pre-fill. */
     private fun WorkoutExercise.numbers(screen: Screen): PreFill {
-        val next = nextSetNumber()
+        val next = nextNumber()
         val filled = preFill(
             setNumber = next,
             lastTimeSets = lastTimeSets,
@@ -372,25 +363,21 @@ class WorkoutViewModel(
         )
         val changed = screen.drafts[exerciseId]?.takeIf { it.setNumber == next }?.changed.orEmpty()
         val numbers = PreFill(
-            weightGrams = if (SetField.Weight in changed) {
-                changed[SetField.Weight]
+            weightGrams = if (PlanField.Weight in changed) {
+                changed[PlanField.Weight]
             } else {
                 filled.weightGrams
             },
-            reps = if (SetField.Reps in changed) changed[SetField.Reps]?.toInt() else filled.reps
+            reps = if (PlanField.Reps in changed) changed[PlanField.Reps]?.toInt() else filled.reps
         )
         // What is in a box being typed counts already, so the log button follows it.
         val typing = screen.typing?.takeIf { it.exerciseId == exerciseId }
         return typing?.text?.let { numbers.typed(typing.field, it) } ?: numbers
     }
 
-    /** A plan stands in for the set, as it keeps weight and reps to the same limits. */
-    private fun PreFill.typed(field: SetField, text: String): PreFill {
-        val planField = when (field) {
-            SetField.Weight -> PlanField.Weight
-            SetField.Reps -> PlanField.Reps
-        }
-        val plan = typedPlan(Plan(reps = reps, weightGrams = weightGrams), planField, text)
+    /** What [text], typed into [field], makes of these numbers. */
+    private fun PreFill.typed(field: PlanField, text: String): PreFill {
+        val plan = typedPlan(Plan(reps = reps, weightGrams = weightGrams), field, text)
         return PreFill(plan.weightGrams, plan.reps)
     }
 
@@ -422,7 +409,7 @@ class WorkoutViewModel(
         index: Int,
         screen: Screen
     ): ShownExercise {
-        val next = exercise.nextSetNumber()
+        val next = exercise.nextNumber()
         val numbers = exercise.numbers(screen)
         val extra = exercise.extraOpen(screen)
         val button = button(detail, exercise, numbers, extra)
@@ -472,7 +459,7 @@ class WorkoutViewModel(
             numbers.reps != null &&
             // A blank weight is nothing added to the body's.
             (numbers.weightGrams != null || share > 0)
-        return MainButton.Log(exercise.nextSetNumber(), enabled)
+        return MainButton.Log(exercise.nextNumber(), enabled)
     }
 
     private fun selectedExercise(): WorkoutExercise? =
@@ -517,11 +504,11 @@ class WorkoutViewModel(
         val exercise = selectedExercise() ?: return
         if (!exercise.plannedDone()) return
         screen.update {
-            it.copy(extraSets = it.extraSets + (exercise.exerciseId to exercise.nextSetNumber()))
+            it.copy(extraSets = it.extraSets + (exercise.exerciseId to exercise.nextNumber()))
         }
     }
 
-    fun startTyping(field: SetField) {
+    fun startTyping(field: PlanField) {
         val id = screen.value.selected ?: return
         screen.update { it.copy(typing = Typing(id, field)) }
     }
@@ -536,15 +523,12 @@ class WorkoutViewModel(
         val text = typing.text ?: return
         val exercise = saved?.exercises?.firstOrNull { it.exerciseId == typing.exerciseId }
             ?: return
-        change(exercise, typing.field) { plan ->
-            val typed = PreFill(plan.weightGrams, plan.reps).typed(typing.field, text)
-            plan.copy(weightGrams = typed.weightGrams, reps = typed.reps)
-        }
+        change(exercise, typing.field) { it.typed(typing.field, text) }
     }
 
-    fun lighter() = step(SetField.Weight, Plan::lighter)
+    fun lighter() = step(PlanField.Weight, PreFill::lighter)
 
-    fun heavier() = step(SetField.Weight, Plan::heavier)
+    fun heavier() = step(PlanField.Weight, PreFill::heavier)
 
     fun fewerReps() = stepReps(-1)
 
@@ -553,28 +537,28 @@ class WorkoutViewModel(
     /** From blank, either button starts at today's previous set, or 1. */
     private fun stepReps(by: Int) {
         val previous = selectedExercise()?.sets?.maxByOrNull { it.setNumber }?.reps
-        step(SetField.Reps) { plan ->
-            plan.withReps(plan.reps?.let { it + by } ?: previous ?: 1)
+        step(PlanField.Reps) { numbers ->
+            numbers.withReps(numbers.reps?.let { it + by } ?: previous ?: 1)
         }
     }
 
     /** A button's tap, after whatever was being typed. */
-    private fun step(field: SetField, edit: (Plan) -> Plan) {
+    private fun step(field: PlanField, edit: (PreFill) -> PreFill) {
         commitTyped()
         change(selectedExercise() ?: return, field, edit)
     }
 
-    private fun change(exercise: WorkoutExercise, field: SetField, edit: (Plan) -> Plan) {
-        val numbers = exercise.numbers(screen.value)
-        val old = Plan(reps = numbers.reps, weightGrams = numbers.weightGrams)
+    private fun change(exercise: WorkoutExercise, field: PlanField, edit: (PreFill) -> PreFill) {
+        val old = exercise.numbers(screen.value)
         val new = edit(old)
         if (new == old) return
 
         val value = when (field) {
-            SetField.Weight -> new.weightGrams
-            SetField.Reps -> new.reps?.toLong()
+            PlanField.Weight -> new.weightGrams
+            PlanField.Reps -> new.reps?.toLong()
+            PlanField.Sets -> return
         }
-        val next = exercise.nextSetNumber()
+        val next = exercise.nextNumber()
         screen.update {
             val draft = it.drafts[exercise.exerciseId]?.takeIf { draft -> draft.setNumber == next }
             val changed = draft?.changed.orEmpty() + (field to value)
@@ -654,23 +638,20 @@ class WorkoutViewModel(
         }
     }
 
-    fun correctionLighter() = correct(Plan::lighter)
+    fun correctionLighter() = correct(PreFill::lighter)
 
-    fun correctionHeavier() = correct(Plan::heavier)
+    fun correctionHeavier() = correct(PreFill::heavier)
 
     fun correctionFewerReps() = correct { it.withReps((it.reps ?: 2) - 1) }
 
     fun correctionMoreReps() = correct { it.withReps((it.reps ?: 0) + 1) }
 
-    fun correctionTyped(field: SetField, text: String) = correct {
-        val typed = PreFill(it.weightGrams, it.reps).typed(field, text)
-        it.copy(weightGrams = typed.weightGrams, reps = typed.reps)
-    }
+    fun correctionTyped(field: PlanField, text: String) = correct { it.typed(field, text) }
 
-    private fun correct(edit: (Plan) -> Plan) {
+    private fun correct(edit: (PreFill) -> PreFill) {
         screen.update {
             val correction = it.correction ?: return@update it
-            val new = edit(Plan(reps = correction.reps, weightGrams = correction.weightGrams))
+            val new = edit(PreFill(correction.weightGrams, correction.reps))
             it.copy(correction = correction.copy(weightGrams = new.weightGrams, reps = new.reps))
         }
     }

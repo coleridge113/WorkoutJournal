@@ -39,6 +39,14 @@ fun nextUnfinished(exercises: List<ExerciseProgress>, currentId: String): String
     return inTurn.firstOrNull { it.setsLeft > 0 }?.id
 }
 
+/** [currentId] while it has sets left, else the next that does. Null when every one is done. */
+fun stayOrNext(exercises: List<ExerciseProgress>, currentId: String): String? =
+    exercises.firstOrNull { it.id == currentId && it.setsLeft > 0 }?.id
+        ?: nextUnfinished(exercises, currentId)
+
+/** The number an exercise's next set gets, after those in [logged]. */
+fun nextSetNumber(logged: Iterable<Int>): Int = (logged.maxOrNull() ?: 0) + 1
+
 fun setsLeft(exercises: List<ExerciseProgress>): Int = exercises.sumOf { it.setsLeft }
 
 /** With no sets [given], there is nothing to swap. */

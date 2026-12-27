@@ -9,6 +9,7 @@ import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.ui.playlists.PlanField
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -100,7 +101,7 @@ class WorkoutViewModelTest {
 
     private val logButton = MainButton.Log(1, enabled = true)
 
-    private fun WorkoutViewModel.type(field: SetField, text: String) {
+    private fun WorkoutViewModel.type(field: PlanField, text: String) {
         startTyping(field)
         typed(text)
         commitTyped()
@@ -159,16 +160,16 @@ class WorkoutViewModelTest {
         show(bench)
         val viewModel = opened()
 
-        viewModel.type(SetField.Weight, "5000")
-        viewModel.type(SetField.Reps, "500")
+        viewModel.type(PlanField.Weight, "5000")
+        viewModel.type(PlanField.Reps, "500")
         assertEquals(1_000_000L to 100, viewModel.numbers)
 
         viewModel.heavier()
         viewModel.moreReps()
         assertEquals(1_000_000L to 100, viewModel.numbers)
 
-        viewModel.type(SetField.Weight, "0")
-        viewModel.type(SetField.Reps, "0")
+        viewModel.type(PlanField.Weight, "0")
+        viewModel.type(PlanField.Reps, "0")
         viewModel.lighter()
         viewModel.fewerReps()
         assertEquals(0L to 1, viewModel.numbers)
@@ -178,7 +179,7 @@ class WorkoutViewModelTest {
     fun `a number still being typed is what gets logged`() = test {
         show(bench)
         val viewModel = opened()
-        viewModel.startTyping(SetField.Weight)
+        viewModel.startTyping(PlanField.Weight)
         viewModel.typed("70")
 
         viewModel.log()
@@ -191,7 +192,7 @@ class WorkoutViewModelTest {
         show(fly.copy(plan = Plan()))
         val viewModel = opened()
 
-        viewModel.startTyping(SetField.Weight)
+        viewModel.startTyping(PlanField.Weight)
         viewModel.typed("60")
 
         assertEquals(logButton, viewModel.shown.button)
@@ -579,13 +580,13 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection(1)
 
-        viewModel.correctionTyped(SetField.Weight, "")
+        viewModel.correctionTyped(PlanField.Weight, "")
         assertFalse(viewModel.state.correction!!.canSave)
         viewModel.saveCorrection()
         assertTrue(workouts.writes.isEmpty())
 
-        viewModel.correctionTyped(SetField.Weight, "5000")
-        viewModel.correctionTyped(SetField.Reps, "500")
+        viewModel.correctionTyped(PlanField.Weight, "5000")
+        viewModel.correctionTyped(PlanField.Reps, "500")
         viewModel.saveCorrection()
 
         assertEquals(listOf("correctSet set1 1000000 100"), workouts.writes)
