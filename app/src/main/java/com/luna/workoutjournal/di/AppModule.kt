@@ -57,9 +57,19 @@ fun appModule(
     }
     single<RestAlarm> { createRestAlarm() }
     single { RestTimer(get(), SystemClock::elapsedRealtime) }
-    viewModel { PlaylistsViewModel(get(), get(), get(), get()) }
+    viewModel { PlaylistsViewModel(get(), get(), get(), get(), get()) }
     viewModel { (playlistId: String) ->
-        PlaylistViewModel(playlistId, get(), get(), get(), get(), get(), get(), get())
+        PlaylistViewModel(
+            playlistId,
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get()
+        )
     }
     viewModel { (target: PickerTarget) ->
         PickerViewModel(target, get(), get(), get(), get(), get())

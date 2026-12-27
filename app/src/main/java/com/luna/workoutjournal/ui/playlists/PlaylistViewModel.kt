@@ -6,10 +6,12 @@ import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.inOrder
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.StartState
 import com.luna.workoutjournal.ui.workout.StartWorkout
@@ -18,9 +20,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,7 +43,9 @@ data class PlaylistUiState(
     /** The delete was refused for an unfinished workout. */
     val deleteRefused: Boolean = false,
     val saveFailed: Boolean = false,
-    val start: StartState = StartState()
+    val start: StartState = StartState(),
+    /** Null with no finished workout of this playlist. */
+    val record: PlaylistRecord? = null
 )
 
 /** A number being typed. [text] is null until the field reports it. */
@@ -76,7 +82,8 @@ class PlaylistViewModel(
     private val appScope: CoroutineScope,
     workouts: WorkoutRepository,
     queue: WorkoutQueue,
-    rest: RestTimer
+    rest: RestTimer,
+    results: ResultRepository
 ) : ViewModel() {
     val starter = StartWorkout(workouts, queue, rest, viewModelScope)
 
@@ -85,12 +92,20 @@ class PlaylistViewModel(
     /** What is saved, as of the last read. */
     private var saved: PlaylistDetail? = null
 
+    /** The page never waits for its results, or fails with them. */
+    private val record =
+        results.records
+            .map { it[playlistId] }
+            .catch { emit(null) }
+            .onStart { emit(null) }
+
     val uiState: StateFlow<PlaylistUiState> =
         combine(screen, playlists.playlist(playlistId).onEach { saved = it }, ::Pair)
             .onEach { (screen, playlist) -> dropSavedOrder(screen, playlist) }
             .combine(starter.state) { (screen, playlist), start ->
                 toUiState(screen, playlist).copy(start = start)
             }
+            .combine(record) { state, record -> state.copy(record = record) }
             .stateIn(viewModelScope, SharingStarted.Lazily, PlaylistUiState())
 
     /** Once the saved exercises match, later changes to them show again. */

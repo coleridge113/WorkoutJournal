@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.PlaylistEntry
+import com.luna.workoutjournal.ui.components.RecentTotals
 import com.luna.workoutjournal.ui.theme.Background
 import com.luna.workoutjournal.ui.theme.Destructive
 import com.luna.workoutjournal.ui.workout.StartWorkoutHost
@@ -158,13 +159,17 @@ fun PlaylistScreen(
                         }
                     }
                     if (playlist != null) {
+                        val record = state.record
                         Text(
                             text = playlist.name,
                             style = MaterialTheme.typography.displaySmall,
                             modifier = Modifier
-                                .padding(bottom = 14.dp)
+                                .padding(bottom = if (record == null) 14.dp else 0.dp)
                                 .semantics { heading() }
                         )
+                        record?.let {
+                            RecentTotals(it, Modifier.padding(bottom = 14.dp))
+                        }
                         val failed = state.saveFailed || state.start.failed
                         if (failed && state.panel == null) SaveFailed()
                     }

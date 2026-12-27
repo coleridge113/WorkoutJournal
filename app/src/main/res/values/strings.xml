@@ -194,4 +194,9 @@
     <string name="done">Done</string>
     <string name="result_failed">Your workout is saved, but its result couldn\'t be shown.</string>
     <string name="day_workout">%1$s, %2$s kg</string>
+    <string name="last_today">%1$s. Last %2$s kg today</string>
+    <string name="last_on">%1$s. Last %2$s kg on %3$s</string>
+    <string name="recent_totals">Recent totals in kg: %1$s</string>
+    <string name="usual_and_best">Usual %1$s kg. Best %2$s kg</string>
+    <string name="best_without_usual">Best %1$s kg. Your usual shows after 3 finished workouts.</string>
 </resources>

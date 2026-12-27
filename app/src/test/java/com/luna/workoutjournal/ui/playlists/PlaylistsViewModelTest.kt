@@ -1,11 +1,16 @@
 package com.luna.workoutjournal.ui.playlists
 
 import com.luna.workoutjournal.data.FakePlaylistRepository
+import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
+import com.luna.workoutjournal.domain.DayWorkout
+import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.NameCheck
+import com.luna.workoutjournal.domain.playlistRecord
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
+import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +37,7 @@ class PlaylistsViewModelTest {
     private val repository = FakePlaylistRepository()
 
     private val workouts = FakeWorkoutRepository()
+    private val results = FakeResultRepository()
     private val queue = WorkoutQueue(CoroutineScope(dispatcher))
     private val rest = RestTimer(NoRestAlarm) { 0 }
 
@@ -47,7 +53,7 @@ class PlaylistsViewModelTest {
 
     /** A ViewModel with its screen watching, and every state the screen saw. */
     private fun TestScope.watched(): Pair<PlaylistsViewModel, List<PlaylistsUiState>> {
-        val viewModel = PlaylistsViewModel(repository, workouts, queue, rest)
+        val viewModel = PlaylistsViewModel(repository, workouts, queue, rest, results)
         val seen = mutableListOf<PlaylistsUiState>()
         backgroundScope.launch(dispatcher) { viewModel.uiState.toList(seen) }
         return viewModel to seen
@@ -80,7 +86,7 @@ class PlaylistsViewModelTest {
     @Test
     fun `a screen coming back never sees an offer that is out of date`() = test {
         repository.show()
-        val viewModel = PlaylistsViewModel(repository, workouts, queue, rest)
+        val viewModel = PlaylistsViewModel(repository, workouts, queue, rest, results)
         val screen = launch(dispatcher) { viewModel.uiState.collect {} }
         screen.cancel()
         advanceTimeBy(60_000)
@@ -283,5 +289,46 @@ class PlaylistsViewModelTest {
         viewModel.askAboutStarters()
 
         assertFalse(viewModel.state.startersFailed)
+    }
+
+    private fun record(count: Int) = playlistRecord(
+        (count downTo 1).map {
+            DayWorkout(
+                "w$it",
+                LocalDate.of(2026, 12, it),
+                "Pull day",
+                it * 1_000L,
+                HeatLevel.THREE
+            )
+        }
+    )
+
+    private val PlaylistsViewModel.records
+        get() = (state.content as PlaylistsContent.Playlists).records
+
+    @Test
+    fun `rows get no record, one, or the latest six`() = test {
+        val (viewModel, _) = watched()
+        repository.show("Push day", "Pull day", "Leg day")
+        assertTrue(viewModel.records.isEmpty())
+
+        results.recordsByPlaylist.emit(
+            mapOf("id of Push day" to record(1), "id of Pull day" to record(9))
+        )
+
+        assertEquals(1, viewModel.records.getValue("id of Push day").recent.size)
+        assertEquals(6, viewModel.records.getValue("id of Pull day").recent.size)
+        assertNull(viewModel.records["id of Leg day"])
+    }
+
+    @Test
+    fun `a failed read of the records leaves the playlists usable`() = test {
+        results.recordsFailing = true
+        val (viewModel, _) = watched()
+
+        repository.show("Push day")
+
+        assertEquals(listOf("Push day"), viewModel.names)
+        assertTrue(viewModel.records.isEmpty())
     }
 }

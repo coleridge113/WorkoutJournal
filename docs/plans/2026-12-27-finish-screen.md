@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
 Branch: feat/finish-screen (from `main` after PR #7)
-State: tasks 1-4 done, checks green. Finish opens the screen on the emulator.
-NEXT: task 5, Playlists tab and page.
+State: tasks 1-5 done, checks green.
+NEXT: task 6, APP_FLOW.md, full check and Try-it notes.
 
 # Finish screen plan
 Spec: [finish screen design](../specs/2026-12-27-finish-screen-design.md). Execution: main session, 6 tasks in order. Read the spec first: copy, limits and rules are there and not repeated here.

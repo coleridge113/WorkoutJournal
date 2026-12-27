@@ -33,14 +33,27 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
+import com.luna.workoutjournal.domain.DayName
+import com.luna.workoutjournal.domain.DayWorkout
+import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.PlaylistSummary
 import com.luna.workoutjournal.domain.RotationEntry
+import com.luna.workoutjournal.domain.dayName
+import com.luna.workoutjournal.domain.volumeKgText
+import com.luna.workoutjournal.ui.components.HeatSquares
 import com.luna.workoutjournal.ui.components.ScreenColumn
 import com.luna.workoutjournal.ui.components.ScreenTitle
 import com.luna.workoutjournal.ui.theme.Raised
 import com.luna.workoutjournal.ui.theme.archivo
 import com.luna.workoutjournal.ui.workout.StartWorkoutHost
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import org.koin.compose.viewmodel.koinViewModel
+
+// The app's words are English, so its dates are too.
+private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
+private val shortDate = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
 @Composable
 fun PlaylistsScreen(
@@ -70,6 +83,7 @@ fun PlaylistsScreen(
                     content.playlists.forEach { playlist ->
                         PlaylistRow(
                             playlist = playlist,
+                            record = content.records[playlist.id],
                             isNext = playlist.id == nextId,
                             onClick = { onOpenPlaylist(playlist.id) },
                             onStart = { viewModel.starter.start(playlist.id, playlist.name) }
@@ -146,6 +160,7 @@ private fun RotationCard(rotation: List<RotationEntry>) {
 @Composable
 private fun PlaylistRow(
     playlist: PlaylistSummary,
+    record: PlaylistRecord?,
     isNext: Boolean,
     onClick: () -> Unit,
     onStart: () -> Unit
@@ -169,15 +184,17 @@ private fun PlaylistRow(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(text = playlist.name, style = MaterialTheme.typography.headlineSmall)
+            val about = if (playlist.inRotation) {
+                count
+            } else {
+                stringResource(R.string.not_in_rotation, count)
+            }
             Text(
-                text = if (playlist.inRotation) {
-                    count
-                } else {
-                    stringResource(R.string.not_in_rotation, count)
-                },
+                text = record?.let { withLast(about, it.recent.last()) } ?: about,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            record?.let { HeatSquares(it.recent, Modifier.padding(top = 6.dp)) }
         }
         // An empty playlist has nothing to start.
         if (playlist.exerciseCount > 0) StartRowButton(playlist.name, isNext, onStart)
@@ -205,4 +222,16 @@ private fun StartRowButton(name: String, isNext: Boolean, onClick: () -> Unit) {
             contentDescription = stringResource(R.string.start_named, name)
         )
     }
+}
+
+/** [about] the playlist, then its latest total and day. */
+@Composable
+private fun withLast(about: String, last: DayWorkout): String {
+    val total = volumeKgText(last.volumeGrams)
+    val format = when (dayName(last.date, LocalDate.now())) {
+        DayName.TODAY -> return stringResource(R.string.last_today, about, total)
+        DayName.WEEKDAY -> weekday
+        DayName.DATE -> shortDate
+    }
+    return stringResource(R.string.last_on, about, total, format.format(last.date))
 }
