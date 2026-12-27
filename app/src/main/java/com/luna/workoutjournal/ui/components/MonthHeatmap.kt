@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -55,29 +58,74 @@ data class WarmUp(val from: HeatLevel?)
 private const val WARM_UP_MILLIS = 1_400
 private const val WARM_UP_DELAY_MILLIS = 300
 private const val GROWTH = 0.18f
+private val GAP = 6.dp
 
-/** A month of squares in weeks, with [outlined] ringed in white. */
+/**
+ * A month of squares in weeks, with [outlined] ringed in white. With [onSelect]
+ * every day is a button, and [selected] is ringed too. [label] is what a day
+ * says aloud; a day with none says nothing.
+ */
 @Composable
 fun MonthHeatmap(
     grid: MonthGrid,
     outlined: LocalDate,
     modifier: Modifier = Modifier,
-    warmUp: WarmUp? = null
+    warmUp: WarmUp? = null,
+    squareHeight: Dp = 40.dp,
+    selected: LocalDate? = null,
+    onSelect: ((LocalDate) -> Unit)? = null,
+    label: @Composable (DaySquare) -> String? = { it.description() }
 ) {
     val cells: List<DaySquare?> = List(grid.blanks) { null } + grid.days
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Buttons touch: each takes in half the gap around its square.
+    val reach = if (onSelect == null) 0.dp else GAP / 2
+    val gap = GAP - reach * 2
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .outset(reach),
+        verticalArrangement = Arrangement.spacedBy(gap)
+    ) {
         cells.chunked(7).forEach { week ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 repeat(7) { place ->
                     val day = week.getOrNull(place)
                     val cell = Modifier
                         .weight(1f)
-                        .height(40.dp)
+                        .height(squareHeight + reach * 2)
                     if (day == null) {
                         Spacer(cell)
                     } else {
                         val ringed = day.date == outlined
-                        Square(day, ringed, warmUp.takeIf { ringed }, cell)
+                        val description = label(day)
+                        val spoken =
+                            if (description == null) {
+                                Modifier
+                            } else {
+                                Modifier.semantics {
+                                    contentDescription = description
+                                    if (onSelect == null) role = Role.Image
+                                }
+                            }
+                        val tapped =
+                            if (onSelect == null) {
+                                Modifier
+                            } else {
+                                Modifier.selectable(
+                                    selected = day.date == selected,
+                                    role = Role.Button
+                                ) { onSelect(day.date) }
+                            }
+                        Square(
+                            day = day,
+                            outlined = ringed,
+                            selected = !ringed && day.date == selected,
+                            warmUp = warmUp.takeIf { ringed },
+                            modifier = cell
+                                .then(tapped)
+                                .then(spoken)
+                                .padding(reach)
+                        )
                     }
                 }
             }
@@ -85,8 +133,25 @@ fun MonthHeatmap(
     }
 }
 
+/** Drawn [by] further out on every side, while taking the same room. */
+private fun Modifier.outset(by: Dp) = layout { measurable, constraints ->
+    val extra = by.roundToPx()
+    val width = constraints.maxWidth + extra * 2
+    val placeable =
+        measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(constraints.maxWidth, placeable.height - extra * 2) {
+        placeable.place(-extra, -extra)
+    }
+}
+
 @Composable
-private fun Square(day: DaySquare, outlined: Boolean, warmUp: WarmUp?, modifier: Modifier) {
+private fun Square(
+    day: DaySquare,
+    outlined: Boolean,
+    selected: Boolean,
+    warmUp: WarmUp?,
+    modifier: Modifier
+) {
     // Saved, so it plays once: not again after a rotation or coming back.
     var played by rememberSaveable { mutableStateOf(false) }
     val progress = remember {
@@ -99,20 +164,27 @@ private fun Square(day: DaySquare, outlined: Boolean, warmUp: WarmUp?, modifier:
             progress.animateTo(1f, tween(WARM_UP_MILLIS, WARM_UP_DELAY_MILLIS, EaseOut))
         }
     }
-    val description = day.description()
     Spacer(
-        modifier
-            .then(
-                if (description == null) {
-                    Modifier
-                } else {
-                    Modifier.semantics {
-                        role = Role.Image
-                        contentDescription = description
-                    }
-                }
-            )
-            .drawBehind { drawDay(day, outlined, warmUp, progress.value) }
+        modifier.drawBehind {
+            drawDay(day, outlined, warmUp, progress.value)
+            if (selected) {
+                ring(Background, 0.dp, 2.dp)
+                ring(TextPrimary, 2.dp, 2.dp)
+            }
+        }
+    )
+}
+
+/** A line around the square, starting [from] outside its edge. */
+private fun DrawScope.ring(color: Color, from: Dp, width: Dp) {
+    val line = width.toPx()
+    val out = from.toPx() + line / 2
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(-out, -out),
+        size = Size(size.width + out * 2, size.height + out * 2),
+        cornerRadius = CornerRadius(10.dp.toPx() + out),
+        style = Stroke(line)
     )
 }
 

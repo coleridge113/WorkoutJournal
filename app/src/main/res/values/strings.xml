@@ -7,6 +7,18 @@
 
     <string name="history_empty">Your workouts will show here</string>
 
+    <string-array name="weekday_letters">
+        <item>S</item>
+        <item>M</item>
+        <item>T</item>
+        <item>W</item>
+        <item>T</item>
+        <item>F</item>
+        <item>S</item>
+    </string-array>
+    <string name="key_lighter">Lighter</string>
+    <string name="key_heavier">Heavier</string>
+
     <string name="card_next">Next in your rotation. %1$s</string>
     <string name="card_unfinished">Not finished</string>
     <string name="resume">Resume</string>
