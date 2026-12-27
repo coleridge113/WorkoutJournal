@@ -7,8 +7,8 @@ Features, in order: **F09**, then **F11** (stacked on F09). F10 is left out: it 
 
 | Feature | State |
 |---|---|
-| F09 | Planning |
-| F11 | Not started |
+| F09 | Built and reviewed, PR open, waiting for the trial |
+| F11 | Next |
 
 ## Kickoff answers (the user accepted every recommendation)
 1. F09: Settings also holds the default rest time.
@@ -18,6 +18,7 @@ Features, in order: **F09**, then **F11** (stacked on F09). F10 is left out: it 
 5. F11: deleting asks first and is permanent. The rotation stays where it is. Removing the last set offers to delete the workout.
 - No schema change and no new library cleared: a feature that needs one is parked.
 - F11's changes to saved workouts get their own review.
+- During the F09 build the user chose two decimals at most for kg (replaces the plan's "all decimals").
 
 Pushing: **allowed** for the two feature branches, with a draft PR each. Never merge, release or touch the phone.
 
@@ -30,7 +31,7 @@ Pushing: **allowed** for the two feature branches, with a draft PR each. Never m
 
 ## Context the next chat would otherwise rediscover
 - The user's phone is often on adb. Set `ANDROID_SERIAL` to the emulator for every `adb` or `installDebug`.
-- `Workout_Test` holds "Arms" (with test workouts) and an empty "Core" playlist.
+- `Workout_Test` holds "Arms" (Barbell Curl and Pull-up) and "Big", a playlist with one absurd 2204.6 lb × 100 set made to test long numbers, so Barbell Curl now pre-fills with it. No workout is left open; body weight 80.01 kg; set to kg with a 1:30 rest.
 - The user tunes animation speeds in `ui/AppShell.kt` themselves; reread the file before editing it.
 - `Preset_Test` shows offline in adb; use `Workout_Test`.
 - kotlinsense is on as a trial. If its errors disagree with the Gradle build, turn it off in `.claude/settings.local.json`.
