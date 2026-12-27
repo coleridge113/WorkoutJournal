@@ -6,7 +6,7 @@ Start with: try F09 and F11 on `feat/workout-detail`, which holds both (trial ch
 F09 and F11 are built and reviewed, and wait for one trial. To ship:
 1. Trial.
 2. `/freya:review-ship F09`, then `/freya:review-ship F11`.
-3. Merge [PR #13](https://github.com/coleridge113/WorkoutJournal/pull/13) first, then the F11 PR, both with merge commits, never squash.
+3. Merge [PR #13](https://github.com/coleridge113/WorkoutJournal/pull/13) first, then [PR #14](https://github.com/coleridge113/WorkoutJournal/pull/14) (F11), both with merge commits, never squash.
 
 ## Waiting on the user
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
