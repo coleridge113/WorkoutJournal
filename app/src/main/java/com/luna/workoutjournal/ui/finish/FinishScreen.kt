@@ -39,11 +39,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.ExerciseChange
 import com.luna.workoutjournal.domain.ResultLine
-import com.luna.workoutjournal.domain.formatKg
-import com.luna.workoutjournal.domain.volumeKgText
+import com.luna.workoutjournal.domain.amountText
+import com.luna.workoutjournal.domain.volumeDifference
+import com.luna.workoutjournal.domain.volumeText
+import com.luna.workoutjournal.domain.wholeText
+import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.MonthHeatmap
 import com.luna.workoutjournal.ui.components.WarmUp
+import com.luna.workoutjournal.ui.components.unitLabel
 import com.luna.workoutjournal.ui.components.weekdayAndDate
+import com.luna.workoutjournal.ui.components.withUnit
 import com.luna.workoutjournal.ui.theme.HeatColors
 import com.luna.workoutjournal.ui.theme.archivo
 import kotlin.math.abs
@@ -95,7 +100,7 @@ private fun FinishContent(state: FinishUiState, onDone: () -> Unit) {
                     outlined = state.date,
                     warmUp = WarmUp(state.levelBefore).takeIf { state.warmsUp }
                 )
-                state.sinceLast?.let { Changes(state.playlistName, it) }
+                state.sinceLast?.let { Changes(state.playlistName, state.volumeGrams, it) }
             } else {
                 Text(
                     text = stringResource(R.string.result_failed),
@@ -135,12 +140,13 @@ private fun Total(page: FinishUiState.Page) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        val unit = stringResource(R.string.kg)
+        val unit = LocalWeightUnit.current
+        val label = stringResource(unitLabel(unit))
         Text(
             text = buildAnnotatedString {
-                append(volumeKgText(page.volumeGrams))
+                append(volumeText(page.volumeGrams, unit))
                 withStyle(SpanStyle(fontSize = 26.sp, letterSpacing = 0.sp)) {
-                    append(" $unit")
+                    append(" $label")
                 }
             },
             style = totalStyle,
@@ -170,7 +176,8 @@ private fun lineText(line: ResultLine, playlistName: String): String = when (lin
 }
 
 @Composable
-private fun Changes(playlistName: String, sinceLast: SinceLast) {
+private fun Changes(playlistName: String, volumeGrams: Long, sinceLast: SinceLast) {
+    val unit = LocalWeightUnit.current
     Column {
         Text(
             text = stringResource(R.string.since_last, playlistName),
@@ -179,16 +186,16 @@ private fun Changes(playlistName: String, sinceLast: SinceLast) {
                 .padding(bottom = 6.dp)
                 .semantics { heading() }
         )
-        val total = sinceLast.totalDifferenceKg
+        val total = volumeDifference(volumeGrams, sinceLast.previousVolumeGrams, unit)
         ChangeLine(
             name = stringResource(R.string.total_volume),
             value = if (total == 0L) {
                 stringResource(R.string.same)
             } else {
-                stringResource(R.string.change_kg, sign(total), volumeKgText(abs(total) * 1_000))
+                stringResource(R.string.change_amount, sign(total), withUnit(wholeText(abs(total))))
             }
         )
-        sinceLast.changes.forEach {
+        sinceLast.changes(unit).forEach {
             HorizontalDivider()
             ChangeLine(it.name, changeText(it.change))
         }
@@ -216,9 +223,9 @@ private fun sign(change: Long) = if (change < 0) "−" else "+"
 @Composable
 private fun changeText(change: ExerciseChange): String = when (change) {
     is ExerciseChange.Weight -> stringResource(
-        R.string.change_kg,
-        sign(change.grams),
-        formatKg(abs(change.grams))
+        R.string.change_amount,
+        sign(change.amount),
+        withUnit(amountText(abs(change.amount), LocalWeightUnit.current))
     )
 
     is ExerciseChange.Reps -> pluralStringResource(

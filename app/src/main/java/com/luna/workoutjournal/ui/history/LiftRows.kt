@@ -31,8 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.LiftTrend
+import com.luna.workoutjournal.domain.amountText
 import com.luna.workoutjournal.domain.chartPoints
-import com.luna.workoutjournal.domain.formatKg
+import com.luna.workoutjournal.ui.components.LocalWeightUnit
+import com.luna.workoutjournal.ui.components.withUnit
 import com.luna.workoutjournal.ui.theme.Control
 import com.luna.workoutjournal.ui.theme.archivo
 import kotlin.math.abs
@@ -41,14 +43,11 @@ import kotlin.math.abs
 @Composable
 private fun valueText(lift: LiftTrend): String {
     val latest = lift.values.last()
-    return when {
-        lift.countsReps ->
-            pluralStringResource(R.plurals.lift_reps, latest.toInt(), latest.toInt())
-
-        lift.addedToBodyWeight -> stringResource(R.string.lift_added_kg, formatKg(latest))
-
-        else -> stringResource(R.string.volume_kg, formatKg(latest))
+    if (lift.countsReps) {
+        return pluralStringResource(R.plurals.lift_reps, latest.toInt(), latest.toInt())
     }
+    val weight = withUnit(amountText(latest, LocalWeightUnit.current))
+    return if (lift.addedToBodyWeight) stringResource(R.string.lift_added, weight) else weight
 }
 
 /** The latest session against the oldest shown. */
@@ -66,15 +65,17 @@ private fun changeText(lift: LiftTrend): String {
         )
 
         else -> stringResource(
-            if (change > 0) R.string.lift_up_kg else R.string.lift_down_kg,
-            formatKg(size)
+            if (change > 0) R.string.lift_up else R.string.lift_down,
+            withUnit(amountText(size, LocalWeightUnit.current))
         )
     }
 }
 
 /** One exercise, read out as one sentence. */
 @Composable
-internal fun LiftRow(lift: LiftTrend, modifier: Modifier = Modifier) {
+internal fun LiftRow(trend: LiftTrend, modifier: Modifier = Modifier) {
+    // As shown, so the value, the change and the line agree.
+    val lift = trend.shownIn(LocalWeightUnit.current)
     val value = valueText(lift)
     val change = changeText(lift)
     val sessions = lift.values.size

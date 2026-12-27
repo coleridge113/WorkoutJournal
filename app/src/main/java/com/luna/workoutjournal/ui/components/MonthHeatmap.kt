@@ -43,7 +43,6 @@ import com.luna.workoutjournal.domain.DaySquare
 import com.luna.workoutjournal.domain.DayTime
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.MonthGrid
-import com.luna.workoutjournal.domain.volumeKgText
 import com.luna.workoutjournal.ui.theme.Background
 import com.luna.workoutjournal.ui.theme.Outline
 import com.luna.workoutjournal.ui.theme.TextPrimary
@@ -249,7 +248,7 @@ private fun DrawScope.outline(
 private fun DaySquare.description(): String? {
     if (workouts.isEmpty()) return null
     val spoken = workouts.map {
-        stringResource(R.string.day_workout, it.playlistName, volumeKgText(it.volumeGrams))
+        stringResource(R.string.day_workout, it.playlistName, volumeWithUnit(it.volumeGrams))
     }
     return (listOf(weekdayAndDate.format(date)) + spoken).joinToString(". ")
 }

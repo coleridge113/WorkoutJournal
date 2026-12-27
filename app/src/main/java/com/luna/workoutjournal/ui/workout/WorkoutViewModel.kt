@@ -6,6 +6,7 @@ import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.PreFill
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.isStale
@@ -180,9 +181,10 @@ class WorkoutViewModel(
         }
     }
 
-    fun startTyping(field: PlanField) {
+    /** [unit] is the one the box shows, so what is typed in it is read in it. */
+    fun startTyping(field: PlanField, unit: WeightUnit) {
         val id = screen.value.selected ?: return
-        screen.update { it.copy(typing = Typing(id, field)) }
+        screen.update { it.copy(typing = Typing(id, field, unit)) }
     }
 
     fun typed(text: String) {
@@ -195,12 +197,12 @@ class WorkoutViewModel(
         val text = typing.text ?: return
         val exercise = saved?.exercises?.firstOrNull { it.exerciseId == typing.exerciseId }
             ?: return
-        change(exercise, typing.field) { it.typed(typing.field, text) }
+        change(exercise, typing.field) { it.typed(typing.field, text, typing.unit) }
     }
 
-    fun lighter() = step(PlanField.Weight, PreFill::lighter)
+    fun lighter(unit: WeightUnit) = step(PlanField.Weight) { it.lighter(unit) }
 
-    fun heavier() = step(PlanField.Weight, PreFill::heavier)
+    fun heavier(unit: WeightUnit) = step(PlanField.Weight) { it.heavier(unit) }
 
     fun fewerReps() = stepReps(-1)
 
@@ -303,22 +305,26 @@ class WorkoutViewModel(
                     set.setNumber,
                     set.sharePercent,
                     set.weightGrams,
-                    set.reps
+                    set.reps,
+                    loggedWeightGrams = set.weightGrams
                 ),
                 saveFailed = false
             )
         }
     }
 
-    fun correctionLighter() = correct(PreFill::lighter)
+    fun correctionLighter(unit: WeightUnit) = correct { it.lighter(unit) }
 
-    fun correctionHeavier() = correct(PreFill::heavier)
+    fun correctionHeavier(unit: WeightUnit) = correct { it.heavier(unit) }
 
     fun correctionFewerReps() = correct { it.withReps((it.reps ?: 2) - 1) }
 
     fun correctionMoreReps() = correct { it.withReps((it.reps ?: 0) + 1) }
 
-    fun correctionTyped(field: PlanField, text: String) = correct { it.typed(field, text) }
+    fun correctionTyped(field: PlanField, text: String, unit: WeightUnit) {
+        val logged = screen.value.correction?.loggedWeightGrams
+        correct { it.typed(field, text, unit, logged) }
+    }
 
     private fun correct(edit: (PreFill) -> PreFill) {
         screen.update {

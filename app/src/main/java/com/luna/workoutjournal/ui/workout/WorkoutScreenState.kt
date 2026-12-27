@@ -1,12 +1,18 @@
 package com.luna.workoutjournal.ui.workout
 
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.playlists.PlanField
 
 /** Numbers changed for one set and not yet logged. A null value is blank. */
 internal data class Draft(val setNumber: Int, val changed: Map<PlanField, Long?>)
 
 /** A number being typed. [text] is null until the field reports it. */
-internal data class Typing(val exerciseId: String, val field: PlanField, val text: String? = null)
+internal data class Typing(
+    val exerciseId: String,
+    val field: PlanField,
+    val unit: WeightUnit,
+    val text: String? = null
+)
 
 internal data class Screen(
     val selected: String? = null,

@@ -18,3 +18,9 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 | P54 | `finishedByPlaylist()` has a misleading name | Data | Open | F08 review | It returns every finished workout, newest first; used by `records` and `history` (`ResultRepository`) |
 | P55 | History keeps reading while its tab isn't showing | Data | Open | F08 review | `SharingStarted.Lazily` in `HistoryViewModel` re-runs the lifts query after every logged set; try `WhileSubscribed` |
 | P56 | Two orders for workouts with the same start time | Data | Open | F08 review | `recentLiftSets` treats the lower id as latest, `liftTrend` the higher |
+| P57 | The body weight question is handled twice, and Cancel during a save hides a failure | UI | Open | F09 review | Ask, cancel and save are duplicated in `SettingsViewModel` and `WorkoutViewModel` |
+| P58 | `key(unit)` around the weight box is repeated | UI | Open | F09 review | `Dials`, `SetPanel` and `ExercisePanel` |
+| P59 | Three small leftovers of the unit work | UI | Open | F09 review | `kg` parameter names in `SetText.kt` carry either unit; reps and sets boxes pass a unit they never use; the comment at `Plan.kt:13` is over 100 characters |
+| P60 | A failed read of the unit retries every second forever | Data | Open | F09 review | `LaunchViewModel`; also in the background |
+| P61 | The default rest is read through two repositories | Data | Open | F09 review | `PlaylistRepository.defaultRestSeconds` and `SettingsRepository.settings` |
+| P62 | A six-digit total breaks over two lines on Finish | Finish | Open | F09 review | "220,460 lb" at 360 dp wraps before the last digit; Home fits |

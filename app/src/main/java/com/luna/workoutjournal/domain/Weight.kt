@@ -1,0 +1,129 @@
+package com.luna.workoutjournal.domain
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.util.Locale
+
+private val GRAMS_PER_POUND = BigDecimal("453.59237")
+
+private const val KG_STEP_GRAMS = 2_500L
+private const val GRAMS_PER_HUNDREDTH_KG = 10L
+
+/** 5 lb, in the tenths that pounds are shown in. */
+private const val LB_STEP_TENTHS = 50L
+
+private val typedNumber = Regex("""\d+([.,]\d*)?|[.,]\d+""")
+
+/** Decimal places between the unit and its [shownAmount]. */
+private val WeightUnit.places
+    get() =
+        when (this) {
+            WeightUnit.KG -> 2
+            WeightUnit.LBS -> 1
+        }
+
+/**
+ * A weight as the unit shows it, in the smallest amount it shows: 10 g (0.01 kg)
+ * in kg and a tenth of a pound in lbs.
+ */
+fun shownAmount(grams: Long, unit: WeightUnit): Long = when (unit) {
+    WeightUnit.KG -> (grams + GRAMS_PER_HUNDREDTH_KG / 2) / GRAMS_PER_HUNDREDTH_KG
+
+    WeightUnit.LBS ->
+        BigDecimal.valueOf(grams)
+            .movePointRight(1)
+            .divide(GRAMS_PER_POUND, 0, RoundingMode.HALF_UP)
+            .toLong()
+}
+
+/** A [shownAmount] as a number, with no more decimals than it needs. */
+fun amountText(amount: Long, unit: WeightUnit): String =
+    BigDecimal.valueOf(amount).movePointLeft(unit.places).stripTrailingZeros().toPlainString()
+
+fun formatWeight(grams: Long, unit: WeightUnit): String = amountText(shownAmount(grams, unit), unit)
+
+/**
+ * A typed weight as grams, or null if it isn't a number; the limits are the
+ * caller's. A number that reads the same as one of the [replaced] weights gives
+ * that weight back exactly, so typing what is already there changes nothing.
+ */
+fun readWeight(text: String, unit: WeightUnit, vararg replaced: Long?): Long? {
+    val trimmed = text.trim()
+    if (!typedNumber.matches(trimmed)) return null
+    val typed = BigDecimal(trimmed.replace(',', '.'))
+    replaced.forEach { grams ->
+        if (grams != null &&
+            typed.compareTo(BigDecimal(amountText(shownAmount(grams, unit), unit))) == 0
+        ) {
+            return grams
+        }
+    }
+    val grams =
+        when (unit) {
+            WeightUnit.KG -> typed.movePointRight(3)
+            WeightUnit.LBS -> typed.multiply(GRAMS_PER_POUND)
+        }
+    return grams
+        .setScale(0, RoundingMode.HALF_UP)
+        .min(BigDecimal.valueOf(Long.MAX_VALUE))
+        .toLong()
+}
+
+/** One step up from the weight shown; blank counts as 0. The upper limit is the caller's. */
+fun heavier(grams: Long?, unit: WeightUnit): Long = when (unit) {
+    WeightUnit.KG -> shownGrams(grams ?: 0) + KG_STEP_GRAMS
+
+    WeightUnit.LBS -> {
+        val steps = shownAmount(grams ?: 0, unit) / LB_STEP_TENTHS
+        gramsOfTenths((steps + 1) * LB_STEP_TENTHS)
+    }
+}
+
+/** One step down, not below 0. A blank weight stays blank. */
+fun lighter(grams: Long?, unit: WeightUnit): Long? = grams?.let {
+    when (unit) {
+        WeightUnit.KG -> (shownGrams(it) - KG_STEP_GRAMS).coerceAtLeast(0)
+
+        WeightUnit.LBS -> {
+            // Rounded up to a step first, so that a weight between two goes to the lower one.
+            val steps = (shownAmount(it, unit) + LB_STEP_TENTHS - 1) / LB_STEP_TENTHS
+            gramsOfTenths((steps - 1).coerceAtLeast(0) * LB_STEP_TENTHS)
+        }
+    }
+}
+
+/** The grams of the number shown in kg. */
+private fun shownGrams(grams: Long): Long =
+    shownAmount(grams, WeightUnit.KG) * GRAMS_PER_HUNDREDTH_KG
+
+private fun gramsOfTenths(tenths: Long): Long = BigDecimal.valueOf(tenths)
+    .movePointLeft(1)
+    .multiply(GRAMS_PER_POUND)
+    .setScale(0, RoundingMode.HALF_UP)
+    .toLong()
+
+/** A volume in whole kilograms or pounds, to the nearest one. */
+fun volumeText(grams: Long, unit: WeightUnit): String = wholeText(whole(grams, unit))
+
+/** A distance still to lift, rounded up so it never reads 0. */
+fun distanceText(grams: Long, unit: WeightUnit): String =
+    wholeText(whole(grams, unit, RoundingMode.CEILING))
+
+/** How far apart two totals are, as they are shown. */
+fun volumeDifference(grams: Long, previousGrams: Long, unit: WeightUnit): Long =
+    whole(grams, unit) - whole(previousGrams, unit)
+
+/** A whole number with its thousands separated. */
+fun wholeText(number: Long): String = String.format(Locale.US, "%,d", number)
+
+private fun whole(grams: Long, unit: WeightUnit, rounding: RoundingMode = RoundingMode.HALF_UP) =
+    BigDecimal.valueOf(grams)
+        .divide(
+            when (unit) {
+                WeightUnit.KG -> BigDecimal.valueOf(1_000)
+                WeightUnit.LBS -> GRAMS_PER_POUND
+            },
+            0,
+            rounding
+        )
+        .toLong()

@@ -39,13 +39,13 @@ import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.PlaylistSummary
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.dayName
-import com.luna.workoutjournal.domain.volumeKgText
 import com.luna.workoutjournal.ui.components.CardLink
 import com.luna.workoutjournal.ui.components.HeatSquares
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.ScreenColumn
 import com.luna.workoutjournal.ui.components.ScreenTitle
 import com.luna.workoutjournal.ui.components.dayAndMonth
+import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.weekdayName
 import com.luna.workoutjournal.ui.theme.Raised
 import com.luna.workoutjournal.ui.theme.archivo
@@ -244,7 +244,7 @@ private fun StartRowButton(name: String, isNext: Boolean, onClick: () -> Unit) {
 /** [about] the playlist, then its latest total and day. */
 @Composable
 private fun withLast(about: String, last: DayWorkout, today: LocalDate): String {
-    val total = volumeKgText(last.volumeGrams)
+    val total = volumeWithUnit(last.volumeGrams)
     val format = when (dayName(last.date, today)) {
         DayName.TODAY -> return stringResource(R.string.last_today, about, total)
         DayName.WEEKDAY -> weekdayName

@@ -117,4 +117,29 @@ class LiftTrendTest {
     fun `one value is a dot on the right`() {
         assertEquals(listOf(ChartPoint(1f, 0.5f)), chartPoints(listOf(7)))
     }
+
+    private fun lift(vararg values: Long, countsReps: Boolean = false) =
+        LiftTrend("bench", "Bench", countsReps, values.toList(), addedToBodyWeight = false)
+
+    @Test
+    fun `weights too close to tell apart are no change, and the line is level`() {
+        listOf(
+            WeightUnit.LBS to lift(62_500, 62_505),
+            WeightUnit.KG to lift(63_503, 63_500)
+        ).forEach { (unit, lift) ->
+            val shown = lift.shownIn(unit)
+
+            assertEquals(0L, shown.change)
+            assertEquals(shown.values.first(), shown.values.last())
+        }
+    }
+
+    @Test
+    fun `weights are compared as shown, and reps are left alone`() {
+        assertEquals(listOf(1_378L, 1_400L), lift(62_500, 63_503).shownIn(WeightUnit.LBS).values)
+        assertEquals(listOf(6_250L, 6_350L), lift(62_500, 63_503).shownIn(WeightUnit.KG).values)
+
+        val reps = lift(8, 10, countsReps = true)
+        assertEquals(reps, reps.shownIn(WeightUnit.LBS))
+    }
 }

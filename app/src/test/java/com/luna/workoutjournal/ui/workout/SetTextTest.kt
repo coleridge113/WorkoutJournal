@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui.workout
 
+import com.luna.workoutjournal.domain.WeightUnit
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -12,7 +13,19 @@ class SetTextTest {
         override fun bodyAdded(kg: String, reps: Int) = "Body + $kg × $reps"
     }
 
-    private fun text(grams: Long, reps: Int, share: Int?) = setText(grams, reps, share, words)
+    private fun text(grams: Long, reps: Int, share: Int?, unit: WeightUnit = WeightUnit.KG) =
+        setText(grams, reps, share, unit, words)
+
+    @Test
+    fun `a set in pounds`() {
+        assertEquals("137.8 × 8", text(62_500, 8, 0, WeightUnit.LBS))
+        assertEquals("Body + 22 × 8", text(10_000, 8, 65, WeightUnit.LBS))
+    }
+
+    @Test
+    fun `kilograms show at most two decimals`() {
+        assertEquals("63.5 × 8", text(63_503, 8, 0))
+    }
 
     @Test
     fun `a weighted set reads weight by reps`() {

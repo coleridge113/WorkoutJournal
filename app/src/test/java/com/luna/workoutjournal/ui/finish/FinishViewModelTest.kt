@@ -11,6 +11,7 @@ import com.luna.workoutjournal.domain.ResultExercise
 import com.luna.workoutjournal.domain.ResultLine
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.SetValues
+import com.luna.workoutjournal.domain.WeightUnit
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -98,8 +99,17 @@ class FinishViewModelTest {
         assertNull(page.levelBefore)
         assertEquals(true, page.warmsUp)
         assertEquals(
-            SinceLast(140, listOf(ChangeRow("row", "Barbell row", ExerciseChange.Weight(2_500)))),
+            SinceLast(6_690_000, finished().exercises),
             page.sinceLast
+        )
+        assertEquals(
+            listOf(ChangeRow("row", "Barbell row", ExerciseChange.Weight(250))),
+            page.sinceLast!!.changes(WeightUnit.KG)
+        )
+        // 2.5 kg is 5.5 lb, and the exercise left as it was still isn't listed.
+        assertEquals(
+            listOf(ChangeRow("row", "Barbell row", ExerciseChange.Weight(55))),
+            page.sinceLast!!.changes(WeightUnit.LBS)
         )
         assertEquals("Leg day", page.nextPlaylistName)
     }

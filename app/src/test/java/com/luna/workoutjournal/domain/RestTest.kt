@@ -11,6 +11,15 @@ class RestTest {
     }
 
     @Test
+    fun `a rest steps by 15 seconds, from off to 10 minutes`() {
+        assertEquals(105, longerRest(90))
+        assertEquals(75, shorterRest(90))
+        assertEquals(600, longerRest(600))
+        assertEquals(0, shorterRest(0))
+        assertEquals(0, shorterRest(10))
+    }
+
+    @Test
     fun `an exercise set to off stays off`() {
         assertEquals(0, restLength(exerciseRest = 0, defaultRest = 90))
     }

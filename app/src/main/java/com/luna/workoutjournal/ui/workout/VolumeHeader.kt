@@ -29,8 +29,8 @@ import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Goal
 import com.luna.workoutjournal.domain.VolumeGoal
-import com.luna.workoutjournal.domain.distanceKgText
-import com.luna.workoutjournal.domain.volumeKgText
+import com.luna.workoutjournal.ui.components.distanceWithUnit
+import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.theme.HeatColors
 import com.luna.workoutjournal.ui.theme.heatColor
 
@@ -60,7 +60,7 @@ fun VolumeHeader(volumeGrams: Long?, volume: VolumeGoal, modifier: Modifier = Mo
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(
-                text = stringResource(R.string.volume_kg, volumeKgText(volumeGrams ?: 0)),
+                text = volumeWithUnit(volumeGrams ?: 0),
                 style = MaterialTheme.typography.headlineSmall
             )
             volume.fraction?.let { Bar(it, volume.goal == Goal.NewBest) }
@@ -95,8 +95,8 @@ private fun Bar(fraction: Float, newBest: Boolean) {
 @Composable
 private fun goalText(goal: Goal): String = when (goal) {
     is Goal.NeedsMore -> stringResource(R.string.goal_needs_more, goal.finished)
-    is Goal.ToUsual -> stringResource(R.string.goal_to_usual, distanceKgText(goal.grams))
-    is Goal.ToBest -> stringResource(R.string.goal_to_best, distanceKgText(goal.grams))
+    is Goal.ToUsual -> stringResource(R.string.goal_to_usual, distanceWithUnit(goal.grams))
+    is Goal.ToBest -> stringResource(R.string.goal_to_best, distanceWithUnit(goal.grams))
     Goal.MatchesBest -> stringResource(R.string.goal_matches_best)
     Goal.NewBest -> stringResource(R.string.goal_new_best)
 }

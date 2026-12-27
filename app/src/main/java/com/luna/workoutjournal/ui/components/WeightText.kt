@@ -1,0 +1,63 @@
+package com.luna.workoutjournal.ui.components
+
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.luna.workoutjournal.R
+import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.domain.distanceText
+import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.domain.volumeText
+
+// The one place that picks between a kg string and its pound twin.
+
+/** A weight with its unit, as "62.5 kg" or "137.8 lb". */
+@Composable
+fun weightWithUnit(grams: Long): String = withUnit(formatWeight(grams, LocalWeightUnit.current))
+
+/** A volume with its unit, as "6,830 kg". */
+@Composable
+fun volumeWithUnit(grams: Long): String = withUnit(volumeText(grams, LocalWeightUnit.current))
+
+/** A distance still to lift with its unit. */
+@Composable
+fun distanceWithUnit(grams: Long): String = withUnit(distanceText(grams, LocalWeightUnit.current))
+
+/** A number already written, followed by the unit. */
+@Composable
+fun withUnit(number: String): String = stringResource(amountString(LocalWeightUnit.current), number)
+
+@StringRes
+fun amountString(unit: WeightUnit): Int = unit.pick(R.string.amount_kg, R.string.amount_lb)
+
+/** Under Home's total. */
+@StringRes
+fun liftedIn(unit: WeightUnit): Int = unit.pick(R.string.lifted_in_kg, R.string.lifted_in_lb)
+
+/** How a playlist's recent totals are read out. */
+@StringRes
+fun recentTotals(unit: WeightUnit): Int =
+    unit.pick(R.string.recent_totals_kg, R.string.recent_totals_lb)
+
+@StringRes
+fun weightLabel(unit: WeightUnit): Int = unit.pick(R.string.weight_kg, R.string.weight_lb)
+
+/** For a weight added to the body's. */
+@StringRes
+fun addedWeightLabel(unit: WeightUnit): Int = unit.pick(R.string.added_kg, R.string.added_lb)
+
+@StringRes
+fun unitLabel(unit: WeightUnit): Int = unit.pick(R.string.kg, R.string.lb)
+
+/** The unit's name where it is chosen. */
+@StringRes
+fun unitChoice(unit: WeightUnit): Int = unit.pick(R.string.kg, R.string.lbs)
+
+@StringRes
+fun bodyWeightRange(unit: WeightUnit): Int =
+    unit.pick(R.string.body_weight_range_kg, R.string.body_weight_range_lb)
+
+private fun WeightUnit.pick(kg: Int, lb: Int) = when (this) {
+    WeightUnit.KG -> kg
+    WeightUnit.LBS -> lb
+}

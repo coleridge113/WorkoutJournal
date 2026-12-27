@@ -10,6 +10,9 @@ import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.domain.WeightUnit.KG
+import com.luna.workoutjournal.domain.WeightUnit.LBS
+import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.workout.FakeRestMemory
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
@@ -81,7 +84,7 @@ class PlaylistViewModelTest {
     private val PlaylistViewModel.draft get() = state.panel!!.plan
 
     private fun PlaylistViewModel.type(field: PlanField, text: String) {
-        startTyping(field)
+        startTyping(field, KG)
         typed(text)
         commitTyped()
     }
@@ -111,7 +114,7 @@ class PlaylistViewModelTest {
 
         viewModel.moreSets()
         viewModel.fewerReps()
-        viewModel.heavier()
+        viewModel.heavier(KG)
 
         val expected = Plan(sets = 4, reps = 9, weightGrams = 2_500)
         assertEquals(expected, viewModel.draft)
@@ -123,7 +126,7 @@ class PlaylistViewModelTest {
         val viewModel = opened()
         viewModel.openPanel("face-pull")
 
-        viewModel.lighter()
+        viewModel.lighter(KG)
 
         assertTrue(playlists.plans.isEmpty())
     }
@@ -254,7 +257,7 @@ class PlaylistViewModelTest {
     fun `closing the panel applies what was typed`() = test {
         val viewModel = opened()
         viewModel.openPanel("face-pull")
-        viewModel.startTyping(PlanField.Weight)
+        viewModel.startTyping(PlanField.Weight, KG)
         viewModel.typed("40")
 
         viewModel.closePanel()
@@ -267,10 +270,10 @@ class PlaylistViewModelTest {
     fun `a button applies what was typed first`() = test {
         val viewModel = opened()
         viewModel.openPanel("face-pull")
-        viewModel.startTyping(PlanField.Weight)
+        viewModel.startTyping(PlanField.Weight, KG)
         viewModel.typed("40")
 
-        viewModel.heavier()
+        viewModel.heavier(KG)
 
         assertEquals(42_500L, viewModel.draft.weightGrams)
     }
@@ -280,7 +283,7 @@ class PlaylistViewModelTest {
         val viewModel = opened()
         viewModel.openPanel("face-pull")
 
-        viewModel.startTyping(PlanField.Weight)
+        viewModel.startTyping(PlanField.Weight, KG)
         viewModel.commitTyped()
         viewModel.closePanel()
 
@@ -615,5 +618,58 @@ class PlaylistViewModelTest {
 
         assertEquals(page, viewModel.state.playlist)
         assertNull(viewModel.state.record)
+    }
+
+    private fun TestScope.openedWeighing(grams: Long): PlaylistViewModel {
+        val viewModel = opened()
+        val weighted = facePull.copy(plan = Plan(weightGrams = grams))
+        playlists.showPage(page.copy(exercises = listOf(pullUp, weighted)))
+        viewModel.openPanel("face-pull")
+        return viewModel
+    }
+
+    @Test
+    fun `a planned weight tapped and left keeps its exact grams`() = test {
+        listOf(
+            Triple(62_500L, "137.8", LBS),
+            Triple(63_503L, "63.5", KG)
+        ).forEach { (grams, shown, unit) ->
+            val viewModel = openedWeighing(grams)
+
+            viewModel.startTyping(PlanField.Weight, unit)
+            viewModel.typed(shown)
+            viewModel.commitTyped()
+            viewModel.closePanel()
+
+            assertTrue(playlists.plans.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a planned weight steps to the next 5 pounds, and typed pounds are saved`() = test {
+        val viewModel = openedWeighing(62_500)
+
+        viewModel.heavier(LBS)
+        assertEquals(63_503L, viewModel.draft.weightGrams)
+        viewModel.lighter(LBS)
+        assertEquals("135", formatWeight(viewModel.draft.weightGrams!!, LBS))
+
+        viewModel.startTyping(PlanField.Weight, LBS)
+        viewModel.typed("140")
+        viewModel.commitTyped()
+        assertEquals(63_503L, playlists.plans.last().weightGrams)
+    }
+
+    @Test
+    fun `a planned weight steps 2,5 kg from the number shown`() = test {
+        val viewModel = openedWeighing(63_503)
+
+        viewModel.heavier(KG)
+        assertEquals(66_000L, viewModel.draft.weightGrams)
+
+        playlists.showPage(page)
+        val other = openedWeighing(63_503)
+        other.lighter(KG)
+        assertEquals(61_000L, other.draft.weightGrams)
     }
 }

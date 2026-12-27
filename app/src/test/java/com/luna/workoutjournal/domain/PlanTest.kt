@@ -1,10 +1,12 @@
 package com.luna.workoutjournal.domain
 
+import com.luna.workoutjournal.domain.WeightUnit.KG
+import com.luna.workoutjournal.domain.WeightUnit.LBS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class PlannedExerciseTest {
+class PlanTest {
     private val plan = Plan()
 
     @Test
@@ -38,43 +40,37 @@ class PlannedExerciseTest {
 
     @Test
     fun `adding to a blank weight gives 2,5 kg`() {
-        assertEquals(2_500L, plan.heavier().weightGrams)
+        assertEquals(2_500L, plan.heavier(KG).weightGrams)
     }
 
     @Test
     fun `weight moves in steps of 2,5 kg`() {
-        assertEquals(65_000L, plan.withWeight(62_500).heavier().weightGrams)
-        assertEquals(60_000L, plan.withWeight(62_500).lighter().weightGrams)
-        assertEquals(1_000_000L, plan.withWeight(999_000).heavier().weightGrams)
+        assertEquals(65_000L, plan.withWeight(62_500).heavier(KG).weightGrams)
+        assertEquals(60_000L, plan.withWeight(62_500).lighter(KG).weightGrams)
+        assertEquals(1_000_000L, plan.withWeight(999_000).heavier(KG).weightGrams)
     }
 
     @Test
     fun `taking weight off never goes below 0`() {
-        assertEquals(0L, plan.withWeight(2_500).lighter().weightGrams)
-        assertEquals(0L, plan.withWeight(1_000).lighter().weightGrams)
-        assertEquals(0L, plan.withWeight(0).lighter().weightGrams)
-        assertNull(plan.lighter().weightGrams)
-    }
-
-    @Test
-    fun `kilograms are read with a point or a comma`() {
-        assertEquals(62_500L, parseKg("62.5"))
-        assertEquals(62_500L, parseKg("62,5"))
-        assertEquals(60_000L, parseKg(" 60 "))
-        assertEquals(60_000L, parseKg("60."))
-        assertEquals(500L, parseKg(",5"))
-    }
-
-    @Test
-    fun `anything else is not a weight`() {
-        listOf("abc", "", ".", "-5", "1e3", "1.2.3", "1,000.5").forEach {
-            assertNull(it, parseKg(it))
-        }
+        assertEquals(0L, plan.withWeight(2_500).lighter(KG).weightGrams)
+        assertEquals(0L, plan.withWeight(1_000).lighter(KG).weightGrams)
+        assertEquals(0L, plan.withWeight(0).lighter(KG).weightGrams)
+        assertNull(plan.lighter(KG).weightGrams)
     }
 
     @Test
     fun `a huge number is still a number, for the limit to catch`() {
-        assertEquals(1_000_000L, plan.withWeight(parseKg("9".repeat(40))).weightGrams)
+        assertEquals(1_000_000L, plan.withWeight(readWeight("9".repeat(40), KG)).weightGrams)
+    }
+
+    @Test
+    fun `weight stays in the limits when stepped in pounds`() {
+        // 2204.6 lb as shown; the next step would be 2205 lb.
+        val heaviest = plan.withWeight(1_000_000)
+
+        assertEquals(heaviest, heaviest.heavier(LBS))
+        assertEquals("2200", formatWeight(heaviest.lighter(LBS).weightGrams!!, LBS))
+        assertNull(plan.lighter(LBS).weightGrams)
     }
 
     @Test

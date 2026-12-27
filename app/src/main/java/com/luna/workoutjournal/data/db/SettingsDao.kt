@@ -14,6 +14,10 @@ interface SettingsDao {
     suspend fun get(): SettingsEntity?
 
     /** Null until a setting is saved. */
+    @Query("SELECT * FROM settings WHERE id = '$SETTINGS_ID'")
+    fun row(): Flow<SettingsEntity?>
+
+    /** Null until a setting is saved. */
     @Query("SELECT defaultRestSeconds FROM settings WHERE id = '$SETTINGS_ID'")
     fun defaultRest(): Flow<Int?>
 

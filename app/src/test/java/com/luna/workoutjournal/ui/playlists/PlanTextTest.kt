@@ -1,6 +1,9 @@
 package com.luna.workoutjournal.ui.playlists
 
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.domain.WeightUnit.KG
+import com.luna.workoutjournal.domain.WeightUnit.LBS
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
@@ -41,9 +44,27 @@ class PlanTextTest {
 
         override fun bodyWeightAdded(plan: String, kg: String) =
             string("plan_body_weight_added").format(plan, kg)
+
+        override fun amount(number: String, unit: WeightUnit) =
+            string(if (unit == KG) "amount_kg" else "amount_lb").format(number)
     }
 
-    private fun text(plan: Plan, share: Int? = 0) = planText(plan, share, words)
+    private fun text(plan: Plan, share: Int? = 0, unit: WeightUnit = KG) =
+        planText(plan, share, unit, words)
+
+    @Test
+    fun `in pounds`() {
+        assertEquals("3 sets of 10, 137.8 lb", text(Plan(weightGrams = 62_500), unit = LBS))
+        assertEquals(
+            "3 sets of 10, body weight + 22 lb",
+            text(Plan(weightGrams = 10_000), share = 100, unit = LBS)
+        )
+    }
+
+    @Test
+    fun `kilograms show at most two decimals`() {
+        assertEquals("3 sets of 10, 63.5 kg", text(Plan(weightGrams = 63_503)))
+    }
 
     @Test
     fun `sets and reps with a blank weight`() {
@@ -83,32 +104,32 @@ class PlanTextTest {
     fun `typed sets and reps go to the nearest limit`() {
         val plan = Plan()
 
-        assertEquals(1, typedPlan(plan, PlanField.Sets, "0").sets)
-        assertEquals(20, typedPlan(plan, PlanField.Sets, "21").sets)
-        assertEquals(20, typedPlan(plan, PlanField.Sets, "99999999999999999999").sets)
-        assertEquals(7, typedPlan(plan, PlanField.Sets, " 7 ").sets)
-        assertEquals(1, typedPlan(plan, PlanField.Reps, "0").reps)
-        assertEquals(100, typedPlan(plan, PlanField.Reps, "101").reps)
+        assertEquals(1, typedPlan(plan, PlanField.Sets, "0", KG).sets)
+        assertEquals(20, typedPlan(plan, PlanField.Sets, "21", KG).sets)
+        assertEquals(20, typedPlan(plan, PlanField.Sets, "99999999999999999999", KG).sets)
+        assertEquals(7, typedPlan(plan, PlanField.Sets, " 7 ", KG).sets)
+        assertEquals(1, typedPlan(plan, PlanField.Reps, "0", KG).reps)
+        assertEquals(100, typedPlan(plan, PlanField.Reps, "101", KG).reps)
     }
 
     @Test
     fun `empty or unreadable sets and reps keep the old value`() {
         val plan = Plan(sets = 4, reps = 12)
 
-        assertEquals(plan, typedPlan(plan, PlanField.Sets, ""))
-        assertEquals(plan, typedPlan(plan, PlanField.Reps, "  "))
-        assertEquals(plan, typedPlan(plan, PlanField.Reps, "-3"))
+        assertEquals(plan, typedPlan(plan, PlanField.Sets, "", KG))
+        assertEquals(plan, typedPlan(plan, PlanField.Reps, "  ", KG))
+        assertEquals(plan, typedPlan(plan, PlanField.Reps, "-3", KG))
     }
 
     @Test
     fun `typed weights`() {
         val plan = Plan(weightGrams = 20_000)
 
-        assertEquals(62_500L, typedPlan(plan, PlanField.Weight, "62,5").weightGrams)
-        assertEquals(0L, typedPlan(plan, PlanField.Weight, "0").weightGrams)
-        assertEquals(1_000_000L, typedPlan(plan, PlanField.Weight, "1001").weightGrams)
-        assertNull(typedPlan(plan, PlanField.Weight, "").weightGrams)
-        assertEquals(plan, typedPlan(plan, PlanField.Weight, "abc"))
+        assertEquals(62_500L, typedPlan(plan, PlanField.Weight, "62,5", KG).weightGrams)
+        assertEquals(0L, typedPlan(plan, PlanField.Weight, "0", KG).weightGrams)
+        assertEquals(1_000_000L, typedPlan(plan, PlanField.Weight, "1001", KG).weightGrams)
+        assertNull(typedPlan(plan, PlanField.Weight, "", KG).weightGrams)
+        assertEquals(plan, typedPlan(plan, PlanField.Weight, "abc", KG))
     }
 
     @Test
@@ -118,5 +139,15 @@ class PlanTextTest {
         assertNull(parseShare("101"))
         assertNull(parseShare("-1"))
         assertNull(parseShare(""))
+    }
+
+    @Test
+    fun `typed pounds are kept in grams, and what is shown changes nothing`() {
+        val plan = Plan()
+        val planned = plan.withWeight(62_500)
+
+        assertEquals(planned, typedPlan(planned, PlanField.Weight, "137.8", LBS))
+        assertEquals(63_503L, typedPlan(planned, PlanField.Weight, "140", LBS).weightGrams)
+        assertEquals(62_505L, typedPlan(plan, PlanField.Weight, "137.8", LBS).weightGrams)
     }
 }

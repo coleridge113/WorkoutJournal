@@ -8,9 +8,9 @@ data class PreFill(val weightGrams: Long? = null, val reps: Int? = null) {
     // A set keeps to the same limits and steps as a plan.
     private val asPlan get() = Plan(reps = reps, weightGrams = weightGrams)
 
-    fun lighter(): PreFill = copy(weightGrams = asPlan.lighter().weightGrams)
+    fun lighter(unit: WeightUnit): PreFill = copy(weightGrams = asPlan.lighter(unit).weightGrams)
 
-    fun heavier(): PreFill = copy(weightGrams = asPlan.heavier().weightGrams)
+    fun heavier(unit: WeightUnit): PreFill = copy(weightGrams = asPlan.heavier(unit).weightGrams)
 
     fun withReps(reps: Int): PreFill = copy(reps = asPlan.withReps(reps).reps)
 }

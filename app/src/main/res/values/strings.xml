@@ -23,7 +23,8 @@
     <string name="card_unfinished">Not finished</string>
     <string name="resume">Resume</string>
     <string name="add_exercises_button">Add exercises</string>
-    <string name="lifted_in">kg lifted in %1$s</string>
+    <string name="lifted_in_kg">kg lifted in %1$s</string>
+    <string name="lifted_in_lb">lb lifted in %1$s</string>
     <string name="workouts_load_failed">Couldn\'t load your workouts.</string>
     <string name="day_rest">Rest day</string>
     <string name="day_today">Today</string>
@@ -93,13 +94,14 @@
         <item quantity="one">%1$d set of %2$d</item>
         <item quantity="other">%1$d sets of %2$d</item>
     </plurals>
-    <string name="plan_weight">%1$s, %2$s kg</string>
+    <string name="plan_weight">%1$s, %2$s</string>
     <string name="plan_body_weight">%1$s, body weight</string>
-    <string name="plan_body_weight_added">%1$s, body weight + %2$s kg</string>
+    <string name="plan_body_weight_added">%1$s, body weight + %2$s</string>
 
     <string name="sets">Sets</string>
     <string name="reps">Reps</string>
     <string name="weight_kg">Weight (kg)</string>
+    <string name="weight_lb">Weight (lb)</string>
     <string name="blank_value">–</string>
     <string name="fewer_sets">Fewer sets</string>
     <string name="more_sets">More sets</string>
@@ -150,10 +152,11 @@
     <string name="finish">Finish</string>
     <string name="finish_workout">Finish workout</string>
     <string name="todays_square">Today\'s heatmap square</string>
-    <string name="volume_kg">%1$s kg</string>
+    <string name="amount_kg">%1$s kg</string>
+    <string name="amount_lb">%1$s lb</string>
     <string name="goal_needs_more">Your usual shows after 3 finished workouts. %1$d so far.</string>
-    <string name="goal_to_usual">%1$s kg to your usual</string>
-    <string name="goal_to_best">%1$s kg to your best</string>
+    <string name="goal_to_usual">%1$s to your usual</string>
+    <string name="goal_to_best">%1$s to your best</string>
     <string name="goal_matches_best">Matches your best</string>
     <string name="goal_new_best">New best</string>
     <plurals name="exercise_tab">
@@ -161,7 +164,7 @@
         <item quantity="other">%1$s, %2$d of %3$d sets logged</item>
     </plurals>
     <string name="exercise_place">Exercise %1$d of %2$d</string>
-    <string name="counts_body_weight">Counts your body weight, %1$s kg</string>
+    <string name="counts_body_weight">Counts your body weight, %1$s</string>
     <string name="set_number">Set %1$d</string>
     <string name="last_set">Last %1$s</string>
     <string name="set_now">Now</string>
@@ -170,7 +173,9 @@
     <string name="set_body">Body × %1$d</string>
     <string name="set_body_added">Body + %1$s × %2$d</string>
     <string name="kg">kg</string>
+    <string name="lb">lb</string>
     <string name="added_kg">Added kg</string>
+    <string name="added_lb">Added lb</string>
     <string name="undo_last_set">Undo last set</string>
     <string name="rest_left">Rest %1$s</string>
     <string name="skip_rest">Skip</string>
@@ -184,7 +189,8 @@
     <string name="add_body_weight">Add your body weight</string>
     <string name="change_body_weight">Change your body weight</string>
     <string name="body_weight_question">What\'s your body weight?</string>
-    <string name="body_weight_range">20 to 300 kg</string>
+    <string name="body_weight_range_kg">20 to 300 kg</string>
+    <string name="body_weight_range_lb">45 to 660 lb</string>
     <string name="workout_menu">Workout options</string>
     <plurals name="finish_with_sets_left">
         <item quantity="one">Finish with %1$d set left?</item>
@@ -214,7 +220,7 @@
     <string name="since_last">Since last %1$s</string>
     <string name="total_volume">Total volume</string>
     <string name="same">Same</string>
-    <string name="change_kg">%1$s%2$s kg</string>
+    <string name="change_amount">%1$s%2$s</string>
     <plurals name="change_reps">
         <item quantity="one">%1$s%2$d rep</item>
         <item quantity="other">%1$s%2$d reps</item>
@@ -222,12 +228,13 @@
     <string name="next_in_rotation">Next in your rotation: %1$s</string>
     <string name="done">Done</string>
     <string name="result_failed">Your workout is saved, but its result couldn\'t be shown.</string>
-    <string name="day_workout">%1$s, %2$s kg</string>
-    <string name="last_today">%1$s. Last %2$s kg today</string>
-    <string name="last_on">%1$s. Last %2$s kg on %3$s</string>
-    <string name="recent_totals">Recent totals in kg: %1$s</string>
-    <string name="usual_and_best">Usual %1$s kg. Best %2$s kg</string>
-    <string name="best_without_usual">Best %1$s kg. Your usual shows after 3 finished workouts.</string>
+    <string name="day_workout">%1$s, %2$s</string>
+    <string name="last_today">%1$s. Last %2$s today</string>
+    <string name="last_on">%1$s. Last %2$s on %3$s</string>
+    <string name="recent_totals_kg">Recent totals in kg: %1$s</string>
+    <string name="recent_totals_lb">Recent totals in lb: %1$s</string>
+    <string name="usual_and_best">Usual %1$s. Best %2$s</string>
+    <string name="best_without_usual">Best %1$s. Your usual shows after 3 finished workouts.</string>
 
     <string name="history_workouts">Workouts</string>
     <string name="history_lifts">Lifts</string>
@@ -238,9 +245,9 @@
     <string name="history_usual">Usual</string>
 
     <string name="lifts_heading">Heaviest set, last five sessions</string>
-    <string name="lift_added_kg">+%1$s kg</string>
-    <string name="lift_up_kg">Up %1$s kg</string>
-    <string name="lift_down_kg">Down %1$s kg</string>
+    <string name="lift_added">+%1$s</string>
+    <string name="lift_up">Up %1$s</string>
+    <string name="lift_down">Down %1$s</string>
     <string name="lift_no_change">No change</string>
     <string name="lift_first_session">First session</string>
     <plurals name="lift_reps">
@@ -259,4 +266,14 @@
         <item quantity="one">%1$s over the last %2$d session</item>
         <item quantity="other">%1$s over the last %2$d sessions</item>
     </plurals>
+
+    <string name="settings">Settings</string>
+    <string name="weight_unit">Weight unit</string>
+    <string name="lbs">lbs</string>
+    <string name="body_weight">Body weight</string>
+    <string name="not_set">Not set</string>
+    <string name="body_weight_note">Counted in exercises that use your body weight. Past workouts keep the old value.</string>
+    <string name="default_rest">Default rest</string>
+    <string name="default_rest_note">For exercises without a rest of their own.</string>
+    <string name="settings_load_failed">Couldn\'t load your settings.</string>
 </resources>

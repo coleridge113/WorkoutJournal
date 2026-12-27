@@ -1,14 +1,12 @@
 package com.luna.workoutjournal.domain
 
-import java.math.BigDecimal
-import java.math.RoundingMode
+// Under their own names, they would be hidden by the ones in [Plan].
+import com.luna.workoutjournal.domain.longerRest as oneStepLonger
+import com.luna.workoutjournal.domain.shorterRest as oneStepShorter
 
 private val SETS = 1..20
 private val REPS = 1..100
 private val WEIGHT_GRAMS = 0L..1_000_000L
-private const val WEIGHT_STEP_GRAMS = 2_500L
-private val REST_SECONDS = 0..600
-private const val REST_STEP_SECONDS = 15
 
 /**
  * What an exercise in a playlist plans for the first time it is done. A null
@@ -26,29 +24,16 @@ data class Plan(
 
     fun withWeight(grams: Long?): Plan = copy(weightGrams = grams?.coerceIn(WEIGHT_GRAMS))
 
-    fun heavier(): Plan = withWeight((weightGrams ?: 0) + WEIGHT_STEP_GRAMS)
+    fun heavier(unit: WeightUnit): Plan = withWeight(heavier(weightGrams, unit))
 
     /** A blank weight stays blank. */
-    fun lighter(): Plan = withWeight(weightGrams?.minus(WEIGHT_STEP_GRAMS))
+    fun lighter(unit: WeightUnit): Plan = withWeight(lighter(weightGrams, unit))
 
     fun withRest(seconds: Int?): Plan = copy(restSeconds = seconds?.coerceIn(REST_SECONDS))
 
     fun longerRest(defaultRest: Int): Plan =
-        withRest(restLength(restSeconds, defaultRest) + REST_STEP_SECONDS)
+        withRest(oneStepLonger(restLength(restSeconds, defaultRest)))
 
     fun shorterRest(defaultRest: Int): Plan =
-        withRest(restLength(restSeconds, defaultRest) - REST_STEP_SECONDS)
-}
-
-private val kilograms = Regex("""\d+([.,]\d*)?|[.,]\d+""")
-
-/** Typed kilograms as grams, or null if it isn't a number. The limits are [Plan]'s. */
-fun parseKg(text: String): Long? {
-    val typed = text.trim()
-    if (!kilograms.matches(typed)) return null
-    return BigDecimal(typed.replace(',', '.'))
-        .movePointRight(3)
-        .setScale(0, RoundingMode.HALF_UP)
-        .min(BigDecimal.valueOf(Long.MAX_VALUE))
-        .toLong()
+        withRest(oneStepShorter(restLength(restSeconds, defaultRest)))
 }

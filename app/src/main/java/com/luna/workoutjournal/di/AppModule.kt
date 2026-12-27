@@ -8,7 +8,9 @@ import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.RoomExerciseRepository
 import com.luna.workoutjournal.data.RoomPlaylistRepository
 import com.luna.workoutjournal.data.RoomResultRepository
+import com.luna.workoutjournal.data.RoomSettingsRepository
 import com.luna.workoutjournal.data.RoomWorkoutRepository
+import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.domain.Today
@@ -23,6 +25,7 @@ import com.luna.workoutjournal.ui.playlists.PlanSaver
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
 import com.luna.workoutjournal.ui.rotation.RotationViewModel
+import com.luna.workoutjournal.ui.settings.SettingsViewModel
 import com.luna.workoutjournal.ui.workout.RestAlarm
 import com.luna.workoutjournal.ui.workout.RestMemory
 import com.luna.workoutjournal.ui.workout.RestTimer
@@ -56,7 +59,8 @@ fun appModule(
     single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
     single { PlanSaver(get(), get()) }
     single { HomeSource(get(), get(), get(), get(), get()) }
-    viewModel { LaunchViewModel(get(), get()) }
+    single<SettingsRepository> { RoomSettingsRepository(get()) }
+    viewModel { LaunchViewModel(get(), get(), get()) }
     viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get(), get()) }
     viewModel { (workoutId: String) ->
@@ -83,6 +87,7 @@ fun appModule(
         PickerViewModel(target, get(), get(), get(), get(), get())
     }
     viewModel { RotationViewModel(get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get()) }
     single { WorkoutQueue(get()) }
     viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get()) }
     single<ResultRepository> { RoomResultRepository(get()) }

@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -20,19 +21,32 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
-import com.luna.workoutjournal.domain.formatKg
-import com.luna.workoutjournal.domain.parseKg
+import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.domain.readWeight
 import com.luna.workoutjournal.ui.components.KeyboardSafeDialog
 import com.luna.workoutjournal.ui.components.SaveFailed
+import com.luna.workoutjournal.ui.components.bodyWeightRange
+import com.luna.workoutjournal.ui.components.weightLabel
+
+/** A typed body weight as grams, or null unless it is one; [currentGrams] as shown is itself. */
+internal fun typedBodyWeight(text: String, unit: WeightUnit, currentGrams: Long?): Long? =
+    readWeight(text, unit, currentGrams)?.takeIf { it in BODY_WEIGHT_GRAMS }
 
 @Composable
 fun BodyWeightDialog(
     question: BodyWeightQuestion,
+    unit: WeightUnit,
     onSave: (grams: Long) -> Unit,
     onCancel: () -> Unit
 ) {
-    val field = rememberTextFieldState(question.currentGrams?.let(::formatKg).orEmpty())
-    val typed = parseKg(field.text.toString())?.takeIf { it in BODY_WEIGHT_GRAMS }
+    // Filled anew if the unit changes, so a number is never read in another one.
+    val field = key(unit) {
+        rememberTextFieldState(
+            question.currentGrams?.let { formatWeight(it, unit) }.orEmpty()
+        )
+    }
+    val typed = typedBodyWeight(field.text.toString(), unit, question.currentGrams)
     val save = { typed?.takeUnless { question.saving }?.let(onSave) }
     val focus = remember { FocusRequester() }
 
@@ -59,9 +73,9 @@ fun BodyWeightDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focus),
-            label = { Text(stringResource(R.string.weight_kg)) },
+            label = { Text(stringResource(weightLabel(unit))) },
             isError = field.text.isNotEmpty() && typed == null,
-            supportingText = { Text(stringResource(R.string.body_weight_range)) },
+            supportingText = { Text(stringResource(bodyWeightRange(unit))) },
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Decimal,

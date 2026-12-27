@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.DayLine
 import com.luna.workoutjournal.domain.ResultLine
-import com.luna.workoutjournal.domain.volumeKgText
+import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.weekdayAndDate
 import com.luna.workoutjournal.ui.theme.Control
 import java.time.LocalDate
@@ -34,7 +34,7 @@ internal fun words(line: DayLine, date: LocalDate): DayWords {
         is DayLine.Done -> DayWords(
             title = line.workout.playlistName,
             note = doneNote(day, line),
-            volume = stringResource(R.string.volume_kg, volumeKgText(line.workout.volumeGrams))
+            volume = volumeWithUnit(line.workout.volumeGrams)
         )
 
         DayLine.Rest -> DayWords(stringResource(R.string.day_rest), day, null)

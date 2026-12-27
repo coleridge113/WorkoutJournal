@@ -70,11 +70,15 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.PreFill
-import com.luna.workoutjournal.domain.formatKg
+import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NumberField
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepButton
+import com.luna.workoutjournal.ui.components.addedWeightLabel
 import com.luna.workoutjournal.ui.components.tap
+import com.luna.workoutjournal.ui.components.unitLabel
+import com.luna.workoutjournal.ui.components.weightWithUnit
 import com.luna.workoutjournal.ui.playlists.PlanField
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -203,7 +207,12 @@ fun WorkoutScreen(
 
     state.question?.let { WorkoutDialog(it, viewModel) }
     state.bodyWeight?.let {
-        BodyWeightDialog(it, viewModel::saveBodyWeight, viewModel::cancelBodyWeight)
+        BodyWeightDialog(
+            it,
+            LocalWeightUnit.current,
+            viewModel::saveBodyWeight,
+            viewModel::cancelBodyWeight
+        )
     }
     state.correction?.let { SetPanel(it, viewModel) }
 }
@@ -370,7 +379,7 @@ private fun ExerciseTitle(
             val change = stringResource(R.string.change_body_weight)
             Text(
                 text = bodyWeight
-                    ?.let { stringResource(R.string.counts_body_weight, formatKg(it)) }
+                    ?.let { stringResource(R.string.counts_body_weight, weightWithUnit(it)) }
                     ?: stringResource(R.string.exercise_place, exercise.number, exercise.count),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -495,23 +504,31 @@ private fun Dials(
     val weight = exercise.weightGrams
     val reps = exercise.reps
     val numbers = PreFill(weight, reps)
+    val unit = LocalWeightUnit.current
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Dial(
-            label = stringResource(
-                if ((exercise.sharePercent ?: 0) > 0) R.string.added_kg else R.string.kg
-            ),
-            value = weight?.let(::formatKg).orEmpty(),
-            keyboard = KeyboardType.Decimal,
-            fewerLabel = stringResource(R.string.less_weight),
-            moreLabel = stringResource(R.string.more_weight),
-            canLower = numbers.lighter() != numbers,
-            canRaise = numbers.heavier() != numbers,
-            onFewer = tap(viewModel::lighter),
-            onMore = tap(viewModel::heavier),
-            onStart = { viewModel.startTyping(PlanField.Weight) },
-            viewModel = viewModel,
-            modifier = Modifier.weight(1f)
-        )
+        // A new box for another unit, so text typed in one is never read in the other.
+        key(unit) {
+            Dial(
+                label = stringResource(
+                    if ((exercise.sharePercent ?: 0) > 0) {
+                        addedWeightLabel(unit)
+                    } else {
+                        unitLabel(unit)
+                    }
+                ),
+                value = weight?.let { formatWeight(it, unit) }.orEmpty(),
+                keyboard = KeyboardType.Decimal,
+                fewerLabel = stringResource(R.string.less_weight),
+                moreLabel = stringResource(R.string.more_weight),
+                canLower = numbers.lighter(unit) != numbers,
+                canRaise = numbers.heavier(unit) != numbers,
+                onFewer = tap { viewModel.lighter(unit) },
+                onMore = tap { viewModel.heavier(unit) },
+                onStart = { viewModel.startTyping(PlanField.Weight, unit) },
+                viewModel = viewModel,
+                modifier = Modifier.weight(1f)
+            )
+        }
         Dial(
             label = stringResource(R.string.reps),
             value = reps?.toString().orEmpty(),
@@ -522,7 +539,7 @@ private fun Dials(
             canRaise = reps == null || numbers.withReps(reps + 1) != numbers,
             onFewer = tap(viewModel::fewerReps),
             onMore = tap(viewModel::moreReps),
-            onStart = { viewModel.startTyping(PlanField.Reps) },
+            onStart = { viewModel.startTyping(PlanField.Reps, unit) },
             viewModel = viewModel,
             modifier = Modifier.weight(1f)
         )

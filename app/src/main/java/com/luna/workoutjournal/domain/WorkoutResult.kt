@@ -77,24 +77,27 @@ fun compareWithUsual(volumeGrams: Long, usual: Long): ResultLine {
 
 /** How an exercise differs from last time; below 0 is a drop. */
 sealed interface ExerciseChange {
-    data class Weight(val grams: Long) : ExerciseChange
+    /** [amount] is a difference in [shownAmount]. */
+    data class Weight(val amount: Long) : ExerciseChange
 
     data class Reps(val count: Int) : ExerciseChange
 }
 
 /**
- * The change in the heaviest set or, with the same weight, in the total reps.
- * Null when neither differs, or the exercise is missing on one side.
+ * The change in the heaviest set or, with the same weight as [unit] shows it, in
+ * the total reps. Null when neither differs, or the exercise is missing on one side.
  */
-fun exerciseChange(today: List<SetValues>, lastTime: List<SetValues>): ExerciseChange? {
+fun exerciseChange(
+    today: List<SetValues>,
+    lastTime: List<SetValues>,
+    unit: WeightUnit
+): ExerciseChange? {
     if (today.isEmpty() || lastTime.isEmpty()) return null
 
-    val weight = today.maxOf { it.weightGrams } - lastTime.maxOf { it.weightGrams }
+    val weight =
+        shownAmount(today.maxOf { it.weightGrams }, unit) -
+            shownAmount(lastTime.maxOf { it.weightGrams }, unit)
     if (weight != 0L) return ExerciseChange.Weight(weight)
     val reps = today.sumOf { it.reps } - lastTime.sumOf { it.reps }
     return if (reps == 0) null else ExerciseChange.Reps(reps)
 }
-
-/** In whole kg, between the two totals as they are shown. */
-fun totalDifferenceKg(volumeGrams: Long, previousGrams: Long): Long =
-    wholeKg(volumeGrams) - wholeKg(previousGrams)
