@@ -2,7 +2,7 @@ package com.luna.workoutjournal.ui.components
 
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,8 +46,6 @@ import com.luna.workoutjournal.ui.theme.Outline
 import com.luna.workoutjournal.ui.theme.TextPrimary
 import com.luna.workoutjournal.ui.theme.heatColor
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -57,12 +55,6 @@ data class WarmUp(val from: HeatLevel?)
 private const val WARM_UP_MILLIS = 1_400
 private const val WARM_UP_DELAY_MILLIS = 300
 private const val GROWTH = 0.18f
-
-// CSS ease-out.
-private val EaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
-
-// The app's words are English, so its dates are too.
-private val dayDate = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
 /** A month of squares in weeks, with [outlined] ringed in white. */
 @Composable
@@ -187,5 +179,5 @@ private fun DaySquare.description(): String? {
     val spoken = workouts.map {
         stringResource(R.string.day_workout, it.playlistName, volumeKgText(it.volumeGrams))
     }
-    return (listOf(dayDate.format(date)) + spoken).joinToString(". ")
+    return (listOf(weekdayAndDate.format(date)) + spoken).joinToString(". ")
 }

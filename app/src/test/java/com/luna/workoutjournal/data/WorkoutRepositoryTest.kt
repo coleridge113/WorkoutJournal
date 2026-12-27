@@ -1,17 +1,12 @@
 package com.luna.workoutjournal.data
 
-import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
-import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
-import com.luna.workoutjournal.data.db.RotationItemEntity
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.WorkoutEntity
-import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
-import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.HeatLevel
@@ -29,13 +24,10 @@ import com.luna.workoutjournal.domain.preFill
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -43,95 +35,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val HOUR = 3_600L
-
-class WorkoutRepositoryTest {
-    private val database = testDatabase()
-    private var now = Instant.parse("2026-12-26T10:00:00Z")
-    private var zone: ZoneId = ZoneOffset.UTC
-    private val repository = RoomWorkoutRepository(database, { now }, { zone })
-    private val workouts = database.workoutDao()
-
-    @After
-    fun close() = database.close()
-
-    /**
-     * Pull and push day in the rotation with pull next, a bench press, a
-     * pull-up, and a lift whose share is unknown.
-     */
-    private fun test(body: suspend TestScope.() -> Unit) = runTest {
-        database.exerciseDao().insert(ExerciseEntity("bench", "Bench", "chest", "barbell", 0))
-        database.exerciseDao().insert(
-            ExerciseEntity("pullup", "Pull-up", "lats", "body only", 100)
-        )
-        database.exerciseDao().insert(
-            ExerciseEntity("row", "Inverted Row", "lats", "other", null)
-        )
-        database.playlistDao().insert(PlaylistEntity("pull", "Pull day"))
-        database.playlistDao().insert(PlaylistEntity("push", "Push day"))
-        database.playlistDao().insert(
-            PlaylistExerciseEntity("entry", "pull", "bench", 0, 3, 8, 40_000)
-        )
-        database.playlistDao().insert(
-            PlaylistExerciseEntity("push-entry", "push", "bench", 0, 3, 10, null)
-        )
-        database.rotationDao().insert(RotationItemEntity("first", "pull", 0))
-        database.rotationDao().insert(RotationItemEntity("second", "push", 1))
-        database.settingsDao().save(
-            SettingsEntity(bodyWeightGrams = 70_000, nextRotationItemId = "first")
-        )
-        body()
-    }
-
-    /** Logs the exercise's next set. */
-    private suspend fun log(workout: String, exercise: String, weightGrams: Long, reps: Int) {
-        val last = workouts.sets(workout).filter { it.exerciseId == exercise }
-        val number = (last.maxOfOrNull { it.setNumber } ?: 0) + 1
-        assertTrue(repository.logSet(workout, exercise, number, weightGrams, reps))
-    }
-
-    /** Puts an exercise at the end of a workout's list, as the playlist would have. */
-    private suspend fun include(workout: String, exercise: String, sets: Int = 3) {
-        val position = (workouts.exercises(workout).lastOrNull()?.position ?: -1) + 1
-        workouts.insert(
-            WorkoutExerciseEntity("$workout $exercise", workout, exercise, position, sets, 10)
-        )
-    }
-
-    /** The next set's pre-fill, from what the repository reports. */
-    private suspend fun preFill(workout: String, exercise: String): PreFill {
-        val entry = repository.workout(workout).first()!!.exercises
-            .firstOrNull { it.exerciseId == exercise } ?: return PreFill()
-        return preFill(
-            setNumber = (entry.sets.maxOfOrNull { it.setNumber } ?: 0) + 1,
-            lastTimeSets = entry.lastTimeSets,
-            todaySets = entry.sets.map { SetValues(it.setNumber, it.weightGrams, it.reps) },
-            planned = PreFill(entry.plan.weightGrams, entry.plan.reps)
-        )
-    }
-
-    private fun later(seconds: Long = 24 * HOUR) {
-        now = now.plusSeconds(seconds)
-    }
-
-    /** The id of the workout this start gives. */
-    private suspend fun started(playlistId: String = "pull") =
-        (repository.start(playlistId) as StartResult.Started).workoutId
-
-    /** A finished workout with one bench set, a day after the one before. */
-    private suspend fun bench(weightGrams: Long, playlistId: String = "pull"): FinishResult {
-        later()
-        val workout = started(playlistId)
-        log(workout, "bench", weightGrams, 10)
-        return repository.finish(workout)
-    }
-
-    private suspend fun savedUsuals(): List<Long?> = database.useReaderConnection { connection ->
-        connection.usePrepared("SELECT usualGrams FROM workout ORDER BY startedAt") {
-            buildList { while (it.step()) add(if (it.isNull(0)) null else it.getLong(0)) }
-        }
-    }
-
+class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
     @Test
     fun `last time is the latest start, not the last one saved`() = test {
         bench(55_000)
@@ -141,13 +45,6 @@ class WorkoutRepositoryTest {
         val workout = started()
 
         assertEquals(PreFill(55_000, 10), preFill(workout, "bench"))
-    }
-
-    private suspend fun next() = database.settingsDao().get()?.nextRotationItemId
-
-    private suspend fun assertRefused(block: suspend () -> Unit) {
-        val failure = runCatching { block() }.exceptionOrNull()
-        assertEquals(IllegalArgumentException::class.java, failure?.javaClass)
     }
 
     @Test
@@ -401,23 +298,6 @@ class WorkoutRepositoryTest {
         assertNotEquals(workout, started())
     }
 
-    private suspend fun open() = repository.openWorkout.first()
-
-    private suspend fun count(table: String) = database.useReaderConnection { connection ->
-        connection.usePrepared("SELECT COUNT(*) FROM $table") {
-            it.step()
-            it.getLong(0).toInt()
-        }
-    }
-
-    private suspend fun fail(event: String) = database.useWriterConnection {
-        it.usePrepared(
-            "CREATE TRIGGER fail BEFORE $event BEGIN SELECT RAISE(ABORT, 'no'); END"
-        ) { statement ->
-            statement.step()
-        }
-    }
-
     @Test
     fun `starting opens one workout, and starting it again resumes it`() = test {
         val first = started()
@@ -667,16 +547,6 @@ class WorkoutRepositoryTest {
         assertEquals(FinishedSummary("Push day", 600_000), repository.lastFinished.first())
     }
 
-    private suspend fun detail(workout: String) = repository.workout(workout).first()
-
-    private suspend fun list(workout: String) = workouts.exercises(workout).map { it.exerciseId }
-
-    private suspend fun share(exercise: String) =
-        database.exerciseDao().get(exercise)!!.bodyWeightSharePercent
-
-    private suspend fun exercise(id: String, share: Int? = 0) =
-        database.exerciseDao().insert(ExerciseEntity(id, id, "lats", "cable", share))
-
     @Test
     fun `the same set number twice saves one`() = test {
         val workout = started()
@@ -801,172 +671,6 @@ class WorkoutRepositoryTest {
         assertRefused { repository.correctSet(id, 50_000, 8) }
 
         assertEquals(before, workouts.sets(workout))
-    }
-
-    @Test
-    fun `adding goes to the end of today's list only`() = test {
-        exercise("curl", share = null)
-        val workout = started()
-
-        assertTrue(
-            repository.addExercises(
-                workout,
-                listOf("curl", "bench", "pullup", "curl"),
-                mapOf("curl" to 0)
-            )
-        )
-
-        assertEquals(listOf("bench", "curl", "pullup"), list(workout))
-        assertEquals(listOf(0, 1, 2), workouts.exercises(workout).map { it.position })
-        val added = workouts.exercises(workout)[1]
-        assertEquals(3, added.plannedSets)
-        assertEquals(10, added.plannedReps)
-        assertNull(added.plannedWeightGrams)
-        assertNull(added.restSeconds)
-        assertEquals(0, share("curl"))
-        assertEquals(1, database.playlistDao().exercises("pull").size)
-    }
-
-    @Test
-    fun `adding with an unknown share changes nothing`() = test {
-        exercise("curl", share = null)
-        val workout = started()
-
-        assertFalse(
-            repository.addExercises(workout, listOf("curl", "row"), mapOf("curl" to 50))
-        )
-
-        assertEquals(listOf("bench"), list(workout))
-        assertNull(share("curl"))
-    }
-
-    /** Bench, pull-up and curl in today's list. */
-    private suspend fun three(): String {
-        exercise("curl")
-        exercise("dip")
-        val workout = started()
-        include(workout, "pullup")
-        include(workout, "curl")
-        return workout
-    }
-
-    @Test
-    fun `swapping before any set takes the old one's place`() = test {
-        val workout = three()
-        exercise("new", share = null)
-        database.playlistDao().insert(
-            PlaylistExerciseEntity("second-entry", "push", "pullup", 1, 4, 6, 10_000, 45)
-        )
-        val push = started("push")
-
-        assertTrue(repository.swapExercise(push, "pullup", "new", mapOf("new" to 30)))
-
-        assertEquals(listOf("bench", "new"), list(push))
-        val new = workouts.exercises(push)[1]
-        assertEquals(1, new.position)
-        assertEquals(4, new.plannedSets)
-        assertEquals(6, new.plannedReps)
-        assertNull(new.plannedWeightGrams)
-        assertEquals(45, new.restSeconds)
-        assertEquals(30, share("new"))
-        assertEquals(2, database.playlistDao().exercises("push").size)
-    }
-
-    @Test
-    fun `swapping after some sets keeps the old one and gives the new one the rest`() = test {
-        val workout = three()
-        log(workout, "pullup", 0, 8)
-
-        assertTrue(repository.swapExercise(workout, "pullup", "dip", emptyMap()))
-
-        assertEquals(listOf("bench", "pullup", "dip", "curl"), list(workout))
-        val entries = workouts.exercises(workout)
-        assertEquals(listOf(0, 1, 2, 3), entries.map { it.position })
-        assertEquals(listOf(3, 1, 2, 3), entries.map { it.plannedSets })
-        assertEquals(1, workouts.sets(workout).size)
-    }
-
-    @Test
-    fun `refuses a swap with every set done`() = test {
-        val workout = three()
-        repeat(3) { log(workout, "bench", 60_000, 10) }
-        val before = workouts.exercises(workout)
-
-        assertFalse(repository.swapExercise(workout, "bench", "dip", emptyMap()))
-        log(workout, "bench", 60_000, 10)
-        assertFalse(repository.swapExercise(workout, "bench", "dip", emptyMap()))
-
-        assertEquals(before, workouts.exercises(workout))
-    }
-
-    @Test
-    fun `refuses a swap for one already there, of one that isn't, or unknown`() = test {
-        val workout = three()
-        val before = workouts.exercises(workout)
-
-        assertFalse(repository.swapExercise(workout, "bench", "curl", emptyMap()))
-        assertFalse(repository.swapExercise(workout, "bench", "bench", emptyMap()))
-        assertFalse(repository.swapExercise(workout, "dip", "row", mapOf("row" to 50)))
-        assertFalse(repository.swapExercise(workout, "bench", "row", emptyMap()))
-
-        assertEquals(before, workouts.exercises(workout))
-        assertNull(share("row"))
-    }
-
-    @Test
-    fun `a swap that fails partway changes nothing`() = test {
-        val workout = three()
-        log(workout, "pullup", 0, 8)
-        val before = workouts.exercises(workout)
-        fail("INSERT ON workout_exercise")
-
-        val failures =
-            listOf("bench", "pullup").map { old ->
-                runCatching {
-                    repository.swapExercise(workout, old, "row", mapOf("row" to 50))
-                }.exceptionOrNull()?.javaClass
-            }
-
-        assertEquals(List(2) { SQLiteException::class.java }, failures)
-        assertEquals(before, workouts.exercises(workout))
-        assertNull(share("row"))
-    }
-
-    @Test
-    fun `removing takes an exercise out of today's list`() = test {
-        val workout = three()
-
-        assertTrue(repository.removeExercise(workout, "pullup"))
-        assertEquals(listOf("bench", "curl"), list(workout))
-
-        assertTrue(repository.addExercises(workout, listOf("dip"), emptyMap()))
-        assertEquals(listOf(0, 2, 3), workouts.exercises(workout).map { it.position })
-    }
-
-    @Test
-    fun `refuses removing one with sets, the last one or one not there`() = test {
-        val workout = started()
-        assertFalse(repository.removeExercise(workout, "bench"))
-
-        include(workout, "pullup")
-        log(workout, "bench", 60_000, 10)
-
-        assertFalse(repository.removeExercise(workout, "bench"))
-        assertFalse(repository.removeExercise(workout, "nothing"))
-        assertEquals(listOf("bench", "pullup"), list(workout))
-    }
-
-    @Test
-    fun `the list of a finished workout can't be changed`() = test {
-        val workout = three()
-        log(workout, "bench", 60_000, 10)
-        repository.finish(workout)
-
-        assertRefused { repository.addExercises(workout, listOf("dip"), emptyMap()) }
-        assertRefused { repository.swapExercise(workout, "curl", "dip", emptyMap()) }
-        assertRefused { repository.removeExercise(workout, "curl") }
-
-        assertEquals(listOf("bench", "pullup", "curl"), list(workout))
     }
 
     @Test

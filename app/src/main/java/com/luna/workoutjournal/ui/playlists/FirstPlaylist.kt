@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
+import com.luna.workoutjournal.ui.components.SaveFailed
 
 /** The two ways to begin, shown while there are no playlists. */
 @Composable

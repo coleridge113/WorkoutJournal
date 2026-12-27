@@ -9,6 +9,7 @@ import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.inOrder
+import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistRecord
@@ -45,7 +46,9 @@ data class PlaylistUiState(
     val saveFailed: Boolean = false,
     val start: StartState = StartState(),
     /** Null with no finished workout of this playlist. */
-    val record: PlaylistRecord? = null
+    val record: PlaylistRecord? = null,
+    /** For an exercise that plans no rest of its own. */
+    val defaultRestSeconds: Int = DEFAULT_REST_SECONDS
 )
 
 /** A number being typed. [text] is null until the field reports it. */
@@ -91,11 +94,11 @@ class PlaylistViewModel(
 
     /** What is saved, as of the last read. */
     private var saved: PlaylistDetail? = null
+    private var defaultRest = DEFAULT_REST_SECONDS
 
     /** The page never waits for its results, or fails with them. */
     private val record =
-        results.records
-            .map { it[playlistId] }
+        results.record(playlistId)
             .catch { emit(null) }
             .onStart { emit(null) }
 
@@ -106,6 +109,9 @@ class PlaylistViewModel(
                 toUiState(screen, playlist).copy(start = start)
             }
             .combine(record) { state, record -> state.copy(record = record) }
+            .combine(playlists.defaultRestSeconds.onEach { defaultRest = it }) { state, rest ->
+                state.copy(defaultRestSeconds = rest)
+            }
             .stateIn(viewModelScope, SharingStarted.Lazily, PlaylistUiState())
 
     /** Once the saved exercises match, later changes to them show again. */
@@ -167,9 +173,9 @@ class PlaylistViewModel(
 
     fun heavier() = step(Plan::heavier)
 
-    fun shorterRest() = step { it.shorterRest() }
+    fun shorterRest() = step { it.shorterRest(defaultRest) }
 
-    fun longerRest() = step { it.longerRest() }
+    fun longerRest() = step { it.longerRest(defaultRest) }
 
     fun startTyping(field: PlanField) {
         screen.update { it.copy(typing = Typing(field)) }
@@ -290,15 +296,8 @@ class PlaylistViewModel(
         screen.update { it.copy(nameForm = NameForm(name), saveFailed = false) }
     }
 
-    /** Typing again clears the message. */
     fun nameChanged(name: String) {
-        screen.update {
-            if (it.nameForm == null || it.nameForm.name == name) {
-                it
-            } else {
-                it.copy(nameForm = NameForm(name))
-            }
-        }
+        screen.update { it.copy(nameForm = it.nameForm.typed(name)) }
     }
 
     fun closeName() {

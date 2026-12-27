@@ -4,7 +4,7 @@ import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalResources
 import com.luna.workoutjournal.R
-import com.luna.workoutjournal.ui.playlists.formatKg
+import com.luna.workoutjournal.domain.formatKg
 
 /** The words a set is written with, so tests can write one without Android. */
 interface SetWords {

@@ -21,11 +21,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
@@ -66,8 +62,6 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
         onStartTab = openWorkoutId?.let(::WorkoutKey)
     )
     val navigator = remember(state) { Navigator(state) }
-    // The picker's answer to a swap, until the workout has taken it.
-    var swappedIn by rememberSaveable { mutableStateOf<String?>(null) }
 
     Box(modifier.fillMaxSize()) {
         // A page left open on the Playlists tab would otherwise stay under this one.
@@ -104,27 +98,21 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                         }
                     }
                     entry<PlaylistKey>(metadata = slideOutOnBack) { key ->
-                        SwipeBackLikeButton(state.currentStack.lastOrNull() == key, navigator)
-                        Surface(Modifier.fillMaxSize()) {
+                        PushedPage(state.currentStack.lastOrNull() == key, navigator) {
                             PlaylistScreen(
                                 playlistId = key.id,
                                 onBack = { navigator.goBackFrom(key) },
-                                // A second tap, while the picker is opening, does nothing.
                                 onAddExercise = {
-                                    if (state.currentStack.lastOrNull() == key) {
-                                        navigator.navigate(PickerKey(PickerTarget.Playlist(key.id)))
-                                    }
+                                    val picker = PickerKey(PickerTarget.Playlist(key.id))
+                                    navigator.navigateFrom(key, picker)
                                 },
                                 onOpenWorkout = navigator::openWorkout
                             )
                         }
                     }
                     entry<WorkoutKey>(metadata = slideOutOnBack) { key ->
-                        // A second tap, while the picker is opening, does nothing.
                         val pick = { target: PickerTarget ->
-                            if (state.currentStack.lastOrNull() == key) {
-                                navigator.navigate(PickerKey(target))
-                            }
+                            navigator.navigateFrom(key, PickerKey(target))
                         }
                         Surface(Modifier.fillMaxSize()) {
                             WorkoutScreen(
@@ -133,15 +121,12 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                                 onClose = navigator::closeWorkout,
                                 onFinished = { navigator.showResult(key.workoutId) },
                                 onAddExercise = { pick(PickerTarget.Today(key.workoutId)) },
-                                onSwap = { pick(PickerTarget.Swap(key.workoutId, it)) },
-                                swappedIn = swappedIn,
-                                onSwapShown = { swappedIn = null }
+                                onSwap = { pick(PickerTarget.Swap(key.workoutId, it)) }
                             )
                         }
                     }
                     entry<FinishKey>(metadata = slideOutOnBack) { key ->
-                        SwipeBackLikeButton(state.currentStack.lastOrNull() == key, navigator)
-                        Surface(Modifier.fillMaxSize()) {
+                        PushedPage(state.currentStack.lastOrNull() == key, navigator) {
                             FinishScreen(
                                 workoutId = key.workoutId,
                                 onDone = { navigator.goBackFrom(key) }
@@ -149,20 +134,18 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                         }
                     }
                     entry<PickerKey>(metadata = slideOutOnBack) { key ->
-                        SwipeBackLikeButton(state.currentStack.lastOrNull() == key, navigator)
-                        Surface(Modifier.fillMaxSize()) {
+                        PushedPage(state.currentStack.lastOrNull() == key, navigator) {
                             PickerScreen(
                                 target = key.target,
-                                onBack = { navigator.goBackFrom(key) },
-                                onSwapped = { swappedIn = it }
+                                onBack = { navigator.goBackFrom(key) }
                             )
                         }
                     }
                 }
             ),
             onBack = navigator::goBack,
-            transitionSpec = { fadeIn(tabSwitchSpec()) togetherWith fadeOut(tabSwitchSpec()) },
-            popTransitionSpec = { fadeIn(tabSwitchSpec()) togetherWith fadeOut(tabSwitchSpec()) }
+            transitionSpec = { tabFade() },
+            popTransitionSpec = { tabFade() }
         )
         // Only a tab's first screen has the bar. It floats, so nothing moves as it fades.
         AnimatedVisibility(
@@ -185,6 +168,9 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** Between screens that don't slide. */
+private fun tabFade() = fadeIn(tabSwitchSpec()) togetherWith fadeOut(tabSwitchSpec())
 
 /** Under this in a tab screen's metadata: its place in the bar. */
 private const val TAB_PLACE = "tabPlace"
@@ -224,7 +210,7 @@ private fun swipeSpec(millis: Int) = tween<IntOffset>(millis, easing = LinearEas
 
 /**
  * Going back from a pushed page, by button or swipe, slides it off to the right
- * over the page under it. See [SwipeBackLikeButton].
+ * over the page under it. See [PushedPage].
  */
 private val slideOutOnBack = NavDisplay.popTransitionSpec { slideOut(tween(PAGE_BACK_SLIDE)) }
 
@@ -232,11 +218,12 @@ private fun slideOut(spec: FiniteAnimationSpec<IntOffset>) =
     EnterTransition.None togetherWith slideOutHorizontally(spec) { width -> width }
 
 /**
- * Takes the back swipe over from [NavDisplay] on a pushed page, so it plays the same
- * slide as the back button once the finger lifts. NavDisplay's own swipe handling
- * drops a popped page on release, with nothing left to slide.
+ * A pushed page. It takes the back swipe over from [NavDisplay], so the swipe plays
+ * the same slide as the back button once the finger lifts. NavDisplay's own swipe
+ * handling drops a popped page on release, with nothing left to slide.
  */
 @Composable
-private fun SwipeBackLikeButton(enabled: Boolean, navigator: Navigator) {
-    BackHandler(enabled = enabled, onBack = navigator::goBack)
+private fun PushedPage(onTop: Boolean, navigator: Navigator, content: @Composable () -> Unit) {
+    BackHandler(enabled = onTop, onBack = navigator::goBack)
+    Surface(Modifier.fillMaxSize(), content = content)
 }

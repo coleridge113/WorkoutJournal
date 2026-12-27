@@ -70,8 +70,8 @@ class ExerciseRepositoryTest {
         val id = playlist()
         listOf("a", "b", "c", "d").forEach { exercise(it) }
 
-        assertTrue(repository.addToPlaylist(id, listOf("c"), emptyMap()))
-        assertTrue(repository.addToPlaylist(id, listOf("d", "a", "b"), emptyMap()))
+        assertTrue(playlists.addExercises(id, listOf("c"), emptyMap()))
+        assertTrue(playlists.addExercises(id, listOf("d", "a", "b"), emptyMap()))
 
         assertEquals(listOf("c", "d", "a", "b"), order(id))
         assertEquals(List(4) { Plan() }, entries(id).map { it.plan })
@@ -81,10 +81,10 @@ class ExerciseRepositoryTest {
     fun `adding after a removal goes after the last one`() = runTest {
         val id = playlist()
         listOf("a", "b", "c", "d").forEach { exercise(it) }
-        repository.addToPlaylist(id, listOf("a", "b", "c"), emptyMap())
+        playlists.addExercises(id, listOf("a", "b", "c"), emptyMap())
         playlists.removeExercise(id, "a")
 
-        repository.addToPlaylist(id, listOf("d"), emptyMap())
+        playlists.addExercises(id, listOf("d"), emptyMap())
 
         assertEquals(listOf("b", "c", "d"), order(id))
         assertEquals(
@@ -99,9 +99,9 @@ class ExerciseRepositoryTest {
         exercise("a", share = 100)
         exercise("b")
         exercise("c", share = null)
-        repository.addToPlaylist(id, listOf("a"), emptyMap())
+        playlists.addExercises(id, listOf("a"), emptyMap())
 
-        assertTrue(repository.addToPlaylist(id, listOf("a", "b"), mapOf("a" to 50, "c" to 50)))
+        assertTrue(playlists.addExercises(id, listOf("a", "b"), mapOf("a" to 50, "c" to 50)))
 
         assertEquals(100, share("a"))
         assertNull(share("c"))
@@ -112,10 +112,10 @@ class ExerciseRepositoryTest {
         val id = playlist()
         exercise("a")
         exercise("b")
-        repository.addToPlaylist(id, listOf("a"), emptyMap())
+        playlists.addExercises(id, listOf("a"), emptyMap())
         playlists.savePlan(id, "a", Plan(sets = 5))
 
-        assertTrue(repository.addToPlaylist(id, listOf("a", "b", "b"), emptyMap()))
+        assertTrue(playlists.addExercises(id, listOf("a", "b", "b"), emptyMap()))
 
         assertEquals(listOf("a", "b"), order(id))
         assertEquals(Plan(sets = 5), entries(id).first().plan)
@@ -127,7 +127,7 @@ class ExerciseRepositoryTest {
         exercise("a", share = null)
         exercise("b", share = null)
 
-        assertTrue(repository.addToPlaylist(id, listOf("a", "b"), mapOf("a" to 65, "b" to 0)))
+        assertTrue(playlists.addExercises(id, listOf("a", "b"), mapOf("a" to 65, "b" to 0)))
 
         assertEquals(65, share("a"))
         assertEquals(0, share("b"))
@@ -141,7 +141,7 @@ class ExerciseRepositoryTest {
         exercise("b", share = null)
         exercise("c", share = null)
 
-        assertFalse(repository.addToPlaylist(id, listOf("a", "b", "c"), mapOf("b" to 50)))
+        assertFalse(playlists.addExercises(id, listOf("a", "b", "c"), mapOf("b" to 50)))
 
         assertEquals(emptyList<String>(), order(id))
         assertNull(share("b"))
@@ -161,7 +161,7 @@ class ExerciseRepositoryTest {
         }
 
         val failure = runCatching {
-            repository.addToPlaylist(id, listOf("a", "b"), mapOf("a" to 50))
+            playlists.addExercises(id, listOf("a", "b"), mapOf("a" to 50))
         }.exceptionOrNull()
 
         assertEquals(SQLiteException::class.java, failure?.javaClass)
@@ -174,7 +174,7 @@ class ExerciseRepositoryTest {
         repository.loadBuiltIn()
         val unknown = parseExercises(asset).first { it.bodyWeightSharePercent == null }
         val id = playlist()
-        repository.addToPlaylist(id, listOf(unknown.id), mapOf(unknown.id to 40))
+        playlists.addExercises(id, listOf(unknown.id), mapOf(unknown.id to 40))
 
         repository.loadBuiltIn()
 
@@ -243,7 +243,7 @@ class ExerciseRepositoryTest {
         val failures = listOf(
             runCatching { repository.setShare("a", 101) },
             runCatching { repository.setShare("a", -1) },
-            runCatching { repository.addToPlaylist(id, listOf("a"), mapOf("a" to 101)) }
+            runCatching { playlists.addExercises(id, listOf("a"), mapOf("a" to 101)) }
         )
 
         assertTrue(failures.all { it.exceptionOrNull() is IllegalArgumentException })
@@ -256,8 +256,8 @@ class ExerciseRepositoryTest {
         val arms = playlist()
         val back = playlist("Back")
         listOf("a", "b", "c", "d").forEach { exercise(it) }
-        repository.addToPlaylist(arms, listOf("a", "b"), emptyMap())
-        repository.addToPlaylist(back, listOf("b", "c"), emptyMap())
+        playlists.addExercises(arms, listOf("a", "b"), emptyMap())
+        playlists.addExercises(back, listOf("b", "c"), emptyMap())
 
         assertEquals(setOf("a", "b", "c"), repository.usedIds.first())
 

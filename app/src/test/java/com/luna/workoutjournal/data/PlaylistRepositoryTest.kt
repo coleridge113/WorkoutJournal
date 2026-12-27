@@ -15,7 +15,10 @@ import com.luna.workoutjournal.domain.StarterPlaylists
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -326,6 +329,25 @@ class PlaylistRepositoryTest {
         assertEquals(emptyList<String>(), names())
         assertEquals(emptyList<String>(), rotation())
         assertNull(next())
+    }
+
+    @Test
+    fun `orders saved on top of each other land in the order they were made`() = runTest {
+        val id = filled()
+        val orders = listOf(listOf("a", "b", "c"), listOf("c", "a", "b"), listOf("b", "c", "a"))
+
+        repeat(100) { round ->
+            // Started in turn from one thread, as two quick drags are.
+            coroutineScope {
+                repeat(3) { drag ->
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        repository.reorder(id, orders[(round + drag) % 3])
+                    }
+                }
+            }
+
+            assertEquals(orders[(round + 2) % 3], order(id))
+        }
     }
 
     @Test

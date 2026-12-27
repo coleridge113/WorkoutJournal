@@ -25,14 +25,9 @@ import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.volumeKgText
 import com.luna.workoutjournal.ui.theme.heatColor
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** How many workouts a playlist's page shows side by side. */
 private const val ACROSS = 5
-
-// The app's words are English, so its dates are too.
-private val dayAndMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
 /** A small square per workout, oldest first, read out as their totals. */
 @Composable

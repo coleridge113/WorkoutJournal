@@ -139,6 +139,36 @@ fun NumberField(
     )
 }
 
+/** A label over a value with a button each side. [value] takes the width between them. */
+@Composable
+fun StepRow(
+    label: String,
+    fewerLabel: String,
+    moreLabel: String,
+    canLower: Boolean,
+    canRaise: Boolean,
+    onFewer: () -> Unit,
+    onMore: () -> Unit,
+    value: @Composable (Modifier) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StepButton(R.drawable.ic_minus, fewerLabel, canLower, onFewer, Modifier.size(52.dp))
+            value(Modifier.weight(1f))
+            StepButton(R.drawable.ic_add, moreLabel, canRaise, onMore, Modifier.size(52.dp))
+        }
+    }
+}
+
 /** A labelled number with a button each side. Tapping the number types it. */
 @Composable
 fun NumberRow(
@@ -155,28 +185,15 @@ fun NumberRow(
     onType: (String) -> Unit,
     onCommit: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+    StepRow(label, fewerLabel, moreLabel, canLower, canRaise, onFewer, onMore) { modifier ->
+        NumberField(
+            label = label,
+            value = value,
+            keyboard = keyboard,
+            onStart = onStart,
+            onType = onType,
+            onCommit = onCommit,
+            modifier = modifier
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            StepButton(R.drawable.ic_minus, fewerLabel, canLower, onFewer, Modifier.size(52.dp))
-            NumberField(
-                label = label,
-                value = value,
-                keyboard = keyboard,
-                onStart = onStart,
-                onType = onType,
-                onCommit = onCommit,
-                modifier = Modifier.weight(1f)
-            )
-            StepButton(R.drawable.ic_add, moreLabel, canRaise, onMore, Modifier.size(52.dp))
-        }
     }
 }

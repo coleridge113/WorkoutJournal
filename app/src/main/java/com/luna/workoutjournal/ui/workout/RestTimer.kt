@@ -19,11 +19,22 @@ interface RestAlarm {
     fun cancel()
 }
 
+/** When a rest was last stopped, kept for after the app is killed. */
+interface RestMemory {
+    /** Epoch milliseconds; null before the first stop. */
+    var stoppedAt: Long?
+}
+
 /**
  * The one rest of the app. It counts from when the phone started, so changing the
  * clock doesn't move it. Call it from the main thread only.
  */
-class RestTimer(private val alarm: RestAlarm, private val elapsed: () -> Long) {
+class RestTimer(
+    private val alarm: RestAlarm,
+    private val memory: RestMemory,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val elapsed: () -> Long
+) {
     private val end = MutableStateFlow<Long?>(null)
 
     /** When the last rest started ends, which may be past; null once stopped. */
@@ -34,6 +45,9 @@ class RestTimer(private val alarm: RestAlarm, private val elapsed: () -> Long) {
 
     /** A rest has been started or stopped since the app was opened. */
     private var used = false
+
+    /** Whether a rest was skipped or otherwise stopped at [time] or later. */
+    fun stoppedSince(time: Long): Boolean = memory.stoppedAt?.let { it >= time } ?: false
 
     fun millisLeft(): Long = end.value?.let { (it - elapsed()).coerceAtLeast(0) } ?: 0
 
@@ -66,6 +80,7 @@ class RestTimer(private val alarm: RestAlarm, private val elapsed: () -> Long) {
 
     fun stop() {
         used = true
+        memory.stoppedAt = now()
         end.value = null
         alarm.cancel()
     }

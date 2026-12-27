@@ -28,6 +28,14 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout_exercise WHERE workoutId = :workoutId ORDER BY position")
     suspend fun exercises(workoutId: String): List<WorkoutExerciseEntity>
 
+    /** None once the workout is finished. */
+    @Query(
+        "SELECT workout_exercise.exerciseId FROM workout_exercise " +
+            "JOIN workout ON workout.id = workout_exercise.workoutId " +
+            "WHERE workout.id = :workoutId AND workout.finishedAt IS NULL"
+    )
+    fun openExerciseIds(workoutId: String): Flow<List<String>>
+
     @Update
     suspend fun update(exercise: WorkoutExerciseEntity)
 
@@ -120,6 +128,16 @@ interface WorkoutDao {
             "ORDER BY workout.startedAt DESC"
     )
     fun finishedByPlaylist(): Flow<List<PlaylistWorkoutRow>>
+
+    /** The finished workouts of one playlist, the latest start first. */
+    @Query(
+        "SELECT workout.id, workout.date, playlist.name AS playlistName, " +
+            "workout.volumeGrams, workout.level " +
+            "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
+            "WHERE workout.playlistId = :playlistId AND workout.finishedAt IS NOT NULL " +
+            "ORDER BY workout.startedAt DESC"
+    )
+    fun finishedOf(playlistId: String): Flow<List<DayWorkout>>
 
     /** The last set logged. Not by time: the phone's clock can move back. */
     @Query("SELECT * FROM logged_set WHERE workoutId = :workoutId ORDER BY sequence DESC LIMIT 1")

@@ -4,7 +4,16 @@ package com.luna.workoutjournal.domain
 data class SetValues(val setNumber: Int, val weightGrams: Long, val reps: Int)
 
 /** What a set starts out showing. Null is blank. */
-data class PreFill(val weightGrams: Long? = null, val reps: Int? = null)
+data class PreFill(val weightGrams: Long? = null, val reps: Int? = null) {
+    // A set keeps to the same limits and steps as a plan.
+    private val asPlan get() = Plan(reps = reps, weightGrams = weightGrams)
+
+    fun lighter(): PreFill = copy(weightGrams = asPlan.lighter().weightGrams)
+
+    fun heavier(): PreFill = copy(weightGrams = asPlan.heavier().weightGrams)
+
+    fun withReps(reps: Int): PreFill = copy(reps = asPlan.withReps(reps).reps)
+}
 
 /**
  * Weight follows the previous set today. Reps follow the same set number last

@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.data
 
+import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistSummary
@@ -8,6 +9,7 @@ import com.luna.workoutjournal.domain.checkName
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Emits nothing until [show] or a change, like a database still loading. */
 class FakePlaylistRepository : PlaylistRepository {
@@ -15,11 +17,15 @@ class FakePlaylistRepository : PlaylistRepository {
     private var current = emptyList<PlaylistSummary>()
 
     override val playlists: Flow<List<PlaylistSummary>> = saved
+    override val defaultRestSeconds = MutableStateFlow(DEFAULT_REST_SECONDS)
     override val rotation = MutableSharedFlow<List<RotationEntry>>(replay = 1)
 
     /** Every name passed to [create] and every answer passed to [createStarters]. */
     val creates = mutableListOf<String>()
     val starters = mutableListOf<Boolean>()
+
+    /** Every call to [addExercises]. */
+    val adds = mutableListOf<Pair<List<String>, Map<String, Int>>>()
 
     var failing = false
 
@@ -88,6 +94,16 @@ class FakePlaylistRepository : PlaylistRepository {
         val check = checkName(name, current.filter { it.id != id }.map { it.name })
         if (check is NameCheck.Ok) detail?.let { showPage(it.copy(name = check.name)) }
         return check
+    }
+
+    override suspend fun addExercises(
+        playlistId: String,
+        exerciseIds: List<String>,
+        shares: Map<String, Int>
+    ): Boolean {
+        adds += exerciseIds.toList() to shares.toMap()
+        save()
+        return true
     }
 
     override suspend fun reorder(playlistId: String, exerciseIds: List<String>) {

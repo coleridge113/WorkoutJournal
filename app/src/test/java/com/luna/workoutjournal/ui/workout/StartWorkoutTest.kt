@@ -7,6 +7,7 @@ import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.ui.playlists.HomeCardContent
 import com.luna.workoutjournal.ui.playlists.PlaylistsContent
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
@@ -36,7 +37,7 @@ class StartWorkoutTest {
     private val workouts = FakeWorkoutRepository()
     private val scope = CoroutineScope(dispatcher)
     private val queue = WorkoutQueue(scope)
-    private val rest = RestTimer(NoRestAlarm) { 0 }
+    private val rest = RestTimer(NoRestAlarm, FakeRestMemory()) { 0 }
     private val starter = StartWorkout(workouts, queue, rest, scope)
 
     private val state get() = starter.state.value
@@ -181,7 +182,14 @@ class StartWorkoutTest {
 
     /** Home's screen, with its playlists shown and watched. */
     private fun TestScope.home(): PlaylistsViewModel {
-        val viewModel = PlaylistsViewModel(playlists, workouts, queue, rest, FakeResultRepository())
+        val viewModel = PlaylistsViewModel(
+            playlists,
+            workouts,
+            queue,
+            rest,
+            FakeResultRepository(),
+            Today { LocalDate.of(2026, 12, 27) }
+        )
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
         return viewModel
     }

@@ -138,7 +138,7 @@ class ResultRepositoryTest {
 
         assertEquals(emptyList<Long>(), repository.result(first)!!.earlierVolumes)
         assertEquals(1, repository.month(YearMonth.of(2026, 12)).first().size)
-        assertEquals(1, repository.records.first().getValue("pull").count)
+        assertEquals(1, repository.records.first().getValue("pull").recent.size)
     }
 
     @Test
@@ -165,8 +165,10 @@ class ResultRepositoryTest {
 
         val second = bench("2026-12-02", 50_000)
         val record = repository.records.first().getValue("pull")
-        assertEquals(2, record.count)
+        assertEquals(2, record.recent.size)
         assertEquals(500_000L, record.bestGrams)
         assertEquals(second, record.recent.last().id)
+        assertEquals(record, repository.record("pull").first())
+        assertNull(repository.record("push").first())
     }
 }

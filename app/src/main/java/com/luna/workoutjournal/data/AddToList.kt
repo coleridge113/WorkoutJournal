@@ -1,0 +1,48 @@
+package com.luna.workoutjournal.data
+
+import com.luna.workoutjournal.data.db.ExerciseDao
+
+/** An exercise's place in a list: a playlist's or today's. */
+internal data class ListEntry(val exerciseId: String, val position: Int)
+
+/**
+ * Adds the [exerciseIds] not yet in a list to its end. [entries] are what it
+ * holds, in order, and [insert] saves the new ones from a position. False,
+ * changing nothing, if a share would still be unknown. Only inside a write
+ * transaction.
+ */
+internal suspend fun ExerciseDao.appendNew(
+    entries: List<ListEntry>,
+    exerciseIds: List<String>,
+    shares: Map<String, Int>,
+    insert: suspend (added: List<String>, start: Int) -> Unit
+): Boolean {
+    val there = entries.map { it.exerciseId }.toSet()
+    val added = exerciseIds.distinct().filterNot { it in there }
+    val known = saveAnsweredShares(added, shares)
+    // A removal leaves a gap, so the count isn't the next position.
+    if (known) insert(added, (entries.lastOrNull()?.position ?: -1) + 1)
+    return known
+}
+
+/**
+ * For exercises about to be added to a list: saves their answered [shares]. False,
+ * saving none, if one of them would still have no share. Only inside a write
+ * transaction.
+ */
+internal suspend fun ExerciseDao.saveAnsweredShares(
+    added: List<String>,
+    shares: Map<String, Int>
+): Boolean {
+    val known = added.all { it in shares || checkNotNull(get(it)).bodyWeightSharePercent != null }
+    if (known) {
+        shares.filterKeys { it in added }.forEach { (id, percent) ->
+            requireShare(percent)
+            setShare(id, percent)
+        }
+    }
+    return known
+}
+
+internal fun requireShare(percent: Int) =
+    require(percent in 0..100) { "A share is 0 to 100, not $percent" }

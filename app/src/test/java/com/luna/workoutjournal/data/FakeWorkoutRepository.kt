@@ -9,6 +9,7 @@ import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.WorkoutDetail
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.map
 
 /**
  * Answers as it is told to and records what was asked. The flows emit nothing
@@ -47,6 +48,9 @@ class FakeWorkoutRepository : WorkoutRepository {
     }
 
     override fun workout(id: String) = detail
+
+    override fun exerciseIds(workoutId: String) =
+        detail.map { workout -> workout?.exercises.orEmpty().map { it.exerciseId }.toSet() }
 
     override suspend fun logSet(
         workoutId: String,

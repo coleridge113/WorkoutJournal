@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.domain
 
+import java.math.BigDecimal
 import java.util.Locale
 
 /** What the volume is working toward in this playlist. */
@@ -45,6 +46,10 @@ fun volumeGoal(volumeGrams: Long?, earlierVolumes: List<Long>): VolumeGoal {
 
 /** A volume in whole kilograms, to the nearest one. */
 fun volumeKgText(grams: Long): String = kgText(wholeKg(grams))
+
+/** Grams as kilograms, with no more decimals than they need. */
+fun formatKg(grams: Long): String =
+    BigDecimal.valueOf(grams).movePointLeft(3).stripTrailingZeros().toPlainString()
 
 /** To the nearest whole kilogram. */
 fun wholeKg(grams: Long): Long = (grams + 500) / 1_000

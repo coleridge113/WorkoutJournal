@@ -88,6 +88,19 @@ class AppDatabaseTest {
     }
 
     @Test
+    fun `changing the default rest or the unit keeps the other settings`() = runTest {
+        database.settingsDao().save(settings)
+
+        database.settingsDao().updateDefaultRest(120)
+        database.settingsDao().updateUnit(WeightUnit.LBS)
+
+        assertEquals(
+            settings.copy(defaultRestSeconds = 120, unit = WeightUnit.LBS),
+            database.settingsDao().get()
+        )
+    }
+
+    @Test
     fun `refuses a duplicate set number`() = runTest {
         insertAll()
 

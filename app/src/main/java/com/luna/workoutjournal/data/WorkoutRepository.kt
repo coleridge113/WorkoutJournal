@@ -22,6 +22,7 @@ import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.isStale
 import com.luna.workoutjournal.domain.nextAfterFinish
+import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.rateWorkout
 import com.luna.workoutjournal.domain.restLength
 import com.luna.workoutjournal.domain.setVolumeGrams
@@ -49,6 +50,9 @@ interface WorkoutRepository {
 
     /** Null once the workout is finished or gone. */
     fun workout(id: String): Flow<WorkoutDetail?>
+
+    /** The exercises in today's list; none once the workout is finished or gone. */
+    fun exerciseIds(workoutId: String): Flow<Set<String>>
 
     /**
      * False, saving nothing, unless [setNumber] is the exercise's next one. The
@@ -221,6 +225,9 @@ class RoomWorkoutRepository(
         .map { database.withReadTransaction { detail(id) } }
         .distinctUntilChanged()
 
+    override fun exerciseIds(workoutId: String): Flow<Set<String>> =
+        workouts.openExerciseIds(workoutId).map { it.toSet() }
+
     /** Only inside a transaction. */
     private suspend fun detail(workoutId: String): WorkoutDetail? {
         val workout = openWorkoutWith(workoutId) ?: return null
@@ -281,7 +288,8 @@ class RoomWorkoutRepository(
             require(share == 0 || bodyWeight != null) { "Body weight missing" }
 
             val sets = workouts.sets(workoutId)
-            val expected = setNumber == nextSetNumber(sets.filter { it.exerciseId == exerciseId })
+            val expected = setNumber ==
+                nextSetNumber(sets.filter { it.exerciseId == exerciseId }.map { it.setNumber })
             if (expected) {
                 workouts.insert(
                     LoggedSetEntity(
@@ -315,7 +323,7 @@ class RoomWorkoutRepository(
     ): Boolean = database.withWriteTransaction {
         unfinished(workoutId)
         database.exerciseDao().appendNew(
-            workouts.exercises(workoutId).map { it.exerciseId to it.position },
+            workouts.exercises(workoutId).map { ListEntry(it.exerciseId, it.position) },
             exerciseIds,
             shares
         ) { added, start ->
@@ -452,12 +460,8 @@ class RoomWorkoutRepository(
         workouts.get(workoutId)?.takeIf { it.finishedAt == null }
 
     private suspend fun unfinished(workoutId: String) {
-        val workout = requireNotNull(workouts.get(workoutId)) { "No workout" }
-        require(workout.finishedAt == null) { "The workout is finished" }
+        requireNotNull(openWorkoutWith(workoutId)) { "No unfinished workout" }
     }
-
-    private fun nextSetNumber(sets: List<LoggedSetEntity>) =
-        (sets.maxOfOrNull { it.setNumber } ?: 0) + 1
 }
 
 private fun WorkoutEntity.savedResult() = FinishResult.Finished(

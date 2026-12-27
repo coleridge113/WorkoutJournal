@@ -9,6 +9,7 @@ import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.ui.playlists.PlanField
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +26,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -41,7 +43,12 @@ class WorkoutViewModelTest {
 
     /** Added to the test's time to make the time since the phone started. */
     private var away = 0L
-    private val rest = RestTimer(alarm) { dispatcher.scheduler.currentTime + away }
+    private val memory = FakeRestMemory()
+    private val rest = newRest()
+
+    private fun newRest() = RestTimer(alarm, memory, { clock }) {
+        dispatcher.scheduler.currentTime + away
+    }
 
     private val bench = exercise(
         "bench",
@@ -100,7 +107,7 @@ class WorkoutViewModelTest {
 
     private val logButton = MainButton.Log(1, enabled = true)
 
-    private fun WorkoutViewModel.type(field: SetField, text: String) {
+    private fun WorkoutViewModel.type(field: PlanField, text: String) {
         startTyping(field)
         typed(text)
         commitTyped()
@@ -159,16 +166,16 @@ class WorkoutViewModelTest {
         show(bench)
         val viewModel = opened()
 
-        viewModel.type(SetField.Weight, "5000")
-        viewModel.type(SetField.Reps, "500")
+        viewModel.type(PlanField.Weight, "5000")
+        viewModel.type(PlanField.Reps, "500")
         assertEquals(1_000_000L to 100, viewModel.numbers)
 
         viewModel.heavier()
         viewModel.moreReps()
         assertEquals(1_000_000L to 100, viewModel.numbers)
 
-        viewModel.type(SetField.Weight, "0")
-        viewModel.type(SetField.Reps, "0")
+        viewModel.type(PlanField.Weight, "0")
+        viewModel.type(PlanField.Reps, "0")
         viewModel.lighter()
         viewModel.fewerReps()
         assertEquals(0L to 1, viewModel.numbers)
@@ -178,7 +185,7 @@ class WorkoutViewModelTest {
     fun `a number still being typed is what gets logged`() = test {
         show(bench)
         val viewModel = opened()
-        viewModel.startTyping(SetField.Weight)
+        viewModel.startTyping(PlanField.Weight)
         viewModel.typed("70")
 
         viewModel.log()
@@ -191,7 +198,7 @@ class WorkoutViewModelTest {
         show(fly.copy(plan = Plan()))
         val viewModel = opened()
 
-        viewModel.startTyping(SetField.Weight)
+        viewModel.startTyping(PlanField.Weight)
         viewModel.typed("60")
 
         assertEquals(logButton, viewModel.shown.button)
@@ -579,13 +586,13 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection(1)
 
-        viewModel.correctionTyped(SetField.Weight, "")
+        viewModel.correctionTyped(PlanField.Weight, "")
         assertFalse(viewModel.state.correction!!.canSave)
         viewModel.saveCorrection()
         assertTrue(workouts.writes.isEmpty())
 
-        viewModel.correctionTyped(SetField.Weight, "5000")
-        viewModel.correctionTyped(SetField.Reps, "500")
+        viewModel.correctionTyped(PlanField.Weight, "5000")
+        viewModel.correctionTyped(PlanField.Reps, "500")
         viewModel.saveCorrection()
 
         assertEquals(listOf("correctSet set1 1000000 100"), workouts.writes)
@@ -889,32 +896,68 @@ class WorkoutViewModelTest {
     }
 
     @Test
-    fun `an exercise swapped in is shown, even if it is read later`() = test {
-        show(bench.logged(set(1, 1, 1)), fly)
+    fun `an exercise swapped in for the shown one is shown`() = test {
+        show(bench, fly)
         val viewModel = opened()
 
-        viewModel.swappedIn("dip")
-        assertEquals("bench", viewModel.shown.id)
+        show(dip, fly, bodyWeight = 70_000)
 
-        show(bench.logged(set(1, 1, 1)), dip, fly, bodyWeight = 70_000)
         assertEquals("dip", viewModel.shown.id)
-
-        viewModel.select("fly")
-        show(bench.logged(set(1, 1, 1)), dip, fly, bodyWeight = 71_000)
-        assertEquals("fly", viewModel.shown.id)
     }
 
     @Test
-    fun `an exercise swapped in before anything is read is shown`() = test {
+    fun `an exercise given the shown one's remaining sets is shown`() = test {
+        show(bench.logged(set(1, 1, 1)), fly)
         val viewModel = opened()
 
-        viewModel.swappedIn("fly")
-        show(bench, fly)
+        val kept = bench.copy(plan = Plan(sets = 1)).logged(set(1, 1, 1))
+        show(kept, dip, fly, bodyWeight = 70_000)
 
+        assertEquals("dip", viewModel.shown.id)
+    }
+
+    @Test
+    fun `an added or removed exercise doesn't pass for a swapped one`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.select("fly")
+
+        show(bench, fly, dip)
         assertEquals("fly", viewModel.shown.id)
+
+        show(bench, dip)
+        assertEquals("bench", viewModel.shown.id)
     }
 
     private val WorkoutViewModel.restLeft get() = state.restLeft
+
+    @Test
+    fun `a screen brought back after leaving works again`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.leave()
+        viewModel.closed()
+
+        viewModel.shownAgain()
+        viewModel.log()
+
+        assertEquals("logSet workout bench 1 60000 10", workouts.writes.last())
+        viewModel.leave()
+        assertTrue(viewModel.state.close)
+    }
+
+    @Test
+    fun `a second of rest doesn't rebuild the page`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.log()
+        val page = viewModel.page
+
+        advanceTimeBy(1_001)
+
+        assertEquals(89, viewModel.restLeft)
+        assertSame(page, viewModel.page)
+    }
 
     @Test
     fun `logging starts a rest that counts down`() = test {
@@ -1088,6 +1131,18 @@ class WorkoutViewModelTest {
         opened().skipRest()
 
         assertNull(opened().restLeft)
+    }
+
+    @Test
+    fun `a skipped rest stays skipped after the app is killed`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        opened().skipRest()
+
+        // A new run has a new timer, which only the memory reaches.
+        val reopened = WorkoutViewModel("workout", workouts, queue, newRest()) { clock }
+        backgroundScope.launch(dispatcher) { reopened.uiState.collect {} }
+
+        assertNull(reopened.restLeft)
     }
 
     @Test

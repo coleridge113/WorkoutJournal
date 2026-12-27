@@ -10,13 +10,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.volumeKgText
+import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.ScreenColumn
 import com.luna.workoutjournal.ui.components.ScreenTitle
 import com.luna.workoutjournal.ui.playlists.FirstPlaylist
 import com.luna.workoutjournal.ui.playlists.PlaylistCreation
 import com.luna.workoutjournal.ui.playlists.PlaylistsContent
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
-import com.luna.workoutjournal.ui.playlists.SaveFailed
 import com.luna.workoutjournal.ui.workout.StartWorkoutHost
 import org.koin.compose.viewmodel.koinViewModel
 

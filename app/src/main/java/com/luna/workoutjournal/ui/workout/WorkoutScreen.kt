@@ -69,11 +69,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
-import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.PreFill
+import com.luna.workoutjournal.domain.formatKg
 import com.luna.workoutjournal.ui.components.NumberField
+import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepButton
-import com.luna.workoutjournal.ui.playlists.SaveFailed
-import com.luna.workoutjournal.ui.playlists.formatKg
+import com.luna.workoutjournal.ui.components.tap
+import com.luna.workoutjournal.ui.playlists.PlanField
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -92,9 +94,6 @@ fun WorkoutScreen(
     onFinished: () -> Unit,
     onAddExercise: () -> Unit,
     onSwap: (String) -> Unit,
-    /** The exercise the picker just swapped in, reported to [onSwapShown] once taken. */
-    swappedIn: String?,
-    onSwapShown: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutViewModel = koinViewModel { parametersOf(workoutId) }
 ) {
@@ -108,11 +107,8 @@ fun WorkoutScreen(
             if (state.showResult) onFinished() else onClose()
         }
     }
-    LaunchedEffect(swappedIn) {
-        if (swappedIn != null) {
-            viewModel.swappedIn(swappedIn)
-            onSwapShown()
-        }
+    LaunchedEffect(active) {
+        if (active) viewModel.shownAgain()
     }
     AskToNotify(resting = state.restLeft != null, onAllowed = viewModel::notificationsAllowed)
     BackHandler(enabled = active, onBack = viewModel::leave)
@@ -124,12 +120,6 @@ fun WorkoutScreen(
 
     val page = state.page ?: return
 
-    /** Applies anything being typed before the button does its own change. */
-    fun tap(action: () -> Unit): () -> Unit = {
-        focus.clearFocus()
-        action()
-    }
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -138,8 +128,8 @@ fun WorkoutScreen(
     ) {
         TopBar(
             page.playlistName,
-            onLeave = tap(viewModel::leave),
-            onFinish = tap(viewModel::finishTapped)
+            onLeave = focus.tap(viewModel::leave),
+            onFinish = focus.tap(viewModel::finishTapped)
         )
         Column(
             Modifier
@@ -149,29 +139,29 @@ fun WorkoutScreen(
             VolumeHeader(page.volumeGrams, page.volume, Modifier.padding(top = 12.dp))
             ExerciseTabs(
                 tabs = page.tabs,
-                onSelect = { id -> tap { viewModel.select(id) }() },
-                onAdd = tap(onAddExercise),
+                onSelect = { id -> focus.tap { viewModel.select(id) }() },
+                onAdd = focus.tap(onAddExercise),
                 modifier = Modifier.padding(top = 18.dp)
             )
             ExerciseTitle(
                 exercise = page.exercise,
-                onChangeBodyWeight = tap(viewModel::askBodyWeight),
-                onSwap = tap { onSwap(page.exercise.id) },
-                onRemove = tap(viewModel::removeExercise),
-                onDiscard = tap(viewModel::askDiscard),
+                onChangeBodyWeight = focus.tap(viewModel::askBodyWeight),
+                onSwap = focus.tap { onSwap(page.exercise.id) },
+                onRemove = focus.tap(viewModel::removeExercise),
+                onDiscard = focus.tap(viewModel::askDiscard),
                 modifier = Modifier.padding(top = 22.dp, bottom = 12.dp)
             )
             page.exercise.rows.forEach { row ->
                 SetLine(
                     row = row,
                     sharePercent = page.exercise.sharePercent,
-                    onCorrect = tap { viewModel.openCorrection(row.number) }
+                    onCorrect = focus.tap { viewModel.openCorrection(row.number) }
                 )
             }
             if (page.exercise.canAddSet) {
                 UnderlinedButton(
                     R.string.add_set,
-                    tap(viewModel::addSet),
+                    focus.tap(viewModel::addSet),
                     Modifier.offset(x = (-12).dp)
                 )
             }
@@ -179,7 +169,7 @@ fun WorkoutScreen(
             if (button is MainButton.Log || button == MainButton.AddBodyWeight) {
                 // Each exercise gets its own fields, so one can't type into another.
                 key(page.exercise.id) {
-                    Dials(page.exercise, viewModel, ::tap, Modifier.padding(top = 18.dp))
+                    Dials(page.exercise, viewModel, focus::tap, Modifier.padding(top = 18.dp))
                 }
             }
         }
@@ -197,17 +187,17 @@ fun WorkoutScreen(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                UnderlinedButton(R.string.skip_rest, tap(viewModel::skipRest))
+                UnderlinedButton(R.string.skip_rest, focus.tap(viewModel::skipRest))
             }
             Spacer(Modifier.weight(1f))
-            if (page.canUndo) UnderlinedButton(R.string.undo_last_set, tap(viewModel::undo))
+            if (page.canUndo) UnderlinedButton(R.string.undo_last_set, focus.tap(viewModel::undo))
         }
         MainAction(
             button = page.exercise.button,
-            onLog = tap(viewModel::log),
-            onBodyWeight = tap(viewModel::askBodyWeight),
-            onNext = { id -> tap { viewModel.nextTapped(id) }() },
-            onFinish = tap(viewModel::finishTapped)
+            onLog = focus.tap(viewModel::log),
+            onBodyWeight = focus.tap(viewModel::askBodyWeight),
+            onNext = { id -> focus.tap { viewModel.nextTapped(id) }() },
+            onFinish = focus.tap(viewModel::finishTapped)
         )
     }
 
@@ -504,7 +494,7 @@ private fun Dials(
 ) {
     val weight = exercise.weightGrams
     val reps = exercise.reps
-    val asPlan = Plan(reps = reps, weightGrams = weight)
+    val numbers = PreFill(weight, reps)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Dial(
             label = stringResource(
@@ -514,11 +504,11 @@ private fun Dials(
             keyboard = KeyboardType.Decimal,
             fewerLabel = stringResource(R.string.less_weight),
             moreLabel = stringResource(R.string.more_weight),
-            canLower = asPlan.lighter() != asPlan,
-            canRaise = asPlan.heavier() != asPlan,
+            canLower = numbers.lighter() != numbers,
+            canRaise = numbers.heavier() != numbers,
             onFewer = tap(viewModel::lighter),
             onMore = tap(viewModel::heavier),
-            onStart = { viewModel.startTyping(SetField.Weight) },
+            onStart = { viewModel.startTyping(PlanField.Weight) },
             viewModel = viewModel,
             modifier = Modifier.weight(1f)
         )
@@ -528,11 +518,11 @@ private fun Dials(
             keyboard = KeyboardType.Number,
             fewerLabel = stringResource(R.string.fewer_reps),
             moreLabel = stringResource(R.string.more_reps),
-            canLower = reps == null || asPlan.withReps(reps - 1) != asPlan,
-            canRaise = reps == null || asPlan.withReps(reps + 1) != asPlan,
+            canLower = reps == null || numbers.withReps(reps - 1) != numbers,
+            canRaise = reps == null || numbers.withReps(reps + 1) != numbers,
             onFewer = tap(viewModel::fewerReps),
             onMore = tap(viewModel::moreReps),
-            onStart = { viewModel.startTyping(SetField.Reps) },
+            onStart = { viewModel.startTyping(PlanField.Reps) },
             viewModel = viewModel,
             modifier = Modifier.weight(1f)
         )

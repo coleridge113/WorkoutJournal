@@ -11,6 +11,7 @@ import com.luna.workoutjournal.data.RoomResultRepository
 import com.luna.workoutjournal.data.RoomWorkoutRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.AppDatabase
+import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.ui.LaunchViewModel
 import com.luna.workoutjournal.ui.finish.FinishViewModel
 import com.luna.workoutjournal.ui.navigation.PickerTarget
@@ -19,10 +20,12 @@ import com.luna.workoutjournal.ui.playlists.PlanSaver
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
 import com.luna.workoutjournal.ui.workout.RestAlarm
+import com.luna.workoutjournal.ui.workout.RestMemory
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import com.luna.workoutjournal.ui.workout.WorkoutViewModel
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,16 +40,13 @@ import org.koin.dsl.module
 fun appModule(
     openDatabase: () -> AppDatabase,
     readExerciseList: () -> String,
-    createRestAlarm: () -> RestAlarm
+    createRestAlarm: () -> RestAlarm,
+    createRestMemory: () -> RestMemory
 ) = module {
     // Lives as long as the app: for work that must finish after its screen is gone.
     single { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     single { openDatabase() }
-    single { get<AppDatabase>().settingsDao() }
-    single { get<AppDatabase>().exerciseDao() }
-    single { get<AppDatabase>().playlistDao() }
-    single { get<AppDatabase>().rotationDao() }
-    single { get<AppDatabase>().workoutDao() }
+    single { Today(LocalDate::now) }
     single { ExerciseSeeder(get(), readList = readExerciseList) }
     single<ExerciseRepository> { RoomExerciseRepository(get(), get()) }
     single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
@@ -56,8 +56,9 @@ fun appModule(
         FinishViewModel(workoutId, get(), get(), Instant::now, ZoneId::systemDefault)
     }
     single<RestAlarm> { createRestAlarm() }
-    single { RestTimer(get(), SystemClock::elapsedRealtime) }
-    viewModel { PlaylistsViewModel(get(), get(), get(), get(), get()) }
+    single<RestMemory> { createRestMemory() }
+    single { RestTimer(get(), get(), elapsed = SystemClock::elapsedRealtime) }
+    viewModel { PlaylistsViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { (playlistId: String) ->
         PlaylistViewModel(
             playlistId,

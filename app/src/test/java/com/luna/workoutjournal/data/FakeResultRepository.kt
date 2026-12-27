@@ -6,6 +6,7 @@ import com.luna.workoutjournal.domain.PlaylistRecord
 import java.time.YearMonth
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 
 /** The flows emit nothing until given a value, like a database still loading. */
 class FakeResultRepository : ResultRepository {
@@ -26,6 +27,8 @@ class FakeResultRepository : ResultRepository {
 
     override val records
         get() = if (recordsFailing) flow { fail() } else recordsByPlaylist
+
+    override fun record(playlistId: String) = records.map { it[playlistId] }
 
     override suspend fun result(workoutId: String): FinishedWorkout? {
         if (failing) fail()

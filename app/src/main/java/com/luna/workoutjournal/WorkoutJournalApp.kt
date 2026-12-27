@@ -11,6 +11,7 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.MIGRATION_1_2
 import com.luna.workoutjournal.di.appModule
 import com.luna.workoutjournal.notification.AndroidRestAlarm
+import com.luna.workoutjournal.notification.SavedRestMemory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -49,9 +50,12 @@ class WorkoutJournalApp : Application() {
         val koin =
             startKoin {
                 modules(
-                    appModule(::openDatabase, ::readExerciseList) {
-                        AndroidRestAlarm(this@WorkoutJournalApp)
-                    }
+                    appModule(
+                        ::openDatabase,
+                        ::readExerciseList,
+                        createRestAlarm = { AndroidRestAlarm(this@WorkoutJournalApp) },
+                        createRestMemory = { SavedRestMemory(this@WorkoutJournalApp) }
+                    )
                 )
             }.koin
 

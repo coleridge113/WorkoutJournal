@@ -19,9 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,7 +31,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.DayName
@@ -45,19 +41,16 @@ import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.dayName
 import com.luna.workoutjournal.domain.volumeKgText
 import com.luna.workoutjournal.ui.components.HeatSquares
+import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.ScreenColumn
 import com.luna.workoutjournal.ui.components.ScreenTitle
+import com.luna.workoutjournal.ui.components.dayAndMonth
+import com.luna.workoutjournal.ui.components.weekdayName
 import com.luna.workoutjournal.ui.theme.Raised
 import com.luna.workoutjournal.ui.theme.archivo
 import com.luna.workoutjournal.ui.workout.StartWorkoutHost
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import org.koin.compose.viewmodel.koinViewModel
-
-// The app's words are English, so its dates are too.
-private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
-private val shortDate = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
 @Composable
 fun PlaylistsScreen(
@@ -69,12 +62,6 @@ fun PlaylistsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val content = state.content
-    var today by remember { mutableStateOf(LocalDate.now()) }
-    // Back from another app, the day may have changed.
-    LifecycleStartEffect(Unit) {
-        today = LocalDate.now()
-        onStopOrDispose {}
-    }
 
     ScreenColumn(modifier, spacing = 20.dp) {
         ScreenTitle(stringResource(R.string.tab_playlists)) {
@@ -94,7 +81,7 @@ fun PlaylistsScreen(
                         PlaylistRow(
                             playlist = playlist,
                             record = content.records[playlist.id],
-                            today = today,
+                            today = content.today,
                             isNext = playlist.id == nextId,
                             onClick = { onOpenPlaylist(playlist.id) },
                             onStart = { viewModel.starter.start(playlist.id, playlist.name) }
@@ -242,8 +229,8 @@ private fun withLast(about: String, last: DayWorkout, today: LocalDate): String 
     val total = volumeKgText(last.volumeGrams)
     val format = when (dayName(last.date, today)) {
         DayName.TODAY -> return stringResource(R.string.last_today, about, total)
-        DayName.WEEKDAY -> weekday
-        DayName.DATE -> shortDate
+        DayName.WEEKDAY -> weekdayName
+        DayName.DATE -> dayAndMonth
     }
     return stringResource(R.string.last_on, about, total, format.format(last.date))
 }

@@ -14,14 +14,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.ui.AppShell
 import com.luna.workoutjournal.ui.LaunchUiState
 import com.luna.workoutjournal.ui.LaunchViewModel
 import com.luna.workoutjournal.ui.splash.SplashHost
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
+import org.koin.android.ext.android.inject
 import org.koin.compose.viewmodel.koinViewModel
 
 class MainActivity : ComponentActivity() {
+    private val today: Today by inject()
+
+    override fun onStart() {
+        super.onStart()
+        today.refresh()
+    }
+
     // The app is laid out for one text size. Set here, so dialogs and sheets get it too.
     override fun attachBaseContext(newBase: Context) {
         val fixed = Configuration(newBase.resources.configuration).apply { fontScale = 1f }

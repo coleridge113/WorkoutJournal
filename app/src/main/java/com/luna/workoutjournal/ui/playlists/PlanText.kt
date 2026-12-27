@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalResources
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.formatKg
 import com.luna.workoutjournal.domain.parseKg
-import java.math.BigDecimal
 
 /** The words a plan is written with, so tests can write one without Android. */
 interface PlanWords {
@@ -57,10 +57,6 @@ private class ResourcePlanWords(private val resources: Resources) : PlanWords {
     override fun bodyWeightAdded(plan: String, kg: String) =
         resources.getString(R.string.plan_body_weight_added, plan, kg)
 }
-
-/** Grams as kilograms, with no more decimals than they need. */
-fun formatKg(grams: Long): String =
-    BigDecimal.valueOf(grams).movePointLeft(3).stripTrailingZeros().toPlainString()
 
 /** The numbers of a plan, each of which can be typed. */
 enum class PlanField { Sets, Reps, Weight }

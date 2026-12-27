@@ -18,8 +18,7 @@ class FakeExerciseRepository : ExerciseRepository {
 
     val shares = mutableListOf<Pair<String, Int>>()
 
-    /** Every call to [addToPlaylist] and [createOwn]. */
-    val adds = mutableListOf<Pair<List<String>, Map<String, Int>>>()
+    /** Every call to [createOwn]. */
     val creates = mutableListOf<Exercise>()
 
     var loads = 0
@@ -46,16 +45,6 @@ class FakeExerciseRepository : ExerciseRepository {
         loads++
         save()
         show(*builtIn.toTypedArray())
-    }
-
-    override suspend fun addToPlaylist(
-        playlistId: String,
-        exerciseIds: List<String>,
-        shares: Map<String, Int>
-    ): Boolean {
-        adds += exerciseIds.toList() to shares.toMap()
-        save()
-        return true
     }
 
     override suspend fun createOwn(name: String, muscle: String, sharePercent: Int): CreateResult {

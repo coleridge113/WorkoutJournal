@@ -1,6 +1,5 @@
 package com.luna.workoutjournal.ui.playlists
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,7 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.luna.workoutjournal.R
-import com.luna.workoutjournal.domain.NameCheck
+import com.luna.workoutjournal.ui.components.nameError
 
 /** Asks for a name, and says why it couldn't be saved. */
 @Composable
@@ -81,17 +80,3 @@ fun NameDialog(
         }
     )
 }
-
-/** Why a name wasn't saved, or null. [taken] is the message for a name already in use. */
-@Composable
-internal fun nameError(problem: NameCheck?, failed: Boolean, @StringRes taken: Int): String? =
-    when {
-        failed -> stringResource(R.string.save_failed)
-
-        else -> when (problem) {
-            NameCheck.Blank -> stringResource(R.string.name_blank)
-            NameCheck.TooLong -> stringResource(R.string.name_too_long)
-            is NameCheck.Taken -> stringResource(taken, problem.existing)
-            is NameCheck.Ok, null -> null
-        }
-    }

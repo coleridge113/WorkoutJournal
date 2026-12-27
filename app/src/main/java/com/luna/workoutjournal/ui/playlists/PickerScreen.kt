@@ -24,7 +24,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,17 +49,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Exercise
+import com.luna.workoutjournal.ui.components.SaveFailed
+import com.luna.workoutjournal.ui.components.chipColors
 import com.luna.workoutjournal.ui.navigation.PickerTarget
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** Ticks exercises to add to a list, or the one to swap in: [onSwapped] then names it. */
+/** Ticks exercises to add to a list, or the one to swap in. */
 @Composable
 fun PickerScreen(
     target: PickerTarget,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    onSwapped: (String) -> Unit = {},
     viewModel: PickerViewModel = koinViewModel { parametersOf(target) }
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -77,7 +77,6 @@ fun PickerScreen(
     LaunchedEffect(state.goBack) {
         if (state.goBack) {
             viewModel.wentBack()
-            if (swapping) onSwapped(state.ticked.single())
             onBack()
         }
     }
@@ -221,13 +220,6 @@ fun MuscleChip(
         colors = chipColors()
     )
 }
-
-/** A chip that is filled while selected. */
-@Composable
-internal fun chipColors() = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = MaterialTheme.colorScheme.primary,
-    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-)
 
 @Composable
 private fun PickerRow(exercise: Exercise, added: Boolean, ticked: Boolean, onToggle: () -> Unit) {

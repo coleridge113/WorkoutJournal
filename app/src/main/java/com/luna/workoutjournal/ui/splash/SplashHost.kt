@@ -5,7 +5,7 @@ import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
@@ -31,9 +31,6 @@ private const val PLATE_MILLIS = 420
 private const val INNER_DELAY_MILLIS = 150
 private const val OUTER_DELAY_MILLIS = 330
 private const val FADE_MILLIS = 200
-
-// CSS ease-out.
-private val EaseOut = CubicBezierEasing(0f, 0f, 0.58f, 1f)
 
 /**
  * Shows the splash over [content] on a fresh start, until it has played and [ready] is true.

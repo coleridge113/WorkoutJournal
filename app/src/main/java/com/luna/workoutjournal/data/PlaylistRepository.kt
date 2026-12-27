@@ -5,6 +5,7 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.PlaylistDetailRow
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
+import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistSummary
@@ -16,6 +17,8 @@ import com.luna.workoutjournal.domain.nextAfterRemovingPlaylist
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class PlaylistDetail(val id: String, val name: String, val exercises: List<PlaylistEntry>)
 
@@ -33,6 +36,9 @@ interface PlaylistRepository {
 
     val rotation: Flow<List<RotationEntry>>
 
+    /** The rest of an exercise that plans none of its own. */
+    val defaultRestSeconds: Flow<Int>
+
     /** Null once the playlist is deleted. */
     fun playlist(id: String): Flow<PlaylistDetail?>
 
@@ -49,6 +55,17 @@ interface PlaylistRepository {
      * without sets is dropped with it.
      */
     suspend fun delete(id: String): Boolean
+
+    /**
+     * Saves the answered [shares] and adds [exerciseIds] to the end of the
+     * playlist in that order, skipping any already there. False, changing
+     * nothing, if a share would still be unknown.
+     */
+    suspend fun addExercises(
+        playlistId: String,
+        exerciseIds: List<String>,
+        shares: Map<String, Int>
+    ): Boolean
 
     /**
      * Saves the exercises in the order of [exerciseIds]. Ids not in the playlist are
@@ -71,9 +88,18 @@ class RoomPlaylistRepository(
     private val settings = database.settingsDao()
     private val workouts = database.workoutDao()
 
+    /**
+     * Room moves a write to another thread before it queues, so two orders saved
+     * close together could land reversed. This is taken first, and is fair.
+     */
+    private val ordering = Mutex()
+
     override val playlists: Flow<List<PlaylistSummary>> get() = dao.summaries()
 
     override val rotation: Flow<List<RotationEntry>> get() = rotationDao.entries()
+
+    override val defaultRestSeconds: Flow<Int>
+        get() = settings.defaultRest().map { it ?: DEFAULT_REST_SECONDS }
 
     override fun playlist(id: String): Flow<PlaylistDetail?> = dao.detail(id).map { rows ->
         rows.firstOrNull()?.let { first ->
@@ -132,13 +158,26 @@ class RoomPlaylistRepository(
         }
     }
 
+    override suspend fun addExercises(
+        playlistId: String,
+        exerciseIds: List<String>,
+        shares: Map<String, Int>
+    ): Boolean = database.withWriteTransaction {
+        val entries = dao.exercises(playlistId).map { ListEntry(it.exerciseId, it.position) }
+        database.exerciseDao().appendNew(entries, exerciseIds, shares) { added, start ->
+            dao.addExercises(playlistId, added, start)
+        }
+    }
+
     override suspend fun reorder(playlistId: String, exerciseIds: List<String>) {
-        database.withWriteTransaction {
-            dao.exercises(playlistId)
-                .inOrder(exerciseIds) { it.exerciseId }
-                .forEachIndexed { position, entry ->
-                    if (entry.position != position) dao.setPosition(entry.id, position)
-                }
+        ordering.withLock {
+            database.withWriteTransaction {
+                dao.exercises(playlistId)
+                    .inOrder(exerciseIds) { it.exerciseId }
+                    .forEachIndexed { position, entry ->
+                        if (entry.position != position) dao.setPosition(entry.id, position)
+                    }
+            }
         }
     }
 
