@@ -49,6 +49,8 @@ data class Correction(
     val sharePercent: Int,
     val weightGrams: Long?,
     val reps: Int?,
+    /** The weight as the set was saved, which typing it back returns. */
+    val loggedWeightGrams: Long,
     val saving: Boolean = false,
     val failed: Boolean = false
 ) {

@@ -6,9 +6,13 @@ import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.Goal
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.SetValues
+import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.domain.WeightUnit.KG
+import com.luna.workoutjournal.domain.WeightUnit.LBS
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.playlists.PlanField
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
@@ -108,7 +112,7 @@ class WorkoutViewModelTest {
     private val logButton = MainButton.Log(1, enabled = true)
 
     private fun WorkoutViewModel.type(field: PlanField, text: String) {
-        startTyping(field)
+        startTyping(field, KG)
         typed(text)
         commitTyped()
     }
@@ -137,7 +141,7 @@ class WorkoutViewModelTest {
     fun `after logging, weight follows today and reps follow last time`() = test {
         show(bench, fly)
         val viewModel = opened()
-        viewModel.heavier()
+        viewModel.heavier(KG)
 
         viewModel.log()
         show(bench.logged(set(1, 62_500, 10)), fly)
@@ -170,13 +174,13 @@ class WorkoutViewModelTest {
         viewModel.type(PlanField.Reps, "500")
         assertEquals(1_000_000L to 100, viewModel.numbers)
 
-        viewModel.heavier()
+        viewModel.heavier(KG)
         viewModel.moreReps()
         assertEquals(1_000_000L to 100, viewModel.numbers)
 
         viewModel.type(PlanField.Weight, "0")
         viewModel.type(PlanField.Reps, "0")
-        viewModel.lighter()
+        viewModel.lighter(KG)
         viewModel.fewerReps()
         assertEquals(0L to 1, viewModel.numbers)
     }
@@ -185,7 +189,7 @@ class WorkoutViewModelTest {
     fun `a number still being typed is what gets logged`() = test {
         show(bench)
         val viewModel = opened()
-        viewModel.startTyping(PlanField.Weight)
+        viewModel.startTyping(PlanField.Weight, KG)
         viewModel.typed("70")
 
         viewModel.log()
@@ -198,7 +202,7 @@ class WorkoutViewModelTest {
         show(fly.copy(plan = Plan()))
         val viewModel = opened()
 
-        viewModel.startTyping(PlanField.Weight)
+        viewModel.startTyping(PlanField.Weight, KG)
         viewModel.typed("60")
 
         assertEquals(logButton, viewModel.shown.button)
@@ -211,7 +215,7 @@ class WorkoutViewModelTest {
         assertEquals(null to null, viewModel.numbers)
         assertEquals(MainButton.Log(1, enabled = false), viewModel.shown.button)
 
-        viewModel.heavier()
+        viewModel.heavier(KG)
         assertEquals(MainButton.Log(1, enabled = false), viewModel.shown.button)
         viewModel.log()
         assertTrue(workouts.writes.isEmpty())
@@ -569,7 +573,7 @@ class WorkoutViewModelTest {
         viewModel.moreReps()
 
         viewModel.openCorrection(1)
-        viewModel.correctionHeavier()
+        viewModel.correctionHeavier(KG)
         viewModel.correctionFewerReps()
         viewModel.saveCorrection()
         show(bench.logged(first.copy(weightGrams = 62_500, reps = 9)))
@@ -586,13 +590,13 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection(1)
 
-        viewModel.correctionTyped(PlanField.Weight, "")
+        viewModel.correctionTyped(PlanField.Weight, "", KG)
         assertFalse(viewModel.state.correction!!.canSave)
         viewModel.saveCorrection()
         assertTrue(workouts.writes.isEmpty())
 
-        viewModel.correctionTyped(PlanField.Weight, "5000")
-        viewModel.correctionTyped(PlanField.Reps, "500")
+        viewModel.correctionTyped(PlanField.Weight, "5000", KG)
+        viewModel.correctionTyped(PlanField.Reps, "500", KG)
         viewModel.saveCorrection()
 
         assertEquals(listOf("correctSet set1 1000000 100"), workouts.writes)
@@ -1157,5 +1161,196 @@ class WorkoutViewModelTest {
 
         show(fly.logged(set(1, 15_000, 12), set(2, 15_000, 12)))
         assertNull(opened().restLeft)
+    }
+
+    /** A set of 62,500 g is planned, which is 137.8 lb as shown. */
+    private val press = exercise("press", plan = Plan(weightGrams = 62_500))
+
+    /** 63,503 g is 140 lb, and 63.5 kg as shown. */
+    private val curl = exercise("curl", plan = Plan(weightGrams = 63_503))
+
+    /** The weight box tapped, which reports what it shows, and left or not. */
+    private fun WorkoutViewModel.tapWeight(shown: String, unit: WeightUnit) {
+        startTyping(PlanField.Weight, unit)
+        typed(shown)
+    }
+
+    private val WorkoutViewModel.correcting get() = state.correction!!.weightGrams!!
+
+    @Test
+    fun `a weight tapped and left in pounds is logged with its exact grams`() = test {
+        show(press)
+        val viewModel = opened()
+
+        viewModel.tapWeight("137.8", LBS)
+        viewModel.commitTyped()
+        viewModel.log()
+
+        assertEquals(listOf("logSet workout press 1 62500 10"), workouts.writes)
+    }
+
+    @Test
+    fun `logging with the box open in pounds keeps the exact grams`() = test {
+        show(press)
+        val viewModel = opened()
+
+        viewModel.tapWeight("137.8", LBS)
+        assertEquals(62_500L, viewModel.shown.weightGrams)
+        viewModel.log()
+
+        assertEquals(listOf("logSet workout press 1 62500 10"), workouts.writes)
+    }
+
+    @Test
+    fun `a correction focused and saved in pounds keeps the exact grams`() = test {
+        show(press.logged(set(1, 62_500, 10)))
+        val viewModel = opened()
+        viewModel.openCorrection(1)
+
+        viewModel.correctionTyped(PlanField.Weight, "137.8", LBS)
+        viewModel.saveCorrection()
+
+        assertEquals(listOf("correctSet set1 62500 10"), workouts.writes)
+    }
+
+    @Test
+    fun `typing back what was saved in pounds returns the exact grams`() = test {
+        show(press.logged(set(1, 62_500, 10)))
+        val viewModel = opened()
+        viewModel.openCorrection(1)
+
+        viewModel.correctionTyped(PlanField.Weight, "140", LBS)
+        assertEquals(63_503L, viewModel.correcting)
+        listOf("1", "13", "137", "137.", "137.8").forEach {
+            viewModel.correctionTyped(PlanField.Weight, it, LBS)
+        }
+        viewModel.saveCorrection()
+
+        assertEquals(listOf("correctSet set1 62500 10"), workouts.writes)
+    }
+
+    @Test
+    fun `a set steps to the next 5 pounds`() = test {
+        show(press)
+        val viewModel = opened()
+
+        viewModel.heavier(LBS)
+        assertEquals(63_503L, viewModel.shown.weightGrams)
+        viewModel.lighter(LBS)
+
+        assertEquals("135", formatWeight(viewModel.shown.weightGrams!!, LBS))
+    }
+
+    @Test
+    fun `a correction steps to the next 5 pounds`() = test {
+        show(press.logged(set(1, 62_500, 10)))
+        val viewModel = opened()
+        viewModel.openCorrection(1)
+
+        viewModel.correctionHeavier(LBS)
+        assertEquals(63_503L, viewModel.correcting)
+        viewModel.correctionLighter(LBS)
+
+        assertEquals("135", formatWeight(viewModel.correcting, LBS))
+    }
+
+    @Test
+    fun `typing that started in pounds is read in pounds`() = test {
+        show(press)
+        val viewModel = opened()
+
+        viewModel.tapWeight("140", LBS)
+        viewModel.commitTyped()
+        viewModel.log()
+
+        assertEquals(listOf("logSet workout press 1 63503 10"), workouts.writes)
+    }
+
+    @Test
+    fun `a blank weight stays blank in pounds`() = test {
+        show(exercise("row"))
+        val viewModel = opened()
+
+        viewModel.tapWeight("", LBS)
+        viewModel.commitTyped()
+        viewModel.lighter(LBS)
+
+        assertNull(viewModel.shown.weightGrams)
+    }
+
+    @Test
+    fun `pounds stop at 1000 kg`() = test {
+        show(press)
+        val viewModel = opened()
+
+        viewModel.tapWeight("5000", LBS)
+        viewModel.commitTyped()
+        viewModel.heavier(LBS)
+        assertEquals(1_000_000L, viewModel.shown.weightGrams)
+
+        viewModel.tapWeight("2204.6", LBS)
+        viewModel.commitTyped()
+        assertEquals(1_000_000L, viewModel.shown.weightGrams)
+    }
+
+    @Test
+    fun `a weight tapped and left in kg is logged with its exact grams`() = test {
+        show(curl)
+        val viewModel = opened()
+
+        viewModel.tapWeight("63.5", KG)
+        viewModel.commitTyped()
+        viewModel.log()
+
+        assertEquals(listOf("logSet workout curl 1 63503 10"), workouts.writes)
+    }
+
+    @Test
+    fun `logging with the box open in kg keeps the exact grams`() = test {
+        show(curl)
+        val viewModel = opened()
+
+        viewModel.tapWeight("63.5", KG)
+        viewModel.log()
+
+        assertEquals(listOf("logSet workout curl 1 63503 10"), workouts.writes)
+    }
+
+    @Test
+    fun `a correction focused and saved in kg keeps the exact grams`() = test {
+        show(curl.logged(set(1, 63_503, 10)))
+        val viewModel = opened()
+        viewModel.openCorrection(1)
+
+        viewModel.correctionTyped(PlanField.Weight, "63.5", KG)
+        viewModel.saveCorrection()
+
+        assertEquals(listOf("correctSet set1 63503 10"), workouts.writes)
+    }
+
+    @Test
+    fun `typing back what was saved in kg returns the exact grams`() = test {
+        show(curl.logged(set(1, 63_503, 10)))
+        val viewModel = opened()
+        viewModel.openCorrection(1)
+
+        viewModel.correctionTyped(PlanField.Weight, "70", KG)
+        viewModel.correctionTyped(PlanField.Weight, "63.5", KG)
+        viewModel.saveCorrection()
+
+        assertEquals(listOf("correctSet set1 63503 10"), workouts.writes)
+    }
+
+    @Test
+    fun `a set and a correction step 2,5 kg from the number shown`() = test {
+        show(curl.logged(set(1, 63_503, 10)))
+        val viewModel = opened()
+
+        viewModel.heavier(KG)
+        assertEquals(66_000L, viewModel.shown.weightGrams)
+
+        viewModel.openCorrection(1)
+        viewModel.correctionLighter(KG)
+        assertEquals(61_000L, viewModel.correcting)
     }
 }

@@ -13,6 +13,7 @@ import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistRecord
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.StartState
 import com.luna.workoutjournal.ui.workout.StartWorkout
@@ -52,7 +53,7 @@ data class PlaylistUiState(
 )
 
 /** A number being typed. [text] is null until the field reports it. */
-private data class Typing(val field: PlanField, val text: String? = null)
+private data class Typing(val field: PlanField, val unit: WeightUnit, val text: String? = null)
 
 private data class Screen(
     val openId: String? = null,
@@ -169,16 +170,17 @@ class PlaylistViewModel(
 
     fun moreReps() = step { it.withReps((it.reps ?: 0) + 1) }
 
-    fun lighter() = step(Plan::lighter)
+    fun lighter(unit: WeightUnit) = step { it.lighter(unit) }
 
-    fun heavier() = step(Plan::heavier)
+    fun heavier(unit: WeightUnit) = step { it.heavier(unit) }
 
     fun shorterRest() = step { it.shorterRest(defaultRest) }
 
     fun longerRest() = step { it.longerRest(defaultRest) }
 
-    fun startTyping(field: PlanField) {
-        screen.update { it.copy(typing = Typing(field)) }
+    /** [unit] is the one the box shows, so what is typed in it is read in it. */
+    fun startTyping(field: PlanField, unit: WeightUnit) {
+        screen.update { it.copy(typing = Typing(field, unit)) }
     }
 
     fun typed(text: String) {
@@ -189,7 +191,7 @@ class PlaylistViewModel(
         val typing = screen.value.typing ?: return
         screen.update { it.copy(typing = null) }
         val text = typing.text ?: return
-        change { typedPlan(it, typing.field, text) }
+        change { typedPlan(it, typing.field, text, typing.unit) }
     }
 
     /** A button's tap, after whatever was being typed. */

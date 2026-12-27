@@ -100,6 +100,7 @@
     <string name="sets">Sets</string>
     <string name="reps">Reps</string>
     <string name="weight_kg">Weight (kg)</string>
+    <string name="weight_lb">Weight (lb)</string>
     <string name="blank_value">–</string>
     <string name="fewer_sets">Fewer sets</string>
     <string name="more_sets">More sets</string>
@@ -170,7 +171,9 @@
     <string name="set_body">Body × %1$d</string>
     <string name="set_body_added">Body + %1$s × %2$d</string>
     <string name="kg">kg</string>
+    <string name="lb">lb</string>
     <string name="added_kg">Added kg</string>
+    <string name="added_lb">Added lb</string>
     <string name="undo_last_set">Undo last set</string>
     <string name="rest_left">Rest %1$s</string>
     <string name="skip_rest">Skip</string>
@@ -184,7 +187,8 @@
     <string name="add_body_weight">Add your body weight</string>
     <string name="change_body_weight">Change your body weight</string>
     <string name="body_weight_question">What\'s your body weight?</string>
-    <string name="body_weight_range">20 to 300 kg</string>
+    <string name="body_weight_range_kg">20 to 300 kg</string>
+    <string name="body_weight_range_lb">45 to 660 lb</string>
     <string name="workout_menu">Workout options</string>
     <plurals name="finish_with_sets_left">
         <item quantity="one">Finish with %1$d set left?</item>

@@ -4,6 +4,7 @@ import com.luna.workoutjournal.domain.ExerciseProgress
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.nextSetNumber
@@ -109,12 +110,17 @@ internal fun WorkoutExercise.numbers(screen: Screen): PreFill {
     )
     // What is in a box being typed counts already, so the log button follows it.
     val typing = screen.typing?.takeIf { it.exerciseId == exerciseId }
-    return typing?.text?.let { numbers.typed(typing.field, it) } ?: numbers
+    return typing?.text?.let { numbers.typed(typing.field, it, typing.unit) } ?: numbers
 }
 
-/** What [text], typed into [field], makes of these numbers. */
-internal fun PreFill.typed(field: PlanField, text: String): PreFill {
-    val plan = typedPlan(Plan(reps = reps, weightGrams = weightGrams), field, text)
+/** What [text], typed into [field] in [unit], makes of these numbers. */
+internal fun PreFill.typed(
+    field: PlanField,
+    text: String,
+    unit: WeightUnit,
+    logged: Long? = null
+): PreFill {
+    val plan = typedPlan(Plan(reps = reps, weightGrams = weightGrams), field, text, unit, logged)
     return PreFill(plan.weightGrams, plan.reps)
 }
 

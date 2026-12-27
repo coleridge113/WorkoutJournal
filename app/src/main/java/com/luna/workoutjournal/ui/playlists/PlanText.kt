@@ -5,8 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalResources
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.formatKg
-import com.luna.workoutjournal.domain.parseKg
+import com.luna.workoutjournal.domain.readWeight
 
 /** The words a plan is written with, so tests can write one without Android. */
 interface PlanWords {
@@ -63,9 +64,17 @@ enum class PlanField { Sets, Reps, Weight }
 
 /**
  * [plan] with a typed number, taken to the nearest limit. An empty weight is
- * blank; empty sets or reps, and anything unreadable, change nothing.
+ * blank; empty sets or reps, and anything unreadable, change nothing. A weight
+ * is read in [unit], and one that reads as [logged] or the present weight does
+ * is that weight.
  */
-fun typedPlan(plan: Plan, field: PlanField, text: String): Plan = when (field) {
+fun typedPlan(
+    plan: Plan,
+    field: PlanField,
+    text: String,
+    unit: WeightUnit,
+    logged: Long? = null
+): Plan = when (field) {
     PlanField.Sets -> wholeNumber(text)?.let(plan::withSets) ?: plan
 
     PlanField.Reps -> wholeNumber(text)?.let(plan::withReps) ?: plan
@@ -74,7 +83,7 @@ fun typedPlan(plan: Plan, field: PlanField, text: String): Plan = when (field) {
         if (text.isBlank()) {
             plan.withWeight(null)
         } else {
-            parseKg(text)?.let(plan::withWeight) ?: plan
+            readWeight(text, unit, logged, plan.weightGrams)?.let(plan::withWeight) ?: plan
         }
 }
 

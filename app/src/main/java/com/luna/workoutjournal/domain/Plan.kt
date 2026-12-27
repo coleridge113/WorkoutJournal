@@ -7,7 +7,6 @@ import com.luna.workoutjournal.domain.shorterRest as oneStepShorter
 private val SETS = 1..20
 private val REPS = 1..100
 private val WEIGHT_GRAMS = 0L..1_000_000L
-private const val WEIGHT_STEP_GRAMS = 2_500L
 
 /**
  * What an exercise in a playlist plans for the first time it is done. A null
@@ -25,10 +24,10 @@ data class Plan(
 
     fun withWeight(grams: Long?): Plan = copy(weightGrams = grams?.coerceIn(WEIGHT_GRAMS))
 
-    fun heavier(): Plan = withWeight((weightGrams ?: 0) + WEIGHT_STEP_GRAMS)
+    fun heavier(unit: WeightUnit): Plan = withWeight(heavier(weightGrams, unit))
 
     /** A blank weight stays blank. */
-    fun lighter(): Plan = withWeight(weightGrams?.minus(WEIGHT_STEP_GRAMS))
+    fun lighter(unit: WeightUnit): Plan = withWeight(lighter(weightGrams, unit))
 
     fun withRest(seconds: Int?): Plan = copy(restSeconds = seconds?.coerceIn(REST_SECONDS))
 
@@ -38,6 +37,3 @@ data class Plan(
     fun shorterRest(defaultRest: Int): Plan =
         withRest(oneStepShorter(restLength(restSeconds, defaultRest)))
 }
-
-/** Typed kilograms as grams, or null if it isn't a number. The limits are [Plan]'s. */
-fun parseKg(text: String): Long? = readWeight(text, WeightUnit.KG)

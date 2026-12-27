@@ -21,14 +21,17 @@ import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.domain.Plan
-import com.luna.workoutjournal.domain.formatKg
+import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.domain.restLength
 import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.Caption
+import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NumberRow
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepRow
 import com.luna.workoutjournal.ui.components.tap
+import com.luna.workoutjournal.ui.components.weightLabel
 import com.luna.workoutjournal.ui.theme.Destructive
 import com.luna.workoutjournal.ui.workout.formatRest
 
@@ -41,6 +44,7 @@ fun ExercisePanel(
     viewModel: PlaylistViewModel
 ) {
     val plan = exercise.plan
+    val unit = LocalWeightUnit.current
     AppSheet(title = exercise.name, onDismiss = viewModel::closePanel) {
         // The sheet is its own window, so it has its own focus.
         val focus = LocalFocusManager.current
@@ -56,6 +60,7 @@ fun ExercisePanel(
             canRaise = plan.withSets(plan.sets + 1) != plan,
             onFewer = focus.tap(viewModel::fewerSets),
             onMore = focus.tap(viewModel::moreSets),
+            unit = unit,
             viewModel = viewModel
         )
         PlanRow(
@@ -68,18 +73,20 @@ fun ExercisePanel(
             canRaise = plan.withReps((plan.reps ?: 0) + 1) != plan,
             onFewer = focus.tap(viewModel::fewerReps),
             onMore = focus.tap(viewModel::moreReps),
+            unit = unit,
             viewModel = viewModel
         )
         PlanRow(
-            label = stringResource(R.string.weight_kg),
-            value = plan.weightGrams?.let(::formatKg).orEmpty(),
+            label = stringResource(weightLabel(unit)),
+            value = plan.weightGrams?.let { formatWeight(it, unit) }.orEmpty(),
             field = PlanField.Weight,
             fewerLabel = stringResource(R.string.less_weight),
             moreLabel = stringResource(R.string.more_weight),
-            canLower = plan.lighter() != plan,
-            canRaise = plan.heavier() != plan,
-            onFewer = focus.tap(viewModel::lighter),
-            onMore = focus.tap(viewModel::heavier),
+            canLower = plan.lighter(unit) != plan,
+            canRaise = plan.heavier(unit) != plan,
+            onFewer = focus.tap { viewModel.lighter(unit) },
+            onMore = focus.tap { viewModel.heavier(unit) },
+            unit = unit,
             viewModel = viewModel
         )
         Caption(stringResource(R.string.plan_note))
@@ -156,6 +163,7 @@ private fun PlanRow(
     canRaise: Boolean,
     onFewer: () -> Unit,
     onMore: () -> Unit,
+    unit: WeightUnit,
     viewModel: PlaylistViewModel
 ) {
     NumberRow(
@@ -168,7 +176,7 @@ private fun PlanRow(
         canRaise = canRaise,
         onFewer = onFewer,
         onMore = onMore,
-        onStart = { viewModel.startTyping(field) },
+        onStart = { viewModel.startTyping(field, unit) },
         onType = viewModel::typed,
         onCommit = viewModel::commitTyped
     )

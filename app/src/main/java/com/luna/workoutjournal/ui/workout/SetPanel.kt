@@ -12,11 +12,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.PreFill
-import com.luna.workoutjournal.domain.formatKg
+import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.components.AppSheet
+import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NumberRow
 import com.luna.workoutjournal.ui.components.SaveFailed
+import com.luna.workoutjournal.ui.components.addedWeightLabel
 import com.luna.workoutjournal.ui.components.tap
+import com.luna.workoutjournal.ui.components.weightLabel
 import com.luna.workoutjournal.ui.playlists.PlanField
 
 /** A logged set's weight and reps, saved by the button. */
@@ -25,6 +28,7 @@ fun SetPanel(correction: Correction, viewModel: WorkoutViewModel) {
     val weight = correction.weightGrams
     val reps = correction.reps
     val numbers = PreFill(weight, reps)
+    val unit = LocalWeightUnit.current
     AppSheet(
         title = stringResource(R.string.set_number, correction.setNumber),
         onDismiss = viewModel::closeCorrection
@@ -34,18 +38,18 @@ fun SetPanel(correction: Correction, viewModel: WorkoutViewModel) {
 
         NumberRow(
             label = stringResource(
-                if (correction.sharePercent > 0) R.string.added_kg else R.string.weight_kg
+                if (correction.sharePercent > 0) addedWeightLabel(unit) else weightLabel(unit)
             ),
-            value = weight?.let(::formatKg).orEmpty(),
+            value = weight?.let { formatWeight(it, unit) }.orEmpty(),
             keyboard = KeyboardType.Decimal,
             fewerLabel = stringResource(R.string.less_weight),
             moreLabel = stringResource(R.string.more_weight),
-            canLower = numbers.lighter() != numbers,
-            canRaise = numbers.heavier() != numbers,
-            onFewer = focus.tap(viewModel::correctionLighter),
-            onMore = focus.tap(viewModel::correctionHeavier),
+            canLower = numbers.lighter(unit) != numbers,
+            canRaise = numbers.heavier(unit) != numbers,
+            onFewer = focus.tap { viewModel.correctionLighter(unit) },
+            onMore = focus.tap { viewModel.correctionHeavier(unit) },
             onStart = {},
-            onType = { viewModel.correctionTyped(PlanField.Weight, it) },
+            onType = { viewModel.correctionTyped(PlanField.Weight, it, unit) },
             onCommit = {}
         )
         NumberRow(
@@ -59,7 +63,7 @@ fun SetPanel(correction: Correction, viewModel: WorkoutViewModel) {
             onFewer = focus.tap(viewModel::correctionFewerReps),
             onMore = focus.tap(viewModel::correctionMoreReps),
             onStart = {},
-            onType = { viewModel.correctionTyped(PlanField.Reps, it) },
+            onType = { viewModel.correctionTyped(PlanField.Reps, it, unit) },
             onCommit = {}
         )
         if (correction.failed) SaveFailed()
