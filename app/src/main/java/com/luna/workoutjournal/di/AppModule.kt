@@ -22,6 +22,7 @@ import com.luna.workoutjournal.ui.history.HistoryViewModel
 import com.luna.workoutjournal.ui.home.HomeSource
 import com.luna.workoutjournal.ui.home.HomeViewModel
 import com.luna.workoutjournal.ui.navigation.PickerTarget
+import com.luna.workoutjournal.ui.past.PastWorkoutViewModel
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlanSaver
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
@@ -90,6 +91,7 @@ fun appModule(
     }
     viewModel { RotationViewModel(get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
+    viewModel { (workoutId: String) -> PastWorkoutViewModel(workoutId, get(), get(), get()) }
     single { WorkoutQueue(get()) }
     viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get()) }
     single<ResultRepository> { RoomResultRepository(get()) }

@@ -3,7 +3,9 @@ package com.luna.workoutjournal.ui.workout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -13,6 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.PreFill
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
@@ -22,17 +25,31 @@ import com.luna.workoutjournal.ui.components.addedWeightLabel
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.components.weightLabel
 import com.luna.workoutjournal.ui.playlists.PlanField
+import com.luna.workoutjournal.ui.theme.Destructive
 
-/** A logged set's weight and reps, saved by the button. */
+/**
+ * A set's weight and reps, saved by the button. With [onRemove] there is also
+ * a way to remove the set.
+ */
 @Composable
-fun SetPanel(correction: Correction, viewModel: WorkoutViewModel) {
+fun SetPanel(
+    correction: Correction,
+    onDismiss: () -> Unit,
+    onLighter: (WeightUnit) -> Unit,
+    onHeavier: (WeightUnit) -> Unit,
+    onFewerReps: () -> Unit,
+    onMoreReps: () -> Unit,
+    onType: (PlanField, String, WeightUnit) -> Unit,
+    onSave: () -> Unit,
+    onRemove: (() -> Unit)? = null
+) {
     val weight = correction.weightGrams
     val reps = correction.reps
     val numbers = PreFill(weight, reps)
     val unit = LocalWeightUnit.current
     AppSheet(
         title = stringResource(R.string.set_number, correction.setNumber),
-        onDismiss = viewModel::closeCorrection
+        onDismiss = onDismiss
     ) {
         // The sheet is its own window, so it has its own focus.
         val focus = LocalFocusManager.current
@@ -53,10 +70,10 @@ fun SetPanel(correction: Correction, viewModel: WorkoutViewModel) {
                 moreLabel = stringResource(R.string.more_weight),
                 canLower = numbers.lighter(unit) != numbers,
                 canRaise = numbers.heavier(unit) != numbers,
-                onFewer = focus.tap { viewModel.correctionLighter(unit) },
-                onMore = focus.tap { viewModel.correctionHeavier(unit) },
+                onFewer = focus.tap { onLighter(unit) },
+                onMore = focus.tap { onHeavier(unit) },
                 onStart = {},
-                onType = { viewModel.correctionTyped(PlanField.Weight, it, unit) },
+                onType = { onType(PlanField.Weight, it, unit) },
                 onCommit = {}
             )
         }
@@ -68,21 +85,32 @@ fun SetPanel(correction: Correction, viewModel: WorkoutViewModel) {
             moreLabel = stringResource(R.string.more_reps),
             canLower = reps == null || numbers.withReps(reps - 1) != numbers,
             canRaise = reps == null || numbers.withReps(reps + 1) != numbers,
-            onFewer = focus.tap(viewModel::correctionFewerReps),
-            onMore = focus.tap(viewModel::correctionMoreReps),
+            onFewer = focus.tap(onFewerReps),
+            onMore = focus.tap(onMoreReps),
             onStart = {},
-            onType = { viewModel.correctionTyped(PlanField.Reps, it, unit) },
+            onType = { onType(PlanField.Reps, it, unit) },
             onCommit = {}
         )
         if (correction.failed) SaveFailed()
         Button(
-            onClick = focus.tap(viewModel::saveCorrection),
+            onClick = focus.tap(onSave),
             enabled = correction.canSave,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
         ) {
             Text(stringResource(R.string.save))
+        }
+        if (onRemove != null) {
+            TextButton(
+                onClick = focus.tap(onRemove),
+                colors = ButtonDefaults.textButtonColors(contentColor = Destructive),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.remove_set))
+            }
         }
     }
 }

@@ -1,0 +1,296 @@
+package com.luna.workoutjournal.ui.past
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.luna.workoutjournal.data.PastWorkoutRepository
+import com.luna.workoutjournal.domain.PastExercise
+import com.luna.workoutjournal.domain.PastWorkout
+import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.domain.nextSetNumber
+import com.luna.workoutjournal.ui.playlists.PlanField
+import com.luna.workoutjournal.ui.workout.Correction
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
+import java.time.LocalDate
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class PastWorkoutUiState(
+    /** Null while loading. Kept once it is gone, so the page leaves with it. */
+    val workout: PastWorkout? = null,
+    /** The workout couldn't be read. */
+    val failed: Boolean = false,
+    /** The workout is gone: close the page, then call [PastWorkoutViewModel.wentBack]. */
+    val goBack: Boolean = false,
+    /** Set while a set is being corrected or added. */
+    val panel: Correction? = null,
+    /** What has to be answered before going on. */
+    val question: PastQuestion? = null,
+    /** A change didn't save, with no panel open to say so. */
+    val saveFailed: Boolean = false,
+    /** Null while loading. */
+    val today: LocalDate? = null
+)
+
+sealed interface PastQuestion {
+    data class RemoveSet(val setId: String, val setNumber: Int) : PastQuestion
+
+    /** The set to remove is the workout's only one, so the workout would go. */
+    data object OnlySet : PastQuestion
+
+    /** Whether to delete the workout and its [setCount] sets. */
+    data class DeleteWorkout(val setCount: Int) : PastQuestion
+}
+
+private sealed interface Read {
+    data object Failed : Read
+
+    /** A null workout is gone. */
+    data class Loaded(val workout: PastWorkout?) : Read
+}
+
+private data class Panel(val exerciseId: String, val correction: Correction)
+
+private data class Screen(
+    val panel: Panel? = null,
+    val question: PastQuestion? = null,
+    val saveFailed: Boolean = false,
+    val wentBack: Boolean = false
+)
+
+/**
+ * One finished workout's page. Writes go through [queue], so leaving doesn't
+ * stop them.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class PastWorkoutViewModel(
+    private val workoutId: String,
+    private val past: PastWorkoutRepository,
+    private val queue: WorkoutQueue,
+    today: Today
+) : ViewModel() {
+    private val screen = MutableStateFlow(Screen())
+    private val attempt = MutableStateFlow(0)
+
+    /** The workout as last read. */
+    private var saved: PastWorkout? = null
+
+    /** A change is being saved, and no other is taken. */
+    private var writing = false
+
+    val uiState: StateFlow<PastWorkoutUiState> =
+        combine(
+            attempt.flatMapLatest { read() }
+                .onEach { if (it is Read.Loaded && it.workout != null) saved = it.workout },
+            screen,
+            today.date,
+            ::state
+        ).stateIn(viewModelScope, SharingStarted.Lazily, PastWorkoutUiState())
+
+    private fun read(): Flow<Read> = past.workout(workoutId)
+        .map<PastWorkout?, Read> { Read.Loaded(it) }
+        .catch { emit(Read.Failed) }
+
+    private fun state(read: Read, screen: Screen, today: LocalDate): PastWorkoutUiState {
+        val gone = read is Read.Loaded && read.workout == null
+        return PastWorkoutUiState(
+            workout = saved,
+            failed = read == Read.Failed,
+            goBack = gone && !screen.wentBack,
+            panel = screen.panel?.correction.takeUnless { gone },
+            question = screen.question.takeUnless { gone },
+            saveFailed = screen.saveFailed,
+            today = today
+        )
+    }
+
+    fun openSet(setId: String) {
+        if (writing) return
+        saved?.exercises?.forEach { exercise ->
+            val set = exercise.sets.firstOrNull { it.id == setId } ?: return@forEach
+            open(
+                exercise,
+                Correction(
+                    set.id,
+                    set.setNumber,
+                    set.sharePercent,
+                    set.weightGrams,
+                    set.reps,
+                    loggedWeightGrams = set.weightGrams
+                )
+            )
+        }
+    }
+
+    /** A missed set starts with the numbers of the exercise's previous one, else its plan. */
+    fun addSet(exerciseId: String) {
+        if (writing) return
+        val exercise = exercise(exerciseId) ?: return
+        val basis = exercise.basis ?: return
+        val previous = exercise.sets.maxByOrNull { it.setNumber }
+        val weight = if (previous == null) exercise.plan.weightGrams else previous.weightGrams
+        open(
+            exercise,
+            Correction(
+                setId = null,
+                setNumber = exercise.nextNumber(),
+                sharePercent = basis.sharePercent,
+                weightGrams = weight,
+                reps = previous?.reps ?: exercise.plan.reps,
+                loggedWeightGrams = weight
+            )
+        )
+    }
+
+    private fun open(exercise: PastExercise, correction: Correction) {
+        screen.update {
+            it.copy(panel = Panel(exercise.exerciseId, correction), saveFailed = false)
+        }
+    }
+
+    fun closePanel() {
+        screen.update { it.copy(panel = null, question = null) }
+    }
+
+    fun lighter(unit: WeightUnit) = edit { it.lighter(unit) }
+
+    fun heavier(unit: WeightUnit) = edit { it.heavier(unit) }
+
+    fun fewerReps() = edit { it.fewerReps() }
+
+    fun moreReps() = edit { it.moreReps() }
+
+    /** [unit] is the one the box shows, so what is typed in it is read in it. */
+    fun typed(field: PlanField, text: String, unit: WeightUnit) =
+        edit { it.typed(field, text, unit) }
+
+    private fun edit(change: (Correction) -> Correction) {
+        screen.update { state ->
+            state.copy(panel = state.panel?.let { it.copy(correction = change(it.correction)) })
+        }
+    }
+
+    fun save() {
+        if (writing) return
+        val panel = screen.value.panel ?: return
+        val correction = panel.correction.takeIf { it.canSave } ?: return
+        val weight = checkNotNull(correction.savedWeightGrams)
+        val reps = checkNotNull(correction.reps)
+        edit { it.copy(saving = true, failed = false) }
+        screen.update { it.copy(saveFailed = false) }
+        write({
+            val setId = correction.setId
+            if (setId == null) {
+                past.addSet(workoutId, panel.exerciseId, correction.setNumber, weight, reps)
+            } else {
+                past.correctSet(setId, weight, reps)
+                true
+            }
+        }) { result ->
+            val taken = result.getOrNull()
+            // The panel may have been closed meanwhile; no other can have opened.
+            if (screen.value.panel == null) {
+                screen.update { it.copy(saveFailed = taken != true) }
+            } else if (taken == true) {
+                screen.update { it.copy(panel = null) }
+            } else {
+                // Refused for its number: the next try takes the one that is free now.
+                val number =
+                    if (taken == false) exercise(panel.exerciseId)?.nextNumber() else null
+                edit {
+                    it.copy(setNumber = number ?: it.setNumber, saving = false, failed = true)
+                }
+            }
+        }
+    }
+
+    fun askRemove() {
+        if (writing) return
+        val correction = screen.value.panel?.correction ?: return
+        val setId = correction.setId ?: return
+        val question =
+            if (setCount() > 1) {
+                PastQuestion.RemoveSet(setId, correction.setNumber)
+            } else {
+                PastQuestion.OnlySet
+            }
+        ask(question)
+    }
+
+    fun remove() {
+        if (writing) return
+        val question = screen.value.question as? PastQuestion.RemoveSet ?: return
+        closeQuestion()
+        screen.update { it.copy(saveFailed = false) }
+        write({ past.removeSet(question.setId) }) { result ->
+            screen.update {
+                when (result.getOrNull()) {
+                    true -> it.copy(panel = null)
+
+                    // It has become the only set.
+                    false -> it.copy(question = PastQuestion.OnlySet)
+
+                    null -> it.copy(panel = null, saveFailed = true)
+                }
+            }
+        }
+    }
+
+    fun askDelete() {
+        if (writing) return
+        ask(PastQuestion.DeleteWorkout(setCount()))
+    }
+
+    /** Answers either question about the whole workout. */
+    fun delete() {
+        if (writing) return
+        val question = screen.value.question
+        if (question !is PastQuestion.DeleteWorkout && question != PastQuestion.OnlySet) return
+        closeQuestion()
+        screen.update { it.copy(saveFailed = false) }
+        write({ past.delete(workoutId) }) { result ->
+            screen.update { it.copy(panel = null, saveFailed = result.isFailure) }
+        }
+    }
+
+    private fun ask(question: PastQuestion) {
+        screen.update { it.copy(question = question, saveFailed = false) }
+    }
+
+    fun closeQuestion() {
+        screen.update { it.copy(question = null) }
+    }
+
+    fun retry() = attempt.update { it + 1 }
+
+    fun wentBack() {
+        screen.update { it.copy(wentBack = true) }
+    }
+
+    private fun <T> write(change: suspend () -> T, done: (Result<T>) -> Unit) {
+        writing = true
+        val written = queue.submit(change)
+        viewModelScope.launch {
+            val result = written.await()
+            writing = false
+            done(result)
+        }
+    }
+
+    private fun exercise(id: String) = saved?.exercises?.firstOrNull { it.exerciseId == id }
+
+    private fun setCount() = saved?.exercises?.sumOf { it.sets.size } ?: 0
+
+    private fun PastExercise.nextNumber() = nextSetNumber(sets.map { it.setNumber })
+}

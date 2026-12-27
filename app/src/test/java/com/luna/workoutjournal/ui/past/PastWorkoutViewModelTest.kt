@@ -1,0 +1,515 @@
+package com.luna.workoutjournal.ui.past
+
+import com.luna.workoutjournal.data.FakePastWorkoutRepository
+import com.luna.workoutjournal.domain.DayWorkout
+import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.PastExercise
+import com.luna.workoutjournal.domain.PastWorkout
+import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.SetBasis
+import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.domain.WeightUnit.KG
+import com.luna.workoutjournal.domain.WeightUnit.LBS
+import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.ui.playlists.PlanField.Reps
+import com.luna.workoutjournal.ui.playlists.PlanField.Weight
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
+import java.time.LocalDate
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PastWorkoutViewModelTest {
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val past = FakePastWorkoutRepository()
+    private val queue = WorkoutQueue(CoroutineScope(dispatcher))
+    private val date = LocalDate.parse("2026-12-27")
+
+    private fun set(id: String, number: Int, grams: Long, reps: Int) =
+        WorkoutSet(id, number, grams, reps, 70_000, 0, 0, number)
+
+    private fun exercise(
+        id: String,
+        vararg sets: WorkoutSet,
+        share: Int? = 0,
+        plan: Plan = Plan(3, 10, null),
+        basis: SetBasis? = SetBasis(70_000, share ?: 0)
+    ) = PastExercise(id, id, share, plan, sets.toList(), basis)
+
+    // Two weights that neither unit shows exactly: 62.5 kg is 137.8 lb, and
+    // 63,503 g is 140 lb and 63.5 kg.
+    private val bench =
+        exercise("bench", set("b1", 1, 62_500, 8), set("b2", 2, 63_503, 6))
+    private val squat = exercise("squat", set("s1", 1, 62_500, 5))
+    private val pullUp = exercise("pullup", share = 100)
+    private val fly = exercise("fly", plan = Plan(3, 12, 20_000))
+    private val curl = exercise("curl", plan = Plan(3, 12, null))
+    private val row = exercise("row", share = null, basis = null)
+
+    private val workout = workout(bench, squat, pullUp, fly, curl, row)
+
+    private fun workout(vararg exercises: PastExercise) = PastWorkout(
+        DayWorkout("w", date, "Pull day", 1_000_000, HeatLevel.THREE),
+        exercises.toList()
+    )
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
+
+    private fun viewModel() = PastWorkoutViewModel("w", past, queue, Today { date })
+
+    private fun TestScope.watched(): PastWorkoutViewModel {
+        val viewModel = viewModel()
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+        return viewModel
+    }
+
+    private suspend fun TestScope.opened(shown: PastWorkout = workout): PastWorkoutViewModel {
+        past.past.emit(shown)
+        return watched()
+    }
+
+    private val PastWorkoutViewModel.state get() = uiState.value
+
+    private val PastWorkoutViewModel.panel get() = state.panel!!
+
+    @Test
+    fun `nothing shows and nothing closes while loading`() = test {
+        val viewModel = viewModel()
+        val seen = mutableListOf<PastWorkoutUiState>()
+        backgroundScope.launch(dispatcher) { viewModel.uiState.toList(seen) }
+
+        assertNull(viewModel.state.workout)
+        assertFalse(seen.any { it.goBack || it.failed })
+    }
+
+    @Test
+    fun `the page shows the workout and today's date`() = test {
+        val viewModel = opened()
+
+        assertEquals(workout, viewModel.state.workout)
+        assertEquals(date, viewModel.state.today)
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `a workout that is already gone closes the page, once`() = test {
+        past.past.emit(null)
+        val viewModel = watched()
+
+        assertTrue(viewModel.state.goBack)
+        viewModel.wentBack()
+        assertFalse(viewModel.state.goBack)
+        past.past.emit(null)
+        assertFalse(viewModel.state.goBack)
+    }
+
+    @Test
+    fun `a workout deleted elsewhere closes the page, which keeps what it showed`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b1")
+
+        past.past.emit(null)
+
+        assertTrue(viewModel.state.goBack)
+        assertEquals(workout, viewModel.state.workout)
+        assertNull(viewModel.state.panel)
+        viewModel.wentBack()
+        assertFalse(viewModel.state.goBack)
+    }
+
+    @Test
+    fun `a read that fails, then works`() = test {
+        past.readFailing = true
+        val viewModel = opened()
+        assertTrue(viewModel.state.failed)
+
+        past.readFailing = false
+        viewModel.retry()
+
+        assertFalse(viewModel.state.failed)
+        assertEquals(workout, viewModel.state.workout)
+    }
+
+    @Test
+    fun `a set opens with its numbers`() = test {
+        val viewModel = opened()
+
+        viewModel.openSet("b2")
+
+        val panel = viewModel.panel
+        assertEquals("b2", panel.setId)
+        assertEquals(2, panel.setNumber)
+        assertEquals(63_503L, panel.weightGrams)
+        assertEquals(6, panel.reps)
+        viewModel.closePanel()
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `a set focused and saved in pounds keeps the exact grams`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b1")
+
+        viewModel.typed(Weight, "137.8", LBS)
+        viewModel.save()
+
+        assertEquals(listOf("correct b1 62500 8"), past.changes)
+    }
+
+    @Test
+    fun `a set focused and saved in kg keeps the exact grams`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b2")
+
+        viewModel.typed(Weight, "63.5", KG)
+        viewModel.save()
+
+        assertEquals(listOf("correct b2 63503 6"), past.changes)
+    }
+
+    @Test
+    fun `typing a set's weight back gives its exact grams, in both units`() = test {
+        val viewModel = opened()
+
+        viewModel.openSet("b2")
+        viewModel.typed(Weight, "70", KG)
+        viewModel.typed(Weight, "63.5", KG)
+        viewModel.save()
+        viewModel.openSet("b1")
+        viewModel.typed(Weight, "150", LBS)
+        viewModel.typed(Weight, "137.8", LBS)
+        viewModel.save()
+
+        assertEquals(listOf("correct b2 63503 6", "correct b1 62500 8"), past.changes)
+    }
+
+    @Test
+    fun `typed and stepped numbers are saved`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b1")
+
+        viewModel.typed(Weight, "70", KG)
+        viewModel.typed(Reps, "12", KG)
+        viewModel.heavier(KG)
+        viewModel.heavier(KG)
+        viewModel.lighter(KG)
+        viewModel.moreReps()
+        viewModel.moreReps()
+        viewModel.fewerReps()
+        viewModel.save()
+
+        assertEquals(listOf("correct b1 72500 13"), past.changes)
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `a missed set starts from the exercise's previous one`() = test {
+        val viewModel = opened()
+
+        viewModel.addSet("bench")
+
+        val panel = viewModel.panel
+        assertNull(panel.setId)
+        assertEquals(3, panel.setNumber)
+        assertEquals(63_503L, panel.weightGrams)
+        assertEquals(6, panel.reps)
+    }
+
+    @Test
+    fun `a missed set focused and saved keeps the exact grams, in both units`() = test {
+        val viewModel = opened()
+
+        viewModel.addSet("bench")
+        viewModel.typed(Weight, "63.5", KG)
+        viewModel.save()
+        viewModel.addSet("squat")
+        viewModel.typed(Weight, "137.8", LBS)
+        viewModel.save()
+
+        assertEquals(listOf("add w bench 3 63503 6", "add w squat 2 62500 5"), past.changes)
+    }
+
+    @Test
+    fun `typing a missed set's weight back gives its exact grams, in both units`() = test {
+        val viewModel = opened()
+
+        viewModel.addSet("bench")
+        viewModel.typed(Weight, "70", KG)
+        viewModel.typed(Weight, "63.5", KG)
+        viewModel.save()
+        viewModel.addSet("squat")
+        viewModel.typed(Weight, "150", LBS)
+        viewModel.typed(Weight, "137.8", LBS)
+        viewModel.save()
+
+        assertEquals(listOf("add w bench 3 63503 6", "add w squat 2 62500 5"), past.changes)
+    }
+
+    @Test
+    fun `with no set of it, a missed one starts from the plan`() = test {
+        val viewModel = opened()
+
+        viewModel.addSet("fly")
+
+        assertEquals(1, viewModel.panel.setNumber)
+        viewModel.save()
+        assertEquals(listOf("add w fly 1 20000 12"), past.changes)
+    }
+
+    @Test
+    fun `a blank weight is nothing added to the body's`() = test {
+        val viewModel = opened()
+        viewModel.addSet("pullup")
+        assertNull(viewModel.panel.weightGrams)
+        assertEquals(100, viewModel.panel.sharePercent)
+
+        viewModel.save()
+
+        assertEquals(listOf("add w pullup 1 0 10"), past.changes)
+    }
+
+    @Test
+    fun `a blank weight can't be saved without body weight`() = test {
+        val viewModel = opened()
+        viewModel.addSet("curl")
+        assertFalse(viewModel.panel.canSave)
+
+        viewModel.save()
+
+        assertEquals(emptyList<String>(), past.changes)
+        assertFalse(viewModel.panel.saving)
+    }
+
+    @Test
+    fun `a set that can't be counted has no panel`() = test {
+        val viewModel = opened()
+
+        viewModel.addSet("row")
+
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `while a write runs, nothing else is written`() = test {
+        val viewModel = opened()
+        viewModel.addSet("bench")
+        past.gate = CompletableDeferred()
+
+        viewModel.save()
+        viewModel.save()
+        viewModel.askDelete()
+        viewModel.delete()
+        viewModel.closePanel()
+        viewModel.openSet("b1")
+        viewModel.save()
+        viewModel.askRemove()
+        viewModel.remove()
+        past.gate!!.complete(Unit)
+
+        assertEquals(listOf("add w bench 3 63503 6"), past.changes)
+    }
+
+    @Test
+    fun `a failed save keeps the panel and its numbers, and can be tried again`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b1")
+        viewModel.moreReps()
+        past.failing = true
+
+        viewModel.save()
+
+        assertTrue(viewModel.panel.failed)
+        assertFalse(viewModel.panel.saving)
+        assertEquals(9, viewModel.panel.reps)
+        assertFalse(viewModel.state.saveFailed)
+
+        past.failing = false
+        viewModel.save()
+
+        assertEquals(listOf("correct b1 62500 9"), past.changes)
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `a save that fails after the panel closed is shown on the page`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b1")
+        past.gate = CompletableDeferred()
+        past.failing = true
+
+        viewModel.save()
+        viewModel.closePanel()
+        past.gate!!.complete(Unit)
+
+        assertTrue(viewModel.state.saveFailed)
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `a set refused for its number takes the next one, to be tried again`() = test {
+        val viewModel = opened()
+        viewModel.addSet("bench")
+        past.accepted = false
+        past.gate = CompletableDeferred()
+        viewModel.save()
+        past.past.emit(
+            workout(
+                exercise(
+                    "bench",
+                    set("b1", 1, 62_500, 8),
+                    set("b2", 2, 63_503, 6),
+                    set("b3", 3, 60_000, 5)
+                )
+            )
+        )
+
+        past.gate!!.complete(Unit)
+
+        assertTrue(viewModel.panel.failed)
+        assertEquals(4, viewModel.panel.setNumber)
+    }
+
+    @Test
+    fun `removing a set asks first`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b2")
+
+        viewModel.askRemove()
+        assertEquals(PastQuestion.RemoveSet("b2", 2), viewModel.state.question)
+        assertEquals(emptyList<String>(), past.changes)
+
+        viewModel.remove()
+
+        assertEquals(listOf("remove b2"), past.changes)
+        assertNull(viewModel.state.question)
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `cancelling a removal keeps the panel`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b2")
+        viewModel.askRemove()
+
+        viewModel.closeQuestion()
+        viewModel.remove()
+
+        assertNull(viewModel.state.question)
+        assertEquals("b2", viewModel.panel.setId)
+        assertEquals(emptyList<String>(), past.changes)
+    }
+
+    @Test
+    fun `a set not saved yet can't be removed`() = test {
+        val viewModel = opened()
+        viewModel.addSet("bench")
+
+        viewModel.askRemove()
+
+        assertNull(viewModel.state.question)
+    }
+
+    @Test
+    fun `removing the only set asks about the workout`() = test {
+        val viewModel = opened(workout(squat, pullUp))
+        viewModel.openSet("s1")
+
+        viewModel.askRemove()
+        assertEquals(PastQuestion.OnlySet, viewModel.state.question)
+
+        viewModel.delete()
+
+        assertEquals(listOf("delete w"), past.changes)
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `a refused removal asks about the workout`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b2")
+        viewModel.askRemove()
+        past.accepted = false
+
+        viewModel.remove()
+
+        assertEquals(PastQuestion.OnlySet, viewModel.state.question)
+        assertFalse(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `deleting asks with the number of sets, then closes the page`() = test {
+        val viewModel = opened()
+
+        viewModel.askDelete()
+        assertEquals(PastQuestion.DeleteWorkout(3), viewModel.state.question)
+        assertEquals(emptyList<String>(), past.changes)
+
+        viewModel.delete()
+        past.past.emit(null)
+
+        assertEquals(listOf("delete w"), past.changes)
+        assertNull(viewModel.state.question)
+        assertTrue(viewModel.state.goBack)
+        viewModel.wentBack()
+        assertFalse(viewModel.state.goBack)
+    }
+
+    @Test
+    fun `nothing is deleted without the question`() = test {
+        val viewModel = opened()
+
+        viewModel.delete()
+        viewModel.askDelete()
+        viewModel.closeQuestion()
+        viewModel.delete()
+
+        assertEquals(emptyList<String>(), past.changes)
+    }
+
+    @Test
+    fun `a failed removal or delete is shown on the page, and can be tried again`() = test {
+        val viewModel = opened()
+        past.failing = true
+
+        viewModel.openSet("b2")
+        viewModel.askRemove()
+        viewModel.remove()
+        assertTrue(viewModel.state.saveFailed)
+        assertNull(viewModel.state.panel)
+        assertNull(viewModel.state.question)
+
+        viewModel.askDelete()
+        assertFalse(viewModel.state.saveFailed)
+        viewModel.delete()
+        assertTrue(viewModel.state.saveFailed)
+        assertFalse(viewModel.state.goBack)
+
+        past.failing = false
+        viewModel.askDelete()
+        viewModel.delete()
+        assertEquals(listOf("delete w"), past.changes)
+        assertFalse(viewModel.state.saveFailed)
+    }
+}

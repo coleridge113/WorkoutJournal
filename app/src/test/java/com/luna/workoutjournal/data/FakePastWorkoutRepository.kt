@@ -4,6 +4,7 @@ import com.luna.workoutjournal.domain.PastWorkout
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
 
 /** The flow emits nothing until given a value, like a database still loading. */
 class FakePastWorkoutRepository : PastWorkoutRepository {
@@ -22,7 +23,11 @@ class FakePastWorkoutRepository : PastWorkoutRepository {
     /** What [addSet] and [removeSet] answer. */
     var accepted = true
 
-    override fun workout(id: String): Flow<PastWorkout?> = past
+    /** Set to have [workout] fail instead. */
+    var readFailing = false
+
+    override fun workout(id: String): Flow<PastWorkout?> =
+        if (readFailing) flow { throw IllegalStateException("The disk is full") } else past
 
     override suspend fun correctSet(setId: String, weightGrams: Long, reps: Int) =
         change("correct $setId $weightGrams $reps")

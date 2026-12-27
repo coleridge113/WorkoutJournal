@@ -1,8 +1,11 @@
 package com.luna.workoutjournal.ui.workout
 
+import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.VolumeGoal
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.ui.playlists.PlanField
 import java.time.LocalDate
 
 data class WorkoutUiState(
@@ -42,15 +45,16 @@ data class BodyWeightQuestion(
     val failed: Boolean = false
 )
 
-/** A logged set's numbers as they are being changed. A null one is blank. */
+/** A set's numbers as they are being changed. A null one is blank. */
 data class Correction(
-    val setId: String,
+    /** Null for a set that isn't saved yet. */
+    val setId: String?,
     val setNumber: Int,
     val sharePercent: Int,
     val weightGrams: Long?,
     val reps: Int?,
-    /** The weight as the set was saved, which typing it back returns. */
-    val loggedWeightGrams: Long,
+    /** The weight as the set started, which typing it back returns. */
+    val loggedWeightGrams: Long?,
     val saving: Boolean = false,
     val failed: Boolean = false
 ) {
@@ -58,6 +62,21 @@ data class Correction(
     val savedWeightGrams: Long? get() = weightGrams ?: 0L.takeIf { sharePercent > 0 }
 
     val canSave: Boolean get() = savedWeightGrams != null && reps != null && !saving
+
+    private val numbers get() = PreFill(weightGrams, reps)
+
+    private fun with(new: PreFill) = copy(weightGrams = new.weightGrams, reps = new.reps)
+
+    fun lighter(unit: WeightUnit) = with(numbers.lighter(unit))
+
+    fun heavier(unit: WeightUnit) = with(numbers.heavier(unit))
+
+    fun fewerReps() = with(numbers.withReps((reps ?: 2) - 1))
+
+    fun moreReps() = with(numbers.withReps((reps ?: 0) + 1))
+
+    fun typed(field: PlanField, text: String, unit: WeightUnit) =
+        with(numbers.typed(field, text, unit, loggedWeightGrams))
 }
 
 data class WorkoutPage(
