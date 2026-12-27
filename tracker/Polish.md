@@ -12,3 +12,7 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 | P22 | Unreproduced: tap the down arrow, then Resume on Home during the slide; the reused screen may ignore Back, Log and Finish. Try with animations slowed. | Workout | Open | F04 review | – |
 | P23 | `appendNew` takes unnamed `Pair<String, Int>` entries, and it and `saveAnsweredShares` serve both lists from `ExerciseRepository.kt`. Name the type and move them to their own file. | Data | Open | PR #7 review | – |
 | P24 | Shared pieces sit in screen files: `SaveFailed` (`PlaylistScreen.kt`), `chipColors` (`PickerScreen.kt`), `nameError` (`NameDialog.kt`). Move them to a shared components file. | Playlists | Open | PR #7 review | – |
+| P25 | Five files each define their own English date formatter with the same comment (`PlaylistsScreen`, `FinishScreen`, `HeatSquares`, `MonthHeatmap`, `WorkoutDialogs`). Share one set. | UI | Open | F05 review | – |
+| P26 | `PlaylistRecord.count` is read only by tests. Remove it. | Domain | Open | F05 review | – |
+| P27 | `FinishScreen` imports `formatKg` from `ui.playlists`. Move it beside `volumeKgText`. | UI | Open | F05 review | – |
+| P28 | `PlaylistViewModelTest` and `PlaylistsViewModelTest` have the same `record(count)` helper. Share it. | Tests | Open | F05 review | – |
