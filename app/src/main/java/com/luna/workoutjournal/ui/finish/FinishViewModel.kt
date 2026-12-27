@@ -1,0 +1,113 @@
+package com.luna.workoutjournal.ui.finish
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.ResultRepository
+import com.luna.workoutjournal.domain.ExerciseChange
+import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.MonthGrid
+import com.luna.workoutjournal.domain.ResultLine
+import com.luna.workoutjournal.domain.exerciseChange
+import com.luna.workoutjournal.domain.monthGrid
+import com.luna.workoutjournal.domain.resultLine
+import com.luna.workoutjournal.domain.totalDifferenceKg
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+sealed interface FinishUiState {
+    data object Loading : FinishUiState
+
+    /** The workout is saved, but reading it back failed. */
+    data object Failed : FinishUiState
+
+    /** There is no such finished workout: the screen closes. */
+    data object Gone : FinishUiState
+
+    data class Page(
+        val playlistName: String,
+        val date: LocalDate,
+        val volumeGrams: Long,
+        val line: ResultLine,
+        val month: MonthGrid,
+        /** The square's level from the day's other workouts; null with none. */
+        val levelBefore: HeatLevel?,
+        val level: HeatLevel,
+        /** Null the first time a playlist is done. */
+        val sinceLast: SinceLast?,
+        /** Null with an empty rotation. */
+        val nextPlaylistName: String?
+    ) : FinishUiState {
+        /** Whether this workout raised its day's square. */
+        val warmsUp: Boolean
+            get() = levelBefore == null || level > levelBefore
+    }
+}
+
+data class SinceLast(val totalDifferenceKg: Long, val changes: List<ChangeRow>)
+
+data class ChangeRow(val exerciseId: String, val name: String, val change: ExerciseChange)
+
+class FinishViewModel(
+    private val workoutId: String,
+    private val results: ResultRepository,
+    private val playlists: PlaylistRepository,
+    private val now: () -> Instant,
+    private val zone: () -> ZoneId
+) : ViewModel() {
+    private val state = MutableStateFlow<FinishUiState>(FinishUiState.Loading)
+
+    /** Read once: what is shown is the workout as it was finished. */
+    val uiState: StateFlow<FinishUiState> = state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            state.value =
+                try {
+                    load()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    FinishUiState.Failed
+                }
+        }
+    }
+
+    private suspend fun load(): FinishUiState {
+        val result = results.result(workoutId) ?: return FinishUiState.Gone
+        val month = YearMonth.from(result.date)
+        val workouts = results.month(month).first()
+        val today = now().atZone(zone()).toLocalDate()
+        return FinishUiState.Page(
+            playlistName = result.playlistName,
+            date = result.date,
+            volumeGrams = result.volumeGrams,
+            line = resultLine(result.volumeGrams, result.rating, result.earlierVolumes),
+            month = monthGrid(month, today, workouts),
+            levelBefore =
+                workouts.filter { it.date == result.date && it.id != workoutId }
+                    .maxOfOrNull { it.level },
+            level = result.rating.level,
+            sinceLast =
+                result.previousVolumeGrams?.let { previous ->
+                    SinceLast(
+                        totalDifferenceKg(result.volumeGrams, previous),
+                        result.exercises.mapNotNull { exercise ->
+                            exerciseChange(exercise.sets, exercise.lastTimeSets)
+                                ?.let { ChangeRow(exercise.exerciseId, exercise.name, it) }
+                        }
+                    )
+                },
+            nextPlaylistName =
+                playlists.rotation.first().firstOrNull { it.isNext }?.playlistName
+        )
+    }
+}

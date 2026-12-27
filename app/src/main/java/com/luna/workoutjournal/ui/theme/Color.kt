@@ -1,6 +1,7 @@
 package com.luna.workoutjournal.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import com.luna.workoutjournal.domain.HeatLevel
 
 val Background = Color(0xFF000000)
 val Raised = Color(0xFF111111)
@@ -20,4 +21,12 @@ object HeatColors {
     val level3 = Color(0xFFD94A14)
     val level4 = Color(0xFFFF8A4C)
     val newBest = Color(0xFFFFE9DC)
+}
+
+fun heatColor(level: HeatLevel): Color = when (level) {
+    HeatLevel.ONE -> HeatColors.level1
+    HeatLevel.TWO -> HeatColors.level2
+    HeatLevel.THREE -> HeatColors.level3
+    HeatLevel.FOUR -> HeatColors.level4
+    HeatLevel.NEW_BEST -> HeatColors.newBest
 }
