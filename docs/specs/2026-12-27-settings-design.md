@@ -65,7 +65,7 @@ While loading: only the title. A failed read: "Couldn't load your settings." wit
 - **Read aloud:** heatmap days, history rows, lifts and recent totals say the unit chosen.
 - Plans made in kg show converted, and stay as saved until changed.
 
-**If the unit can't be read** at launch, or not before the splash's limit, the app opens in kg, and changes when the read arrives. Labels always say which unit is used, so a number is never typed under the wrong one.
+**If the unit can't be read** at launch, or not before the splash's limit, the app opens in kg (a restored app keeps the unit it had), and changes when the read arrives. Labels always say which unit is used, so a number is never typed under the wrong one.
 
 ## Out of scope
 - Clearing the body weight, and a body weight history.
