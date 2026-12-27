@@ -8,7 +8,6 @@ import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.PastWorkout
-import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.rateWorkout
 import com.luna.workoutjournal.domain.setBasis
@@ -58,14 +57,7 @@ class RoomPastWorkoutRepository(private val database: AppDatabase) : PastWorkout
     private val workouts = database.workoutDao()
 
     override fun workout(id: String): Flow<PastWorkout?> = database.invalidationTracker
-        .createFlow(
-            "workout",
-            "workout_exercise",
-            "logged_set",
-            "exercise",
-            "playlist",
-            "settings"
-        )
+        .createFlow(*WORKOUT_TABLES)
         .map { database.withReadTransaction { read(id) } }
         .distinctUntilChanged()
 
@@ -174,7 +166,7 @@ class RoomPastWorkoutRepository(private val database: AppDatabase) : PastWorkout
         val savedBodyWeight = database.settingsDao().get()?.bodyWeightGrams
         val logged = workouts.sets(workoutId)
         val all = logged.map { it.toWorkoutSet() }
-        val sets = logged.groupBy({ it.exerciseId }, { it.toWorkoutSet() })
+        val sets = logged.map { it.exerciseId }.zip(all).groupBy({ it.first }, { it.second })
         return PastWorkout(
             workout =
                 DayWorkout(
@@ -194,13 +186,7 @@ class RoomPastWorkoutRepository(private val database: AppDatabase) : PastWorkout
                         exerciseId = entry.exerciseId,
                         name = exercise.name,
                         sharePercent = exercise.bodyWeightSharePercent,
-                        plan =
-                            Plan(
-                                entry.plannedSets,
-                                entry.plannedReps,
-                                entry.plannedWeightGrams,
-                                entry.restSeconds
-                            ),
+                        plan = entry.toPlan(),
                         sets = own,
                         basis =
                             setBasis(own, all, exercise.bodyWeightSharePercent, savedBodyWeight)

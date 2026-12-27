@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data
 
 import androidx.room3.useReaderConnection
 import com.luna.workoutjournal.data.db.SettingsEntity
+import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.Plan
@@ -217,8 +218,10 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         finished(200_000, "push")
         val target = finished(45_000)
         val heavier = finished(100_000)
-        val open = started()
-        log(open, "bench", 300_000, 10)
+        // An unfinished one that started before the target. Only the database can
+        // hold it there, as the app keeps an open workout the newest.
+        val start = workouts.get(target)!!.startedAt - 1
+        workouts.insert(WorkoutEntity("open", "pull", LocalDate.parse("2026-12-26"), start))
         val heavierRating = rating(heavier)
         assertEquals(Triple(450_000L, 500_000L, HeatLevel.ONE), rating(target))
 
@@ -292,6 +295,8 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         val open = started()
         log(open, "bench", 80_000, 5)
         val (first, second) = setsOf(target)
+        // On the finished workouts' own playlist, so a wrong rotation move would show.
+        database.settingsDao().moveMarker("first")
 
         assertEquals(
             mapOf(

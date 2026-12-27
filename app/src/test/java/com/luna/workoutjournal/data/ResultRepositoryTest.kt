@@ -267,22 +267,24 @@ class ResultRepositoryTest {
 
     @Test
     fun `of two equal starts the higher id is the later, in every list`() = test {
-        finished("a", "2026-12-01", 40_000)
+        // Out of order, so that no list can come out right by how they were written.
         finished("b", "2026-12-01", 50_000)
+        finished("a", "2026-12-01", 40_000)
+        finished("c", "2026-12-01", 60_000)
 
-        assertEquals(listOf("b", "a"), repository.history.first().map { it.workout.id })
+        assertEquals(listOf("c", "b", "a"), repository.history.first().map { it.workout.id })
         val month = repository.month(YearMonth.of(2026, 12)).first()
-        assertEquals(listOf("a", "b"), month.map { it.id })
+        assertEquals(listOf("a", "b", "c"), month.map { it.id })
         val record = repository.records.first().getValue("pull")
-        assertEquals(listOf("a", "b"), record.recent.map { it.id })
+        assertEquals(listOf("a", "b", "c"), record.recent.map { it.id })
         assertEquals(record, repository.record("pull").first())
-        assertEquals(listOf(400_000L), repository.result("b")!!.earlierVolumes.take(1))
+        assertEquals(listOf(600_000L, 400_000L), repository.result("b")!!.earlierVolumes)
         assertEquals(
-            listOf(400_000L, 500_000L),
-            database.workoutDao().finishedVolumes("pull").reversed()
+            listOf(600_000L, 500_000L, 400_000L),
+            database.workoutDao().finishedVolumes("pull")
         )
         val last = database.workoutDao().lastTimeSets("bench")
-        assertEquals(listOf(50_000L), last.map { it.weightGrams })
+        assertEquals(listOf(60_000L), last.map { it.weightGrams })
     }
 
     @Test

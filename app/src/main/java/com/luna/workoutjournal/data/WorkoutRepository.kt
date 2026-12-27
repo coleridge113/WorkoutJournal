@@ -214,14 +214,7 @@ class RoomWorkoutRepository(
     }
 
     override fun workout(id: String): Flow<WorkoutDetail?> = database.invalidationTracker
-        .createFlow(
-            "workout",
-            "workout_exercise",
-            "logged_set",
-            "exercise",
-            "playlist",
-            "settings"
-        )
+        .createFlow(*WORKOUT_TABLES)
         .map { database.withReadTransaction { detail(id) } }
         .distinctUntilChanged()
 
@@ -241,13 +234,7 @@ class RoomWorkoutRepository(
                     exerciseId = entry.exerciseId,
                     name = exercise.name,
                     sharePercent = exercise.bodyWeightSharePercent,
-                    plan =
-                        Plan(
-                            entry.plannedSets,
-                            entry.plannedReps,
-                            entry.plannedWeightGrams,
-                            entry.restSeconds
-                        ),
+                    plan = entry.toPlan(),
                     restSeconds = restLength(entry.restSeconds, saved.defaultRestSeconds),
                     sets =
                         sets[entry.exerciseId].orEmpty()
@@ -465,6 +452,13 @@ private fun WorkoutEntity.savedResult() = FinishResult.Finished(
     volumeGrams = checkNotNull(volumeGrams),
     rating = Rating(usualGrams, checkNotNull(level))
 )
+
+/** What reading one workout with its sets depends on. */
+internal val WORKOUT_TABLES =
+    arrayOf("workout", "workout_exercise", "logged_set", "exercise", "playlist", "settings")
+
+internal fun WorkoutExerciseEntity.toPlan() =
+    Plan(plannedSets, plannedReps, plannedWeightGrams, restSeconds)
 
 internal fun requireSetValues(weightGrams: Long, reps: Int) {
     require(reps >= 1) { "A set needs at least one rep" }
