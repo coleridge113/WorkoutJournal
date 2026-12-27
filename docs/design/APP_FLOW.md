@@ -35,17 +35,18 @@ This document describes how the app should behave. The screens in `screens/` sho
 
 | Screen | File | Opens from | Leads to |
 | --- | --- | --- | --- |
-| Home | `Main.dc.html` | App launch, tab bar | Workout, Playlists, Edit rotation, Settings |
+| Home | `Main.dc.html` | App launch, tab bar | Workout, Playlists, Edit rotation, Settings, Workout detail |
 | Workout | `Workout.dc.html` | Home, Playlists, Playlist detail | Finish, Home |
 | Finish | `Finish.dc.html` | Workout | Home |
 | Playlists | `Playlists.dc.html` | Tab bar, "Change" on Home | Playlist detail, Edit rotation, Workout |
 | Playlist detail | `PullDay.dc.html` | Playlists | Workout, Playlists, Exercise picker |
 | Exercise picker | none | Playlist detail | Playlist detail |
 | Edit rotation | `Rotation.dc.html` | "Edit" on Playlists, "Edit rotation" on Home | Playlists |
-| History | `History.dc.html` | Tab bar | none yet |
+| History | `History.dc.html` | Tab bar | Workout detail |
+| Workout detail | none | A day's line on Home, a row in History | Home, History |
 | Settings | none | The gear on Home | Home |
 
-The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout, Finish, Playlist detail, Exercise picker, Edit rotation and Settings.
+The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout, Finish, Playlist detail, Exercise picker, Edit rotation, Workout detail and Settings.
 
 ## Rules
 
@@ -82,6 +83,8 @@ The comparison with your own usual is confirmed. The details below are not:
 - **[Proposed]** With fewer than 3 past workouts of a playlist, use level 3 and don't show a comparison or "New best".
 - **[Proposed]** Work out the level when a workout is finished and save it, so old squares don't change color as your usual moves.
 - **[Proposed]** With two workouts on one day, the square uses the higher level and the day's detail lists both.
+- Fixing a finished workout rates that workout again, against the ones before it only. Later workouts keep their saved level and usual, so a saved "New best" means it was the best when it was finished or last fixed.
+- Workouts are ordered by when they started. Of two with the same start, the one with the lower id is the earlier, in every list.
 
 Days without a workout:
 
@@ -161,7 +164,8 @@ Short form; the [home and heatmap design](../specs/2026-12-27-home-heatmap-desig
 
 - Total kg lifted this month, as the largest thing on the screen. Finished workouts only.
 - This month's heatmap, weeks starting on Sunday, with a color key.
-- Today is selected on opening. Tapping a day shows its workouts (playlist, date, volume, and how each compared with your usual), or that it was a rest day, is today, or is still ahead.
+- Today is selected on opening. Tapping a day shows its workouts (playlist, date, volume, and how each compared with your usual), or that it was a rest day, is today, or is still ahead. Tapping a workout's line opens it.
+- ‹ and › on the total's caption line step through months, back to the first finished workout's. An earlier month opens on its last day with a workout, and its caption adds the year if it isn't this year. Leaving Home returns it to this month and today, except when coming back from a workout opened there. So does a new day.
 - A card for the next playlist, with **Start workout** and **Change** (opens Playlists; the rotation stays as it is), or for the unfinished workout, with **Resume**.
 - With an empty rotation and no unfinished workout, the card says so, with **Edit rotation** (opens over Playlists, so Back goes there).
 - With no playlists and nothing ever finished, only the offer of a first playlist.
@@ -181,6 +185,13 @@ Short form; the [finish screen design](../specs/2026-12-27-finish-screen-design.
 - The month of the workout, its day outlined and warming up to its level. It plays once, and not if the level didn't rise or animations are off.
 - Since the last workout of the same playlist: the total's difference, then each exercise whose heaviest set or, at the same weight, total reps changed. Drops show too.
 - What's next in the rotation.
+
+### Workout detail
+Short form; the [workout detail design](../specs/2026-12-27-workout-detail-design.md) has the exact wording and rules.
+
+- A finished workout with every set, its total, and its comparison with the usual saved with it.
+- Tap a set to correct its weight and reps, or to remove it. **Add a set** adds a missed one to an exercise already in the workout. No reopening, date change or new exercise.
+- **Delete workout** asks first and is permanent. The rotation stays where it is. A finished workout always has a set: removing the last one offers to delete the workout.
 
 ### Playlists
 - The rotation in short, with **Edit**. When it is empty the card stays, saying so.
@@ -279,6 +290,3 @@ Every record's id is a UUID, so the cloud copy can use the same id. Weights are 
 4. **First launch:** no preloaded playlists. Offer "Create your first playlist" and a Push/Pull/Legs shortcut.
 5. **Exercises:** a built-in list of common ones, plus your own.
 6. **Body weight:** asked the first time an exercise needs it, then changed in Settings.
-
-**Still to design, in the feature that needs it**
-- F11: workout detail, editing or deleting a finished workout, earlier months

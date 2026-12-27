@@ -1,7 +1,9 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
 Branch: `feat/workout-detail`, stacked on `feat/settings` (F09, draft PR #13). Local, not pushed.
-State: tasks 1 to 5 of 6 done, all four checks pass, 743 tests. Tasks 1 to 3 reviewed. `PastWorkoutViewModel` also takes `Today`, for the page's date. The page was tried from History and Home on `Workout_Test`.
-NEXT: task 6.
+State: all tasks done, checks green, 743 tests. Tasks 1 to 3 reviewed; 4 to 6 not yet. `PastWorkoutViewModel` also takes `Today`, for the page's date.
+Checked on `Workout_Test`: trial steps 1 to 7 (2 and 3 in lbs), a correction in a running workout, a deletion (Home, History, Lifts, playlist, rotation), and R12 in August 2026, current and earlier, at 411 dp, and at 360 dp as an earlier month.
+Not checked on a screen: failed save or load, TalkBack, back swipe, turning the phone, app killed, a deleted playlist's workout, the body weight message, a caption with a year, a real phone.
+NEXT: final review of the branch, then the user's trial.
 
 # Workout detail plan
 Spec: [workout detail design](../specs/2026-12-27-workout-detail-design.md). Execution: main session, 6 tasks in order. Read the spec first: copy, rules, decision and risk numbers (R1 to R13) are there and not repeated here.
