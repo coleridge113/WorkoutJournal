@@ -42,12 +42,14 @@ import com.luna.workoutjournal.ui.navigation.PickerKey
 import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.navigation.PlaylistKey
 import com.luna.workoutjournal.ui.navigation.PlaylistsKey
+import com.luna.workoutjournal.ui.navigation.RotationKey
 import com.luna.workoutjournal.ui.navigation.TopTab
 import com.luna.workoutjournal.ui.navigation.WorkoutKey
 import com.luna.workoutjournal.ui.navigation.rememberNavigationState
 import com.luna.workoutjournal.ui.playlists.PickerScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistsScreen
+import com.luna.workoutjournal.ui.rotation.RotationScreen
 import com.luna.workoutjournal.ui.workout.WorkoutScreen
 
 /**
@@ -89,7 +91,10 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                                 PlaylistsScreen(
                                     onOpenPlaylist = { navigator.navigate(PlaylistKey(it)) },
                                     onShowPlaylists = showPlaylists,
-                                    onOpenWorkout = navigator::openWorkout
+                                    onOpenWorkout = navigator::openWorkout,
+                                    onEditRotation = {
+                                        navigator.navigateFrom(PlaylistsKey, RotationKey)
+                                    }
                                 )
                             }
 
@@ -109,6 +114,11 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                                 },
                                 onOpenWorkout = navigator::openWorkout
                             )
+                        }
+                    }
+                    entry<RotationKey>(metadata = slideOutOnBack) { key ->
+                        PushedPage(state.currentStack.lastOrNull() == key, navigator) {
+                            RotationScreen(onBack = { navigator.goBackFrom(key) })
                         }
                     }
                     entry<WorkoutKey>(metadata = slideOutOnBack) { key ->

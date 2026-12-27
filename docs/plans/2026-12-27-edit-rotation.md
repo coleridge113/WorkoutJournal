@@ -1,6 +1,6 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
-Branch: `feat/edit-rotation`. Tasks 1 to 3 done; all four checks pass.
-NEXT: task 4.
+Branch: `feat/edit-rotation`. Tasks 1 to 4 done; all four checks pass. Task 4 walked on `Workout_Test` (add, repeat, make next, drag, ✕, kept after a restart).
+NEXT: task 5.
 From the task 2 review, for Review & ship: the "add after a removal" database test can't catch a count-based position (remove two places first); the fake's `create` and `delete` reset `showRotation`; place-removal and position-write loops are duplicated.
 
 # Edit rotation plan
