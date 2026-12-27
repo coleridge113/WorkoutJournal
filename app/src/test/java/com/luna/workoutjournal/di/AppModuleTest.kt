@@ -1,10 +1,12 @@
 package com.luna.workoutjournal.di
 
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
+import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.ui.LaunchViewModel
@@ -54,23 +56,26 @@ class AppModuleTest {
         assertNotNull(koin.get<PlaylistRepository>())
         assertNotNull(koin.get<WorkoutRepository>())
         assertNotNull(koin.get<ResultRepository>())
+        assertNotNull(koin.get<SettingsRepository>())
         assertNotNull(koin.get<RestTimer>())
-        val launch = koin.get<LaunchViewModel>()
-        assertNotNull(koin.get<HomeViewModel>())
-        assertNotNull(koin.get<HistoryViewModel>())
-        assertNotNull(koin.get<PlaylistsViewModel>())
-        assertNotNull(koin.get<RotationViewModel>())
-        assertNotNull(koin.get<PlaylistViewModel> { parametersOf("playlist") })
-        assertNotNull(koin.get<PickerViewModel> { parametersOf(PickerTarget.Playlist("playlist")) })
-        assertNotNull(koin.get<WorkoutViewModel> { parametersOf("workout") })
+        val viewModels =
+            listOf<ViewModel>(
+                koin.get<LaunchViewModel>(),
+                koin.get<HomeViewModel>(),
+                koin.get<HistoryViewModel>(),
+                koin.get<PlaylistsViewModel>(),
+                koin.get<RotationViewModel>(),
+                koin.get<PlaylistViewModel> { parametersOf("playlist") },
+                koin.get<PickerViewModel> { parametersOf(PickerTarget.Playlist("playlist")) },
+                koin.get<WorkoutViewModel> { parametersOf("workout") },
+                koin.get<FinishViewModel> { parametersOf("workout") }
+            )
 
-        assertNotNull(koin.get<FinishViewModel> { parametersOf("workout") })
-
-        // It reads the database as soon as it is built, and Home's source keeps reading.
-        // A read that ends after the reset below has no main thread to return to, and
-        // fails a later test.
+        // Some read the database as soon as they are built, and Home's source keeps
+        // reading. A read that ends after the reset below has no main thread to return to,
+        // and fails a later test.
         runBlocking {
-            launch.viewModelScope.coroutineContext.job.cancelAndJoin()
+            viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
             koin.get<CoroutineScope>().coroutineContext.job.cancelAndJoin()
         }
         app.close()

@@ -4,8 +4,6 @@ private val SETS = 1..20
 private val REPS = 1..100
 private val WEIGHT_GRAMS = 0L..1_000_000L
 private const val WEIGHT_STEP_GRAMS = 2_500L
-private val REST_SECONDS = 0..600
-private const val REST_STEP_SECONDS = 15
 
 /**
  * What an exercise in a playlist plans for the first time it is done. A null
@@ -30,11 +28,14 @@ data class Plan(
 
     fun withRest(seconds: Int?): Plan = copy(restSeconds = seconds?.coerceIn(REST_SECONDS))
 
-    fun longerRest(defaultRest: Int): Plan =
-        withRest(restLength(restSeconds, defaultRest) + REST_STEP_SECONDS)
+    // Named in full below: the functions of the same name here would be picked instead.
+    fun longerRest(defaultRest: Int): Plan = withRest(
+        com.luna.workoutjournal.domain.longerRest(restLength(restSeconds, defaultRest))
+    )
 
-    fun shorterRest(defaultRest: Int): Plan =
-        withRest(restLength(restSeconds, defaultRest) - REST_STEP_SECONDS)
+    fun shorterRest(defaultRest: Int): Plan = withRest(
+        com.luna.workoutjournal.domain.shorterRest(restLength(restSeconds, defaultRest))
+    )
 }
 
 /** Typed kilograms as grams, or null if it isn't a number. The limits are [Plan]'s. */

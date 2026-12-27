@@ -1,11 +1,15 @@
 package com.luna.workoutjournal.ui
 
+import com.luna.workoutjournal.data.AppSettings
 import com.luna.workoutjournal.data.FakePlaylistRepository
 import com.luna.workoutjournal.data.FakeResultRepository
+import com.luna.workoutjournal.data.FakeSettingsRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
+import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.home.HomeSource
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +17,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -34,18 +39,27 @@ class LaunchViewModelTest {
     private val open =
         OpenWorkout("old", "Pull day", LocalDate.of(2026, 12, 25), 0, setCount = 3)
 
+    private val playlists = FakePlaylistRepository()
+    private val results = FakeResultRepository()
+    private val settings = FakeSettingsRepository()
+    private val inKg = AppSettings(WeightUnit.KG, 90, null)
+    private val inLbs = inKg.copy(unit = WeightUnit.LBS)
+
     @Before
-    fun setUp() = Dispatchers.setMain(dispatcher)
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        settings.settings.tryEmit(inKg)
+    }
 
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private val playlists = FakePlaylistRepository()
-    private val results = FakeResultRepository()
-
     private fun test(body: suspend TestScope.() -> Unit) = runTest(dispatcher) { body() }
 
-    private fun TestScope.launching(repository: WorkoutRepository = workouts) = LaunchViewModel(
+    private fun TestScope.launching(
+        repository: WorkoutRepository = workouts,
+        saved: SettingsRepository = settings
+    ) = LaunchViewModel(
         repository,
         HomeSource(
             playlists,
@@ -53,8 +67,18 @@ class LaunchViewModelTest {
             results,
             Today { LocalDate.of(2026, 12, 27) },
             backgroundScope
-        )
+        ),
+        saved
     )
+
+    private fun TestScope.launchingWith(unitRead: Flow<AppSettings>) = launching(
+        saved = object : SettingsRepository by settings {
+            override val settings = unitRead
+        }
+    )
+
+    private fun ready(openWorkoutId: String?, unit: WeightUnit = WeightUnit.KG) =
+        LaunchUiState.Ready(openWorkoutId, unit)
 
     private fun TestScope.reading(openWorkout: Flow<OpenWorkout?>) = launching(
         object : WorkoutRepository by workouts {
@@ -83,7 +107,7 @@ class LaunchViewModelTest {
         val viewModel = launching()
         runCurrent()
 
-        assertEquals(LaunchUiState.Ready("old"), viewModel.uiState.value)
+        assertEquals(ready("old"), viewModel.uiState.value)
     }
 
     @Test
@@ -93,7 +117,7 @@ class LaunchViewModelTest {
         val viewModel = launching()
         runCurrent()
 
-        assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
+        assertEquals(ready(null), viewModel.uiState.value)
     }
 
     @Test
@@ -107,7 +131,7 @@ class LaunchViewModelTest {
         playlists.show()
         workouts.lastFinished.emit(null)
         runCurrent()
-        assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
+        assertEquals(ready(null), viewModel.uiState.value)
     }
 
     @Test
@@ -119,7 +143,7 @@ class LaunchViewModelTest {
         val viewModel = launching()
         runCurrent()
 
-        assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
+        assertEquals(ready(null), viewModel.uiState.value)
     }
 
     @Test
@@ -130,7 +154,7 @@ class LaunchViewModelTest {
         assertEquals(LaunchUiState.Loading, viewModel.uiState.value)
 
         advanceTimeBy(2)
-        assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
+        assertEquals(ready(null), viewModel.uiState.value)
     }
 
     @Test
@@ -139,7 +163,7 @@ class LaunchViewModelTest {
         val viewModel = reading(flow { throw IllegalStateException("The file is broken") })
         runCurrent()
 
-        assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
+        assertEquals(ready(null), viewModel.uiState.value)
     }
 
     @Test
@@ -152,7 +176,7 @@ class LaunchViewModelTest {
         )
         advanceTimeBy(3_000)
 
-        assertEquals(LaunchUiState.Ready("old"), viewModel.uiState.value)
+        assertEquals(ready("old"), viewModel.uiState.value)
     }
 
     @Test
@@ -162,11 +186,11 @@ class LaunchViewModelTest {
         assertEquals(LaunchUiState.Loading, viewModel.uiState.value)
 
         advanceTimeBy(2)
-        assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
+        assertEquals(ready(null), viewModel.uiState.value)
 
         workouts.openWorkout.emit(open)
         runCurrent()
-        assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
+        assertEquals(ready(null), viewModel.uiState.value)
     }
 
     @Test
@@ -179,6 +203,82 @@ class LaunchViewModelTest {
         )
         advanceTimeBy(3_001)
 
-        assertEquals(LaunchUiState.Ready(null), viewModel.uiState.value)
+        assertEquals(ready(null), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `waits for the unit`() = test {
+        workouts.openWorkout.emit(null)
+        loadHome()
+        val unit = MutableSharedFlow<AppSettings>()
+        val viewModel = launchingWith(unit)
+        runCurrent()
+        assertEquals(LaunchUiState.Loading, viewModel.uiState.value)
+
+        unit.emit(inLbs)
+        runCurrent()
+        assertEquals(ready(null, WeightUnit.LBS), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `waits for the unit with a workout unfinished too`() = test {
+        workouts.openWorkout.emit(open)
+        val unit = MutableSharedFlow<AppSettings>()
+        val viewModel = launchingWith(unit)
+        runCurrent()
+        assertEquals(LaunchUiState.Loading, viewModel.uiState.value)
+
+        unit.emit(inLbs)
+        runCurrent()
+        assertEquals(ready("old", WeightUnit.LBS), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a change of unit arrives later, and the workout opened stays`() = test {
+        workouts.openWorkout.emit(open)
+        val viewModel = launching()
+        runCurrent()
+
+        workouts.openWorkout.emit(null)
+        settings.setUnit(WeightUnit.LBS)
+        runCurrent()
+
+        assertEquals(ready("old", WeightUnit.LBS), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a failed read of the unit opens in kg`() = test {
+        workouts.openWorkout.emit(open)
+        val viewModel = launchingWith(flow { throw IllegalStateException("The file is broken") })
+        runCurrent()
+
+        assertEquals(ready("old"), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a unit that never arrives holds the splash for 3 seconds`() = test {
+        workouts.openWorkout.emit(open)
+        val viewModel = launchingWith(MutableSharedFlow())
+        advanceTimeBy(2_999)
+        assertEquals(LaunchUiState.Loading, viewModel.uiState.value)
+
+        advanceTimeBy(2)
+        assertEquals(ready("old"), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a late unit still arrives`() = test {
+        workouts.openWorkout.emit(open)
+        val viewModel = launchingWith(
+            flow {
+                delay(10_000)
+                emit(inLbs)
+            }
+        )
+        advanceTimeBy(3_001)
+        assertEquals(ready("old"), viewModel.uiState.value)
+
+        advanceTimeBy(7_000)
+        assertEquals(ready("old", WeightUnit.LBS), viewModel.uiState.value)
     }
 }

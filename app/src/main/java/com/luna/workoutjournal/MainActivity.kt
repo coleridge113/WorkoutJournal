@@ -11,13 +11,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.AppShell
 import com.luna.workoutjournal.ui.LaunchUiState
 import com.luna.workoutjournal.ui.LaunchViewModel
+import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.splash.SplashHost
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
 import org.koin.android.ext.android.inject
@@ -53,8 +60,14 @@ class MainActivity : ComponentActivity() {
                     val launch = koinViewModel<LaunchViewModel>()
                     val state by launch.uiState.collectAsStateWithLifecycle()
                     val ready = state as? LaunchUiState.Ready
+                    // Kept for an app Android restores, which is built before the read ends.
+                    var lastUnit by rememberSaveable { mutableStateOf(WeightUnit.KG) }
+                    val unit = ready?.unit ?: lastUnit
+                    SideEffect { lastUnit = unit }
                     SplashHost(ready = ready != null) {
-                        AppShell(openWorkoutId = ready?.openWorkoutId)
+                        CompositionLocalProvider(LocalWeightUnit provides unit) {
+                            AppShell(openWorkoutId = ready?.openWorkoutId)
+                        }
                     }
                 }
             }

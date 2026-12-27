@@ -8,7 +8,9 @@ import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.RoomExerciseRepository
 import com.luna.workoutjournal.data.RoomPlaylistRepository
 import com.luna.workoutjournal.data.RoomResultRepository
+import com.luna.workoutjournal.data.RoomSettingsRepository
 import com.luna.workoutjournal.data.RoomWorkoutRepository
+import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.domain.Today
@@ -56,7 +58,8 @@ fun appModule(
     single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
     single { PlanSaver(get(), get()) }
     single { HomeSource(get(), get(), get(), get(), get()) }
-    viewModel { LaunchViewModel(get(), get()) }
+    single<SettingsRepository> { RoomSettingsRepository(get()) }
+    viewModel { LaunchViewModel(get(), get(), get()) }
     viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get(), get()) }
     viewModel { (workoutId: String) ->
