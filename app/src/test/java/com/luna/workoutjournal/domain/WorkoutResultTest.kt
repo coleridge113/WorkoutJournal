@@ -1,0 +1,102 @@
+package com.luna.workoutjournal.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class WorkoutResultTest {
+    /** Earlier volumes that average to [usual] and peak at [best]. */
+    private fun history(usual: Long, best: Long) = listOf(usual, best, 2 * usual - best)
+
+    private fun line(volume: Long, earlier: List<Long>) =
+        resultLine(volume, rateWorkout(volume, earlier), earlier)
+
+    @Test
+    fun `the lines agree with the color examples`() {
+        data class Example(
+            val volume: Long,
+            val usual: Long,
+            val best: Long,
+            val level: HeatLevel,
+            val line: ResultLine
+        )
+        listOf(
+            Example(9_900, 10_500, 11_300, HeatLevel.ONE, ResultLine.BelowUsual(6)),
+            Example(6_120, 6_400, 6_700, HeatLevel.TWO, ResultLine.BelowUsual(4)),
+            Example(5_610, 5_600, 6_000, HeatLevel.THREE, ResultLine.SameAsUsual),
+            Example(11_250, 10_500, 11_300, HeatLevel.FOUR, ResultLine.AboveUsual(7)),
+            Example(6_050, 5_600, 6_000, HeatLevel.NEW_BEST, ResultLine.NewBest)
+        ).forEach {
+            val earlier = history(it.usual, it.best)
+            assertEquals(it.level, rateWorkout(it.volume, earlier).level)
+            assertEquals(it.line, line(it.volume, earlier))
+        }
+    }
+
+    @Test
+    fun `the first, second and third workout`() {
+        assertEquals(ResultLine.NeedsMore(1), line(5_000, emptyList()))
+        assertEquals(ResultLine.NeedsMore(2), line(5_000, listOf(4_000)))
+        assertEquals(ResultLine.NextTime, line(5_000, listOf(4_000, 4_000)))
+    }
+
+    @Test
+    fun `equal to the best`() {
+        assertEquals(ResultLine.MatchesBest, line(6_700, history(6_400, 6_700)))
+    }
+
+    @Test
+    fun `a usual of zero`() {
+        assertEquals(ResultLine.MatchesBest, line(0, listOf(0, 0, 0)))
+        // A ninth workout counts for the best and not the usual.
+        assertEquals(ResultLine.SameAsUsual, line(5, List(8) { 0L } + 10L))
+    }
+
+    private fun set(weightGrams: Long, reps: Int, number: Int = 1) =
+        SetValues(number, weightGrams, reps)
+
+    @Test
+    fun `heavier with fewer reps shows the weight only`() {
+        assertEquals(
+            ExerciseChange.Weight(2_500),
+            exerciseChange(listOf(set(42_500, 6)), listOf(set(40_000, 10)))
+        )
+    }
+
+    @Test
+    fun `the same weight with an extra set shows the reps`() {
+        assertEquals(
+            ExerciseChange.Reps(8),
+            exerciseChange(
+                listOf(set(40_000, 8), set(40_000, 8, 2)),
+                listOf(set(40_000, 8))
+            )
+        )
+    }
+
+    @Test
+    fun `drops show too`() {
+        assertEquals(
+            ExerciseChange.Weight(-2_500),
+            exerciseChange(listOf(set(37_500, 8)), listOf(set(40_000, 8)))
+        )
+        assertEquals(
+            ExerciseChange.Reps(-2),
+            exerciseChange(listOf(set(40_000, 6)), listOf(set(40_000, 8)))
+        )
+    }
+
+    @Test
+    fun `no change when equal or missing on one side`() {
+        assertNull(exerciseChange(listOf(set(40_000, 8)), listOf(set(40_000, 8))))
+        assertNull(exerciseChange(listOf(set(40_000, 8)), emptyList()))
+        assertNull(exerciseChange(emptyList(), listOf(set(40_000, 8))))
+    }
+
+    @Test
+    fun `the difference is between the totals as shown`() {
+        assertEquals(0, totalDifferenceKg(6_000_400, 5_999_600))
+        assertEquals(1, totalDifferenceKg(6_000_500, 6_000_400))
+        assertEquals(-90, totalDifferenceKg(6_000_000, 6_090_000))
+    }
+}

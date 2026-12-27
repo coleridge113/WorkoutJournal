@@ -63,6 +63,16 @@ class Navigator(private val state: NavigationState) {
         state.currentTab = state.startTab
     }
 
+    /**
+     * Puts a finished workout's result alone over the start tab, in the workout's place. Does
+     * nothing if a result is already on top.
+     */
+    fun showResult(workoutId: String) {
+        if (state.currentStack.lastOrNull() is FinishKey) return
+        closeWorkout()
+        showOn(state.startTab, FinishKey(workoutId))
+    }
+
     /** At a tab's first screen, goes to the start tab. At the start tab's, does nothing. */
     fun goBack() {
         val stack = state.currentStack

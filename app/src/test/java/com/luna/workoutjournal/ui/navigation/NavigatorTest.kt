@@ -163,4 +163,54 @@ class NavigatorTest {
         assertEquals(listOf(HomeKey), stack(HomeKey))
         assertEquals(listOf(PlaylistsKey, DetailKey), stack(PlaylistsKey))
     }
+
+    private val finish = FinishKey("workout")
+
+    @Test
+    fun `a result replaces a workout started from Home`() {
+        navigator.openWorkout("workout")
+
+        navigator.showResult("workout")
+
+        assertEquals(HomeKey, state.currentTab)
+        assertEquals(listOf(HomeKey, finish), stack(HomeKey))
+    }
+
+    @Test
+    fun `a result from the Playlists tab shows over Home`() {
+        navigator.selectTab(PlaylistsKey)
+        navigator.openWorkout("workout")
+
+        navigator.showResult("workout")
+
+        assertEquals(HomeKey, state.currentTab)
+        assertEquals(listOf(HomeKey, finish), stack(HomeKey))
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `the Playlists tab keeps its open page`() {
+        navigator.selectTab(PlaylistsKey)
+        navigator.navigate(DetailKey)
+        navigator.openWorkout("workout")
+
+        navigator.showResult("workout")
+
+        assertEquals(listOf(HomeKey, finish), stack(HomeKey))
+        assertEquals(listOf(PlaylistsKey, DetailKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `asked twice, and Done twice`() {
+        navigator.openWorkout("workout")
+        navigator.showResult("workout")
+        navigator.showResult("workout")
+        assertEquals(listOf(HomeKey, finish), stack(HomeKey))
+
+        navigator.goBackFrom(finish)
+        navigator.goBackFrom(finish)
+
+        assertEquals(HomeKey, state.currentTab)
+        assertEquals(listOf(HomeKey), stack(HomeKey))
+    }
 }

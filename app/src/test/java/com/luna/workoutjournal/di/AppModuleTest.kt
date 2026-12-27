@@ -3,6 +3,7 @@ package com.luna.workoutjournal.di
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.db.ExerciseDao
 import com.luna.workoutjournal.data.db.PlaylistDao
@@ -11,6 +12,7 @@ import com.luna.workoutjournal.data.db.SettingsDao
 import com.luna.workoutjournal.data.db.WorkoutDao
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.ui.LaunchViewModel
+import com.luna.workoutjournal.ui.finish.FinishViewModel
 import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
@@ -43,6 +45,7 @@ class AppModuleTest {
         assertNotNull(koin.get<ExerciseRepository>())
         assertNotNull(koin.get<PlaylistRepository>())
         assertNotNull(koin.get<WorkoutRepository>())
+        assertNotNull(koin.get<ResultRepository>())
         assertNotNull(koin.get<ExerciseDao>())
         assertNotNull(koin.get<PlaylistDao>())
         assertNotNull(koin.get<RotationDao>())
@@ -54,6 +57,8 @@ class AppModuleTest {
         assertNotNull(koin.get<PlaylistViewModel> { parametersOf("playlist") })
         assertNotNull(koin.get<PickerViewModel> { parametersOf(PickerTarget.Playlist("playlist")) })
         assertNotNull(koin.get<WorkoutViewModel> { parametersOf("workout") })
+
+        assertNotNull(koin.get<FinishViewModel> { parametersOf("workout") })
 
         app.close()
         database.close()

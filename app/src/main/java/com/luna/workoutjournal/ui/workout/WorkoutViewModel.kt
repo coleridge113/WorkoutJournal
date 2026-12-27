@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
 import com.luna.workoutjournal.domain.ExerciseProgress
+import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
@@ -45,6 +46,8 @@ data class WorkoutUiState(
     val page: WorkoutPage? = null,
     /** The screen should close, then call [WorkoutViewModel.closed]. */
     val close: Boolean = false,
+    /** With [close]: the workout was finished, so its result is what comes next. */
+    val showResult: Boolean = false,
     val saveFailed: Boolean = false,
     /** What has to be answered before going on. */
     val question: WorkoutQuestion? = null,
@@ -166,6 +169,8 @@ private data class Screen(
     /** Being finished or discarded. */
     val ending: Boolean = false,
     val left: Boolean = false,
+    /** Left by finishing. */
+    val finished: Boolean = false,
     val closed: Boolean = false,
     val saveFailed: Boolean = false,
     val asked: WorkoutQuestion? = null,
@@ -229,7 +234,9 @@ class WorkoutViewModel(
         val question = detail?.takeIf { staying }?.let { question(it, screen) }
         return WorkoutUiState(
             page = page,
-            close = !staying && !screen.closed,
+            // Gone while ending is that write landing: its answer says where to go.
+            close = (screen.left || (gone && !screen.ending)) && !screen.closed,
+            showResult = screen.finished,
             saveFailed = screen.saveFailed,
             question = question,
             bodyWeight = page?.takeIf { staying }?.let { bodyWeight(it.exercise, screen) },
@@ -774,9 +781,15 @@ class WorkoutViewModel(
         screen.update { it.copy(ending = true, asked = null, saveFailed = false) }
         val ended: Deferred<Result<Any>> = queue.submit { write().also { rest.stop() } }
         viewModelScope.launch {
-            val failed = ended.await().isFailure
+            val result = ended.await()
             screen.update {
-                if (failed) it.copy(ending = false, saveFailed = true) else it.copy(left = true)
+                if (result.isFailure) {
+                    it.copy(ending = false, saveFailed = true)
+                } else {
+                    // Left already, the screen has gone where it was going.
+                    val finished = !it.left && result.getOrNull() is FinishResult.Finished
+                    it.copy(left = true, finished = finished)
+                }
             }
         }
     }

@@ -22,16 +22,27 @@ private const val WORKOUTS_NEEDED = 3
  * [earlierVolumes] are newest first.
  */
 fun rateWorkout(volumeGrams: Long, earlierVolumes: List<Long>): Rating {
-    if (earlierVolumes.size < WORKOUTS_NEEDED) return Rating(null, HeatLevel.THREE)
-
-    val usual = Math.round(earlierVolumes.take(USUAL_WORKOUTS).average())
+    val usual = usualOf(earlierVolumes) ?: return Rating(null, HeatLevel.THREE)
     val level =
         when {
             volumeGrams > earlierVolumes.max() -> HeatLevel.NEW_BEST
-            usual == 0L -> HeatLevel.THREE
-            else -> levelFor(Math.round((volumeGrams - usual) * 100.0 / usual))
+            else -> levelFor(percentOfUsual(volumeGrams, usual))
         }
     return Rating(usual, level)
+}
+
+/** The average of the latest workouts, newest first; null with too few. */
+fun usualOf(volumes: List<Long>): Long? = if (volumes.size < WORKOUTS_NEEDED) {
+    null
+} else {
+    Math.round(volumes.take(USUAL_WORKOUTS).average())
+}
+
+/** How far above or below the usual, in whole percent; 0 with a usual of 0. */
+fun percentOfUsual(volumeGrams: Long, usualGrams: Long): Long = if (usualGrams == 0L) {
+    0
+} else {
+    Math.round((volumeGrams - usualGrams) * 100.0 / usualGrams)
 }
 
 private fun levelFor(percent: Long): HeatLevel = when {

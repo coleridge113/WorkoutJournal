@@ -3,15 +3,20 @@ package com.luna.workoutjournal.ui.playlists
 import androidx.lifecycle.ViewModelStore
 import com.luna.workoutjournal.data.FakeExerciseRepository
 import com.luna.workoutjournal.data.FakePlaylistRepository
+import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
+import com.luna.workoutjournal.domain.DayWorkout
+import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.domain.playlistRecord
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
+import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +44,7 @@ class PlaylistViewModelTest {
     private val appScope = CoroutineScope(dispatcher)
     private val saver = PlanSaver(playlists, appScope)
     private val workouts = FakeWorkoutRepository()
+    private val results = FakeResultRepository()
     private val queue = WorkoutQueue(appScope)
 
     private val pullUp = PlaylistEntry("pull-up", "Pull-up", 100, Plan())
@@ -61,7 +67,8 @@ class PlaylistViewModelTest {
         appScope,
         workouts,
         queue,
-        RestTimer(NoRestAlarm) { 0 }
+        RestTimer(NoRestAlarm) { 0 },
+        results
     )
 
     /** A ViewModel with the page loaded and its screen watching. */
@@ -574,5 +581,42 @@ class PlaylistViewModelTest {
         assertEquals("Push day", question?.workoutName)
         assertEquals("Pull day", question?.playlistName)
         assertNull(viewModel.state.start.openWorkout)
+    }
+
+    private fun record(count: Int) = playlistRecord(
+        (count downTo 1).map {
+            DayWorkout(
+                "w$it",
+                LocalDate.of(2026, 12, it),
+                "Pull day",
+                it * 1_000L,
+                HeatLevel.THREE
+            )
+        }
+    )
+
+    @Test
+    fun `the page shows its record, from none to more than five`() = test {
+        val viewModel = opened()
+        assertNull(viewModel.state.record)
+
+        listOf(2, 3, 9).forEach { count ->
+            results.recordsByPlaylist.emit(mapOf("pull" to record(count)))
+
+            assertEquals(record(count), viewModel.state.record)
+        }
+
+        results.recordsByPlaylist.emit(mapOf("push" to record(1)))
+        assertNull(viewModel.state.record)
+    }
+
+    @Test
+    fun `a failed read of the records leaves the page usable`() = test {
+        results.recordsFailing = true
+
+        val viewModel = opened()
+
+        assertEquals(page, viewModel.state.playlist)
+        assertNull(viewModel.state.record)
     }
 }

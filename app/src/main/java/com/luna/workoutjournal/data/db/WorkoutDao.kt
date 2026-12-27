@@ -2,12 +2,17 @@ package com.luna.workoutjournal.data.db
 
 import androidx.room3.Dao
 import androidx.room3.Delete
+import androidx.room3.Embedded
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Update
+import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.OpenWorkout
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+
+data class PlaylistWorkoutRow(val playlistId: String, @Embedded val workout: DayWorkout)
 
 @Dao
 interface WorkoutDao {
@@ -87,6 +92,34 @@ interface WorkoutDao {
             "ORDER BY startedAt DESC"
     )
     suspend fun finishedVolumes(playlistId: String): List<Long>
+
+    /** The other finished workouts of a playlist, the latest start first. */
+    @Query(
+        "SELECT * FROM workout " +
+            "WHERE playlistId = :playlistId AND id != :id AND finishedAt IS NOT NULL " +
+            "ORDER BY startedAt DESC"
+    )
+    suspend fun otherFinished(playlistId: String, id: String): List<WorkoutEntity>
+
+    /** The finished workouts that started on [first] to [last]. */
+    @Query(
+        "SELECT workout.id, workout.date, playlist.name AS playlistName, " +
+            "workout.volumeGrams, workout.level " +
+            "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
+            "WHERE workout.finishedAt IS NOT NULL AND workout.date BETWEEN :first AND :last " +
+            "ORDER BY workout.startedAt"
+    )
+    fun finishedBetween(first: LocalDate, last: LocalDate): Flow<List<DayWorkout>>
+
+    /** Every finished workout, the latest start first. */
+    @Query(
+        "SELECT workout.playlistId, workout.id, workout.date, playlist.name AS playlistName, " +
+            "workout.volumeGrams, workout.level " +
+            "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
+            "WHERE workout.finishedAt IS NOT NULL " +
+            "ORDER BY workout.startedAt DESC"
+    )
+    fun finishedByPlaylist(): Flow<List<PlaylistWorkoutRow>>
 
     /** The last set logged. Not by time: the phone's clock can move back. */
     @Query("SELECT * FROM logged_set WHERE workoutId = :workoutId ORDER BY sequence DESC LIMIT 1")

@@ -164,18 +164,22 @@ Short form; the [workout logging design](../specs/2026-12-26-workout-logging-des
 - Weight and rep controls, rest timer, undo, and one main button.
 
 ### Finish
-- Total volume, and a message when it's a new best.
-- The heatmap with today's square filling in. No animation if the device is set to reduce motion.
-- What changed since the last time you did this playlist.
+
+Short form; the [finish screen design](../specs/2026-12-27-finish-screen-design.md) has the exact wording and rules.
+
+- Opens once a finished workout is saved, including "Finish it" on an old one. Not after "Finish it and start" or a discard. **Done** and Back go Home.
+- The day, the total, and one line: new best, how far from your usual, or when your usual will show.
+- The month of the workout, its day outlined and warming up to its level. It plays once, and not if the level didn't rise or animations are off.
+- Since the last workout of the same playlist: the total's difference, then each exercise whose heaviest set or, at the same weight, total reps changed. Drops show too.
 - What's next in the rotation.
 
 ### Playlists
 - The rotation in short, with **Edit**.
-- Every playlist with its exercise count, last volume, recent sessions as heat squares, and a start button.
+- Every playlist with its exercise count and a start button. Once finished, also its last total and day, and up to six recent workouts as heat squares.
 - A **+** button to create a playlist: it asks for a name, then opens the new playlist.
 
 ### Playlist detail
-- Usual and best volume, and the last five sessions.
+- Usual and best volume (the usual includes the latest workout), and the last five workouts with square, total and date. Nothing before the first.
 - Exercises with planned sets, reps and weight. You can reorder them.
 - **Add exercise** opens the exercise picker.
 

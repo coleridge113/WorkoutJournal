@@ -88,6 +88,8 @@ fun WorkoutScreen(
     workoutId: String,
     active: Boolean,
     onClose: () -> Unit,
+    /** Instead of [onClose] once the workout is finished. */
+    onFinished: () -> Unit,
     onAddExercise: () -> Unit,
     onSwap: (String) -> Unit,
     /** The exercise the picker just swapped in, reported to [onSwapShown] once taken. */
@@ -103,7 +105,7 @@ fun WorkoutScreen(
         if (state.close) {
             focus.clearFocus()
             viewModel.closed()
-            onClose()
+            if (state.showResult) onFinished() else onClose()
         }
     }
     LaunchedEffect(swappedIn) {

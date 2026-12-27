@@ -20,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -29,11 +28,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Goal
-import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.VolumeGoal
 import com.luna.workoutjournal.domain.distanceKgText
 import com.luna.workoutjournal.domain.volumeKgText
 import com.luna.workoutjournal.ui.theme.HeatColors
+import com.luna.workoutjournal.ui.theme.heatColor
 
 /** Today's square, the live volume, the bar toward the best and what is left to do. */
 @Composable
@@ -91,14 +90,6 @@ private fun Bar(fraction: Float, newBest: Boolean) {
                 .background(if (newBest) HeatColors.newBest else HeatColors.level3, shape)
         )
     }
-}
-
-private fun heatColor(level: HeatLevel): Color = when (level) {
-    HeatLevel.ONE -> HeatColors.level1
-    HeatLevel.TWO -> HeatColors.level2
-    HeatLevel.THREE -> HeatColors.level3
-    HeatLevel.FOUR -> HeatColors.level4
-    HeatLevel.NEW_BEST -> HeatColors.newBest
 }
 
 @Composable

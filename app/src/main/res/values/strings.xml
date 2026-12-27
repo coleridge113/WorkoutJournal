@@ -175,4 +175,28 @@
     <string name="discard">Discard</string>
     <string name="stale_title">%1$s from %2$s isn\'t finished</string>
     <string name="finish_it">Finish it</string>
+
+    <string name="finish_heading">%1$s, %2$s</string>
+    <string name="line_new_best">Your best %1$s yet</string>
+    <string name="line_next_time">Your usual shows from your next %1$s.</string>
+    <string name="line_above_usual" formatted="false">%1$d%% above your usual</string>
+    <string name="line_below_usual" formatted="false">%1$d%% below your usual</string>
+    <string name="line_same_as_usual">Same as your usual</string>
+    <string name="since_last">Since last %1$s</string>
+    <string name="total_volume">Total volume</string>
+    <string name="same">Same</string>
+    <string name="change_kg">%1$s%2$s kg</string>
+    <plurals name="change_reps">
+        <item quantity="one">%1$s%2$d rep</item>
+        <item quantity="other">%1$s%2$d reps</item>
+    </plurals>
+    <string name="next_in_rotation">Next in your rotation: %1$s</string>
+    <string name="done">Done</string>
+    <string name="result_failed">Your workout is saved, but its result couldn\'t be shown.</string>
+    <string name="day_workout">%1$s, %2$s kg</string>
+    <string name="last_today">%1$s. Last %2$s kg today</string>
+    <string name="last_on">%1$s. Last %2$s kg on %3$s</string>
+    <string name="recent_totals">Recent totals in kg: %1$s</string>
+    <string name="usual_and_best">Usual %1$s kg. Best %2$s kg</string>
+    <string name="best_without_usual">Best %1$s kg. Your usual shows after 3 finished workouts.</string>
 </resources>

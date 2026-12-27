@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.CreateResult
 import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.OpenWorkout
+import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.PlaylistSummary
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.ui.workout.RestTimer
@@ -18,7 +20,9 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -33,7 +37,9 @@ sealed interface PlaylistsContent {
         val rotation: List<RotationEntry>,
         /** Null with no unfinished workout and nothing next. */
         val card: HomeCardContent? = null,
-        val lastFinished: FinishedSummary? = null
+        val lastFinished: FinishedSummary? = null,
+        /** By playlist id; one never finished has none. */
+        val records: Map<String, PlaylistRecord> = emptyMap()
     ) : PlaylistsContent
 }
 
@@ -68,7 +74,8 @@ class PlaylistsViewModel(
     private val repository: PlaylistRepository,
     private val workouts: WorkoutRepository,
     queue: WorkoutQueue,
-    rest: RestTimer
+    rest: RestTimer,
+    results: ResultRepository
 ) : ViewModel() {
     val starter = StartWorkout(workouts, queue, rest, viewModelScope)
 
@@ -89,10 +96,20 @@ class PlaylistsViewModel(
             }
         }
 
+    /** The playlists never wait for their results, or fail with them. */
+    private val records =
+        results.records.catch { emit(emptyMap()) }.onStart { emit(emptyMap()) }
+
     // Kept running while off screen: an old "no playlists" must not show on the way back.
     val uiState: StateFlow<PlaylistsUiState> =
-        combine(screen, content, starter.state) { state, content, start ->
-            state.copy(content = content, start = start)
+        combine(screen, content, starter.state, records) { state, content, start, records ->
+            val shown =
+                if (content is PlaylistsContent.Playlists) {
+                    content.copy(records = records)
+                } else {
+                    content
+                }
+            state.copy(content = shown, start = start)
         }.stateIn(viewModelScope, SharingStarted.Lazily, PlaylistsUiState())
 
     private fun card(open: OpenWorkout?, rotation: List<RotationEntry>): HomeCardContent? {
