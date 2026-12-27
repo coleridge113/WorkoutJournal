@@ -47,9 +47,6 @@ class RotationViewModel(
     /** What is saved, as of the last read. */
     private var saved: List<RotationEntry> = emptyList()
 
-    /** Until these finish, what is saved may not say which place will be next. */
-    private var markingNext = 0
-
     val uiState: StateFlow<RotationUiState> =
         combine(
             screen,
@@ -138,23 +135,17 @@ class RotationViewModel(
 
     fun add(playlistId: String) = change { repository.addToRotation(playlistId) }
 
-    fun makeNext(itemId: String) {
-        if (markingNext == 0 && saved.any { it.itemId == itemId && it.isNext }) return
-        markingNext++
-        change(finished = { markingNext-- }) { repository.makeNext(itemId) }
-    }
+    // Saved even if it looks next already: what is saved may trail the last tap.
+    fun makeNext(itemId: String) = change { repository.makeNext(itemId) }
 
     /** A change that shows once the database reports it. */
-    private fun change(finished: () -> Unit = {}, write: suspend () -> Unit) {
+    private fun change(write: suspend () -> Unit) {
         screen.update { it.copy(saveFailed = false) }
         save(
             appScope,
             write = write,
-            failed = {
-                finished()
-                screen.update { it.copy(saveFailed = true) }
-            },
-            done = { finished() }
+            failed = { screen.update { it.copy(saveFailed = true) } },
+            done = {}
         )
     }
 }

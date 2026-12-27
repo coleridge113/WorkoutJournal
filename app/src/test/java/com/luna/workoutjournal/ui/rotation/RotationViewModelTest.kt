@@ -216,12 +216,23 @@ class RotationViewModelTest {
     }
 
     @Test
-    fun `make next on the next one saves nothing`() = test {
+    fun `make next on the next one leaves it next`() = test {
         val viewModel = opened()
 
         viewModel.makeNext("item 0")
 
-        assertEquals(emptyList<String>(), playlists.rotationEdits)
+        assertEquals(listOf("Push*", "Pull", "Legs"), viewModel.shown)
+    }
+
+    @Test
+    fun `going back before the first tap shows on the page is still saved`() = test {
+        val viewModel = opened()
+        playlists.publishing = false
+
+        viewModel.makeNext("item 1")
+        viewModel.makeNext("item 0")
+
+        assertEquals(listOf("next item 1", "next item 0"), playlists.rotationEdits)
     }
 
     @Test
