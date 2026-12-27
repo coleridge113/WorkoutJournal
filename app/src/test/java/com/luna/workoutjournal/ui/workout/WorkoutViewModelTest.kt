@@ -1260,10 +1260,25 @@ class WorkoutViewModelTest {
         val viewModel = opened()
 
         viewModel.tapWeight("140", LBS)
+        viewModel.heavier(KG)
+
+        // 140 lb is 63.5 kg, and a step up from there is 66.
+        assertEquals(66_000L, viewModel.shown.weightGrams)
+    }
+
+    @Test
+    fun `a box closed by a change of unit commits in its own unit`() = test {
+        show(press)
+        val viewModel = opened()
+        viewModel.tapWeight("70", KG)
+
+        // The old box leaves, committing, before the new one can be tapped.
+        viewModel.commitTyped()
+        viewModel.tapWeight("154.3", LBS)
         viewModel.commitTyped()
         viewModel.log()
 
-        assertEquals(listOf("logSet workout press 1 63503 10"), workouts.writes)
+        assertEquals(listOf("logSet workout press 1 70000 10"), workouts.writes)
     }
 
     @Test

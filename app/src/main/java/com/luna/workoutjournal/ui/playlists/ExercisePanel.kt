@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -76,19 +77,22 @@ fun ExercisePanel(
             unit = unit,
             viewModel = viewModel
         )
-        PlanRow(
-            label = stringResource(weightLabel(unit)),
-            value = plan.weightGrams?.let { formatWeight(it, unit) }.orEmpty(),
-            field = PlanField.Weight,
-            fewerLabel = stringResource(R.string.less_weight),
-            moreLabel = stringResource(R.string.more_weight),
-            canLower = plan.lighter(unit) != plan,
-            canRaise = plan.heavier(unit) != plan,
-            onFewer = focus.tap { viewModel.lighter(unit) },
-            onMore = focus.tap { viewModel.heavier(unit) },
-            unit = unit,
-            viewModel = viewModel
-        )
+        // A new box for another unit, so text typed in one is never read in the other.
+        key(unit) {
+            PlanRow(
+                label = stringResource(weightLabel(unit)),
+                value = plan.weightGrams?.let { formatWeight(it, unit) }.orEmpty(),
+                field = PlanField.Weight,
+                fewerLabel = stringResource(R.string.less_weight),
+                moreLabel = stringResource(R.string.more_weight),
+                canLower = plan.lighter(unit) != plan,
+                canRaise = plan.heavier(unit) != plan,
+                onFewer = focus.tap { viewModel.lighter(unit) },
+                onMore = focus.tap { viewModel.heavier(unit) },
+                unit = unit,
+                viewModel = viewModel
+            )
+        }
         Caption(stringResource(R.string.plan_note))
         RestRow(
             plan = plan,

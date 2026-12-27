@@ -506,22 +506,29 @@ private fun Dials(
     val numbers = PreFill(weight, reps)
     val unit = LocalWeightUnit.current
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Dial(
-            label = stringResource(
-                if ((exercise.sharePercent ?: 0) > 0) addedWeightLabel(unit) else unitLabel(unit)
-            ),
-            value = weight?.let { formatWeight(it, unit) }.orEmpty(),
-            keyboard = KeyboardType.Decimal,
-            fewerLabel = stringResource(R.string.less_weight),
-            moreLabel = stringResource(R.string.more_weight),
-            canLower = numbers.lighter(unit) != numbers,
-            canRaise = numbers.heavier(unit) != numbers,
-            onFewer = tap { viewModel.lighter(unit) },
-            onMore = tap { viewModel.heavier(unit) },
-            onStart = { viewModel.startTyping(PlanField.Weight, unit) },
-            viewModel = viewModel,
-            modifier = Modifier.weight(1f)
-        )
+        // A new box for another unit, so text typed in one is never read in the other.
+        key(unit) {
+            Dial(
+                label = stringResource(
+                    if ((exercise.sharePercent ?: 0) > 0) {
+                        addedWeightLabel(unit)
+                    } else {
+                        unitLabel(unit)
+                    }
+                ),
+                value = weight?.let { formatWeight(it, unit) }.orEmpty(),
+                keyboard = KeyboardType.Decimal,
+                fewerLabel = stringResource(R.string.less_weight),
+                moreLabel = stringResource(R.string.more_weight),
+                canLower = numbers.lighter(unit) != numbers,
+                canRaise = numbers.heavier(unit) != numbers,
+                onFewer = tap { viewModel.lighter(unit) },
+                onMore = tap { viewModel.heavier(unit) },
+                onStart = { viewModel.startTyping(PlanField.Weight, unit) },
+                viewModel = viewModel,
+                modifier = Modifier.weight(1f)
+            )
+        }
         Dial(
             label = stringResource(R.string.reps),
             value = reps?.toString().orEmpty(),

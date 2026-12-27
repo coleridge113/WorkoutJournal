@@ -97,7 +97,8 @@ fun NumberField(
             snapshotFlow { field.text.toString() }.collect(onType)
         }
     }
-    DisposableEffect(Unit) { onDispose { commit() } }
+    // Only the box being typed in: another one leaving would end what this one is typing.
+    DisposableEffect(Unit) { onDispose { if (focused) commit() } }
 
     BasicTextField(
         state = field,

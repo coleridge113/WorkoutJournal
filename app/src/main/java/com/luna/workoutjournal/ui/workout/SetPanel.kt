@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -36,22 +37,29 @@ fun SetPanel(correction: Correction, viewModel: WorkoutViewModel) {
         // The sheet is its own window, so it has its own focus.
         val focus = LocalFocusManager.current
 
-        NumberRow(
-            label = stringResource(
-                if (correction.sharePercent > 0) addedWeightLabel(unit) else weightLabel(unit)
-            ),
-            value = weight?.let { formatWeight(it, unit) }.orEmpty(),
-            keyboard = KeyboardType.Decimal,
-            fewerLabel = stringResource(R.string.less_weight),
-            moreLabel = stringResource(R.string.more_weight),
-            canLower = numbers.lighter(unit) != numbers,
-            canRaise = numbers.heavier(unit) != numbers,
-            onFewer = focus.tap { viewModel.correctionLighter(unit) },
-            onMore = focus.tap { viewModel.correctionHeavier(unit) },
-            onStart = {},
-            onType = { viewModel.correctionTyped(PlanField.Weight, it, unit) },
-            onCommit = {}
-        )
+        // A new box for another unit, so text typed in one is never read in the other.
+        key(unit) {
+            NumberRow(
+                label = stringResource(
+                    if (correction.sharePercent > 0) {
+                        addedWeightLabel(unit)
+                    } else {
+                        weightLabel(unit)
+                    }
+                ),
+                value = weight?.let { formatWeight(it, unit) }.orEmpty(),
+                keyboard = KeyboardType.Decimal,
+                fewerLabel = stringResource(R.string.less_weight),
+                moreLabel = stringResource(R.string.more_weight),
+                canLower = numbers.lighter(unit) != numbers,
+                canRaise = numbers.heavier(unit) != numbers,
+                onFewer = focus.tap { viewModel.correctionLighter(unit) },
+                onMore = focus.tap { viewModel.correctionHeavier(unit) },
+                onStart = {},
+                onType = { viewModel.correctionTyped(PlanField.Weight, it, unit) },
+                onCommit = {}
+            )
+        }
         NumberRow(
             label = stringResource(R.string.reps),
             value = reps?.toString().orEmpty(),
