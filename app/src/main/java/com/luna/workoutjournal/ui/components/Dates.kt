@@ -5,6 +5,9 @@ import java.util.Locale
 
 // The app's words are English, so its dates are too.
 
+/** "December" */
+internal val monthName = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)
+
 /** "Sat" */
 internal val weekdayName = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
 

@@ -53,10 +53,15 @@ class Navigator(private val state: NavigationState) {
         if (state.currentStack.lastOrNull() == page) goBack()
     }
 
-    /** Switches to [tab] with [page] alone over its first screen. */
-    fun showOn(tab: NavKey, page: NavKey) {
+    /** Switches to [tab] and returns it to its first screen. */
+    fun showFirst(tab: NavKey) {
         state.currentTab = tab
         selectTab(tab)
+    }
+
+    /** Switches to [tab] with [page] alone over its first screen. */
+    fun showOn(tab: NavKey, page: NavKey) {
+        showFirst(tab)
         navigate(page)
     }
 

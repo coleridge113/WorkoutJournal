@@ -23,7 +23,15 @@
     <string name="card_unfinished">Not finished</string>
     <string name="resume">Resume</string>
     <string name="add_exercises_button">Add exercises</string>
-    <string name="last_workout">Last workout: %1$s, %2$s kg</string>
+    <string name="lifted_in">kg lifted in %1$s</string>
+    <string name="workouts_load_failed">Couldn\'t load your workouts.</string>
+    <string name="day_rest">Rest day</string>
+    <string name="day_today">Today</string>
+    <string name="day_nothing_logged">%1$s. Nothing logged yet</string>
+    <string name="day_not_finished">%1$s. Not finished yet</string>
+    <string name="day_ahead">Still ahead</string>
+    <string name="day_compared">%1$s. %2$s</string>
+    <string name="day_new_best">%1$s, new best</string>
     <string name="start_named">Start %1$s</string>
     <string name="unfinished_title">%1$s isn\'t finished</string>
     <string name="resume_named">Resume %1$s</string>

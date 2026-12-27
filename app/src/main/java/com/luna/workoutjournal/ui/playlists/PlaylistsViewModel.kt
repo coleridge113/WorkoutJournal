@@ -5,9 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.WorkoutRepository
-import com.luna.workoutjournal.domain.FinishedSummary
 import com.luna.workoutjournal.domain.NameCheck
-import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.PlaylistSummary
 import com.luna.workoutjournal.domain.RotationEntry
@@ -32,23 +30,11 @@ sealed interface PlaylistsContent {
     data class Playlists(
         val playlists: List<PlaylistSummary>,
         val rotation: List<RotationEntry>,
-        /** Null with no unfinished workout and nothing next. */
-        val card: HomeCardContent? = null,
-        val lastFinished: FinishedSummary? = null,
         /** By playlist id; one never finished has none. */
         val records: Map<String, PlaylistRecord> = emptyMap(),
         /** What "last done" is counted from. */
         val today: LocalDate = LocalDate.MIN
     ) : PlaylistsContent
-}
-
-/** What Home's card offers. */
-sealed interface HomeCardContent {
-    data class Unfinished(val workoutId: String, val playlistName: String) : HomeCardContent
-
-    /** With no exercises, the playlist can't be started yet. */
-    data class Next(val playlistId: String, val playlistName: String, val exerciseCount: Int) :
-        HomeCardContent
 }
 
 data class NameForm(
@@ -67,7 +53,7 @@ data class PlaylistsUiState(
     val start: StartState = StartState()
 )
 
-/** Both the Home and the Playlists tab use this, each with its own. */
+/** The Playlists tab. */
 class PlaylistsViewModel(
     repository: PlaylistRepository,
     workouts: WorkoutRepository,
@@ -80,16 +66,11 @@ class PlaylistsViewModel(
     val newPlaylist = NewPlaylist(repository, viewModelScope)
 
     private val content =
-        combine(
-            repository.playlists,
-            repository.rotation,
-            workouts.openWorkout,
-            workouts.lastFinished
-        ) { playlists, rotation, open, lastFinished ->
+        combine(repository.playlists, repository.rotation) { playlists, rotation ->
             if (playlists.isEmpty()) {
                 PlaylistsContent.None
             } else {
-                PlaylistsContent.Playlists(playlists, rotation, card(open, rotation), lastFinished)
+                PlaylistsContent.Playlists(playlists, rotation)
             }
         }
 
@@ -114,10 +95,4 @@ class PlaylistsViewModel(
                 }
             PlaylistsUiState(shown, creation, start)
         }.stateIn(viewModelScope, SharingStarted.Lazily, PlaylistsUiState())
-
-    private fun card(open: OpenWorkout?, rotation: List<RotationEntry>): HomeCardContent? {
-        if (open != null) return HomeCardContent.Unfinished(open.id, open.playlistName)
-        val next = rotation.firstOrNull { it.isNext } ?: return null
-        return HomeCardContent.Next(next.playlistId, next.playlistName, next.exerciseCount)
-    }
 }

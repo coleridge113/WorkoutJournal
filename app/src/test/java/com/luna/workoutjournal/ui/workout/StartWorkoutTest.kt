@@ -3,13 +3,9 @@ package com.luna.workoutjournal.ui.workout
 import com.luna.workoutjournal.data.FakePlaylistRepository
 import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
-import com.luna.workoutjournal.domain.FinishedSummary
-import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.Today
-import com.luna.workoutjournal.ui.playlists.HomeCardContent
-import com.luna.workoutjournal.ui.playlists.PlaylistsContent
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
@@ -44,8 +40,6 @@ class StartWorkoutTest {
 
     private val push = RotationEntry("item 1", "Push day", true, "push", 6)
     private val pull = RotationEntry("item 2", "Pull day", false, "pull", 5)
-    private val unfinished =
-        OpenWorkout("old", "Pull day", LocalDate.of(2026, 12, 25), 0, setCount = 3)
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -180,8 +174,8 @@ class StartWorkoutTest {
         assertEquals(StartState(), state)
     }
 
-    /** Home's screen, with its playlists shown and watched. */
-    private fun TestScope.home(): PlaylistsViewModel {
+    /** The Playlists tab, with its screen watching. */
+    private fun TestScope.tab(): PlaylistsViewModel {
         val viewModel = PlaylistsViewModel(
             playlists,
             workouts,
@@ -199,73 +193,10 @@ class StartWorkoutTest {
         playlists.rotation.tryEmit(rotation.toList())
     }
 
-    private fun PlaylistsViewModel.content() = uiState.value.content as PlaylistsContent.Playlists
-
-    private fun loaded(open: OpenWorkout? = null, last: FinishedSummary? = null) {
-        workouts.openWorkout.tryEmit(open)
-        workouts.lastFinished.tryEmit(last)
-    }
-
-    @Test
-    fun `the card offers the next playlist in the rotation`() = test {
-        show(push, pull)
-        loaded()
-
-        val content = home().content()
-
-        assertEquals(HomeCardContent.Next("push", "Push day", 6), content.card)
-        assertNull(content.lastFinished)
-    }
-
-    @Test
-    fun `the card for an empty next playlist has no exercises`() = test {
-        show(push.copy(exerciseCount = 0), pull)
-        loaded()
-
-        assertEquals(HomeCardContent.Next("push", "Push day", 0), home().content().card)
-    }
-
-    @Test
-    fun `the card shows an unfinished workout instead of the next`() = test {
-        show(push, pull)
-        loaded(open = unfinished)
-
-        assertEquals(HomeCardContent.Unfinished("old", "Pull day"), home().content().card)
-    }
-
-    @Test
-    fun `with no rotation there is no card`() = test {
-        show()
-        loaded()
-
-        assertNull(home().content().card)
-    }
-
-    @Test
-    fun `the last finished workout comes with the card`() = test {
-        show(push)
-        loaded(last = FinishedSummary("Pull day", 6_830_000))
-
-        assertEquals(FinishedSummary("Pull day", 6_830_000), home().content().lastFinished)
-    }
-
-    @Test
-    fun `nothing shows before the data has loaded`() = test {
-        show(push)
-        val viewModel = home()
-
-        assertEquals(PlaylistsContent.Loading, viewModel.uiState.value.content)
-        workouts.openWorkout.tryEmit(null)
-        assertEquals(PlaylistsContent.Loading, viewModel.uiState.value.content)
-        workouts.lastFinished.tryEmit(null)
-        assertTrue(viewModel.uiState.value.content is PlaylistsContent.Playlists)
-    }
-
     @Test
     fun `starting from a tab goes through the same question`() = test {
         show(push, pull)
-        loaded()
-        val viewModel = home()
+        val viewModel = tab()
         workouts.startResult = StartResult.OtherOpen("old", "Pull day")
 
         viewModel.starter.start("push", "Push day")

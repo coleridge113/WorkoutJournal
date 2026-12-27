@@ -1,8 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
-Branch: `feat/home-heatmap`. Tasks 1 to 4 of 6 done; all four checks pass.
+Branch: `feat/home-heatmap`. Tasks 1 to 5 of 6 done; all four checks pass.
 Task 1 also reads `usualGrams` in `finishedOf`, the third query that builds `DayWorkout`.
 Polish landed as: `domain/Today.kt` (`date`, refreshed in `MainActivity.onStart`), `ui/components/Dates.kt` and `Messages.kt`, `NameForm.typed`, `PushedPage` in `AppShell.kt`.
-NEXT: task 5, tests first. `Workout_Test` started empty; it now holds an "Arms" playlist and one finished workout.
+NEXT: task 6. `Workout_Test` started empty; it now holds an "Arms" playlist, one finished workout and one unfinished.
 
 # Home and heatmap plan
 Spec: [home and heatmap design](../specs/2026-12-27-home-heatmap-design.md). Execution: main session, 6 tasks in order. Read the spec first: copy, limits and rules are there and not repeated here.
