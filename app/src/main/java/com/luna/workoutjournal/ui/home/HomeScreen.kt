@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,10 +57,14 @@ fun HomeScreen(
     onOpenPastWorkout: (String) -> Unit,
     onEditRotation: () -> Unit,
     onOpenSettings: () -> Unit,
+    /** Home is the page on top, not under another or on a hidden tab. */
+    active: Boolean,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Also after a page closed so fast that Home never went off screen.
+    LaunchedEffect(active) { if (active) viewModel.onTop() }
     val activity = LocalActivity.current
     DisposableEffect(viewModel) {
         // Turning the phone builds the screen again without leaving it.
@@ -73,13 +78,29 @@ fun HomeScreen(
     ScreenColumn(modifier, spacing = 20.dp) {
         // With no total to head the page: someone new, or a month that can't load.
         if ((state.month == null && state.bottom == BottomSection.Offer) ||
-            state.month == MonthSection.Failed
+            state.month is MonthSection.Failed
         ) {
             ScreenTitle(stringResource(R.string.tab_home)) { SettingsButton(onOpenSettings) }
         }
         when (val month = state.month) {
-            MonthSection.Failed -> LoadFailed(viewModel::retry)
+            is MonthSection.Failed -> {
+                // The way to another month, as there is no total to hold the arrows.
+                if (month.canGoBack || month.canGoForward) {
+                    MonthArrows(
+                        canGoBack = month.canGoBack,
+                        canGoForward = month.canGoForward,
+                        onEarlier = viewModel::earlierMonth,
+                        onLater = viewModel::laterMonth,
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .offset(x = 12.dp)
+                    )
+                }
+                LoadFailed(viewModel::retry)
+            }
+
             is MonthSection.Shown -> Month(month.month, viewModel, openPast, onOpenSettings)
+
             MonthSection.Loading, null -> Unit
         }
         when (val bottom = state.bottom) {
@@ -124,11 +145,22 @@ private fun Month(
             Total(month, Modifier.weight(1f))
             SettingsButton(onOpenSettings)
         }
+        // At the end of the total's caption line, without making that line taller.
         MonthArrows(
-            month,
+            canGoBack = month.canGoBack,
+            canGoForward = month.canGoForward,
             onEarlier = viewModel::earlierMonth,
             onLater = viewModel::laterMonth,
-            modifier = Modifier.align(Alignment.BottomEnd)
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 12.dp)
+                .layout { measurable, constraints ->
+                    val into = 13.dp.roundToPx()
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, placeable.height - into * 2) {
+                        placeable.place(0, -into)
+                    }
+                }
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -146,31 +178,19 @@ private fun Month(
     DayDetails(month.lines[month.selected].orEmpty(), month.selected, onOpenWorkout)
 }
 
-/**
- * ‹ and › at the end of the total's caption line. They are 48 high without
- * making that line taller.
- */
+/** ‹ and ›, to the months either side. */
 @Composable
 private fun MonthArrows(
-    month: MonthPage,
+    canGoBack: Boolean,
+    canGoForward: Boolean,
     onEarlier: () -> Unit,
     onLater: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .offset(x = 12.dp)
-            .layout { measurable, constraints ->
-                val into = 13.dp.roundToPx()
-                val placeable = measurable.measure(constraints)
-                layout(placeable.width, placeable.height - into * 2) {
-                    placeable.place(0, -into)
-                }
-            }
-    ) {
+    Row(modifier) {
         IconButton(
             onClick = onEarlier,
-            enabled = month.canGoBack,
+            enabled = canGoBack,
             modifier = Modifier.size(48.dp)
         ) {
             Icon(
@@ -180,7 +200,7 @@ private fun MonthArrows(
         }
         IconButton(
             onClick = onLater,
-            enabled = month.canGoForward,
+            enabled = canGoForward,
             modifier = Modifier.size(48.dp)
         ) {
             Icon(

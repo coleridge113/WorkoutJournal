@@ -95,7 +95,8 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                                     },
                                     onOpenSettings = {
                                         navigator.navigateFrom(HomeKey, SettingsKey)
-                                    }
+                                    },
+                                    active = state.currentStack.lastOrNull() == HomeKey
                                 )
                             }
 

@@ -682,16 +682,47 @@ class PastWorkoutViewModelTest {
     }
 
     @Test
-    fun `a failed removal or delete is shown on the page, and can be tried again`() = test {
+    fun `a failed removal is shown in the panel, and can be tried again`() = test {
         val viewModel = opened()
         past.failing = true
-
         viewModel.openSet("b2")
         viewModel.askRemove()
+
         viewModel.remove()
+
+        assertTrue(viewModel.panel.failed)
+        assertFalse(viewModel.panel.saving)
+        assertFalse(viewModel.state.saveFailed)
+        assertNull(viewModel.state.question)
+
+        past.failing = false
+        viewModel.askRemove()
+        viewModel.remove()
+
+        assertEquals(listOf("remove b2"), past.changes)
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `a removal that fails after the panel closed is shown on the page`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b2")
+        viewModel.askRemove()
+        past.gate = CompletableDeferred()
+        past.failing = true
+
+        viewModel.remove()
+        viewModel.closePanel()
+        past.gate!!.complete(Unit)
+
         assertTrue(viewModel.state.saveFailed)
         assertNull(viewModel.state.panel)
-        assertNull(viewModel.state.question)
+    }
+
+    @Test
+    fun `a failed delete is shown on the page, and can be tried again`() = test {
+        val viewModel = opened()
+        past.failing = true
 
         viewModel.askDelete()
         assertFalse(viewModel.state.saveFailed)

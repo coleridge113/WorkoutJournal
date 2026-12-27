@@ -65,7 +65,7 @@ Tap a finished workout, on Home or in History, to see every set in it. Correct a
 **Months.** ‹ and › on the total's caption line, at least 48 dp, read as "Earlier month" and "Later month"; an unusable one is disabled. Total, heatmap and day line all follow the month. The caption adds the year if it isn't this year: "kg lifted in December 2025". The card under it stays. A new day returns Home to today. A tapped day's workouts each open their page.
 
 **Failure and odd cases**
-- A failed save leaves the panel open with "Couldn't save. Try again."; a failed remove or delete shows it on the page. Nothing is half saved.
+- A failed save or remove leaves the panel open with "Couldn't save. Try again."; a failed delete shows it on the page, which scrolls to it. Nothing is half saved.
 - A failed read: "Couldn't load your workouts." with **Try again**, on the page and for a month.
 - A workout deleted while its page is open, or restored after it is gone, closes the page. An unfinished one never opens here.
 - A deleted playlist's workout opens and can be fixed as any other. Deleting the playlist changes nothing on the page.

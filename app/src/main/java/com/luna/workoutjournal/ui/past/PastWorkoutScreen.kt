@@ -80,11 +80,17 @@ fun PastWorkoutScreen(
         }
     }
 
+    // The failure is said near the top, which may be scrolled away.
+    val scroll = rememberScrollState()
+    LaunchedEffect(state.saveFailed) {
+        if (state.saveFailed) scroll.animateScrollTo(0)
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {

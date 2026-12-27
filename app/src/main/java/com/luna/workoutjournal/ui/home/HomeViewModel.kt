@@ -50,7 +50,9 @@ data class MonthPage(
 sealed interface MonthSection {
     data object Loading : MonthSection
 
-    data object Failed : MonthSection
+    /** The arrows stay, so another month can still be reached. */
+    data class Failed(val canGoBack: Boolean = false, val canGoForward: Boolean = false) :
+        MonthSection
 
     data class Shown(val month: MonthPage) : MonthSection
 }
@@ -189,6 +191,11 @@ class HomeViewModel(
             Choice(date, shown.month.takeIf { it != YearMonth.from(date) }, shown.selected)
     }
 
+    /** A workout opened from here has been closed again, so the next leave is a real one. */
+    fun onTop() {
+        openingOne = false
+    }
+
     /** Home is off screen: it opens on today again, unless a workout was opened from it. */
     fun left() {
         if (openingOne) {
@@ -213,7 +220,7 @@ class HomeViewModel(
                 val month = section(data.month, viewing, firstDate = null, openOn = null)
                 state.copy(
                     month = month,
-                    bottom = BottomSection.Failed.takeIf { month != MonthSection.Failed }
+                    bottom = BottomSection.Failed.takeIf { month !is MonthSection.Failed }
                 )
             }
 
@@ -246,6 +253,9 @@ class HomeViewModel(
     ): MonthSection {
         val thisMonth = YearMonth.from(viewing.today)
         val asked = viewing.choice.month ?: thisMonth
+        val canGoBack = firstDate != null && asked > YearMonth.from(firstDate)
+        val canGoForward = asked < thisMonth
+        val failed = MonthSection.Failed(canGoBack, canGoForward)
         fun shown(month: YearMonth, today: LocalDate, workouts: List<DayWorkout>): MonthSection {
             val grid = monthGrid(month, today, workouts)
             return MonthSection.Shown(
@@ -254,8 +264,8 @@ class HomeViewModel(
                     month = month,
                     selected = viewing.choice.day?.takeIf { YearMonth.from(it) == month }
                         ?: openingDay(grid, today),
-                    canGoBack = firstDate != null && asked > YearMonth.from(firstDate),
-                    canGoForward = asked < thisMonth,
+                    canGoBack = canGoBack,
+                    canGoForward = canGoForward,
                     grid = grid,
                     totalGrams = grid.totalGrams,
                     lines = grid.days.associate { it.date to dayLines(it, openOn) }
@@ -267,11 +277,11 @@ class HomeViewModel(
         if (earlier is Earlier.Loaded) {
             return shown(earlier.month, viewing.today, earlier.workouts)
         }
-        if (earlier is Earlier.Failed && earlier.month == asked) return MonthSection.Failed
+        if (earlier is Earlier.Failed && earlier.month == asked) return failed
         return when (current) {
             HomePart.Loading -> MonthSection.Loading
 
-            HomePart.Failed -> MonthSection.Failed
+            HomePart.Failed -> failed
 
             is HomePart.Loaded ->
                 current.value.let { shown(YearMonth.from(it.today), it.today, it.workouts) }

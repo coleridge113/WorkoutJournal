@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -192,7 +193,7 @@ class HomeViewModelTest {
         month()
         val viewModel = home()
 
-        assertEquals(MonthSection.Failed, viewModel.state.month)
+        assertEquals(MonthSection.Failed(), viewModel.state.month)
         assertEquals(HomeCardContent.Next("push", "Push day", 6), viewModel.card)
 
         results.monthFailing = false
@@ -227,7 +228,7 @@ class HomeViewModelTest {
 
         val viewModel = home()
 
-        assertEquals(MonthSection.Failed, viewModel.state.month)
+        assertEquals(MonthSection.Failed(), viewModel.state.month)
         assertNull(viewModel.state.bottom)
     }
 
@@ -494,13 +495,42 @@ class HomeViewModelTest {
         val viewModel = threeMonths()
         results.monthFailing = true
         viewModel.earlierMonth()
-        assertEquals(MonthSection.Failed, viewModel.state.month)
+        assertTrue(viewModel.state.month is MonthSection.Failed)
 
         results.monthFailing = false
         viewModel.retry()
 
         assertEquals("2026-11", viewModel.month)
         assertEquals(5_000_000L, viewModel.shown.totalGrams)
+    }
+
+    @Test
+    fun `a month that can't be read still leads back to this one`() = test {
+        val viewModel = threeMonths()
+        results.monthFailing = true
+        viewModel.earlierMonth()
+        assertEquals(
+            MonthSection.Failed(canGoBack = true, canGoForward = true),
+            viewModel.state.month
+        )
+
+        viewModel.laterMonth()
+
+        assertEquals("2026-12", viewModel.month)
+        assertEquals(6_000_000L, viewModel.shown.totalGrams)
+    }
+
+    @Test
+    fun `back on top after opening a workout, the next leave returns to today`() = test {
+        val viewModel = threeMonths()
+        viewModel.earlierMonth()
+
+        // So quick that Home never went off screen.
+        viewModel.openingWorkout()
+        viewModel.onTop()
+        viewModel.left()
+
+        assertEquals("2026-12" to "2026-12-27", viewModel.month to viewModel.selected)
     }
 
     @Test

@@ -236,7 +236,7 @@ class PastWorkoutViewModel(
         closeQuestion()
         screen.update { it.copy(saveFailed = false) }
         // The panel is still up, and mustn't save the set that is going.
-        edit { it.copy(saving = true) }
+        edit { it.copy(saving = true, failed = false) }
         write({ past.removeSet(question.setId) }) { result ->
             when (result.getOrNull()) {
                 true -> screen.update { it.copy(panel = null) }
@@ -247,7 +247,13 @@ class PastWorkoutViewModel(
                     screen.update { it.copy(question = PastQuestion.OnlySet) }
                 }
 
-                null -> screen.update { it.copy(panel = null, saveFailed = true) }
+                // Said in the panel, which covers the page, unless it was closed.
+                null ->
+                    if (screen.value.panel == null) {
+                        screen.update { it.copy(saveFailed = true) }
+                    } else {
+                        edit { it.copy(saving = false, failed = true) }
+                    }
             }
         }
     }
