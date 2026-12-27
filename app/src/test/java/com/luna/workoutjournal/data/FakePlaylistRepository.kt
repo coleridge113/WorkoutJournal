@@ -21,6 +21,9 @@ class FakePlaylistRepository : PlaylistRepository {
     val creates = mutableListOf<String>()
     val starters = mutableListOf<Boolean>()
 
+    /** Every call to [addExercises]. */
+    val adds = mutableListOf<Pair<List<String>, Map<String, Int>>>()
+
     var failing = false
 
     /** Set to false to save without the page hearing of it yet. */
@@ -88,6 +91,16 @@ class FakePlaylistRepository : PlaylistRepository {
         val check = checkName(name, current.filter { it.id != id }.map { it.name })
         if (check is NameCheck.Ok) detail?.let { showPage(it.copy(name = check.name)) }
         return check
+    }
+
+    override suspend fun addExercises(
+        playlistId: String,
+        exerciseIds: List<String>,
+        shares: Map<String, Int>
+    ): Boolean {
+        adds += exerciseIds.toList() to shares.toMap()
+        save()
+        return true
     }
 
     override suspend fun reorder(playlistId: String, exerciseIds: List<String>) {

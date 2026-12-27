@@ -315,7 +315,7 @@ class RoomWorkoutRepository(
     ): Boolean = database.withWriteTransaction {
         unfinished(workoutId)
         database.exerciseDao().appendNew(
-            workouts.exercises(workoutId).map { it.exerciseId to it.position },
+            workouts.exercises(workoutId).map { ListEntry(it.exerciseId, it.position) },
             exerciseIds,
             shares
         ) { added, start ->

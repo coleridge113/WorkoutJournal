@@ -250,7 +250,7 @@ class PickerViewModel(
     private suspend fun write(ids: List<String>, shares: Map<String, Int>): Boolean =
         when (target) {
             is PickerTarget.Playlist ->
-                exercises.addToPlaylist(target.playlistId, ids, shares)
+                playlists.addExercises(target.playlistId, ids, shares)
 
             is PickerTarget.Today -> queue.submit {
                 workouts.addExercises(target.workoutId, ids, shares)

@@ -182,7 +182,7 @@ class PickerViewModelTest {
         viewModel.toggle("bench")
         viewModel.add()
 
-        assertEquals(listOf("bench") to emptyMap<String, Int>(), exercises.adds.single())
+        assertEquals(listOf("bench") to emptyMap<String, Int>(), playlists.adds.single())
     }
 
     @Test
@@ -196,7 +196,7 @@ class PickerViewModelTest {
 
         assertEquals(
             listOf("curl", "crunches") to mapOf("crunches" to 65),
-            exercises.adds.single()
+            playlists.adds.single()
         )
         assertTrue(viewModel.state.goBack)
         viewModel.wentBack()
@@ -217,21 +217,21 @@ class PickerViewModelTest {
     fun `a double tap on Add adds once`() = test {
         val viewModel = opened()
         viewModel.toggle("bench")
-        exercises.gate = CompletableDeferred()
+        playlists.gate = CompletableDeferred()
 
         viewModel.add()
         viewModel.add()
-        exercises.gate?.complete(Unit)
+        playlists.gate?.complete(Unit)
         viewModel.add()
 
-        assertEquals(1, exercises.adds.size)
+        assertEquals(1, playlists.adds.size)
     }
 
     @Test
     fun `a failed save keeps the ticks`() = test {
         val viewModel = opened()
         viewModel.toggle("bench")
-        exercises.failing = true
+        playlists.failing = true
 
         viewModel.add()
 
@@ -240,7 +240,7 @@ class PickerViewModelTest {
         assertFalse(viewModel.state.saving)
         assertEquals(listOf("bench"), viewModel.state.ticked)
 
-        exercises.failing = false
+        playlists.failing = false
         viewModel.add()
 
         assertTrue(viewModel.state.goBack)
@@ -406,7 +406,7 @@ class PickerViewModelTest {
         viewModel.add()
 
         assertEquals(listOf("addExercises workout [curl, bench] {}"), workouts.writes)
-        assertTrue(exercises.adds.isEmpty())
+        assertTrue(playlists.adds.isEmpty())
         assertTrue(viewModel.state.goBack)
     }
 

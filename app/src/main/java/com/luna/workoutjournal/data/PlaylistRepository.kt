@@ -51,6 +51,17 @@ interface PlaylistRepository {
     suspend fun delete(id: String): Boolean
 
     /**
+     * Saves the answered [shares] and adds [exerciseIds] to the end of the
+     * playlist in that order, skipping any already there. False, changing
+     * nothing, if a share would still be unknown.
+     */
+    suspend fun addExercises(
+        playlistId: String,
+        exerciseIds: List<String>,
+        shares: Map<String, Int>
+    ): Boolean
+
+    /**
      * Saves the exercises in the order of [exerciseIds]. Ids not in the playlist are
      * ignored, and exercises not listed keep their order after the listed ones.
      */
@@ -129,6 +140,17 @@ class RoomPlaylistRepository(
             rotationDao.removePlaylist(id)
             if (movedTo != nextId) settings.moveMarker(movedTo)
             true
+        }
+    }
+
+    override suspend fun addExercises(
+        playlistId: String,
+        exerciseIds: List<String>,
+        shares: Map<String, Int>
+    ): Boolean = database.withWriteTransaction {
+        val entries = dao.exercises(playlistId).map { ListEntry(it.exerciseId, it.position) }
+        database.exerciseDao().appendNew(entries, exerciseIds, shares) { added, start ->
+            dao.addExercises(playlistId, added, start)
         }
     }
 
