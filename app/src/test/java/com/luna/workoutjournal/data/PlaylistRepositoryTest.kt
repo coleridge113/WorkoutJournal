@@ -503,4 +503,190 @@ class PlaylistRepositoryTest {
         assertEquals(SQLiteException::class.java, failure?.javaClass)
         assertEquals("open", database.workoutDao().open()?.id)
     }
+
+    private suspend fun places() = repository.rotation.first().map { it.itemId }
+
+    /** Push, Pull and Legs in the rotation, Push next. */
+    private suspend fun three() = listOf("Push", "Pull", "Legs").map { create(it) }
+
+    @Test
+    fun `adding puts a place at the end and repeats are allowed`() = runTest {
+        val (push) = three()
+
+        repository.addToRotation(push)
+
+        assertEquals(listOf("Push*", "Pull", "Legs", "Push"), rotation())
+        assertEquals(4, places().toSet().size)
+    }
+
+    @Test
+    fun `adding to an empty rotation makes it next`() = runTest {
+        val push = create("Push")
+        repository.removeFromRotation(places().single())
+
+        repository.addToRotation(push)
+
+        assertEquals(listOf("Push*"), rotation())
+    }
+
+    @Test
+    fun `adding after a removal in the middle still goes last`() = runTest {
+        val (push) = three()
+        repository.removeFromRotation(places()[1])
+
+        repository.addToRotation(push)
+
+        assertEquals(listOf("Push*", "Legs", "Push"), rotation())
+    }
+
+    @Test
+    fun `a deleted playlist can't be added`() = runTest {
+        val (_, pull) = three()
+        repository.delete(pull)
+
+        repository.addToRotation(pull)
+        repository.addToRotation("nothing")
+
+        assertEquals(listOf("Push*", "Legs"), rotation())
+    }
+
+    @Test
+    fun `removing the next place makes the one after it next`() = runTest {
+        three()
+
+        repository.removeFromRotation(places()[0])
+
+        assertEquals(listOf("Pull*", "Legs"), rotation())
+    }
+
+    @Test
+    fun `removing the last place while next makes the first next`() = runTest {
+        three()
+        repository.makeNext(places()[2])
+
+        repository.removeFromRotation(places()[2])
+
+        assertEquals(listOf("Push*", "Pull"), rotation())
+    }
+
+    @Test
+    fun `removing another place keeps what is next`() = runTest {
+        three()
+
+        repository.removeFromRotation(places()[2])
+
+        assertEquals(listOf("Push*", "Pull"), rotation())
+    }
+
+    @Test
+    fun `removing the only place leaves nothing next`() = runTest {
+        val push = create("Push")
+
+        repository.removeFromRotation(places().single())
+
+        assertEquals(emptyList<String>(), rotation())
+        assertNull(next())
+        assertEquals(listOf("Push"), names())
+        assertFalse(repository.playlists.first().single { it.id == push }.inRotation)
+    }
+
+    @Test
+    fun `removing one copy of a repeat leaves the other`() = runTest {
+        val (push) = three()
+        repository.addToRotation(push)
+        repository.makeNext(places()[3])
+
+        repository.removeFromRotation(places()[0])
+
+        assertEquals(listOf("Pull", "Legs", "Push*"), rotation())
+    }
+
+    @Test
+    fun `removing a place twice changes nothing the second time`() = runTest {
+        three()
+        val first = places()[0]
+
+        repository.removeFromRotation(first)
+        repository.removeFromRotation(first)
+
+        assertEquals(listOf("Pull*", "Legs"), rotation())
+    }
+
+    @Test
+    fun `reordering the rotation keeps the next place next`() = runTest {
+        three()
+        val (push, pull, legs) = places()
+
+        repository.reorderRotation(listOf(legs, pull, push))
+
+        assertEquals(listOf("Legs", "Pull", "Push*"), rotation())
+    }
+
+    @Test
+    fun `reordering ignores unknown places and keeps unlisted ones last`() = runTest {
+        three()
+
+        repository.reorderRotation(listOf("missing", places()[2]))
+
+        assertEquals(listOf("Legs", "Push*", "Pull"), rotation())
+    }
+
+    @Test
+    fun `the second copy of a repeat can be next`() = runTest {
+        val (push) = three()
+        repository.addToRotation(push)
+
+        repository.makeNext(places()[3])
+
+        assertEquals(listOf("Push", "Pull", "Legs", "Push*"), rotation())
+    }
+
+    @Test
+    fun `a removed place can't be made next`() = runTest {
+        three()
+        val legs = places()[2]
+        repository.removeFromRotation(legs)
+
+        repository.makeNext(legs)
+
+        assertEquals(listOf("Push*", "Pull"), rotation())
+    }
+
+    @Test
+    fun `rotation edits started together land in the order they were made`() = runTest {
+        three()
+        val (push, pull, legs) = places()
+        val orders = listOf(
+            listOf(push, pull, legs),
+            listOf(legs, push, pull),
+            listOf(pull, legs, push)
+        )
+
+        repeat(100) { round ->
+            coroutineScope {
+                repeat(3) { drag ->
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        repository.reorderRotation(orders[(round + drag) % 3])
+                    }
+                }
+                launch(start = CoroutineStart.UNDISPATCHED) { repository.makeNext(pull) }
+                launch(start = CoroutineStart.UNDISPATCHED) { repository.makeNext(legs) }
+            }
+
+            assertEquals(orders[(round + 2) % 3], places())
+            assertEquals(legs, next())
+        }
+    }
+
+    @Test
+    fun `a remove that fails partway changes nothing`() = runTest {
+        three()
+        failWhen("UPDATE ON settings", "1")
+
+        val failure = runCatching { repository.removeFromRotation(places()[0]) }
+            .exceptionOrNull()
+
+        assertEquals(SQLiteException::class.java, failure?.javaClass)
+        assertEquals(listOf("Push*", "Pull", "Legs"), rotation())
+    }
 }

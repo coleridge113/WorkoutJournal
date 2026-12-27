@@ -5,7 +5,9 @@ import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistSummary
 import com.luna.workoutjournal.domain.RotationEntry
+import com.luna.workoutjournal.domain.RotationItem
 import com.luna.workoutjournal.domain.checkName
+import com.luna.workoutjournal.domain.nextAfterRemoving
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -44,11 +46,59 @@ class FakePlaylistRepository : PlaylistRepository {
     fun show(vararg names: String) {
         current = names.map { PlaylistSummary("id of $it", it, 0, inRotation = true) }
         saved.tryEmit(current)
-        rotation.tryEmit(
-            names.mapIndexed { index, name ->
-                RotationEntry("item $index", name, index == 0, "id of $name", 0)
-            }
-        )
+        showRotation(*names)
+    }
+
+    private var places = emptyList<RotationEntry>()
+    private var placeCount = 0
+
+    /** Sets the rotation alone, where a name may repeat. Places are "item 0" and so on. */
+    fun showRotation(vararg names: String, next: Int = 0) {
+        places = names.mapIndexed { index, name ->
+            RotationEntry("item $index", name, index == next, "id of $name", 0)
+        }
+        placeCount = names.size
+        rotation.tryEmit(places)
+    }
+
+    /** Every call that edits the rotation, in the order they finished. */
+    val rotationEdits = mutableListOf<String>()
+
+    override suspend fun addToRotation(playlistId: String) {
+        save()
+        rotationEdits += "add $playlistId"
+        val playlist = current.find { it.id == playlistId } ?: return
+        val itemId = "item ${placeCount++}"
+        publish(places + RotationEntry(itemId, playlist.name, places.isEmpty(), playlistId, 0))
+    }
+
+    override suspend fun removeFromRotation(itemId: String) {
+        save()
+        rotationEdits += "remove $itemId"
+        val items = places.map { RotationItem(it.itemId, it.playlistId) }
+        val nextId = places.find { it.isNext }?.itemId
+        val movedTo = nextAfterRemoving(items, nextId, itemId)
+        publish(places.filter { it.itemId != itemId }.nextAt(movedTo))
+    }
+
+    override suspend fun reorderRotation(itemIds: List<String>) {
+        save()
+        rotationEdits += "reorder ${itemIds.joinToString()}"
+        publish(places.inOrder(itemIds) { it.itemId })
+    }
+
+    override suspend fun makeNext(itemId: String) {
+        save()
+        rotationEdits += "next $itemId"
+        if (places.any { it.itemId == itemId }) publish(places.nextAt(itemId))
+    }
+
+    private fun List<RotationEntry>.nextAt(itemId: String?) =
+        map { it.copy(isNext = it.itemId == itemId) }
+
+    private fun publish(entries: List<RotationEntry>) {
+        places = entries
+        if (publishing) rotation.tryEmit(entries)
     }
 
     private val details = MutableSharedFlow<PlaylistDetail?>(replay = 1)

@@ -28,6 +28,12 @@ interface RotationDao {
     )
     fun entries(): Flow<List<RotationEntry>>
 
+    @Query("DELETE FROM rotation_item WHERE id = :id")
+    suspend fun remove(id: String)
+
+    @Query("UPDATE rotation_item SET position = :position WHERE id = :id")
+    suspend fun setPosition(id: String, position: Int)
+
     @Query("DELETE FROM rotation_item WHERE playlistId = :playlistId")
     suspend fun removePlaylist(playlistId: String)
 }

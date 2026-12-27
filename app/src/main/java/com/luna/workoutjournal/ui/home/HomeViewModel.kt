@@ -44,8 +44,7 @@ sealed interface BottomSection {
     /** There are no playlists: the two ways to begin. */
     data object Offer : BottomSection
 
-    /** Null with no unfinished workout and nothing next. */
-    data class Card(val content: HomeCardContent?) : BottomSection
+    data class Card(val content: HomeCardContent) : BottomSection
 
     data object Failed : BottomSection
 }

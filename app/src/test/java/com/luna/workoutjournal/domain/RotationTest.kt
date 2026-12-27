@@ -94,4 +94,57 @@ class RotationTest {
     fun `removing the last playlist wraps to the first`() {
         assertEquals("1", nextAfterRemovingPlaylist(items, "3", "legs"))
     }
+
+    private fun rotation(vararg names: String, next: Int? = 0) = names.mapIndexed { index, name ->
+        RotationEntry("$index", name, index == next, "id of $name", 0)
+    }
+
+    @Test
+    fun `coming up starts with the next one and goes round again`() {
+        assertEquals(
+            listOf("Pull", "Legs", "Push", "Pull", "Legs", "Push"),
+            comingUp(rotation("Push", "Pull", "Legs", next = 1))
+        )
+    }
+
+    @Test
+    fun `coming up wraps when the last is next`() {
+        assertEquals(
+            listOf("Legs", "Push", "Pull"),
+            comingUp(rotation("Push", "Pull", "Legs", next = 2), count = 3)
+        )
+    }
+
+    @Test
+    fun `one place comes up six times`() {
+        assertEquals(List(6) { "Push" }, comingUp(rotation("Push")))
+    }
+
+    @Test
+    fun `a repeated playlist comes up once for each place`() {
+        assertEquals(
+            listOf("Push", "Legs", "Push", "Pull", "Push", "Legs"),
+            comingUp(rotation("Push", "Pull", "Push", "Legs", next = 2))
+        )
+    }
+
+    @Test
+    fun `eight places give six names`() {
+        val names = List(8) { "$it" }.toTypedArray()
+
+        assertEquals(List(6) { "$it" }, comingUp(rotation(*names)))
+    }
+
+    @Test
+    fun `with nothing marked next it starts at the first`() {
+        assertEquals(
+            listOf("Push", "Pull", "Push"),
+            comingUp(rotation("Push", "Pull", next = null), count = 3)
+        )
+    }
+
+    @Test
+    fun `an empty rotation has nothing coming up`() {
+        assertEquals(emptyList<String>(), comingUp(emptyList()))
+    }
 }

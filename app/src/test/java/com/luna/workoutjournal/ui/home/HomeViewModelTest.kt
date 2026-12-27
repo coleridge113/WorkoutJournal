@@ -165,15 +165,23 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `with an empty rotation there is no card`() = test {
+    fun `with an empty rotation the card offers to edit it`() = test {
         show()
         loaded()
         month()
 
         val viewModel = home()
 
-        assertNull(viewModel.card)
+        assertEquals(HomeCardContent.EmptyRotation, viewModel.card)
         assertEquals(0L, viewModel.shown.totalGrams)
+    }
+
+    @Test
+    fun `an unfinished workout comes before an empty rotation`() = test {
+        show()
+        loaded(open = unfinished)
+
+        assertEquals(HomeCardContent.Unfinished("old", "Pull day"), home().card)
     }
 
     @Test

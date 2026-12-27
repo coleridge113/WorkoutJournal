@@ -161,6 +161,28 @@ class NavigatorTest {
     }
 
     @Test
+    fun `tapping Edit twice opens one rotation page`() {
+        navigator.selectTab(PlaylistsKey)
+
+        navigator.navigateFrom(PlaylistsKey, RotationKey)
+        navigator.navigateFrom(PlaylistsKey, RotationKey)
+
+        assertEquals(listOf(PlaylistsKey, RotationKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `back from the rotation page goes to Playlists, even asked twice`() {
+        navigator.selectTab(PlaylistsKey)
+        navigator.navigate(RotationKey)
+
+        navigator.goBackFrom(RotationKey)
+        navigator.goBackFrom(RotationKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+    }
+
+    @Test
     fun `opening a workout twice shows one`() {
         navigator.openWorkout("workout")
         navigator.openWorkout("workout")

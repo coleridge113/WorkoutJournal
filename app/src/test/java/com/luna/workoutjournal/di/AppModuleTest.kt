@@ -14,6 +14,7 @@ import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
+import com.luna.workoutjournal.ui.rotation.RotationViewModel
 import com.luna.workoutjournal.ui.workout.FakeRestMemory
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
@@ -56,6 +57,7 @@ class AppModuleTest {
         val launch = koin.get<LaunchViewModel>()
         assertNotNull(koin.get<HomeViewModel>())
         assertNotNull(koin.get<PlaylistsViewModel>())
+        assertNotNull(koin.get<RotationViewModel>())
         assertNotNull(koin.get<PlaylistViewModel> { parametersOf("playlist") })
         assertNotNull(koin.get<PickerViewModel> { parametersOf(PickerTarget.Playlist("playlist")) })
         assertNotNull(koin.get<WorkoutViewModel> { parametersOf("workout") })

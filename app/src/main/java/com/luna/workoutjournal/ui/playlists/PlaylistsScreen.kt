@@ -40,6 +40,7 @@ import com.luna.workoutjournal.domain.PlaylistSummary
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.dayName
 import com.luna.workoutjournal.domain.volumeKgText
+import com.luna.workoutjournal.ui.components.CardLink
 import com.luna.workoutjournal.ui.components.HeatSquares
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.ScreenColumn
@@ -57,6 +58,7 @@ fun PlaylistsScreen(
     onOpenPlaylist: (String) -> Unit,
     onShowPlaylists: () -> Unit,
     onOpenWorkout: (String) -> Unit,
+    onEditRotation: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlaylistsViewModel = koinViewModel()
 ) {
@@ -77,7 +79,7 @@ fun PlaylistsScreen(
             PlaylistsContent.None -> FirstPlaylist(state.creation, viewModel.newPlaylist)
 
             is PlaylistsContent.Playlists -> {
-                if (content.rotation.isNotEmpty()) RotationCard(content.rotation)
+                RotationCard(content.rotation, onEditRotation)
                 if (state.start.failed) SaveFailed()
                 val nextId = content.rotation.firstOrNull { it.isNext }?.playlistId
                 Column {
@@ -118,7 +120,7 @@ private fun NewPlaylistButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun RotationCard(rotation: List<RotationEntry>) {
+private fun RotationCard(rotation: List<RotationEntry>, onEdit: () -> Unit) {
     val separator = stringResource(R.string.rotation_separator)
     val next = rotation.map {
         if (it.isNext) stringResource(R.string.rotation_next, it.playlistName) else null
@@ -127,35 +129,47 @@ private fun RotationCard(rotation: List<RotationEntry>) {
         color = MaterialTheme.colorScheme.onSurface,
         fontFamily = archivo(weight = 750, width = 100f)
     )
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(Raised)
-            .semantics(mergeDescendants = true) {}
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+            .padding(end = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = stringResource(R.string.rotation),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = buildAnnotatedString {
-                rotation.forEachIndexed { index, entry ->
-                    if (index > 0) append(separator)
-                    val label = next[index]
-                    if (label == null) {
-                        append(entry.playlistName)
-                    } else {
-                        withStyle(marked) { append(label) }
+        // Read as one, apart from the link beside it.
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .semantics(mergeDescendants = true) {}
+                .padding(start = 16.dp, top = 10.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.rotation),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            val empty = stringResource(R.string.rotation_empty)
+            Text(
+                text = buildAnnotatedString {
+                    if (rotation.isEmpty()) append(empty)
+                    rotation.forEachIndexed { index, entry ->
+                        if (index > 0) append(separator)
+                        val label = next[index]
+                        if (label == null) {
+                            append(entry.playlistName)
+                        } else {
+                            withStyle(marked) { append(label) }
+                        }
                     }
-                }
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        CardLink(R.string.edit, onEdit)
     }
 }
 
