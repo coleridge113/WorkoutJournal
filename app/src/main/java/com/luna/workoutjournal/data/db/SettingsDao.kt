@@ -5,6 +5,7 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
+import com.luna.workoutjournal.domain.WeightUnit
 
 @Dao
 interface SettingsDao {
@@ -26,6 +27,20 @@ interface SettingsDao {
         setBodyWeight(grams)
     }
 
+    /** Changes the default rest only. */
+    @Transaction
+    suspend fun updateDefaultRest(seconds: Int) {
+        addIfMissing(SettingsEntity())
+        setDefaultRest(seconds)
+    }
+
+    /** Changes the weight unit only. */
+    @Transaction
+    suspend fun updateUnit(unit: WeightUnit) {
+        addIfMissing(SettingsEntity())
+        setUnit(unit)
+    }
+
     /** Changes the exercise list's version only. */
     @Transaction
     suspend fun updateExerciseListVersion(version: Int) {
@@ -45,10 +60,19 @@ interface SettingsDao {
     @Query("UPDATE settings SET bodyWeightGrams = :grams WHERE id = '$SETTINGS_ID'")
     suspend fun setBodyWeight(grams: Long)
 
+    /** Part of [updateDefaultRest]: on its own it does nothing when there is no row. */
+    @Query("UPDATE settings SET defaultRestSeconds = :seconds WHERE id = '$SETTINGS_ID'")
+    suspend fun setDefaultRest(seconds: Int)
+
+    /** Part of [updateUnit]: on its own it does nothing when there is no row. */
+    @Query("UPDATE settings SET unit = :unit WHERE id = '$SETTINGS_ID'")
+    suspend fun setUnit(unit: WeightUnit)
+
     /** Part of [updateExerciseListVersion]: on its own it does nothing when there is no row. */
     @Query("UPDATE settings SET exerciseListVersion = :version WHERE id = '$SETTINGS_ID'")
     suspend fun setExerciseListVersion(version: Int)
 
+    /** The whole row, for tests: the app changes one column at a time. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(settings: SettingsEntity)
 }
