@@ -1,6 +1,7 @@
 package com.luna.workoutjournal.ui.playlists
 
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
 import java.io.File
@@ -43,9 +44,27 @@ class PlanTextTest {
 
         override fun bodyWeightAdded(plan: String, kg: String) =
             string("plan_body_weight_added").format(plan, kg)
+
+        override fun amount(number: String, unit: WeightUnit) =
+            string(if (unit == KG) "amount_kg" else "amount_lb").format(number)
     }
 
-    private fun text(plan: Plan, share: Int? = 0) = planText(plan, share, words)
+    private fun text(plan: Plan, share: Int? = 0, unit: WeightUnit = KG) =
+        planText(plan, share, unit, words)
+
+    @Test
+    fun `in pounds`() {
+        assertEquals("3 sets of 10, 137.8 lb", text(Plan(weightGrams = 62_500), unit = LBS))
+        assertEquals(
+            "3 sets of 10, body weight + 22 lb",
+            text(Plan(weightGrams = 10_000), share = 100, unit = LBS)
+        )
+    }
+
+    @Test
+    fun `kilograms show at most two decimals`() {
+        assertEquals("3 sets of 10, 63.5 kg", text(Plan(weightGrams = 63_503)))
+    }
 
     @Test
     fun `sets and reps with a blank weight`() {

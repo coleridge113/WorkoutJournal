@@ -4,7 +4,9 @@ import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalResources
 import com.luna.workoutjournal.R
-import com.luna.workoutjournal.domain.formatKg
+import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.ui.components.LocalWeightUnit
 
 /** The words a set is written with, so tests can write one without Android. */
 interface SetWords {
@@ -16,15 +18,29 @@ interface SetWords {
 }
 
 /** A share above 0 means the weight is added to the body's. */
-fun setText(weightGrams: Long, reps: Int, sharePercent: Int?, words: SetWords): String = when {
-    sharePercent == null || sharePercent == 0 -> words.weighted(formatKg(weightGrams), reps)
+fun setText(
+    weightGrams: Long,
+    reps: Int,
+    sharePercent: Int?,
+    unit: WeightUnit,
+    words: SetWords
+): String = when {
+    sharePercent == null || sharePercent == 0 ->
+        words.weighted(formatWeight(weightGrams, unit), reps)
+
     weightGrams == 0L -> words.body(reps)
-    else -> words.bodyAdded(formatKg(weightGrams), reps)
+
+    else -> words.bodyAdded(formatWeight(weightGrams, unit), reps)
 }
 
 @Composable
-fun setText(weightGrams: Long, reps: Int, sharePercent: Int?): String =
-    setText(weightGrams, reps, sharePercent, ResourceSetWords(LocalResources.current))
+fun setText(weightGrams: Long, reps: Int, sharePercent: Int?): String = setText(
+    weightGrams,
+    reps,
+    sharePercent,
+    LocalWeightUnit.current,
+    ResourceSetWords(LocalResources.current)
+)
 
 private class ResourceSetWords(private val resources: Resources) : SetWords {
     override fun weighted(kg: String, reps: Int) =

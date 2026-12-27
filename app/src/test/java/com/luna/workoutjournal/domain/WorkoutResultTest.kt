@@ -55,11 +55,15 @@ class WorkoutResultTest {
     private fun set(weightGrams: Long, reps: Int, number: Int = 1) =
         SetValues(number, weightGrams, reps)
 
+    private fun change(today: List<SetValues>, lastTime: List<SetValues>) =
+        exerciseChange(today, lastTime, WeightUnit.KG)
+
     @Test
     fun `heavier with fewer reps shows the weight only`() {
+        // In the 10 g that kg shows: 2.5 kg.
         assertEquals(
-            ExerciseChange.Weight(2_500),
-            exerciseChange(listOf(set(42_500, 6)), listOf(set(40_000, 10)))
+            ExerciseChange.Weight(250),
+            change(listOf(set(42_500, 6)), listOf(set(40_000, 10)))
         )
     }
 
@@ -67,36 +71,51 @@ class WorkoutResultTest {
     fun `the same weight with an extra set shows the reps`() {
         assertEquals(
             ExerciseChange.Reps(8),
-            exerciseChange(
-                listOf(set(40_000, 8), set(40_000, 8, 2)),
-                listOf(set(40_000, 8))
-            )
+            change(listOf(set(40_000, 8), set(40_000, 8, 2)), listOf(set(40_000, 8)))
         )
     }
 
     @Test
     fun `drops show too`() {
         assertEquals(
-            ExerciseChange.Weight(-2_500),
-            exerciseChange(listOf(set(37_500, 8)), listOf(set(40_000, 8)))
+            ExerciseChange.Weight(-250),
+            change(listOf(set(37_500, 8)), listOf(set(40_000, 8)))
         )
         assertEquals(
             ExerciseChange.Reps(-2),
-            exerciseChange(listOf(set(40_000, 6)), listOf(set(40_000, 8)))
+            change(listOf(set(40_000, 6)), listOf(set(40_000, 8)))
         )
     }
 
     @Test
     fun `no change when equal or missing on one side`() {
-        assertNull(exerciseChange(listOf(set(40_000, 8)), listOf(set(40_000, 8))))
-        assertNull(exerciseChange(listOf(set(40_000, 8)), emptyList()))
-        assertNull(exerciseChange(emptyList(), listOf(set(40_000, 8))))
+        assertNull(change(listOf(set(40_000, 8)), listOf(set(40_000, 8))))
+        assertNull(change(listOf(set(40_000, 8)), emptyList()))
+        assertNull(change(emptyList(), listOf(set(40_000, 8))))
     }
 
     @Test
-    fun `the difference is between the totals as shown`() {
-        assertEquals(0, totalDifferenceKg(6_000_400, 5_999_600))
-        assertEquals(1, totalDifferenceKg(6_000_500, 6_000_400))
-        assertEquals(-90, totalDifferenceKg(6_000_000, 6_090_000))
+    fun `a change too small to show is none, and the reps are looked at`() {
+        listOf(
+            Triple(WeightUnit.LBS, 62_505L, 62_500L),
+            Triple(WeightUnit.KG, 63_503L, 63_500L)
+        ).forEach { (unit, today, lastTime) ->
+            val last = listOf(set(lastTime, 8))
+
+            assertNull(exerciseChange(listOf(set(today, 8)), last, unit))
+            assertEquals(
+                ExerciseChange.Reps(2),
+                exerciseChange(listOf(set(today, 10)), last, unit)
+            )
+        }
+    }
+
+    @Test
+    fun `a change in pounds is between the numbers shown`() {
+        // 140 lb against 137.8 lb, in tenths.
+        assertEquals(
+            ExerciseChange.Weight(22),
+            exerciseChange(listOf(set(63_503, 8)), listOf(set(62_500, 8)), WeightUnit.LBS)
+        )
     }
 }

@@ -70,7 +70,6 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.PreFill
-import com.luna.workoutjournal.domain.formatKg
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NumberField
@@ -79,6 +78,7 @@ import com.luna.workoutjournal.ui.components.StepButton
 import com.luna.workoutjournal.ui.components.addedWeightLabel
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.components.unitLabel
+import com.luna.workoutjournal.ui.components.weightWithUnit
 import com.luna.workoutjournal.ui.playlists.PlanField
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -379,7 +379,7 @@ private fun ExerciseTitle(
             val change = stringResource(R.string.change_body_weight)
             Text(
                 text = bodyWeight
-                    ?.let { stringResource(R.string.counts_body_weight, formatKg(it)) }
+                    ?.let { stringResource(R.string.counts_body_weight, weightWithUnit(it)) }
                     ?: stringResource(R.string.exercise_place, exercise.number, exercise.count),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

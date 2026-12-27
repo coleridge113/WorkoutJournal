@@ -26,6 +26,13 @@ data class LiftTrend(
     /** Latest against oldest; null with one session. */
     val change: Long?
         get() = if (values.size < 2) null else values.last() - values.first()
+
+    /**
+     * With its weights as [unit] shows them, in [shownAmount], so that the value,
+     * the change and the line agree. Reps are left as they are.
+     */
+    fun shownIn(unit: WeightUnit): LiftTrend =
+        if (countsReps) this else copy(values = values.map { shownAmount(it, unit) })
 }
 
 /** The latest trained first; exercises of one workout A to Z. */

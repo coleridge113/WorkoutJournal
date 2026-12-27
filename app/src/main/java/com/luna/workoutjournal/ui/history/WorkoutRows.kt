@@ -25,7 +25,7 @@ import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.ResultLine
 import com.luna.workoutjournal.domain.comparison
-import com.luna.workoutjournal.domain.volumeKgText
+import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.weekdayAndDate
 import com.luna.workoutjournal.ui.components.weekdayDateAndYear
 import com.luna.workoutjournal.ui.theme.Control
@@ -68,7 +68,7 @@ internal fun WorkoutRow(workout: DayWorkout, today: LocalDate, modifier: Modifie
     val date =
         (if (workout.date.year == today.year) weekdayAndDate else weekdayDateAndYear)
             .format(workout.date)
-    val volume = stringResource(R.string.volume_kg, volumeKgText(workout.volumeGrams))
+    val volume = volumeWithUnit(workout.volumeGrams)
     val compared = compared(workout)
     val spoken =
         listOfNotNull(workout.playlistName, date, volume, compared?.spoken).joinToString(", ")

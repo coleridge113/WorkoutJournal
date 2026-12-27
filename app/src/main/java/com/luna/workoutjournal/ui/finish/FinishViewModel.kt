@@ -7,11 +7,12 @@ import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.domain.ExerciseChange
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.MonthGrid
+import com.luna.workoutjournal.domain.ResultExercise
 import com.luna.workoutjournal.domain.ResultLine
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.exerciseChange
 import com.luna.workoutjournal.domain.monthGrid
 import com.luna.workoutjournal.domain.resultLine
-import com.luna.workoutjournal.domain.totalDifferenceKg
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -52,7 +53,17 @@ sealed interface FinishUiState {
     }
 }
 
-data class SinceLast(val totalDifferenceKg: Long, val changes: List<ChangeRow>)
+/**
+ * What the workout is compared with. The differences are between the numbers
+ * shown, so they are worked out for the screen's unit.
+ */
+data class SinceLast(val previousVolumeGrams: Long, val exercises: List<ResultExercise>) {
+    /** The exercises that differ from last time. */
+    fun changes(unit: WeightUnit): List<ChangeRow> = exercises.mapNotNull { exercise ->
+        exerciseChange(exercise.sets, exercise.lastTimeSets, unit)
+            ?.let { ChangeRow(exercise.exerciseId, exercise.name, it) }
+    }
+}
 
 data class ChangeRow(val exerciseId: String, val name: String, val change: ExerciseChange)
 
@@ -97,15 +108,7 @@ class FinishViewModel(
                     .maxOfOrNull { it.level },
             level = result.rating.level,
             sinceLast =
-                result.previousVolumeGrams?.let { previous ->
-                    SinceLast(
-                        totalDifferenceKg(result.volumeGrams, previous),
-                        result.exercises.mapNotNull { exercise ->
-                            exerciseChange(exercise.sets, exercise.lastTimeSets)
-                                ?.let { ChangeRow(exercise.exerciseId, exercise.name, it) }
-                        }
-                    )
-                },
+                result.previousVolumeGrams?.let { SinceLast(it, result.exercises) },
             nextPlaylistName =
                 playlists.rotation.first().firstOrNull { it.isNext }?.playlistName
         )

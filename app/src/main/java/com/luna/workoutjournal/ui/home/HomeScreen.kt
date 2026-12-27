@@ -18,14 +18,16 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
-import com.luna.workoutjournal.domain.volumeKgText
+import com.luna.workoutjournal.domain.volumeText
 import com.luna.workoutjournal.ui.components.ColorKey
 import com.luna.workoutjournal.ui.components.LoadFailed
+import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.MonthHeatmap
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.ScreenColumn
 import com.luna.workoutjournal.ui.components.ScreenTitle
 import com.luna.workoutjournal.ui.components.WeekdayLetters
+import com.luna.workoutjournal.ui.components.liftedIn
 import com.luna.workoutjournal.ui.components.monthName
 import com.luna.workoutjournal.ui.playlists.FirstPlaylist
 import com.luna.workoutjournal.ui.playlists.PlaylistCreation
@@ -109,12 +111,13 @@ private fun Month(month: MonthPage) {
 
 @Composable
 private fun Total(month: MonthPage) {
+    val unit = LocalWeightUnit.current
     Column(
         modifier = Modifier.semantics(mergeDescendants = true) { heading() },
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
-            text = volumeKgText(month.totalGrams),
+            text = volumeText(month.totalGrams, unit),
             style = MaterialTheme.typography.displaySmall.copy(
                 fontFamily = archivo(850, 115f),
                 fontSize = 56.sp,
@@ -123,7 +126,7 @@ private fun Total(month: MonthPage) {
             )
         )
         Text(
-            text = stringResource(R.string.lifted_in, monthName.format(month.today)),
+            text = stringResource(liftedIn(unit), monthName.format(month.today)),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

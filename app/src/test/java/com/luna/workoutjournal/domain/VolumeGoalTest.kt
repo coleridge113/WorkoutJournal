@@ -93,20 +93,4 @@ class VolumeGoalTest {
             assertEquals(rateWorkout(it, earlier).level, volumeGoal(it, earlier).level)
         }
     }
-
-    @Test
-    fun `volume rounds to the nearest kg`() {
-        assertEquals("0", volumeKgText(499))
-        assertEquals("1", volumeKgText(500))
-        assertEquals("6,830", volumeKgText(6_830_000))
-        assertEquals("6,830", volumeKgText(6_830_499))
-    }
-
-    @Test
-    fun `a distance rounds up, so it never reads 0`() {
-        assertEquals("1", distanceKgText(1))
-        assertEquals("1", distanceKgText(1_000))
-        assertEquals("2", distanceKgText(1_001))
-        assertEquals("4,095", distanceKgText(4_095_000))
-    }
 }

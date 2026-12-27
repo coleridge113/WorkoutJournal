@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.PlaylistRecord
-import com.luna.workoutjournal.domain.volumeKgText
+import com.luna.workoutjournal.domain.volumeText
 import com.luna.workoutjournal.ui.theme.heatColor
 
 /** How many workouts a playlist's page shows side by side. */
@@ -32,8 +32,9 @@ private const val ACROSS = 5
 /** A small square per workout, oldest first, read out as their totals. */
 @Composable
 fun HeatSquares(workouts: List<DayWorkout>, modifier: Modifier = Modifier) {
-    val totals = workouts.joinToString("; ") { volumeKgText(it.volumeGrams) }
-    val description = stringResource(R.string.recent_totals, totals)
+    val unit = LocalWeightUnit.current
+    val totals = workouts.joinToString("; ") { volumeText(it.volumeGrams, unit) }
+    val description = stringResource(recentTotals(unit), totals)
     Row(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -52,10 +53,10 @@ fun HeatSquares(workouts: List<DayWorkout>, modifier: Modifier = Modifier) {
 @Composable
 fun RecentTotals(record: PlaylistRecord, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        val best = volumeKgText(record.bestGrams)
+        val best = volumeWithUnit(record.bestGrams)
         Text(
             text = record.usualGrams
-                ?.let { stringResource(R.string.usual_and_best, volumeKgText(it), best) }
+                ?.let { stringResource(R.string.usual_and_best, volumeWithUnit(it), best) }
                 ?: stringResource(R.string.best_without_usual, best),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -83,7 +84,7 @@ private fun Workout(workout: DayWorkout, modifier: Modifier = Modifier) {
                 .background(heatColor(workout.level), RoundedCornerShape(13.dp))
         )
         Text(
-            text = volumeKgText(workout.volumeGrams),
+            text = volumeText(workout.volumeGrams, LocalWeightUnit.current),
             style = MaterialTheme.typography.labelLarge
         )
         Text(

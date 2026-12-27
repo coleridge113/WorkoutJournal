@@ -1,8 +1,5 @@
 package com.luna.workoutjournal.domain
 
-import java.math.BigDecimal
-import java.util.Locale
-
 /** What the volume is working toward in this playlist. */
 sealed interface Goal {
     /** Too few workouts to have a usual; [finished] so far. */
@@ -43,18 +40,3 @@ fun volumeGoal(volumeGrams: Long?, earlierVolumes: List<Long>): VolumeGoal {
     val fraction = if (volume >= best) 1f else volume.toFloat() / best
     return VolumeGoal(level, fraction, goal)
 }
-
-/** A volume in whole kilograms, to the nearest one. */
-fun volumeKgText(grams: Long): String = kgText(wholeKg(grams))
-
-/** Grams as kilograms, with no more decimals than they need. */
-fun formatKg(grams: Long): String =
-    BigDecimal.valueOf(grams).movePointLeft(3).stripTrailingZeros().toPlainString()
-
-/** To the nearest whole kilogram. */
-fun wholeKg(grams: Long): Long = (grams + 500) / 1_000
-
-/** A distance still to lift in whole kilograms, rounded up so it never reads 0. */
-fun distanceKgText(grams: Long): String = kgText((grams + 999) / 1_000)
-
-private fun kgText(kg: Long) = String.format(Locale.US, "%,d", kg)
