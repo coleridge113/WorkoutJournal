@@ -13,6 +13,7 @@ import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.RotationItem
 import com.luna.workoutjournal.domain.StarterPlaylists
 import com.luna.workoutjournal.domain.checkName
+import com.luna.workoutjournal.domain.nextAfterRemoving
 import com.luna.workoutjournal.domain.nextAfterRemovingPlaylist
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +36,21 @@ interface PlaylistRepository {
     val playlists: Flow<List<PlaylistSummary>>
 
     val rotation: Flow<List<RotationEntry>>
+
+    /**
+     * Adds a place at the end of the rotation, next if it was empty. Does nothing
+     * if the playlist is deleted.
+     */
+    suspend fun addToRotation(playlistId: String)
+
+    /** If it was next, the one after it is. Does nothing if it is already gone. */
+    suspend fun removeFromRotation(itemId: String)
+
+    /** As [reorder], for the places of the rotation. What is next stays. */
+    suspend fun reorderRotation(itemIds: List<String>)
+
+    /** Does nothing if the place is gone. */
+    suspend fun makeNext(itemId: String)
 
     /** The rest of an exercise that plans none of its own. */
     val defaultRestSeconds: Flow<Int>
@@ -105,6 +121,39 @@ class RoomPlaylistRepository(
         rows.firstOrNull()?.let { first ->
             PlaylistDetail(id, first.playlistName, rows.mapNotNull { it.toEntry() })
         }
+    }
+
+    /** As [ordering], for every edit of the rotation, so they land in the order made. */
+    private val rotating = Mutex()
+
+    override suspend fun addToRotation(playlistId: String) = editRotation {
+        val playlist = dao.get(playlistId)
+        if (playlist != null && playlist.hiddenAt == null) append(playlistId)
+    }
+
+    override suspend fun removeFromRotation(itemId: String) = editRotation {
+        val items = rotationDao.items().map { RotationItem(it.id, it.playlistId) }
+        val nextId = settings.get()?.nextRotationItemId
+        val movedTo = nextAfterRemoving(items, nextId, itemId)
+
+        rotationDao.remove(itemId)
+        if (movedTo != nextId) settings.moveMarker(movedTo)
+    }
+
+    override suspend fun reorderRotation(itemIds: List<String>) = editRotation {
+        rotationDao.items()
+            .inOrder(itemIds) { it.id }
+            .forEachIndexed { position, item ->
+                if (item.position != position) rotationDao.setPosition(item.id, position)
+            }
+    }
+
+    override suspend fun makeNext(itemId: String) = editRotation {
+        if (rotationDao.items().any { it.id == itemId }) settings.moveMarker(itemId)
+    }
+
+    private suspend fun editRotation(edit: suspend () -> Unit) {
+        rotating.withLock { database.withWriteTransaction { edit() } }
     }
 
     override suspend fun create(name: String): CreateResult = database.withWriteTransaction {
@@ -200,13 +249,17 @@ class RoomPlaylistRepository(
     private suspend fun add(name: String): String {
         val id = newId()
         dao.insert(PlaylistEntity(id, name))
+        append(id)
+        return id
+    }
 
+    /** A new place at the end, next if it is the only one. Only in a write transaction. */
+    private suspend fun append(playlistId: String) {
         val items = rotationDao.items()
         val itemId = newId()
         val position = (items.lastOrNull()?.position ?: -1) + 1
-        rotationDao.insert(RotationItemEntity(itemId, id, position))
+        rotationDao.insert(RotationItemEntity(itemId, playlistId, position))
         if (items.isEmpty()) settings.moveMarker(itemId)
-        return id
     }
 }
 

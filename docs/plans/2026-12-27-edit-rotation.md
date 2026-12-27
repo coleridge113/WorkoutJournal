@@ -1,6 +1,6 @@
 ## >>> WHERE WE LEFT OFF (2026-12-27) <<<
-Branch: `feat/edit-rotation`. Task 1 done; all four checks pass.
-NEXT: task 2, tests first.
+Branch: `feat/edit-rotation`. Tasks 1 and 2 done; all four checks pass.
+NEXT: task 2 data review, then task 3.
 
 # Edit rotation plan
 Spec: [edit rotation design](../specs/2026-12-27-edit-rotation-design.md). Execution: main session, 5 tasks in order. Read the spec first: copy and rules are there and not repeated here.

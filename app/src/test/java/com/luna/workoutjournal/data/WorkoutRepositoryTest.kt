@@ -157,6 +157,21 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
     }
 
     @Test
+    fun `finishing what was made next moves to the place after it`() = test {
+        val playlists = RoomPlaylistRepository(database, ExerciseSeeder(database) { "" }) { now }
+        playlists.addToRotation("pull")
+        playlists.makeNext("second")
+        val workout = started("push")
+        log(workout, "bench", 60_000, 10)
+
+        repository.finish(workout)
+
+        val places = playlists.rotation.first()
+        assertEquals("pull", places.single { it.isNext }.playlistId)
+        assertEquals(places.last().itemId, next())
+    }
+
+    @Test
     fun `finishing twice moves the rotation once`() = test {
         val workout = started()
         log(workout, "bench", 60_000, 10)
