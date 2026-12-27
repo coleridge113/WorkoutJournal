@@ -55,13 +55,12 @@ import com.luna.workoutjournal.ui.navigation.PickerTarget
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** Ticks exercises to add to a list, or the one to swap in: [onSwapped] then names it. */
+/** Ticks exercises to add to a list, or the one to swap in. */
 @Composable
 fun PickerScreen(
     target: PickerTarget,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    onSwapped: (String) -> Unit = {},
     viewModel: PickerViewModel = koinViewModel { parametersOf(target) }
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,7 +77,6 @@ fun PickerScreen(
     LaunchedEffect(state.goBack) {
         if (state.goBack) {
             viewModel.wentBack()
-            if (swapping) onSwapped(state.ticked.single())
             onBack()
         }
     }

@@ -21,11 +21,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
@@ -66,8 +62,6 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
         onStartTab = openWorkoutId?.let(::WorkoutKey)
     )
     val navigator = remember(state) { Navigator(state) }
-    // The picker's answer to a swap, until the workout has taken it.
-    var swappedIn by rememberSaveable { mutableStateOf<String?>(null) }
 
     Box(modifier.fillMaxSize()) {
         // A page left open on the Playlists tab would otherwise stay under this one.
@@ -127,9 +121,7 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                                 onClose = navigator::closeWorkout,
                                 onFinished = { navigator.showResult(key.workoutId) },
                                 onAddExercise = { pick(PickerTarget.Today(key.workoutId)) },
-                                onSwap = { pick(PickerTarget.Swap(key.workoutId, it)) },
-                                swappedIn = swappedIn,
-                                onSwapShown = { swappedIn = null }
+                                onSwap = { pick(PickerTarget.Swap(key.workoutId, it)) }
                             )
                         }
                     }
@@ -145,8 +137,7 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                         PushedPage(state.currentStack.lastOrNull() == key, navigator) {
                             PickerScreen(
                                 target = key.target,
-                                onBack = { navigator.goBackFrom(key) },
-                                onSwapped = { swappedIn = it }
+                                onBack = { navigator.goBackFrom(key) }
                             )
                         }
                     }

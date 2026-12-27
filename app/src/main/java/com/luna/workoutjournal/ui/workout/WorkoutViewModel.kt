@@ -180,9 +180,7 @@ private data class Screen(
     val bodyWeightAnswered: Boolean = false,
     val bodyWeightSaving: Boolean = false,
     val bodyWeightFailed: Boolean = false,
-    val correction: Correction? = null,
-    /** Swapped in, to be shown once it is read. */
-    val arriving: String? = null
+    val correction: Correction? = null
 )
 
 /** One workout in progress. Writes go through [queue], so leaving doesn't stop them. */
@@ -222,9 +220,10 @@ class WorkoutViewModel(
     }
 
     val uiState: StateFlow<WorkoutUiState> =
-        combine(screen, workouts.workout(workoutId).onEach(::read), restLeft) { screen, _, left ->
-            state(screen).copy(restLeft = left)
-        }.stateIn(viewModelScope, SharingStarted.Lazily, WorkoutUiState())
+        combine(screen, workouts.workout(workoutId).onEach(::read)) { screen, _ -> state(screen) }
+            // Added after, so the count doesn't build the page again each second.
+            .combine(restLeft) { state, left -> state.copy(restLeft = left) }
+            .stateIn(viewModelScope, SharingStarted.Lazily, WorkoutUiState())
 
     private fun state(screen: Screen): WorkoutUiState {
         val detail = saved
@@ -261,11 +260,12 @@ class WorkoutViewModel(
     private fun read(detail: WorkoutDetail?) {
         gone = detail == null
         if (detail == null) return
-        val first = saved == null
+        val before = saved
+        val first = before == null
         saved = detail
-        val arriving = screen.value.arriving?.takeIf { detail.lists(it) }
-        if (arriving != null) {
-            screen.update { it.copy(selected = arriving, arriving = null) }
+        val swappedIn = before?.replacement(screen.value.selected, detail)
+        if (swappedIn != null) {
+            screen.update { it.copy(selected = swappedIn) }
         } else if (screen.value.selected?.let { detail.lists(it) } != true) {
             screen.update { it.copy(selected = detail.openingExercise()) }
         }
@@ -275,6 +275,17 @@ class WorkoutViewModel(
         } else {
             detail.newestSetExercise()?.let { rest.upNext(detail.nextSet(it.exerciseId)) }
         }
+    }
+
+    /** The exercise [after] has put in place of [shownId], for all or the rest of its sets. */
+    private fun WorkoutDetail.replacement(shownId: String?, after: WorkoutDetail): String? {
+        val index = exercises.indexOfFirst { it.exerciseId == shownId }
+        val old = exercises.getOrNull(index) ?: return null
+        val kept = after.exercises.firstOrNull { it.exerciseId == shownId }
+        // Only a swap takes planned sets away.
+        if (kept != null && kept.plan.sets >= old.plan.sets) return null
+        val place = if (kept == null) index else index + 1
+        return after.exercises.getOrNull(place)?.exerciseId?.takeUnless { lists(it) }
     }
 
     /** If the app was closed during a rest, what is left of it counts from the last set. */
@@ -473,15 +484,6 @@ class WorkoutViewModel(
     /** The main button moving on, which a second tap on the log button must not reach. */
     fun nextTapped(exerciseId: String) {
         if (!settling) select(exerciseId)
-    }
-
-    /** Shows an exercise just swapped in, which may not have been read yet. */
-    fun swappedIn(exerciseId: String) {
-        if (saved?.lists(exerciseId) == true) {
-            select(exerciseId)
-        } else {
-            screen.update { it.copy(arriving = exerciseId) }
-        }
     }
 
     /** Takes the shown exercise out of today's list. */

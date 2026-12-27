@@ -26,6 +26,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -890,32 +891,53 @@ class WorkoutViewModelTest {
     }
 
     @Test
-    fun `an exercise swapped in is shown, even if it is read later`() = test {
-        show(bench.logged(set(1, 1, 1)), fly)
+    fun `an exercise swapped in for the shown one is shown`() = test {
+        show(bench, fly)
         val viewModel = opened()
 
-        viewModel.swappedIn("dip")
-        assertEquals("bench", viewModel.shown.id)
+        show(dip, fly, bodyWeight = 70_000)
 
-        show(bench.logged(set(1, 1, 1)), dip, fly, bodyWeight = 70_000)
         assertEquals("dip", viewModel.shown.id)
-
-        viewModel.select("fly")
-        show(bench.logged(set(1, 1, 1)), dip, fly, bodyWeight = 71_000)
-        assertEquals("fly", viewModel.shown.id)
     }
 
     @Test
-    fun `an exercise swapped in before anything is read is shown`() = test {
+    fun `an exercise given the shown one's remaining sets is shown`() = test {
+        show(bench.logged(set(1, 1, 1)), fly)
         val viewModel = opened()
 
-        viewModel.swappedIn("fly")
-        show(bench, fly)
+        val kept = bench.copy(plan = Plan(sets = 1)).logged(set(1, 1, 1))
+        show(kept, dip, fly, bodyWeight = 70_000)
 
+        assertEquals("dip", viewModel.shown.id)
+    }
+
+    @Test
+    fun `an added or removed exercise doesn't pass for a swapped one`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.select("fly")
+
+        show(bench, fly, dip)
         assertEquals("fly", viewModel.shown.id)
+
+        show(bench, dip)
+        assertEquals("bench", viewModel.shown.id)
     }
 
     private val WorkoutViewModel.restLeft get() = state.restLeft
+
+    @Test
+    fun `a second of rest doesn't rebuild the page`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.log()
+        val page = viewModel.page
+
+        advanceTimeBy(1_001)
+
+        assertEquals(89, viewModel.restLeft)
+        assertSame(page, viewModel.page)
+    }
 
     @Test
     fun `logging starts a rest that counts down`() = test {

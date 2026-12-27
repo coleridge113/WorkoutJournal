@@ -94,9 +94,6 @@ fun WorkoutScreen(
     onFinished: () -> Unit,
     onAddExercise: () -> Unit,
     onSwap: (String) -> Unit,
-    /** The exercise the picker just swapped in, reported to [onSwapShown] once taken. */
-    swappedIn: String?,
-    onSwapShown: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutViewModel = koinViewModel { parametersOf(workoutId) }
 ) {
@@ -108,12 +105,6 @@ fun WorkoutScreen(
             focus.clearFocus()
             viewModel.closed()
             if (state.showResult) onFinished() else onClose()
-        }
-    }
-    LaunchedEffect(swappedIn) {
-        if (swappedIn != null) {
-            viewModel.swappedIn(swappedIn)
-            onSwapShown()
         }
     }
     AskToNotify(resting = state.restLeft != null, onAllowed = viewModel::notificationsAllowed)
