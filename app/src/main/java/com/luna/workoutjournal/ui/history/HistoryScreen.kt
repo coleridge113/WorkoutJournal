@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,7 +67,14 @@ fun HistoryScreen(modifier: Modifier = Modifier, viewModel: HistoryViewModel = k
         HistoryUiState.Empty ->
             EmptyTab(R.string.tab_history, R.string.history_empty, modifier)
 
-        is HistoryUiState.Page -> Page(shown, viewModel::show, viewModel::filter, modifier)
+        is HistoryUiState.Page -> Page(
+            page = shown,
+            workoutList = viewModel.workoutList,
+            liftList = viewModel.liftList,
+            onShow = viewModel::show,
+            onFilter = viewModel::filter,
+            modifier = modifier
+        )
     }
 }
 
@@ -76,13 +82,12 @@ fun HistoryScreen(modifier: Modifier = Modifier, viewModel: HistoryViewModel = k
 @Composable
 private fun Page(
     page: HistoryUiState.Page,
+    workoutList: LazyListState,
+    liftList: LazyListState,
     onShow: (HistoryView) -> Unit,
     onFilter: (String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Kept here, so each view holds its place while the other is shown.
-    val workoutList = rememberLazyListState()
-    val liftList = rememberLazyListState()
     val navigationBar =
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listPadding = PaddingValues(bottom = TabBarClearance + navigationBar)

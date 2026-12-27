@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui.history
 
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.PlaylistRepository
@@ -72,6 +73,10 @@ class HistoryViewModel(
 ) : ViewModel() {
     private val attempt = MutableStateFlow(0)
     private val choice = MutableStateFlow(Choice())
+
+    // Held with the choice and not saved, so a restored app starts all of them over.
+    val workoutList = LazyListState()
+    val liftList = LazyListState()
 
     val uiState: StateFlow<HistoryUiState> =
         combine(attempt.flatMapLatest { read() }, choice, today.date, ::state)
