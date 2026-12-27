@@ -1,0 +1,200 @@
+package com.luna.workoutjournal.ui.workout
+
+import com.luna.workoutjournal.domain.ExerciseProgress
+import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.PreFill
+import com.luna.workoutjournal.domain.SetValues
+import com.luna.workoutjournal.domain.WorkoutDetail
+import com.luna.workoutjournal.domain.WorkoutExercise
+import com.luna.workoutjournal.domain.nextSetNumber
+import com.luna.workoutjournal.domain.nextUnfinished
+import com.luna.workoutjournal.domain.preFill
+import com.luna.workoutjournal.domain.stayOrNext
+import com.luna.workoutjournal.domain.volumeGoal
+import com.luna.workoutjournal.ui.playlists.PlanField
+import com.luna.workoutjournal.ui.playlists.typedPlan
+
+// What the workout screen shows, worked out from the workout as read and what is
+// being done on the screen.
+
+internal fun question(detail: WorkoutDetail, screen: Screen): WorkoutQuestion? = screen.asked
+    ?: WorkoutQuestion.Stale(detail.playlistName, detail.date, screen.saveFailed)
+        .takeIf { screen.stale }
+
+internal fun bodyWeight(
+    exercise: ShownExercise,
+    screen: Screen,
+    current: Long?
+): BodyWeightQuestion? {
+    val unprompted = !screen.bodyWeightAnswered &&
+        current == null &&
+        (exercise.sharePercent ?: 0) > 0 &&
+        !screen.stale &&
+        screen.asked == null
+    if (!screen.bodyWeightOpen && !unprompted) return null
+    return BodyWeightQuestion(current, screen.bodyWeightSaving, screen.bodyWeightFailed)
+}
+
+/** The exercise [after] has put in place of [shownId], for all or the rest of its sets. */
+internal fun WorkoutDetail.replacement(shownId: String?, after: WorkoutDetail): String? {
+    val index = exercises.indexOfFirst { it.exerciseId == shownId }
+    val old = exercises.getOrNull(index) ?: return null
+    val kept = after.exercises.firstOrNull { it.exerciseId == shownId }
+    // Only a swap takes planned sets away.
+    if (kept != null && kept.plan.sets >= old.plan.sets) return null
+    val place = if (kept == null) index else index + 1
+    return after.exercises.getOrNull(place)?.exerciseId?.takeUnless { lists(it) }
+}
+
+/**
+ * What comes after a set of [exerciseId], by today's list; null with every
+ * planned set done. [logged] is a set just saved, which may not be read yet.
+ */
+internal fun WorkoutDetail.nextSet(exerciseId: String, logged: Int? = null): NextSet? {
+    val numbers = exercises.associate { exercise ->
+        val read = exercise.sets.map { it.setNumber }
+        val unread = logged?.takeIf { exercise.exerciseId == exerciseId }
+        exercise.exerciseId to (read + listOfNotNull(unread)).toSet()
+    }
+    val progress = exercises.map {
+        ExerciseProgress(it.exerciseId, it.plan.sets, numbers.getValue(it.exerciseId).size)
+    }
+    val id = stayOrNext(progress, exerciseId)
+    val exercise = exercises.firstOrNull { it.exerciseId == id } ?: return null
+    return NextSet(exercise.name, nextSetNumber(numbers.getValue(exercise.exerciseId)))
+}
+
+/** The exercise of the last set, or the next unfinished one if that is done. */
+internal fun WorkoutDetail.openingExercise(): String? {
+    val last = newestSetExercise()
+        ?: return nextUnfinished(progress(), "") ?: exercises.firstOrNull()?.exerciseId
+    return stayOrNext(progress(), last.exerciseId) ?: last.exerciseId
+}
+
+internal fun WorkoutDetail.newestSetExercise(): WorkoutExercise? = exercises
+    .filter { it.sets.isNotEmpty() }
+    .maxByOrNull { exercise -> exercise.sets.maxOf { it.sequence } }
+
+internal fun WorkoutDetail.progress() =
+    exercises.map { ExerciseProgress(it.exerciseId, it.plan.sets, it.sets.size) }
+
+internal fun WorkoutDetail.setCount() = exercises.sumOf { it.sets.size }
+
+internal fun WorkoutDetail.lists(exerciseId: String) = exercises.any { it.exerciseId == exerciseId }
+
+internal fun WorkoutExercise.nextNumber() = nextSetNumber(sets.map { it.setNumber })
+
+internal fun WorkoutExercise.plannedDone() = sets.size >= plan.sets
+
+internal fun WorkoutExercise.extraOpen(screen: Screen) =
+    plannedDone() && screen.extraSets[exerciseId] == nextNumber()
+
+/** The next set's numbers: what was changed here, over the pre-fill. */
+internal fun WorkoutExercise.numbers(screen: Screen): PreFill {
+    val next = nextNumber()
+    val filled = preFill(
+        setNumber = next,
+        lastTimeSets = lastTimeSets,
+        todaySets = sets.map { SetValues(it.setNumber, it.weightGrams, it.reps) },
+        planned = PreFill(plan.weightGrams, plan.reps)
+    )
+    val changed = screen.drafts[exerciseId]?.takeIf { it.setNumber == next }?.changed.orEmpty()
+    val numbers = PreFill(
+        weightGrams = if (PlanField.Weight in changed) {
+            changed[PlanField.Weight]
+        } else {
+            filled.weightGrams
+        },
+        reps = if (PlanField.Reps in changed) changed[PlanField.Reps]?.toInt() else filled.reps
+    )
+    // What is in a box being typed counts already, so the log button follows it.
+    val typing = screen.typing?.takeIf { it.exerciseId == exerciseId }
+    return typing?.text?.let { numbers.typed(typing.field, it) } ?: numbers
+}
+
+/** What [text], typed into [field], makes of these numbers. */
+internal fun PreFill.typed(field: PlanField, text: String): PreFill {
+    val plan = typedPlan(Plan(reps = reps, weightGrams = weightGrams), field, text)
+    return PreFill(plan.weightGrams, plan.reps)
+}
+
+internal fun page(detail: WorkoutDetail, screen: Screen): WorkoutPage? {
+    val index = detail.exercises.indexOfFirst { it.exerciseId == screen.selected }
+    val exercise = detail.exercises.getOrNull(index) ?: return null
+    val volume = detail.volumeGrams
+    return WorkoutPage(
+        playlistName = detail.playlistName,
+        volumeGrams = volume,
+        volume = volumeGoal(volume, detail.earlierVolumes),
+        tabs = detail.exercises.map {
+            ExerciseTab(
+                exerciseId = it.exerciseId,
+                name = it.name,
+                loggedSets = it.sets.size,
+                plannedSets = it.plan.sets,
+                selected = it === exercise
+            )
+        },
+        exercise = shown(detail, exercise, index, screen),
+        canUndo = volume != null
+    )
+}
+
+internal fun shown(
+    detail: WorkoutDetail,
+    exercise: WorkoutExercise,
+    index: Int,
+    screen: Screen
+): ShownExercise {
+    val next = exercise.nextNumber()
+    val numbers = exercise.numbers(screen)
+    val extra = exercise.extraOpen(screen)
+    val button = button(detail, exercise, numbers, extra)
+    val logging = button is MainButton.Log || button == MainButton.AddBodyWeight
+    val rowCount = maxOf(exercise.plan.sets, if (extra) next else next - 1)
+    return ShownExercise(
+        id = exercise.exerciseId,
+        name = exercise.name,
+        number = index + 1,
+        count = detail.exercises.size,
+        sharePercent = exercise.sharePercent,
+        bodyWeightGrams =
+            detail.bodyWeightGrams.takeIf { (exercise.sharePercent ?: 0) > 0 },
+        rows = (1..rowCount).map { number ->
+            SetRow(
+                number = number,
+                lastTime = exercise.lastTimeSets.firstOrNull { it.setNumber == number },
+                today = exercise.sets.firstOrNull { it.setNumber == number },
+                isNext = logging && number == next
+            )
+        },
+        weightGrams = numbers.weightGrams,
+        reps = numbers.reps,
+        button = button,
+        canAddSet = exercise.plannedDone() && !extra,
+        canSwap = !exercise.plannedDone(),
+        canRemove = exercise.sets.isEmpty() && detail.exercises.size > 1
+    )
+}
+
+internal fun button(
+    detail: WorkoutDetail,
+    exercise: WorkoutExercise,
+    numbers: PreFill,
+    extra: Boolean
+): MainButton {
+    if (exercise.plannedDone() && !extra) {
+        val next = nextUnfinished(detail.progress(), exercise.exerciseId)
+            ?: return MainButton.Finish
+        return MainButton.Next(next, detail.exercises.first { it.exerciseId == next }.name)
+    }
+    val share = exercise.sharePercent
+    if (share != null && share > 0 && detail.bodyWeightGrams == null) {
+        return MainButton.AddBodyWeight
+    }
+    val enabled = share != null &&
+        numbers.reps != null &&
+        // A blank weight is nothing added to the body's.
+        (numbers.weightGrams != null || share > 0)
+    return MainButton.Log(exercise.nextNumber(), enabled)
+}
