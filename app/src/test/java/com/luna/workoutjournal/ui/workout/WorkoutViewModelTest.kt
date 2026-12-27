@@ -440,6 +440,20 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun `leaving while a finish saves shows no result`() = test {
+        show(bench.logged(set(1, 1, 1)))
+        val viewModel = opened()
+        workouts.gate = CompletableDeferred()
+
+        viewModel.finish()
+        viewModel.leave()
+        workouts.gate?.complete(Unit)
+
+        assertTrue(viewModel.state.close)
+        assertFalse(viewModel.state.showResult)
+    }
+
+    @Test
     fun `gone during a failed finish closes without a result`() = test {
         show(bench.logged(set(1, 1, 1)))
         val viewModel = opened()
