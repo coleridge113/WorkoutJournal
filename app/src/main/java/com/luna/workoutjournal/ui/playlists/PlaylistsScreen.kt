@@ -19,6 +19,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +34,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.DayName
@@ -65,6 +69,12 @@ fun PlaylistsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val content = state.content
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    // Back from another app, the day may have changed.
+    LifecycleStartEffect(Unit) {
+        today = LocalDate.now()
+        onStopOrDispose {}
+    }
 
     ScreenColumn(modifier, spacing = 20.dp) {
         ScreenTitle(stringResource(R.string.tab_playlists)) {
@@ -84,6 +94,7 @@ fun PlaylistsScreen(
                         PlaylistRow(
                             playlist = playlist,
                             record = content.records[playlist.id],
+                            today = today,
                             isNext = playlist.id == nextId,
                             onClick = { onOpenPlaylist(playlist.id) },
                             onStart = { viewModel.starter.start(playlist.id, playlist.name) }
@@ -161,6 +172,7 @@ private fun RotationCard(rotation: List<RotationEntry>) {
 private fun PlaylistRow(
     playlist: PlaylistSummary,
     record: PlaylistRecord?,
+    today: LocalDate,
     isNext: Boolean,
     onClick: () -> Unit,
     onStart: () -> Unit
@@ -190,7 +202,7 @@ private fun PlaylistRow(
                 stringResource(R.string.not_in_rotation, count)
             }
             Text(
-                text = record?.let { withLast(about, it.recent.last()) } ?: about,
+                text = record?.let { withLast(about, it.recent.last(), today) } ?: about,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -226,9 +238,9 @@ private fun StartRowButton(name: String, isNext: Boolean, onClick: () -> Unit) {
 
 /** [about] the playlist, then its latest total and day. */
 @Composable
-private fun withLast(about: String, last: DayWorkout): String {
+private fun withLast(about: String, last: DayWorkout, today: LocalDate): String {
     val total = volumeKgText(last.volumeGrams)
-    val format = when (dayName(last.date, LocalDate.now())) {
+    val format = when (dayName(last.date, today)) {
         DayName.TODAY -> return stringResource(R.string.last_today, about, total)
         DayName.WEEKDAY -> weekday
         DayName.DATE -> shortDate
