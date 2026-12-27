@@ -1,6 +1,7 @@
 package com.luna.workoutjournal.ui.history
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -25,6 +27,7 @@ import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.ResultLine
 import com.luna.workoutjournal.domain.comparison
+import com.luna.workoutjournal.ui.components.usualText
 import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.weekdayAndDate
 import com.luna.workoutjournal.ui.components.weekdayDateAndYear
@@ -42,29 +45,27 @@ private fun compared(workout: DayWorkout): Compared? {
         val newBest = stringResource(R.string.history_new_best)
         return Compared(newBest, newBest)
     }
-    return when (val line = workout.comparison) {
-        is ResultLine.AboveUsual -> Compared(
-            stringResource(R.string.history_above, line.percent),
-            stringResource(R.string.line_above_usual, line.percent)
-        )
-
-        is ResultLine.BelowUsual -> Compared(
-            stringResource(R.string.history_below, line.percent),
-            stringResource(R.string.line_below_usual, line.percent)
-        )
-
-        ResultLine.SameAsUsual -> Compared(
-            stringResource(R.string.history_usual),
-            stringResource(R.string.line_same_as_usual)
-        )
-
-        else -> null
+    val comparison = workout.comparison
+    val spoken = usualText(comparison) ?: return null
+    val shown = when (comparison) {
+        is ResultLine.AboveUsual -> stringResource(R.string.history_above, comparison.percent)
+        is ResultLine.BelowUsual -> stringResource(R.string.history_below, comparison.percent)
+        else -> stringResource(R.string.history_usual)
     }
+    return Compared(shown, spoken)
 }
 
-/** One finished workout, read out as one sentence. [today] decides whether the year shows. */
+/**
+ * One finished workout, a button read out as one sentence. [today] decides
+ * whether the year shows.
+ */
 @Composable
-internal fun WorkoutRow(workout: DayWorkout, today: LocalDate, modifier: Modifier = Modifier) {
+internal fun WorkoutRow(
+    workout: DayWorkout,
+    today: LocalDate,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val date =
         (if (workout.date.year == today.year) weekdayAndDate else weekdayDateAndYear)
             .format(workout.date)
@@ -73,7 +74,12 @@ internal fun WorkoutRow(workout: DayWorkout, today: LocalDate, modifier: Modifie
     val spoken =
         listOfNotNull(workout.playlistName, date, volume, compared?.spoken).joinToString(", ")
 
-    Column(modifier.clearAndSetSemantics { contentDescription = spoken }) {
+    // The click is set outside, so the one sentence below doesn't swallow it.
+    Column(
+        modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = spoken }
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

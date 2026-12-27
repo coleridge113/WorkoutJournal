@@ -266,4 +266,20 @@ class NavigatorTest {
         assertEquals(HomeKey, state.currentTab)
         assertEquals(listOf(HomeKey), stack(HomeKey))
     }
+
+    @Test
+    fun `a past workout opens once, and closing it twice leaves History`() {
+        val page = PastWorkoutKey("workout")
+        navigator.selectTab(HistoryKey)
+
+        navigator.navigateFrom(HistoryKey, page)
+        navigator.navigateFrom(HistoryKey, page)
+        assertEquals(listOf(HistoryKey, page), stack(HistoryKey))
+
+        navigator.goBackFrom(page)
+        navigator.goBackFrom(page)
+
+        assertEquals(HistoryKey, state.currentTab)
+        assertEquals(listOf(HistoryKey), stack(HistoryKey))
+    }
 }

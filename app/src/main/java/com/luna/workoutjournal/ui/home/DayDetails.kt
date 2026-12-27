@@ -15,7 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.DayLine
-import com.luna.workoutjournal.domain.ResultLine
+import com.luna.workoutjournal.ui.components.usualText
 import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.weekdayAndDate
 import com.luna.workoutjournal.ui.theme.Control
@@ -52,19 +52,8 @@ private fun today(note: String) = DayWords(stringResource(R.string.day_today), n
 
 @Composable
 private fun doneNote(day: String, line: DayLine.Done): String {
-    val compared =
-        when (val comparison = line.comparison) {
-            is ResultLine.AboveUsual ->
-                stringResource(R.string.line_above_usual, comparison.percent)
-
-            is ResultLine.BelowUsual ->
-                stringResource(R.string.line_below_usual, comparison.percent)
-
-            ResultLine.SameAsUsual -> stringResource(R.string.line_same_as_usual)
-
-            // Without a usual there is only the date.
-            else -> return day
-        }
+    // Without a usual there is only the date.
+    val compared = usualText(line.comparison) ?: return day
     val note = stringResource(R.string.day_compared, day, compared)
     return if (line.newBest) stringResource(R.string.day_new_best, note) else note
 }

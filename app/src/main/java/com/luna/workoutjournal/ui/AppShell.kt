@@ -37,6 +37,7 @@ import com.luna.workoutjournal.ui.navigation.FinishKey
 import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
 import com.luna.workoutjournal.ui.navigation.Navigator
+import com.luna.workoutjournal.ui.navigation.PastWorkoutKey
 import com.luna.workoutjournal.ui.navigation.PickerKey
 import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.navigation.PlaylistKey
@@ -46,6 +47,7 @@ import com.luna.workoutjournal.ui.navigation.SettingsKey
 import com.luna.workoutjournal.ui.navigation.TopTab
 import com.luna.workoutjournal.ui.navigation.WorkoutKey
 import com.luna.workoutjournal.ui.navigation.rememberNavigationState
+import com.luna.workoutjournal.ui.past.PastWorkoutScreen
 import com.luna.workoutjournal.ui.playlists.PickerScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistsScreen
@@ -106,7 +108,11 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                             }
 
                             TopTab.History -> entry<HistoryKey>(metadata = tabSlide(tab)) {
-                                HistoryScreen()
+                                HistoryScreen(
+                                    onOpenWorkout = {
+                                        navigator.navigateFrom(HistoryKey, PastWorkoutKey(it))
+                                    }
+                                )
                             }
                         }
                     }
@@ -131,6 +137,14 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                     entry<SettingsKey>(metadata = slideOutOnBack) { key ->
                         PushedPage(state.currentStack.lastOrNull() == key, navigator) {
                             SettingsScreen(onBack = { navigator.goBackFrom(key) })
+                        }
+                    }
+                    entry<PastWorkoutKey>(metadata = slideOutOnBack) { key ->
+                        PushedPage(state.currentStack.lastOrNull() == key, navigator) {
+                            PastWorkoutScreen(
+                                workoutId = key.workoutId,
+                                onBack = { navigator.goBackFrom(key) }
+                            )
                         }
                     }
                     entry<WorkoutKey>(metadata = slideOutOnBack) { key ->

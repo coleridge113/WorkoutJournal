@@ -14,7 +14,6 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 | P50 | Repeated write steps in the data layer | Data | Open | F07 review | The position-writing loop in `reorder` and `reorderRotation`; "work out next, move the marker" in `removeFromRotation`, `delete` and `moveRotationOn` (`WorkoutRepository`) |
 | P51 | The rotation page imports `save` from the playlists package | UI | Open | F07 review | Move `ui/playlists/Save.kt` somewhere shared |
 | P52 | History repeats the tab screen padding | UI | Open | F08 review | `HistoryScreen.Page` copies the insets and padding of `ScreenColumn`; share them so titles stay aligned across tabs |
-| P53 | The comparison wording is mapped twice | UI | Open | F08 review | `compared()` in `WorkoutRows.kt` and `doneNote()` in `DayDetails.kt` map `ResultLine` to the same three strings |
 | P54 | `finishedByPlaylist()` has a misleading name | Data | Open | F08 review | It returns every finished workout, newest first; used by `records` and `history` (`ResultRepository`) |
 | P55 | History keeps reading while its tab isn't showing | Data | Open | F08 review | `SharingStarted.Lazily` in `HistoryViewModel` re-runs the lifts query after every logged set; try `WhileSubscribed` |
 | P57 | The body weight question is handled twice, and Cancel during a save hides a failure | UI | Open | F09 review | Ask, cancel and save are duplicated in `SettingsViewModel` and `WorkoutViewModel` |
