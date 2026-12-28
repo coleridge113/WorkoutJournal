@@ -37,8 +37,8 @@ class WorkoutViewModel(
     private val now: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
     private val screen = MutableStateFlow(Screen())
-    private val weight = BodyWeightAsking(viewModelScope, queue, workouts) {
-        screen.update { it.copy(saveFailed = true) }
+    private val weight = BodyWeightAsking(viewModelScope, queue, workouts) { failed ->
+        screen.update { it.copy(saveFailed = failed) }
     }
 
     /** The workout as last read. Kept once it is gone, so the screen leaves with it. */

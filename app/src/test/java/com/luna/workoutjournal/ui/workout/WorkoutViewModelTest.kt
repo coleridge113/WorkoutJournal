@@ -727,6 +727,11 @@ class WorkoutViewModelTest {
 
         assertNull(viewModel.state.bodyWeight)
         assertTrue(viewModel.state.saveFailed)
+
+        workouts.failing = false
+        viewModel.saveBodyWeight(70_000)
+
+        assertFalse(viewModel.state.saveFailed)
     }
 
     @Test

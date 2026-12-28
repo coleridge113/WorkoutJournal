@@ -21,14 +21,15 @@ data class BodyWeightAsk(
 }
 
 /**
- * Asks for the body weight and saves it through [queue]. [onUnseenFailure] is for a
- * save that failed after the question was closed, which the page has to say itself.
+ * Asks for the body weight and saves it through [queue]. A save that fails after the
+ * question was closed has to be said by the page itself: [pageFailed] is true then,
+ * and false once another save starts.
  */
 class BodyWeightAsking(
     private val scope: CoroutineScope,
     private val queue: WorkoutQueue,
     private val workouts: WorkoutRepository,
-    private val onUnseenFailure: () -> Unit
+    private val pageFailed: (Boolean) -> Unit
 ) {
     private val asked = MutableStateFlow(BodyWeightAsk())
     val state = asked.asStateFlow()
@@ -42,6 +43,7 @@ class BodyWeightAsking(
         if (asked.value.saving || grams !in BODY_WEIGHT_GRAMS) return
         // Held open until the save is done, so a failed one can be tried again.
         asked.update { it.copy(open = true, saving = true, failed = false) }
+        pageFailed(false)
         val done = queue.submit { workouts.setBodyWeight(grams) }
         scope.launch {
             val failed = done.await().isFailure
@@ -54,7 +56,7 @@ class BodyWeightAsking(
                     failed = failed && it.open
                 )
             }
-            if (unseen) onUnseenFailure()
+            if (unseen) pageFailed(true)
         }
     }
 }

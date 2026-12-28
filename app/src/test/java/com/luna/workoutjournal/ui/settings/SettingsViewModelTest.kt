@@ -245,6 +245,12 @@ class SettingsViewModelTest {
 
         assertNull(viewModel.page.bodyWeight)
         assertTrue(viewModel.page.saveFailed)
+
+        workouts.failing = false
+        viewModel.askBodyWeight()
+        viewModel.saveBodyWeight(72_000)
+
+        assertFalse(viewModel.page.saveFailed)
     }
 
     @Test

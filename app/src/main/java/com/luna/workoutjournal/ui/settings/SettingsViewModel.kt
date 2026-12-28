@@ -134,8 +134,8 @@ class SettingsViewModel(
     private val accounts: AccountSettings
 ) : ViewModel() {
     private val screen = MutableStateFlow(Screen())
-    private val weight = BodyWeightAsking(viewModelScope, queue, workouts) {
-        screen.update { it.copy(saveFailed = true) }
+    private val weight = BodyWeightAsking(viewModelScope, queue, workouts) { failed ->
+        screen.update { it.copy(saveFailed = failed) }
     }
     private val attempt = MutableStateFlow(0)
 
