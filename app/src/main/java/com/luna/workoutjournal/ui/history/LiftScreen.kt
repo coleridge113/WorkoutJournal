@@ -1,6 +1,7 @@
 package com.luna.workoutjournal.ui.history
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,6 +49,7 @@ import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.LiftSession
 import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.domain.plotted
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.LoadFailed
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
@@ -114,17 +117,21 @@ private fun Lift(
     val list = rememberLazyListState()
     var allWeights by rememberSaveable { mutableStateOf(false) }
     var allSessions by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
     val unit = LocalWeightUnit.current
     val words = liftWords()
 
     LazyColumn(
-        modifier = modifier,
+        // A tap the chart and the buttons leave alone clears the chart's selection.
+        modifier = modifier.pointerInput(Unit) { detectTapGestures { selected = null } },
         state = list,
         contentPadding = PaddingValues(start = EDGE, top = 10.dp, end = EDGE, bottom = EDGE)
     ) {
         item(key = "back") { Back(onBack) }
         item(key = "figures") { Figures(lift, today, unit, words) }
-        item(key = "progress") { Progress(lift, today, unit, words) }
+        item(key = "progress") {
+            Progress(lift, today, unit, words, selected, onSelect = { selected = it })
+        }
         if (!lift.countsReps) {
             bestReps(lift, unit, words, allWeights) { allWeights = true }
         }
@@ -235,20 +242,59 @@ private fun SectionTitle(title: String, modifier: Modifier = Modifier) {
 
 /** How it has changed. With one session there is nothing to draw yet. */
 @Composable
-private fun Progress(lift: LiftHistory, today: LocalDate, unit: WeightUnit, words: LiftWords) {
+private fun Progress(
+    lift: LiftHistory,
+    today: LocalDate,
+    unit: WeightUnit,
+    words: LiftWords,
+    selectedId: String?,
+    onSelect: (String) -> Unit
+) {
     val change = changeText(lift, unit, today, words)
     Column {
         SectionStart()
         SectionTitle(change ?: stringResource(R.string.lift_progress))
-        Text(
-            text = stringResource(
-                if (change == null) R.string.lift_chart_starts else chartCaption(lift)
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp)
-        )
+        if (change == null) {
+            Caption(stringResource(R.string.lift_chart_starts), picked = false)
+        } else {
+            val plotted = remember(lift) { plotted(lift) }
+            // Null once the selected session is gone.
+            val selected =
+                plotted.points.indexOfFirst { it.session.workoutId == selectedId }
+                    .takeIf { it >= 0 }
+            val shown = plotted.points[selected ?: plotted.points.lastIndex].session
+            val point = pointText(lift, shown, unit, today, words)
+            Caption(
+                text = if (selected == null) stringResource(chartCaption(lift)) else point,
+                picked = selected != null
+            )
+            LiftChart(
+                history = lift,
+                plotted = plotted,
+                unit = unit,
+                selected = selected,
+                onSelect = { onSelect(plotted.points[it].session.workoutId) },
+                label = chartLabel(lift, unit, today, words),
+                stateText = point,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+        }
     }
+}
+
+/** The line under the heading, white when it reads a picked point. */
+@Composable
+private fun Caption(text: String, picked: Boolean) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (picked) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        modifier = Modifier.padding(top = 2.dp)
+    )
 }
 
 private fun LazyListScope.bestReps(

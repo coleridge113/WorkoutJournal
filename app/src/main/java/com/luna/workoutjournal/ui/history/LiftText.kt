@@ -8,6 +8,7 @@ import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.BestReps
 import com.luna.workoutjournal.domain.Grouping
 import com.luna.workoutjournal.domain.LiftHistory
+import com.luna.workoutjournal.domain.LiftHistorySet
 import com.luna.workoutjournal.domain.LiftSession
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.amountText
@@ -53,6 +54,18 @@ interface LiftWords : SetWords {
     fun since(date: String): String
 
     fun period(change: String, period: String): String
+
+    fun point(date: String, figures: String): String
+
+    fun withEstimate(set: String, estimate: String): String
+
+    fun estimateSubject(): String
+
+    fun repsSubject(): String
+
+    fun sessions(count: Int): String
+
+    fun chartLabel(subject: String, sessions: String, change: String, best: String): String
 }
 
 /** The month the count started in, always with its year. */
@@ -72,8 +85,16 @@ fun sessionCountText(history: LiftHistory, today: LocalDate, words: LiftWords): 
 }
 
 /** The set with the highest estimate, or the most reps. */
-fun bestSetText(history: LiftHistory, unit: WeightUnit, words: LiftWords): String {
-    val set = history.best.set
+fun bestSetText(history: LiftHistory, unit: WeightUnit, words: LiftWords): String =
+    figureText(history, history.best.set, unit, words)
+
+/** A set as the page's figures write it: with its unit, or as reps where those count. */
+private fun figureText(
+    history: LiftHistory,
+    set: LiftHistorySet,
+    unit: WeightUnit,
+    words: LiftWords
+): String {
     val weight = words.withUnit(formatWeight(set.weightGrams, unit), unit)
     return when {
         history.countsReps -> words.reps(set.reps)
@@ -137,6 +158,35 @@ private fun sinceText(since: LocalDate, latest: LocalDate, today: LocalDate): St
     else -> dayMonthAndYear.format(since)
 }
 
+/** A tapped point, as "Sat 17 Oct: 67.5 kg × 7, estimate 83.5 kg". */
+fun pointText(
+    history: LiftHistory,
+    session: LiftSession,
+    unit: WeightUnit,
+    today: LocalDate,
+    words: LiftWords
+): String {
+    val set = history.bestSet(session)
+    val figure = figureText(history, set, unit, words)
+    val figures =
+        if (history.countsReps) {
+            figure
+        } else {
+            val estimate = estimateWeight(set.estimateGrams, set.sharePercent > 0, unit, words)
+            words.withEstimate(figure, estimate)
+        }
+    return words.point(workoutDate(session.date, today), figures)
+}
+
+/** What the chart says as a whole; only for a lift with two sessions or more. */
+fun chartLabel(history: LiftHistory, unit: WeightUnit, today: LocalDate, words: LiftWords): String =
+    words.chartLabel(
+        if (history.countsReps) words.repsSubject() else words.estimateSubject(),
+        words.sessions(history.sessions.size),
+        changeText(history, unit, today, words).orEmpty().replaceFirstChar { it.lowercase() },
+        estimateText(history, unit, words) ?: bestSetText(history, unit, words)
+    )
+
 /** What the chart plots, under the heading. */
 @StringRes
 fun chartCaption(history: LiftHistory): Int {
@@ -196,4 +246,20 @@ private class ResourceLiftWords(private val resources: Resources) :
 
     override fun period(change: String, period: String) =
         resources.getString(R.string.lift_change_period, change, period)
+
+    override fun point(date: String, figures: String) =
+        resources.getString(R.string.lift_point, date, figures)
+
+    override fun withEstimate(set: String, estimate: String) =
+        resources.getString(R.string.lift_with_estimate, set, estimate)
+
+    override fun estimateSubject() = resources.getString(R.string.lift_estimate)
+
+    override fun repsSubject() = resources.getString(R.string.lift_reps_subject)
+
+    override fun sessions(count: Int) =
+        resources.getQuantityString(R.plurals.lift_session_count, count, count)
+
+    override fun chartLabel(subject: String, sessions: String, change: String, best: String) =
+        resources.getString(R.string.lift_chart_label, subject, sessions, change, best)
 }

@@ -44,6 +44,19 @@ private val words = object : LiftWords {
     override fun since(date: String) = "since $date"
 
     override fun period(change: String, period: String) = "$change $period"
+
+    override fun point(date: String, figures: String) = "$date: $figures"
+
+    override fun withEstimate(set: String, estimate: String) = "$set, estimate $estimate"
+
+    override fun estimateSubject() = "Estimated one-rep max"
+
+    override fun repsSubject() = "Most reps in one set"
+
+    override fun sessions(count: Int) = if (count == 1) "1 session" else "$count sessions"
+
+    override fun chartLabel(subject: String, sessions: String, change: String, best: String) =
+        "$subject, $sessions, $change. Best $best."
 }
 
 class LiftTextTest {
@@ -165,6 +178,42 @@ class LiftTextTest {
         assertEquals(R.string.lift_estimate_each, chartCaption(weighted))
         assertEquals(R.string.lift_reps_each, chartCaption(body))
         assertEquals(R.string.lift_estimate_week, chartCaption(many))
+    }
+
+    @Test
+    fun `a tapped point is read with its best set and estimate`() {
+        fun caption(vararg sets: LiftHistorySet): String {
+            val session = session("2026-10-17", *sets)
+            return pointText(history(session), session, KG, today, words)
+        }
+
+        assertEquals("Sat 17 Oct: 67.5 kg × 7, estimate 83.5 kg", caption(set(67_500, 7)))
+        assertEquals("Sat 17 Oct: 10 reps", caption(onBody(0, 8), onBody(0, 10)))
+        assertEquals("Sat 17 Oct: +10 kg × 8, estimate +31.5 kg", caption(onBody(10_000, 8)))
+
+        val body = session("2026-10-17", onBody(0, 12))
+        val added = session("2026-10-24", onBody(5_000, 5))
+        assertEquals(
+            "Sat 17 Oct: Body × 12, estimate +28 kg",
+            pointText(history(body, added), body, KG, today, words)
+        )
+    }
+
+    @Test
+    fun `the chart is summed up with its change and best`() {
+        val weighted =
+            history(session("2026-12-16", set(75_000, 1)), session("2026-12-23", set(75_000, 5)))
+        val body =
+            history(session("2026-12-16", onBody(0, 9)), session("2026-12-23", onBody(0, 12)))
+
+        assertEquals(
+            "Estimated one-rep max, 2 sessions, up 12.5 kg since 16 Dec. Best 87.5 kg.",
+            chartLabel(weighted, KG, today, words)
+        )
+        assertEquals(
+            "Most reps in one set, 2 sessions, up 3 reps since 16 Dec. Best 12 reps.",
+            chartLabel(body, KG, today, words)
+        )
     }
 
     @Test

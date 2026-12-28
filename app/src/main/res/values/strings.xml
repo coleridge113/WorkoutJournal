@@ -293,6 +293,15 @@
     <string name="lift_in_three_months">in 3 months</string>
     <string name="lift_since">since %1$s</string>
     <string name="lift_change_period">%1$s %2$s</string>
+    <string name="lift_point">%1$s: %2$s</string>
+    <string name="lift_with_estimate">%1$s, estimate %2$s</string>
+    <string name="lift_reps_subject">Most reps in one set</string>
+    <plurals name="lift_session_count">
+        <item quantity="one">%1$d session</item>
+        <item quantity="other">%1$d sessions</item>
+    </plurals>
+    <string name="lift_chart_label">%1$s, %2$s, %3$s. Best %4$s.</string>
+    <string name="lift_chart_best">Best</string>
     <string name="lift_best_set">Best set</string>
     <string name="lift_estimate">Estimated one-rep max</string>
     <string name="lift_progress">Progress</string>
