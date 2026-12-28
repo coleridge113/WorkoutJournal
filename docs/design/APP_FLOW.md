@@ -134,7 +134,7 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 **Exercise picker**
 - Search, filter by muscle, tick several, then add them together at the end of the playlist.
 - **Filter by muscle:** the button beside the search box opens a sheet of every muscle, grouped: Arms (triceps, biceps, forearms), Chest and shoulders (chest, shoulders), Back and neck (lats, middle back, lower back, traps, neck), Core (abdominals), Legs (quadriceps, hamstrings, glutes, calves, adductors, abductors). Choose any number; the list follows each tap, so closing the sheet any way keeps the choice. The chosen muscles show as pills under the search box, and tapping one removes it. The button is lit while a filter is on. **Create an exercise** uses the same groups, for one main muscle.
-- **Swapping** starts filtered on the swapped exercise's muscle. If its name has a movement (row, press, curl, raise, pulldown, fly), those come first, then the same movement from other muscles ("Other rows"), then the rest.
+- **Swapping** starts filtered on the swapped exercise's muscle. If its name has a movement (row, press, curl, raise, pulldown, fly), those come first, then the same movement from the other muscles of its group ("Other rows"), then the rest.
 - Order: yours, then 40 common ones, then the rest A to Z. Exercises already in the playlist can't be ticked.
 - Ticking an exercise with an unknown body-weight share asks for it. Cancelling leaves it unticked.
 - **Create an exercise** asks name, main muscle and whether it uses your body weight. It is saved at once and comes back ticked. It can't be renamed or deleted yet.
@@ -207,9 +207,9 @@ Short form; the [finish screen design](../specs/2026-12-27-finish-screen-design.
 Short form; the [workout detail design](../specs/2026-12-27-workout-detail-design.md) has the exact wording and rules.
 
 - A finished workout with every set, its total, and its comparison with the usual saved with it.
-- Tap a set to correct its weight and reps, or to remove it. **Add a set** adds a missed one to an exercise already in the workout. No reopening, date change or new exercise.
+- Tap a set to correct its weight and reps, or to remove it. The grey **+** beside an exercise's name adds a missed set to it; with no body weight known, a body-weight exercise says so there instead, with **Open Settings**. No reopening, date change or new exercise.
 - **Delete workout** asks first and is permanent. The rotation stays where it is. A finished workout always has a set that isn't a warm-up: removing the last one offers to delete the workout.
-- A saved set can be switched to a warm-up or back in its panel, which numbers the sets again and works out the workout as any fix does. **Add a set** never adds a warm-up.
+- A saved set can be switched to a warm-up or back in its panel, which numbers the sets again and works out the workout as any fix does. The **+** never adds a warm-up.
 - **Note:** the workout's, under the total, added, edited or emptied. It never changes the total or the color. None while adding a past workout: save it, then add it here ([notes design](../specs/2026-12-28-notes-design.md)).
 
 ### Adding a past workout

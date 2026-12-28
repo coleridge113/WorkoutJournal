@@ -38,12 +38,12 @@ Tap a finished workout, on Home or in History, to see every set in it. Correct a
 **The page.** Slides in like a playlist's page, without the tab bar.
 - Back button, and a menu (read as "Workout options") with **Delete workout**.
 - The playlist's name; the date ("Wed 23 Dec", with the year if it isn't this year); the heat square, the volume, and Home's comparison ("5% above your usual, new best"). Nothing for the comparison without a saved usual.
-- Every exercise in the workout's list, in order, with its sets: "Set 1", "62.5 kg × 10". One without sets says "No sets". Under each: **Add a set**.
-- An exercise that counts body weight when none is known, in the workout or in Settings, says "Set your body weight in Settings to add a set." instead of the button. With an unknown share there is no button.
+- Every exercise in the workout's list, in order, with its sets: "Set 1", "62.5 kg × 10". One without sets says "No sets". Beside each name: a grey **+** that adds a set.
+- An exercise that counts body weight when none is known, in the workout or in Settings, says "Set your body weight in Settings to add a set." with **Open Settings** after the **+** is tapped. With an unknown share there is no **+**.
 
 **Correcting.** Tapping a set opens the panel used during a workout, plus **Remove set**. Same limits, steps and unit rules (F09): a weight left alone keeps its exact grams. The set keeps its body weight, share, time and place.
 
-**Adding.** **Add a set** opens the same panel as "Set 4", filled in, without **Remove set**. Nothing is saved until **Save**.
+**Adding.** **+** opens the same panel as "Set 4", filled in, without **Remove set**. Nothing is saved until **Save**.
 
 **Removing.** "Remove set 2?" with **Remove** and **Cancel**. For the workout's only set: "This is the only set. Delete the workout?" with **Delete** and **Cancel**.
 

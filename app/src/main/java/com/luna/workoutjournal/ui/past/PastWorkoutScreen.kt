@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +28,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,7 +43,7 @@ import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.comparison
-import com.luna.workoutjournal.ui.components.AddRow
+import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.Confirmation
@@ -59,11 +64,14 @@ import java.time.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+private val QuietPlus = Color(0xFF8F8F8F)
+
 /** One finished workout: every set in it, to be corrected, added to or deleted. */
 @Composable
 fun PastWorkoutScreen(
     workoutId: String,
     onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PastWorkoutViewModel = koinViewModel { parametersOf(workoutId) }
 ) {
@@ -110,8 +118,10 @@ fun PastWorkoutScreen(
             Summary(workout.workout, today)
             if (state.saveFailed) SaveFailed()
             NoteSection(workout.note, viewModel::editNote)
-            workout.exercises.forEach {
-                Exercise(it, onOpen = viewModel::openSet, onAdd = viewModel::addSet)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                workout.exercises.forEach {
+                    Exercise(it, onOpen = viewModel::openSet, onAdd = viewModel::addSet)
+                }
             }
         }
     }
@@ -125,7 +135,18 @@ fun PastWorkoutScreen(
             onSave = viewModel::save,
             onRemove = if (it.setId == null) null else viewModel::askRemove,
             onWarmUp = if (it.setId == null) null else viewModel::setWarmUp,
-            onlyWorkingSet = state.onlyWorkingSet
+            onlyWorkingSet = state.onlyWorkingSet,
+            exerciseName = state.panelExercise
+        )
+    }
+    state.needsBodyWeight?.let {
+        NeedsBodyWeight(
+            missed = it,
+            onDismiss = viewModel::closePanel,
+            onOpenSettings = {
+                viewModel.closePanel()
+                onOpenSettings()
+            }
         )
     }
     state.question?.let { Ask(it, viewModel) }
@@ -232,13 +253,21 @@ private fun Summary(workout: DayWorkout, today: LocalDate) {
 private fun Exercise(exercise: PastExercise, onOpen: (String) -> Unit, onAdd: (String) -> Unit) {
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Text(
-            text = exercise.name,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier
-                .padding(top = 14.dp, bottom = 4.dp)
-                .semantics { heading() }
-        )
+        Row(Modifier.heightIn(min = 48.dp)) {
+            Text(
+                text = exercise.name,
+                style = MaterialTheme.typography.titleMedium,
+                // Centers one line in the row, level with the +.
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 12.5.dp)
+                    .semantics { heading() }
+            )
+            // Nothing can be counted for an unknown share.
+            if (exercise.basis != null || exercise.sharePercent != null) {
+                AddSetButton(exercise.name) { onAdd(exercise.exerciseId) }
+            }
+        }
         if (exercise.sets.isEmpty() && exercise.warmUps.isEmpty()) {
             Caption(stringResource(R.string.no_sets))
         }
@@ -246,13 +275,40 @@ private fun Exercise(exercise: PastExercise, onOpen: (String) -> Unit, onAdd: (S
             SetLine(it, R.string.warm_up_number, onClick = { onOpen(it.id) })
         }
         exercise.sets.forEach { SetLine(it, R.string.set_number, onClick = { onOpen(it.id) }) }
-        when {
-            exercise.basis != null ->
-                AddRow(R.string.add_set, onClick = { onAdd(exercise.exerciseId) })
+    }
+}
 
-            // It counts a body weight that isn't known. With an unknown share, nothing.
-            exercise.sharePercent != null ->
-                Caption(stringResource(R.string.set_needs_body_weight))
+@Composable
+private fun AddSetButton(exercise: String, onClick: () -> Unit) {
+    // Past the text's edge, so that the plus itself lines up with the set values,
+    // and up, level with the name's capitals.
+    IconButton(onClick, Modifier.offset(x = 15.dp, y = (-3).dp)) {
+        Icon(
+            painter = painterResource(R.drawable.ic_add_thin),
+            contentDescription = stringResource(R.string.add_set_to, exercise),
+            tint = QuietPlus
+        )
+    }
+}
+
+@Composable
+private fun NeedsBodyWeight(missed: MissedSet, onDismiss: () -> Unit, onOpenSettings: () -> Unit) {
+    AppSheet(
+        title = stringResource(R.string.set_number, missed.setNumber),
+        onDismiss = onDismiss,
+        overline = missed.exerciseName
+    ) {
+        Text(
+            text = stringResource(R.string.set_needs_body_weight),
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Button(
+            onClick = onOpenSettings,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+        ) {
+            Text(stringResource(R.string.open_settings))
         }
     }
 }
