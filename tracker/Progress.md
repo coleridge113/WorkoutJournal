@@ -4,6 +4,8 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F18 ship | Weekly sets per muscle, to PR #22. 1294 tests, all four checks and `assembleRelease` pass. The user reported "i tested the app, seems all good"; which steps or device were not said. |
+| 2026-12-28 | F16 ship | The lift page, to PR #21. 1269 tests, all four checks and `assembleRelease` pass. The user reported "i tested the app, seems all good"; which steps or device were not said. |
 | 2026-12-28 | F17 final review | Autopilot review at bd7a359. Fixed test first: in lb, typing last time's shown weight didn't bring the line back (compared in exact grams; typed text now reads as last time's weight where it shows the same). Added tests for tapping the line mid-typing. P119 to P122 filed. 1331 tests, all four checks pass. The fix was not tried on a device. Not tried by the user. |
 | 2026-12-28 | F17 build | All 3 tasks done, 1328 tests, all four checks and `assembleRelease` pass. Local on `feat/heavier-hint`, not pushed, not tried by the user. Trial steps 1 to 7 walked on `Workout_Test`. Not checked: the body-weight wording on screen, undo and swap on a screen, TalkBack, a narrow screen, a real phone. |
 | 2026-12-28 | F17 plan | Autopilot: 11 auto-decisions in the spec, none seen by the user yet. Low confidence: what counts as a missed session, and the line sitting under the boxes. Last time's plan is already saved per workout, so no schema change. |
@@ -52,5 +54,3 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 | 2026-12-27 | Polish P06–P42 | All 26 open tickets, PR #9 merged, checks passing. Partial: P06, P30, P31, P32 (see Polish-done). Not tried on a screen by the agent: naming dialogs, own exercise, body weight, finish and discard. |
 | 2026-12-27 | F06 spec | Approved, all 12 recommendations taken. Plan not written; spec file not committed (it was kept out of PR #8). |
 | 2026-12-27 | F05 review & ship | PR #8 open, 470 tests. User tried it: all good. Review: no blockers; stale "today" on the Playlists tab and a missing test fixed after the trial, the date fix not tried on a screen. TalkBack not tried. |
-| 2026-12-27 | F05 build | All 6 tasks done; all four checks pass, 469 tests. Local only, not pushed. On `Workout_Test`: finish, Done, Playlists tab, playlist page, drag, and a second finish showing "Since last". Not checked there: the warm-up animation by eye, "Remove animations", back swipe, discard, TalkBack. No real phone. |
-| 2026-12-27 | F05 plan | Spec approved; plan written, 6 tasks, main session. User took all six recommendations; the playlist numbers left out of F03 are included. No schema change or new library. Nothing built. |

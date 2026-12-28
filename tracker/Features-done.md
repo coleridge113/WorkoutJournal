@@ -4,6 +4,8 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
+| F18 | Weekly sets per muscle | 2026-12-28 | [spec](../docs/specs/2026-12-28-weekly-sets-design.md) | [plan](../docs/plans/2026-12-28-weekly-sets.md) | [PR #22](https://github.com/coleridge113/WorkoutJournal/pull/22) |
+| F16 | Lift page | 2026-12-28 | [spec](../docs/specs/2026-12-28-lift-page-design.md) | [plan](../docs/plans/2026-12-28-lift-page.md) | [PR #21](https://github.com/coleridge113/WorkoutJournal/pull/21) |
 | F13 | Notes on exercises and workouts | 2026-12-28 | [spec](../docs/specs/2026-12-28-notes-design.md) | [plan](../docs/plans/2026-12-28-notes.md) | [PR #19](https://github.com/coleridge113/WorkoutJournal/pull/19), on main via [#20](https://github.com/coleridge113/WorkoutJournal/pull/20) merged 2026-12-28 (`8d12654`) |
 | F19 | Add a workout to a past day | 2026-12-28 | [spec](../docs/specs/2026-12-28-past-workout-design.md) | [plan](../docs/plans/2026-12-28-past-workout.md) | [PR #18](https://github.com/coleridge113/WorkoutJournal/pull/18), on main via [#20](https://github.com/coleridge113/WorkoutJournal/pull/20) merged 2026-12-28 (`8d12654`) |
 | F15 | Warm-up sets | 2026-12-28 | [spec](../docs/specs/2026-12-28-warm-up-sets-design.md) | [plan](../docs/plans/2026-12-28-warm-up-sets.md) | [PR #17](https://github.com/coleridge113/WorkoutJournal/pull/17) merged 2026-12-28 (`67ea667`) |
