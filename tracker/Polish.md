@@ -37,6 +37,10 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 | P116 | The muscle counts are sorted in SQL and again in the domain | History | Open | F18 review | `muscleDays` and `muscles()` sort, then `weeklySets` sorts again; keep the domain sort |
 | P117 | `lowercase()` on the muscles without sets does nothing for the built-in muscles | History | Open | F18 review | `Muscles` in `HistoryScreen.kt`, the closing line |
 | P118 | On a 320 dp wide screen "Quadriceps" or "Hamstrings" may break mid-word in the Muscles row | History | Open | F18 review | Not checked; `MuscleRow` in `MuscleRows.kt` |
+| P119 | The next weight of the heavier hint is worked out twice | Workout | Open | F17 review | `HeavierLine` in `WorkoutScreen.kt` and `goHeavier` in `WorkoutViewModel.kt`; one shared helper |
+| P120 | "Counts body weight" is written four times | Workout | Open | F17 review | `(sharePercent ?: 0) > 0` in `WorkoutScreen.kt` and `WorkoutPages.kt`; add `countsBodyWeight` to `ShownExercise` |
+| P121 | `heavierFrom` names a domain function, an extension and a field | Workout | Open | F17 review | Rename the domain function (`domain/HeavierHint.kt`) to `earnedWeight` |
+| P122 | The body-weight wording of the heavier hint was never seen on screen | Workout | Open | F17 review | `heavier_hint_body` in `strings.xml`; it probably wraps |
 
 ## P102: muscle filter in a bottom sheet
 Design, read-only: https://claude.ai/artifact/EaEBRoUpyD4Bi4kNKdxwSd. The user asked for several muscles at once and no **All** button (2026-12-28). On its own branch; no schema change or new library.

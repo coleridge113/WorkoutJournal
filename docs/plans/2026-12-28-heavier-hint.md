@@ -1,6 +1,6 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
-Branch: `feat/heavier-hint`, stacked on `feat/weekly-sets` (F18, not merged). Not pushed.
-State: all tasks done, checks green (1328 tests, four checks and `assembleRelease`). Auto-decisions not yet approved by the user. NEXT: user trial.
+Branch: `feat/heavier-hint`, stacked on `feat/weekly-sets` (F18, not merged).
+State: all tasks done and reviewed at bd7a359; review fixes in, four checks green (1331 tests; `assembleRelease` last run before the fixes). The typed-weight fix was not tried on a device. Auto-decisions not yet approved by the user. NEXT: user trial.
 Note: the whole-workout expectation in `WorkoutRepositoryTest` gained `lastTimePlan`.
 
 Try it: the trial checklist in the spec, with any exercise set to a few sets in a playlist.
