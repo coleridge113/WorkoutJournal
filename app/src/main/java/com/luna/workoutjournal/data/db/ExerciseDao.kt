@@ -33,6 +33,10 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercise WHERE hiddenAt IS NULL")
     fun visible(): Flow<List<ExerciseEntity>>
 
+    /** The muscles of the exercises that aren't hidden, once each. */
+    @Query("SELECT DISTINCT muscle FROM exercise WHERE hiddenAt IS NULL ORDER BY muscle")
+    fun muscles(): Flow<List<String>>
+
     @Query("SELECT name FROM exercise WHERE hiddenAt IS NULL")
     suspend fun visibleNames(): List<String>
 

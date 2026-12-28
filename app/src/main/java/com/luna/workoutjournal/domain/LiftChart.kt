@@ -1,11 +1,9 @@
 package com.luna.workoutjournal.domain
 
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -56,9 +54,7 @@ fun plotted(history: LiftHistory): Plotted {
     return Plotted(shown.map { PlottedPoint(it, history.value(it)) }, grouping)
 }
 
-/** The Sunday its week starts on, as on Home. */
-private fun week(session: LiftSession): LocalDate =
-    session.date.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
+private fun week(session: LiftSession): LocalDate = weekStart(session.date)
 
 /**
  * Where each date sits from left, 0, to right, 1, by the days between. All on one

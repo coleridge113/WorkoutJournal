@@ -259,6 +259,7 @@
 
     <string name="history_workouts">Workouts</string>
     <string name="history_lifts">Lifts</string>
+    <string name="history_muscles">Muscles</string>
     <string name="history_all">All</string>
     <string name="history_new_best">New best</string>
     <string name="history_above" formatted="false">+%1$d%%</string>
@@ -266,6 +267,15 @@
     <string name="history_usual">Usual</string>
 
     <string name="lifts_heading">Heaviest set, last five sessions</string>
+    <string name="muscles_heading">Sets by main muscle, this week and the 7 before</string>
+    <string name="muscles_none">No sets in these 8 weeks</string>
+    <string name="muscles_without">No sets in these 8 weeks: %1$s</string>
+    <string name="muscle_last_week">%1$d last week</string>
+    <string name="muscle_spoken">%1$s, %2$s, %3$s. The 6 weeks before, latest first: %4$s</string>
+    <plurals name="muscle_this_week">
+        <item quantity="one">%1$d set this week</item>
+        <item quantity="other">%1$d sets this week</item>
+    </plurals>
     <string name="lift_added">+%1$s</string>
     <string name="lift_up">Up %1$s</string>
     <string name="lift_down">Down %1$s</string>

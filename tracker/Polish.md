@@ -31,6 +31,12 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 | P110 | The chart caption groups the sessions a second time | Lift page | Open | F16 review | `chartCaption` in `LiftText.kt` calls `plotted(history)` again; pass the grouping in |
 | P111 | The best set is searched for on every read | Lift page | Open | F16 review | `LiftHistory.best` goes through every session each time; make it lazy |
 | P112 | Past 1,500 kg or lb the chart's guide lines bunch low | Lift page | Open | F16 review | `guideSteps` in `domain/LiftChart.kt` stops at 500, as the spec says |
+| P113 | `MuscleRow` and `LiftRow` repeat the same row frame | History | Open | F18 review | One shared row with a slot for the drawing (`MuscleRows.kt`, `LiftRows.kt`) |
+| P114 | The grey heading text is written twice | History | Open | F18 review | Lifts and Muscles in `HistoryScreen.kt`; make it one composable |
+| P115 | `muscleLabel` lives in the exercise picker and History uses it | UI | Open | F18 review | Move it from `ui/playlists/PickerScreen.kt` to `ui/components` |
+| P116 | The muscle counts are sorted in SQL and again in the domain | History | Open | F18 review | `muscleDays` and `muscles()` sort, then `weeklySets` sorts again; keep the domain sort |
+| P117 | `lowercase()` on the muscles without sets does nothing for the built-in muscles | History | Open | F18 review | `Muscles` in `HistoryScreen.kt`, the closing line |
+| P118 | On a 320 dp wide screen "Quadriceps" or "Hamstrings" may break mid-word in the Muscles row | History | Open | F18 review | Not checked; `MuscleRow` in `MuscleRows.kt` |
 
 ## P102: muscle filter in a bottom sheet
 Design, read-only: https://claude.ai/artifact/EaEBRoUpyD4Bi4kNKdxwSd. The user asked for several muscles at once and no **All** button (2026-12-28). On its own branch; no schema change or new library.

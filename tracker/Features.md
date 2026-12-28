@@ -6,7 +6,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 |---|---|---|---|---|---|
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
 | F17 | "Time to go heavier" hint | Idea | – | – | `/freya:plan-feature F17` |
-| F18 | Weekly sets per muscle | Idea | – | – | `/freya:plan-feature F18` |
 | F20 | Mixed kg and lb weights | Idea | – | – | `/freya:plan-feature F20` |
 
 ## F14 seed notes
@@ -20,11 +19,6 @@ Picked 2026-12-28. When last time went well enough, suggest the next weight up. 
 - A suggestion to tap, never an automatic change.
 - To settle: hitting every planned rep, or a rep range such as 8 to 12 (which the plan can't hold today, so it needs a schema change); the step per exercise and unit; body-weight exercises; what a missed session does.
 - After F15, so a warm-up never counts as last time's set.
-
-## F18 seed notes
-Picked 2026-12-28. Sets per main muscle for each week, to show what is being neglected.
-- To settle: where it lives (History is the likely place); how many weeks; whether it shows a target or only counts. Weeks start on Sunday, as on Home. Orange is only for volume, so the bars need another color.
-- Exercises have one main muscle, so a bench press counts for chest and not triceps; say so or accept it. Probably no schema change. Warm-ups (F15) don't count.
 
 ## F20 seed notes
 Agreed 2026-12-28: the user has had to mix kg and lb plates.

@@ -9,6 +9,7 @@ import androidx.room3.Update
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.LiftSet
+import com.luna.workoutjournal.domain.MuscleDay
 import com.luna.workoutjournal.domain.OpenWorkout
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -257,6 +258,22 @@ interface WorkoutDao {
             "ORDER BY workout.date, workout.startedAt, workout.id, logged_set.setNumber"
     )
     fun liftSets(exerciseId: String): Flow<List<LiftSetRow>>
+
+    /**
+     * The working sets of finished workouts dated [first] or later, counted by
+     * the exercise's muscle and the workout's day.
+     */
+    @Query(
+        "SELECT exercise.muscle, workout.date, COUNT(*) AS sets " +
+            "FROM logged_set " +
+            "JOIN workout ON workout.id = logged_set.workoutId " +
+            "JOIN exercise ON exercise.id = logged_set.exerciseId " +
+            "WHERE logged_set.isWarmUp = 0 AND workout.finishedAt IS NOT NULL " +
+            "AND workout.date >= :first " +
+            "GROUP BY exercise.muscle, workout.date " +
+            "ORDER BY exercise.muscle, workout.date"
+    )
+    fun muscleDays(first: LocalDate): Flow<List<MuscleDay>>
 
     /** The finished workouts of one playlist, the latest start first. */
     @Query(

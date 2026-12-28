@@ -13,6 +13,7 @@ import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.LiftHistorySet
 import com.luna.workoutjournal.domain.LiftSession
 import com.luna.workoutjournal.domain.LiftTrend
+import com.luna.workoutjournal.domain.MuscleSets
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.PlaylistWorkout
@@ -26,6 +27,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -69,6 +71,12 @@ interface ResultRepository {
 
     /** Every finished session of one exercise; null with none. */
     fun lift(exerciseId: String): Flow<LiftHistory?>
+
+    /**
+     * The working sets of finished workouts dated [first] or later, by muscle and
+     * day, with the muscles of the exercise list.
+     */
+    fun muscleSets(first: LocalDate): Flow<MuscleSets>
 }
 
 private const val PLAIN_REPS = 10
@@ -198,6 +206,13 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
 
     override fun lift(exerciseId: String): Flow<LiftHistory?> =
         workouts.liftSets(exerciseId).map { liftHistory(exerciseId, it) }.distinctUntilChanged()
+
+    override fun muscleSets(first: LocalDate): Flow<MuscleSets> = combine(
+        workouts.muscleDays(first),
+        database.exerciseDao().muscles(),
+        ::MuscleSets
+    )
+        .distinctUntilChanged()
 
     private fun liftHistory(exerciseId: String, rows: List<LiftSetRow>): LiftHistory? {
         if (rows.isEmpty()) return null

@@ -4,8 +4,10 @@ import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.FinishedWorkout
 import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.LiftTrend
+import com.luna.workoutjournal.domain.MuscleSets
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
+import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
@@ -29,6 +31,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
         val history: List<String>,
         val lifts: List<LiftTrend>,
         val liftPages: List<LiftHistory>,
+        val muscleSets: MuscleSets,
         val pastSets: List<List<SetValues>>,
         val correctedVolume: Long
     )
@@ -77,6 +80,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
                         val lift = results.lift(exercise).first()!!
                         lift.copy(sessions = lift.sessions.map { it.copy(workoutId = "") })
                     }
+                val muscleSets = results.muscleSets(LocalDate.parse("2026-01-01")).first()
                 val shown = past.workout(open).first()!!
                 // A fix works the volume out again.
                 past.correctSet(shown.exercises.first().sets.first().id, 45_000, 10, false)
@@ -97,6 +101,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
                         history = history.map { it.workout.copy(id = "").toString() },
                         lifts = lifts,
                         liftPages = liftPages,
+                        muscleSets = muscleSets,
                         pastSets =
                             shown.exercises.map { entry ->
                                 entry.sets.map { SetValues(it.setNumber, it.weightGrams, it.reps) }
