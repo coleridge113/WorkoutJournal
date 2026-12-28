@@ -1,8 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-29) <<<
 Branch: `feat/mixed-units`, from `feat/own-exercise-edit` (F14, PR #27, not merged). Not pushed.
-State: tasks 1 to 7 done. All four checks pass, 1575 tests. Nothing run on a device.
-P145: the field's focus loss commits before a tap's action, so Log now calls `log()` before clearing focus (`WorkoutScreen.kt`). No test covers that order; try it in task 8.
-NEXT: review of task 7, then task 8.
+State: all tasks done, checks green (1578 tests, `assembleRelease` too). NEXT: user trial.
+Walked on `Workout_Test`: the spec's seven failure cases and trial steps 1 to 8 hold. The emulator is now at database version 6.
+Not checked: the dropped-weight Log on screen (it needs a merge to change body weight use under a focused box; unit tests only); in "closed right after Log or Save" every kill landed after the write; TalkBack; merges into a second phone; an older app being refused (only the rule, on Firebase's emulator: 4 over 3 allowed, 3 over 4 refused).
 
 # Mixed units plan
 Spec: [mixed units design](../specs/2026-12-28-mixed-units-design.md). Execution: main session, 8 tasks in order. Read the spec first; its decisions, two path tables and risks (R1 to R16) are not repeated here.
@@ -123,3 +123,4 @@ R7: task 1. R1, R2, R9, R10: task 2 (R10's rule: 8). R3, R4, R5, R6, R14, R16: t
 - R13 (task 5), all caught: the app's unit used in set text, tiles and Finish changes; decision 11 dropped from sets and tiles; no mark; the unit left off the workout page and each panel. The unit picked inside composables (Lifts rows, lift page, hint, boxes, exercise panel, plan text) has no test: trial steps 5 and 6.
 - Task 6, all caught: only the total saved; steps going to the main box; the logged weight not passed when typing; the opened box not remembered; `Mix` opening nothing.
 - Task 7, all caught by `WorkoutViewModelTest`: R8 (typed text read by the unit at commit), R15 (check dropped), R5 (total only, in `log()` and in the pre-fill), R6 (share check dropped, in the pre-fill and for a changed weight), the hint comparing totals.
+- Task 7 review fix, all caught: no ignore window, or one never started (4 tests each); the window started by `log()` and not by `commitTyped()` (2); text read by the current main box (11; the lb row fails on its own); a failed save dropping the drafts (3).

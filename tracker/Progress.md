@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-29 | F20 build | All 8 tasks done, 1578 tests, all four checks and `assembleRelease` pass. Seven failure cases and trial steps 1 to 8 passed on `Workout_Test`, now at database version 6. Local, not pushed. Not tried: the dropped-weight Log on screen, TalkBack, merge cases on a device. |
 | 2026-12-28 | F20 plan | Autopilot: 17 auto-decisions, not approved one by one. 8 tasks, main session; tasks 2, 3, 4 and 7 get their own review. Read `firestore.rules`: format 4 needs no change. The first launch moves a phone to database version 6, which older builds can't open, so nothing is installed before task 8. |
 | 2026-12-28 | F14 review | No blockers left at 264b337. Fix rounds came from one gap: a past set was read, carried and saved under the exercise's current share (now decision 11). P145 should be fixed first. Walk and `assembleRelease` not rerun after the last fix. |
 | 2026-12-28 | F14 build | All 6 tasks done, review fixes in, 1446 tests, all checks and `assembleRelease` pass. Trial steps 1 to 8 and the six failure cases passed on `Workout_Test`. Local, not pushed. Not tried: merge cases and unreadable playlists on a device, TalkBack. |
