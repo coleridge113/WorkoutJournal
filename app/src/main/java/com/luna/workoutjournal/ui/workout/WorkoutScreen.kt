@@ -245,11 +245,7 @@ fun WorkoutScreen(
         }
         MainAction(
             button = page.exercise.button,
-            // Logged before the box loses focus, so that log() sees a dropped weight.
-            onLog = {
-                viewModel.log()
-                focus.clearFocus()
-            },
+            onLog = focus.tap(viewModel::log),
             onBodyWeight = focus.tap(viewModel::askBodyWeight),
             onNext = { id -> focus.tap { viewModel.nextTapped(id) }() },
             onFinish = focus.tap(viewModel::finishTapped)

@@ -2527,15 +2527,17 @@ class WorkoutViewModelTest {
 
     @Test
     fun `text in a box is read as it was started, after a merge changes the unit`() = test {
+        // Each box ends up as the other one, or as the main one, after the merge.
         listOf(
-            Triple(kgBox, "25", Weight(45_412, 20_412)),
-            Triple(lbBox, "50", Weight(42_680, 22_680))
+            Triple(WeightBox(KG, KG), "25", Weight(45_412, 20_412)),
+            Triple(WeightBox(LBS, LBS), "50", Weight(42_680, 22_680))
         ).forEach { (box, text, expected) ->
-            show(mixed())
+            val merged = if (box.shown == KG) LBS else KG
+            show(mixed().copy(unit = box.shown))
             val viewModel = opened()
             viewModel.typeIn(box, text)
 
-            show(mixed().copy(unit = LBS))
+            show(mixed().copy(unit = merged))
             viewModel.log()
 
             assertEquals(expected, viewModel.shown.weight)
@@ -2571,9 +2573,60 @@ class WorkoutViewModelTest {
         show(bench.copy(sharePercent = 50), bodyWeight = 70_000)
         viewModel.log()
 
+        advanceTimeBy(501)
         viewModel.log()
 
         assertEquals(listOf("logSet workout bench 1 0 10"), workouts.writes)
+    }
+
+    @Test
+    fun `a double tap on a dropped weight logs nothing`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.typeIn(kgBox, "62.5")
+        show(bench.copy(sharePercent = 50), bodyWeight = 70_000)
+
+        viewModel.log()
+        viewModel.log()
+        advanceTimeBy(499)
+        viewModel.log()
+        assertEquals(emptyList<String>(), workouts.writes)
+
+        advanceTimeBy(2)
+        viewModel.log()
+        assertEquals(listOf("logSet workout bench 1 0 10"), workouts.writes)
+    }
+
+    @Test
+    fun `a box that lost focus first drops the weight and the tap logs nothing`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.typeIn(kgBox, "62.5")
+        show(bench.copy(sharePercent = 50), bodyWeight = 70_000)
+
+        viewModel.commitTyped()
+        viewModel.log()
+
+        assertEquals(emptyList<String>(), workouts.writes)
+    }
+
+    @Test
+    fun `a failed save keeps both parts and logs them on the next try`() = test {
+        show(mixed())
+        val viewModel = opened()
+        viewModel.heavier(lbBox)
+        workouts.failing = true
+
+        viewModel.log()
+
+        assertTrue(viewModel.state.saveFailed)
+        assertEquals(Weight(42_680, 22_680), viewModel.shown.weight)
+
+        workouts.failing = false
+        advanceTimeBy(501)
+        viewModel.log()
+        assertEquals("logSet workout bench 1 42680 lb 22680 10", workouts.writes.last())
+        assertFalse(viewModel.state.saveFailed)
     }
 
     @Test

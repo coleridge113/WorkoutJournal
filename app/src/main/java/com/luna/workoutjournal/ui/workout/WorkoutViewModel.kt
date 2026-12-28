@@ -18,6 +18,7 @@ import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.playlists.PlanField
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +73,9 @@ class WorkoutViewModel(
 
     /** A set is being saved, or has only just been. */
     private var settling = false
+
+    /** Active for a moment after a typed weight was dropped. */
+    private var dropped: Job? = null
 
     /** When Keep going was last answered. */
     private var keptAt = 0L
@@ -256,20 +260,27 @@ class WorkoutViewModel(
         screen.update { it.copy(typing = it.typing?.copy(text = text)) }
     }
 
-    /** True if a weight was dropped, typed before body weight use changed. */
-    fun commitTyped(): Boolean {
-        val typing = screen.value.typing ?: return false
+    fun commitTyped() {
+        val typing = screen.value.typing ?: return
         screen.update { it.copy(typing = null) }
-        val text = typing.text ?: return false
+        val text = typing.text ?: return
         val exercise = saved?.exercises?.firstOrNull { it.exerciseId == typing.exerciseId }
-            ?: return false
-        if (exercise.outdated(typing)) return true
+            ?: return
+        if (exercise.outdated(typing)) return ignoreLogForAMoment()
         // Read as last time's weight where it shows the same, as the boxes do.
         val earned = exercise.earnedBeforeFirstSet()
         change(exercise, typing.field) {
             it.typed(typing.field, text, typing.box, earned)
         }
-        return false
+    }
+
+    /**
+     * What was dropped may still be in the box as Log is tapped, or tapped again,
+     * so neither tap saves what is there now.
+     */
+    private fun ignoreLogForAMoment() {
+        dropped?.cancel()
+        dropped = viewModelScope.launch { delay(SETTLE_MILLIS) }
     }
 
     fun lighter(box: WeightBox) = stepWeight(box) { it.lighter(box) }
@@ -347,9 +358,9 @@ class WorkoutViewModel(
     }
 
     fun log() {
-        // What was dropped is still in the box as this is tapped, so nothing is saved.
-        if (commitTyped()) return
-        if (settling || screen.value.ending || screen.value.left) return
+        commitTyped()
+        if (settling || dropped?.isActive == true) return
+        if (screen.value.ending || screen.value.left) return
         val detail = saved ?: return
         val exercise = selectedExercise() ?: return
         val numbers = exercise.numbers(screen.value)
