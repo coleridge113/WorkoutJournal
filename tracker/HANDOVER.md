@@ -6,7 +6,7 @@ Start with: your trial on `feat/heavier-hint`, then `/freya:review-ship F16`, `/
 The autopilot run is finished; none of the three is tried by the user. `feat/heavier-hint` holds all three, so try them there, each with the trial checklist in its spec.
 - F16: draft [#21](https://github.com/coleridge113/WorkoutJournal/pull/21), `feat/lift-page`, base `main`.
 - F18: draft [#22](https://github.com/coleridge113/WorkoutJournal/pull/22), `feat/weekly-sets`, stacked on #21.
-- F17: `feat/heavier-hint`, stacked on #22.
+- F17: draft [#23](https://github.com/coleridge113/WorkoutJournal/pull/23), `feat/heavier-hint`, stacked on #22.
 
 **Before merging a stacked PR, change its base to `main`.** Last time #18 and #19 merged into the lower branches instead.
 
