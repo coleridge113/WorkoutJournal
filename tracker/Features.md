@@ -5,7 +5,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
-| F17 | "Time to go heavier" hint | Building | [spec](../docs/specs/2026-12-28-heavier-hint-design.md) | [plan](../docs/plans/2026-12-28-heavier-hint.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship F17`; reviewed at e8c6398; draft [PR #23](https://github.com/coleridge113/WorkoutJournal/pull/23) |
 | F20 | Mixed kg and lb weights | Idea | – | – | `/freya:plan-feature F20` |
 
 ## F14 seed notes
