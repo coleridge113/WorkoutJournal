@@ -1,6 +1,6 @@
 # Handover — 2026-12-29, F14 and F20 shipped to pull requests
 
-Start with: merge PR #27, then PR #28, both with merge commits, then `resume`
+Start with: merge PR #27, change PR #28's base to `main`, merge it (merge commits for both), then `resume`
 
 ## Next step
 Both PRs are marked ready and not merged. After merging, fill in the merge commits in `Features-done.md`. The user answered "Tried both, all good"; which steps or device were not said. No next feature is picked; open tickets are in `Polish.md`.
