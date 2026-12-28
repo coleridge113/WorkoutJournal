@@ -1,12 +1,12 @@
-# Handover — 2026-12-28, polish run 2 built
+# Handover — 2026-12-28, polish run 2 in a pull request
 
-Start with: the user's trial of `fix/polish-run-2`, then push and open a PR
+Start with: `/freya:adhoc P102` once the polish pull request is merged
 
 ## Next step
-42 Polish tickets are fixed on `fix/polish-run-2`, committed, not pushed, not tried by the user. After the trial: push and PR (ask first). Then P102, the muscle filter, on its own branch.
+42 Polish tickets are fixed in the `fix/polish-run-2` pull request (the user merges). The user answered "done" after being asked to try it, on 2026-12-28; which steps were not said. Next: P102, the muscle filter, on its own branch.
 
 ## Waiting on the user
-- Try `fix/polish-run-2`: the workout screen (steps, typing, notes, rest timer), menus, History.
+- Merge the `fix/polish-run-2` pull request.
 - P104: should a stale empty workout stay open while its note is being written? P112: guide lines past 1,500.
 - The auto-decisions in the three specs were not approved one by one.
 - Paste `firestore.rules` into the production Firebase project before a release build syncs.

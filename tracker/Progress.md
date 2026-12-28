@@ -4,7 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
-| 2026-12-28 | Polish run 2 | 42 tickets by parallel task runners in two waves, on `fix/polish-run-2`, not pushed. Review: no blockers; fixed that one failed read ended the rest timer's watch, and that a page that couldn't be re-read stayed usable. 1349 tests, all four checks pass. P135 to P140 filed. Left open: P70, P94, P102, P104, P112, P118, P122. |
+| 2026-12-28 | Polish run 2 | 42 tickets by parallel task runners in two waves, on `fix/polish-run-2`, pushed for a pull request. Review: no blockers; fixed that one failed read ended the rest timer's watch, and that a page that couldn't be re-read stayed usable. 1349 tests, all four checks pass. P135 to P140 filed. Left open: P70, P94, P102, P104, P112, P118, P122. |
 | 2026-12-28 | Simplify pass | Over F15, F19, F13, F16, F18 and F17, report only, no code changed. Filed P124 to P134 and added to P111. Left out: a database view for working sets (schema change), writes returning what they saved, and one shared read state (wide refactors). |
 | 2026-12-28 | F17 ship | The "time to go heavier" hint, to PR #23. 1331 tests, all four checks and `assembleRelease` pass. The user reported "i tested the app, seems all good"; which steps or device were not said. |
 | 2026-12-28 | F18 ship | Weekly sets per muscle, to PR #22. 1294 tests, all four checks and `assembleRelease` pass. The user reported "i tested the app, seems all good"; which steps or device were not said. |
