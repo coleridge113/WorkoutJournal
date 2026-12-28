@@ -228,7 +228,9 @@ class WorkoutViewModel(
         val text = typing.text ?: return
         val exercise = saved?.exercises?.firstOrNull { it.exerciseId == typing.exerciseId }
             ?: return
-        change(exercise, typing.field) { it.typed(typing.field, text, typing.unit) }
+        // Read as last time's weight where it shows the same, as the boxes do.
+        val earned = exercise.earnedToday(screen.value)
+        change(exercise, typing.field) { it.typed(typing.field, text, typing.unit, earned) }
     }
 
     fun lighter(unit: WeightUnit) = step(PlanField.Weight) { it.lighter(unit) }

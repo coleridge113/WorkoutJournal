@@ -1915,6 +1915,50 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun `tapping the hint while another weight is being typed keeps that weight`() = test {
+        show(earned("bench"))
+        val viewModel = opened()
+
+        viewModel.startTyping(PlanField.Weight, KG)
+        viewModel.typed("70")
+        viewModel.goHeavier(KG)
+
+        assertEquals(70_000L to 5, viewModel.numbers)
+        // Typing has ended, so more text goes nowhere.
+        viewModel.typed("80")
+        assertEquals(70_000L to 5, viewModel.numbers)
+    }
+
+    @Test
+    fun `tapping the hint while last time's weight is being typed steps up from it`() = test {
+        show(earned("bench"))
+        val viewModel = opened()
+
+        viewModel.startTyping(PlanField.Weight, KG)
+        viewModel.typed("60")
+        viewModel.goHeavier(KG)
+
+        assertEquals(62_500L to 5, viewModel.numbers)
+        viewModel.typed("80")
+        assertEquals(62_500L to 5, viewModel.numbers)
+    }
+
+    @Test
+    fun `in pounds typing last time's shown weight brings the hint back`() = test {
+        show(earned("bench"))
+        val viewModel = opened()
+        viewModel.goHeavier(LBS)
+
+        viewModel.startTyping(PlanField.Weight, LBS)
+        viewModel.typed("132.3")
+        assertEquals(60_000L, viewModel.shown.heavierFrom)
+        viewModel.commitTyped()
+
+        assertEquals(60_000L, viewModel.shown.heavierFrom)
+        assertEquals(60_000L to 5, viewModel.numbers)
+    }
+
+    @Test
     fun `a body-weight exercise has the hint only with added weight`() = test {
         show(
             earned("dip", grams = 10_000, share = 100),

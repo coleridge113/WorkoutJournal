@@ -71,7 +71,7 @@ Rep ranges, a step per exercise, suggesting less weight, a setting to turn it of
 ## Trial checklist
 1. In a playlist, set an exercise to 2 sets of 5. Do both at the same weight and finish.
 2. Start it again: the line is under the boxes. Leave it alone and nothing changes.
-3. Tap it: the weight goes up 2.5 kg, or to the next 5 lb, and the line goes. Tap − and it is back.
+3. Tap it: the weight goes up 2.5 kg, or to the next 5 lb, and the line goes. Tap −: in kg it is back. In lb, − goes to the multiple of 5 below (135 to 130), so type last time's weight as the "Last" column shows it to bring the line back.
 4. Turn the warm-up switch on and off: the line hides and returns.
 5. Log set 1 at the new weight: set 2 starts from it, without a line.
 6. Do one rep fewer in a set and finish. Next time there is no line.

@@ -145,7 +145,7 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 - "Previous set" and "last time" mean sets that aren't warm-ups. After a warm-up is logged, the boxes go back to what the next set starts from.
 - The weight buttons step from the number shown: 2.5 kg, or in lbs to the next multiple of 5 (137.8 → 140 or 135). The rep buttons change by 1. Weight can't go below 0 and reps can't go below 1.
 - A weight is typed in the unit shown and saved to the nearest gram. Text that reads the same as the weight it replaces changes nothing, so a saved weight changes only when you change it.
-- **Time to go heavier:** if last time did every planned set and rep at one weight, and no session since missed the exercise, a line under the boxes offers the next weight up before the first set. Tapping it only fills the weight box ([heavier hint design](../specs/2026-12-28-heavier-hint-design.md)).
+- **Time to go heavier:** if last time did every planned set and rep at one weight (today's plan too, where it asks for more), and no session since missed the exercise, a line under the boxes offers the next weight up before the first set. Tapping it only fills the weight box ([heavier hint design](../specs/2026-12-28-heavier-hint-design.md)).
 
 ### During a workout
 

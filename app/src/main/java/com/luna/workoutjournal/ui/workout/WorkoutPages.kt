@@ -143,18 +143,20 @@ internal fun WorkoutExercise.numbers(screen: Screen): PreFill {
     )
     // What is in a box being typed counts already, so the log button follows it.
     val typing = screen.typing?.takeIf { it.exerciseId == exerciseId }
-    return typing?.text?.let { numbers.typed(typing.field, it, typing.unit) } ?: numbers
+    return typing?.text?.let {
+        numbers.typed(typing.field, it, typing.unit, logged = earnedToday(screen))
+    } ?: numbers
 }
 
-/**
- * The weight the "go heavier" hint steps up from: before the first set only, and
- * while the box holds it.
- */
-internal fun WorkoutExercise.heavierFrom(screen: Screen): Long? {
+/** Last time's weight if it has earned a heavier one, before the first set only. */
+internal fun WorkoutExercise.earnedToday(screen: Screen): Long? {
     if (nextNumber() != 1 || plannedDone() || warmUpOn(screen)) return null
     return heavierFrom(lastTimeSets, lastTimePlan, plan)
-        ?.takeIf { it == numbers(screen).weightGrams }
 }
+
+/** The weight the "go heavier" hint steps up from, while the box holds it. */
+internal fun WorkoutExercise.heavierFrom(screen: Screen): Long? =
+    earnedToday(screen)?.takeIf { it == numbers(screen).weightGrams }
 
 /** What [text], typed into [field] in [unit], makes of these numbers. */
 internal fun PreFill.typed(
