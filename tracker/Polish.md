@@ -37,3 +37,4 @@ Design, read-only: https://claude.ai/artifact/EaEBRoUpyD4Bi4kNKdxwSd. The user a
 - **Create an exercise** (`OwnExerciseSheet.kt`): the same groups for "Main muscle", still one muscle only.
 - After creating an exercise, a filter that would hide it is cleared, as now; one that includes its muscle stays.
 - Update the picker rules in `APP_FLOW.md` ("one muscle filter at a time").
+- **Swapping an exercise** (agreed 2026-12-28): the sheet opens with the swapped exercise's muscle already chosen; exercises with the same movement in their name (row, press, curl, raise, pulldown, fly) are listed first, then an "Other rows" style group from other muscles (some rows are filed under lats). No data change.

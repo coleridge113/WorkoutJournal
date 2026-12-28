@@ -1,22 +1,14 @@
-# Handover — 2026-12-28, autopilot run started (F15, F19, F13)
+# Handover — 2026-12-28, autopilot run finished (F15, F19, F13)
 
-Start with: `/freya:autopilot resume`
+Start with: the user's trial on `feat/notes`, then `/freya:review-ship F15`
 
 ## Next step
-Autopilot, in this order: F15 (with P72, P76, P77), F19, F13. F15 (`feat/warm-up-sets`, PR #17) and F19 (`feat/past-workout`, stacked on it) are built and reviewed, not tried by the user. Next: plan F13, branching from `feat/past-workout`. The user signed a test account in on `Workout_Test` and pasted the new rules into the dev project only: never clear the app's data or sign out there without asking.
-
-After the run (agreed with the user, not part of it): file the mixed kg/lb feature as F20 and the swap search filter as an adhoc change. Details are in auto-memory (`mixed-units-feature-agreed`, `swap-search-agreed`).
-
-## Kickoff answers (user said "go" to every recommendation)
-- **Pushing allowed:** push the three feature branches and open draft PRs, stacked. Never merge.
-- **Schema and cloud approved:** a new database version with a tested migration for F15 and for F13, a newer cloud document format, and a `firestore.rules` change (P76). Edit the file only; the user pastes it into both Firebase projects at ship. No new libraries.
-- **F15:** a "Warm-up" switch by the log button, off by default, applies to one set then turns off. Warm-ups don't count as planned sets, playlists can't plan them, numbered apart (set 1 is the first working set). A set in a finished workout can be marked from its edit panel, which rates the workout again. A workout of warm-ups only can't be finished, only discarded.
-- **F19:** rated against earlier workouts only; later ones keep their color. Rotation moves only if the playlist is next and no finished workout is later. Any past day Home can show. Allowed with another workout unfinished, which isn't touched. Body weight that day doesn't change Settings. Changing a number unticks the exercise. A day with two workouts gets one grey + for the day.
-- **F13:** optional plain text, 200 characters for an exercise, 500 for a workout; long notes show two lines until tapped; History marks workouts with a note; no mockup, built from existing parts. For a built-in exercise, the newer copy wins note and share together.
-- **Testing:** `Workout_Test`, debug build, dev Firebase, made-up data; the emulator's app data is upgraded in place.
-- **Leave out of commits:** `.DS_Store`, `design-export/`, `docs/design/*.zip`.
+F15, F19 and F13 are built and reviewed, not tried by the user. Draft PRs, stacked: [#17](https://github.com/coleridge113/WorkoutJournal/pull/17) `feat/warm-up-sets`, [#18](https://github.com/coleridge113/WorkoutJournal/pull/18) `feat/past-workout`, [#19](https://github.com/coleridge113/WorkoutJournal/pull/19) `feat/notes`. Try all three on `feat/notes`, using the trial checklist in each spec. Then `/freya:review-ship` for F15, F19, F13 in that order, and merge with merge commits (squashing breaks the stack).
 
 ## Waiting on the user
+- Try F15, F19 and F13. Installing upgrades the phone's database; older builds can't open it after that.
+- Paste `firestore.rules` into the production Firebase project before a release build syncs.
+- Merging F13 changes the privacy policy the app links to.
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
 - Rest ending with the phone locked has not been tried (F04's main risk).
 - Back up `~/keys/workoutjournal.jks` and its password off this Mac.
@@ -29,3 +21,4 @@ After the run (agreed with the user, not part of it): file the mixed kg/lb featu
 - The user tunes animation speeds in `ui/AppShell.kt` themselves; reread the file before editing it.
 - `Preset_Test` shows offline in adb; use `Workout_Test`.
 - kotlinsense is on as a trial. If its errors disagree with the Gradle build, turn it off in `.claude/settings.local.json`.
+- `Workout_Test` is now at database version 5 (older builds can't open it) and signed into a dev test account, with the new rules pasted in the dev project. Never clear its data or sign out without asking.
