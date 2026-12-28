@@ -47,3 +47,5 @@ The target for the rebuild (F01 on). Follows Google's recommendations: https://d
 - Room moves a write to its own thread before it queues for the database, so two writes started in turn can land reversed. Where order matters, take a `Mutex` first (`PlaylistRepository.reorder`).
 - To test a restore after Android kills the app on the emulator, launch it as the icon does (`am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER`). A plain `am start -n` stacks a second activity, and nothing restores.
 - To move the emulator's date (`adb shell date` is refused on `Workout_Test`): `adb shell settings put global auto_time 0`, then `adb shell cmd alarm set-time <epoch millis>`. Turn auto time back on afterwards.
+- `rememberTextFieldState` in a dialog whose view model state doesn't survive a kill restores into the next dialog. Use `remember(id) { TextFieldState(...) }` (see `NoteDialog.kt`).
+- After a deliberate schema break, `git checkout app/schemas` isn't enough: the next build rewrites the JSON from stale output. Run `./gradlew clean`, then build with `--no-build-cache`.

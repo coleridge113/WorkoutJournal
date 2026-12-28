@@ -6,8 +6,8 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 |---|---|---|---|---|---|
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
 | F16 | Lift page | Idea | – | – | `/freya:plan-feature F16` |
-| F17 | "Time to go heavier" hint | Idea | – | – | After F15: `/freya:plan-feature F17` |
-| F18 | Weekly sets per muscle | Idea | – | – | After F15: `/freya:plan-feature F18` |
+| F17 | "Time to go heavier" hint | Idea | – | – | `/freya:plan-feature F17` |
+| F18 | Weekly sets per muscle | Idea | – | – | `/freya:plan-feature F18` |
 | F20 | Mixed kg and lb weights | Idea | – | – | `/freya:plan-feature F20` |
 
 ## F14 seed notes
