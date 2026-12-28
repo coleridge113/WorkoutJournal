@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/mixed-units`, from `feat/own-exercise-edit` (F14, PR #27, not merged). Not pushed.
-State: planned in an autopilot run, nothing built.
-NEXT: task 1, write the failing tests for `Weight` in `WeightTest.kt`.
+State: task 1 done (`Weight`, not used yet). All four checks pass.
+NEXT: task 2, version 6 and format 4.
 
 # Mixed units plan
 Spec: [mixed units design](../specs/2026-12-28-mixed-units-design.md). Execution: main session, 8 tasks in order. Read the spec first; its decisions, two path tables and risks (R1 to R16) are not repeated here.
