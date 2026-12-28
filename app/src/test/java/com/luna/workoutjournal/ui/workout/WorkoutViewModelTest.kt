@@ -931,6 +931,19 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun `swapping the shown exercise away and back leaves the warm-up switch off`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.setWarmUp(true)
+
+        show(exercise("row"), fly)
+        show(bench, fly)
+
+        assertEquals("bench", viewModel.shown.id)
+        assertFalse(viewModel.shown.warmUp)
+    }
+
+    @Test
     fun `an exercise given the shown one's remaining sets is shown`() = test {
         show(bench.logged(set(1, 1, 1)), fly)
         val viewModel = opened()

@@ -103,10 +103,11 @@ class WorkoutViewModel(
         val first = before == null
         saved = detail
         val swappedIn = before?.replacement(screen.value.selected, detail)
+        // The switch is for the exercise it was turned on for, so it goes off with it.
         if (swappedIn != null) {
-            screen.update { it.copy(selected = swappedIn) }
+            screen.update { it.copy(selected = swappedIn, warmUp = null) }
         } else if (screen.value.selected?.let { detail.lists(it) } != true) {
-            screen.update { it.copy(selected = detail.openingExercise()) }
+            screen.update { it.copy(selected = detail.openingExercise(), warmUp = null) }
         }
         if (first) {
             resumeRest(detail)
