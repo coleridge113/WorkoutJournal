@@ -1,8 +1,10 @@
 ## >>> WHERE WE LEFT OFF (2026-12-29) <<<
-Branch: `feat/per-side-weight`, from `main` at ec1e52a.
-State: tasks 1 to 6 done, all four checks pass. The workout screen and set panel have the toggle and bar; neither seen on a screen yet. Not installed.
-NEXT: task 7, docs, `assembleRelease`, the Firebase rule and the walk on `Workout_Test`.
-For the user's trial: a bar changed while the warm-up switch is on keeps the plates for the warm-up; the working set after it is filled from last time's total again, so its plates change.
+Branch: `feat/per-side-weight`, from `main` at ec1e52a. Not pushed.
+State: all tasks done, checks green. All four checks and `assembleRelease` pass. `Workout_Test` is at database version 7 with this build.
+NEXT: user trial (spec's Trial checklist), then `/freya:review-ship`.
+Walked on `Workout_Test`, happy path: trial steps 1 to 8; the upgrade from version 6 kept every row count. The rule on Firebase's local emulator: 5 over 4 allowed, 4 over 5 refused.
+Not tried on a device (unit tests only): raising a weight below the bar, a failed save, a mixed set in History, the hint per side, a restored app, TalkBack, a real phone, cloud sync to a second phone.
+For the trial: a bar changed while the warm-up switch is on keeps the plates for the warm-up; the working set after it is filled from last time's total again, so its plates change.
 Noted: `Correction.barFor(shown)` works out the panel's mode from the weight it opened with, so the past screens pass no unit (the plan said they would). `stepUp` and `goHeavier` take the main box; the lb bars are constants. `setLoading` takes the same mutex as `setUnit`. `ExerciseEntity.loading()` is the one mapper. For task 5: `ShownExercise.barGrams` (null: totals) is also the bar button's, `offersPerSide` shows the toggle, `uiState.bar` is the sheet.
 
 # Per-side weight plan
