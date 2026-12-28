@@ -1,6 +1,6 @@
 ## >>> WHERE WE LEFT OFF (2026-12-29) <<<
-Branch: `feat/mixed-units`, from `feat/own-exercise-edit` (F14, PR #27, not merged). Not pushed.
-State: all tasks done, checks green (1578 tests, `assembleRelease` too). NEXT: user trial.
+Branch: `feat/mixed-units`, from `feat/own-exercise-edit` (F14, PR #27, not merged). Reviewed at 2523bf3; draft PR stacked on #27.
+State: all tasks done, four checks green at 2523bf3 (1580 tests); `assembleRelease` and the walk ran before that commit. NEXT: user trial.
 Walked on `Workout_Test`: the spec's seven failure cases and trial steps 1 to 8 hold. The emulator is now at database version 6.
 Not checked: the dropped-weight Log on screen (it needs a merge to change body weight use under a focused box; unit tests only); in "closed right after Log or Save" every kill landed after the write; TalkBack; merges into a second phone; an older app being refused (only the rule, on Firebase's emulator: 4 over 3 allowed, 3 over 4 refused).
 

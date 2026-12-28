@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-29 | F20 review | Autopilot, reviewed at 2523bf3: 1580 tests, four checks pass. `assembleRelease` and the emulator walk ran before that commit and were not rerun. Not tried by the user. P154 to P158 filed. |
 | 2026-12-29 | F20 build | All 8 tasks done, 1578 tests, all four checks and `assembleRelease` pass. Seven failure cases and trial steps 1 to 8 passed on `Workout_Test`, now at database version 6. Local, not pushed. Not tried: the dropped-weight Log on screen, TalkBack, merge cases on a device. |
 | 2026-12-28 | F20 plan | Autopilot: 17 auto-decisions, not approved one by one. 8 tasks, main session; tasks 2, 3, 4 and 7 get their own review. Read `firestore.rules`: format 4 needs no change. The first launch moves a phone to database version 6, which older builds can't open, so nothing is installed before task 8. |
 | 2026-12-28 | F14 review | No blockers left at 264b337. Fix rounds came from one gap: a past set was read, carried and saved under the exercise's current share (now decision 11). P145 should be fixed first. Walk and `assembleRelease` not rerun after the last fix. |
@@ -53,5 +54,3 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 | 2026-12-27 | F09 plan | Planned in an autopilot run, so not approved by the user: 10 auto-decisions, one with low confidence (kg keeps all its decimals, so 140 lb reads 63.503 kg). 5 tasks, main session; tasks 2 and 3 get their own review. No schema change or new library needed. Nothing built. |
 | 2026-12-27 | F08 review & ship | PR #12 open, 588 tests. User tried it: all good. Review: no blockers; the one should-fix (scroll outliving the view and filter after an app restart) is fixed, only smoke-tested. Not checked on a screen: deleting a playlist, empty and failure states, TalkBack, back swipe. Three nits left. |
 | 2026-12-27 | F08 build | All 5 tasks done; all four checks pass, 588 tests. Local only, not pushed. No schema change or new library. Walked on `Workout_Test` with made-up workouts (its own data restored after); not checked: deleting a playlist, empty and failure states, TalkBack, back swipe, a real phone. |
-| 2026-12-27 | F08 plan | Spec approved with all six recommended choices; plan written, 5 tasks, main session. Read only: no schema change or new library. Nothing built. |
-| 2026-12-27 | F07 review & ship | PR #11 open, 561 tests. User tried a release build: all good. Review: no blockers; the one should-fix (a quick "make next" tap dropped) is fixed, not tried on a screen. Not checked: a failed save, edge scrolling, long names, back swipe, TalkBack. |

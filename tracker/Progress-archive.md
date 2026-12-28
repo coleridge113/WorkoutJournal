@@ -4,6 +4,8 @@ Rows moved out of Progress.md, newest first.
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-27 | F08 plan | Spec approved with all six recommended choices; plan written, 5 tasks, main session. Read only: no schema change or new library. Nothing built. |
+| 2026-12-27 | F07 review & ship | PR #11 open, 561 tests. User tried a release build: all good. Review: no blockers; the one should-fix (a quick "make next" tap dropped) is fixed, not tried on a screen. Not checked: a failed save, edge scrolling, long names, back swipe, TalkBack. |
 | 2026-12-27 | F07 build | All 5 tasks done; all four checks pass, 560 tests. Local only, not pushed. No schema change or new library. Data task reviewed: no blockers or should-fix. Walked on `Workout_Test`; not checked: quick repeated taps, a failed save, edge scrolling, long names, back swipe, TalkBack, a real phone. |
 | 2026-12-27 | F07 plan | Approved, with all eight recommended choices. 5 tasks, main session; the data task gets its own review. Nothing built. |
 | 2026-12-27 | F06 review & ship | PR opened, 520 tests. User tried it: tests good. Review: no blockers or should-fix; nits and quality notes are P43 to P47. Not checked on screen: first-playlist offer on the new Home, load failure, midnight with the app open, TalkBack. |
