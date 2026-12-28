@@ -7,7 +7,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
 | F16 | Lift page | Building | [spec](../docs/specs/2026-12-28-lift-page-design.md) | [plan](../docs/plans/2026-12-28-lift-page.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship F16`; reviewed at e81cdf7; draft [PR #21](https://github.com/coleridge113/WorkoutJournal/pull/21) |
 | F17 | "Time to go heavier" hint | Idea | – | – | `/freya:plan-feature F17` |
-| F18 | Weekly sets per muscle | Building | [spec](../docs/specs/2026-12-28-weekly-sets-design.md) | [plan](../docs/plans/2026-12-28-weekly-sets.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship F18` |
+| F18 | Weekly sets per muscle | Building | [spec](../docs/specs/2026-12-28-weekly-sets-design.md) | [plan](../docs/plans/2026-12-28-weekly-sets.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship F18`; reviewed at 0ca69d7 |
 | F20 | Mixed kg and lb weights | Idea | – | – | `/freya:plan-feature F20` |
 
 ## F14 seed notes
