@@ -50,9 +50,6 @@ import java.time.LocalDate
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
-/** A six-week month gets shorter squares, so Start workout stays above the tab bar. */
-private const val LONG_MONTH_WEEKS = 6
-
 private const val RETRY_BLANK_MILLIS = 300L
 
 @Composable
@@ -211,7 +208,6 @@ private fun Month(
         MonthHeatmap(
             grid = month.grid,
             outlined = month.today,
-            squareHeight = if (month.grid.weeks == LONG_MONTH_WEEKS) 40.dp else 45.dp,
             selected = month.selected,
             onSelect = viewModel::selectDay,
             label = { spoken[it.date] }

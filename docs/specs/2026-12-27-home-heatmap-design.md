@@ -14,7 +14,7 @@ Home shows how much you lifted this month, the month's heatmap with a color key,
 | **Change** opens the Playlists tab and leaves the rotation as it is; hidden when the card says Resume | A picker on Home | Overlaps with F07 |
 | The splash waits for Home's data, 3 seconds in total at most | No limit | A slow read must not trap you on the splash |
 | The month's total is the heading; the "Home" title and the "Last workout" line go | Keep them | The heatmap and Playlists tab cover them |
-| 45 dp squares, 40 dp in a six-week month | 45 dp always | Start workout would slip behind the tab bar |
+| Squares as high as they are wide (changed 2026-12-29) | 45 dp squares, 40 dp in a six-week month | A fixed height is only square at one screen width. In a six-week month Start workout can need a scroll on shorter or wide screens |
 | The line under the heatmap uses the Finish screen's words | The mockup's "Right at your usual" | One thing, one wording |
 
 ## Behaviour
