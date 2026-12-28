@@ -28,7 +28,8 @@ class ExerciseRepositoryTest {
     private val seeder = ExerciseSeeder(database) { asset }
     private val playlists =
         RoomPlaylistRepository(database, seeder) { Instant.parse("2026-12-26T10:00:00Z") }
-    private val repository = RoomExerciseRepository(database, seeder)
+    private val repository =
+        RoomExerciseRepository(database, seeder) { Instant.ofEpochMilli(1_000) }
 
     @After
     fun close() = database.close()

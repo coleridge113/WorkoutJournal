@@ -40,6 +40,12 @@ interface WorkoutDao {
     @Update
     suspend fun update(exercise: WorkoutExerciseEntity)
 
+    @Query("DELETE FROM workout_exercise WHERE workoutId = :workoutId")
+    suspend fun removeExercises(workoutId: String)
+
+    @Query("DELETE FROM logged_set WHERE workoutId = :workoutId")
+    suspend fun removeSets(workoutId: String)
+
     @Delete
     suspend fun delete(exercise: WorkoutExerciseEntity)
 
@@ -107,6 +113,9 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM workout WHERE finishedAt IS NULL LIMIT 1")
     suspend fun open(): WorkoutEntity?
+
+    @Query("SELECT * FROM workout WHERE finishedAt IS NOT NULL")
+    suspend fun finished(): List<WorkoutEntity>
 
     /** The last activity is the last set's time, by the order logged, or the start. */
     @Query(

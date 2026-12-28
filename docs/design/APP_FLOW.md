@@ -16,7 +16,7 @@ This document describes how the app should behave. The screens in `screens/` sho
 - Playlists you can create and edit
 - A rotation you can customize
 - Heatmap, workout history, progress per lift
-- Optional Google sign-in, to keep a cloud copy of your data
+- Optional sign-in with email or Google, to keep a cloud copy of your data. The [cloud sync design](../specs/2026-12-28-cloud-sync-design.md) has the rules, and overrides `login-create-account/` where they differ
 
 **Not in the first version**
 - Cardio

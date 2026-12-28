@@ -1,6 +1,10 @@
 package com.luna.workoutjournal.di
 
 import android.os.SystemClock
+import android.util.Log
+import com.luna.workoutjournal.data.AccountRepository
+import com.luna.workoutjournal.data.AccountSettings
+import com.luna.workoutjournal.data.AccountSignIn
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PastWorkoutRepository
@@ -14,9 +18,19 @@ import com.luna.workoutjournal.data.RoomSettingsRepository
 import com.luna.workoutjournal.data.RoomWorkoutRepository
 import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.data.cloud.AccountService
+import com.luna.workoutjournal.data.cloud.CloudStore
+import com.luna.workoutjournal.data.cloud.DocumentReader
+import com.luna.workoutjournal.data.cloud.SignedInAccount
+import com.luna.workoutjournal.data.cloud.SyncLog
+import com.luna.workoutjournal.data.cloud.SyncMemory
+import com.luna.workoutjournal.data.cloud.SyncMerger
+import com.luna.workoutjournal.data.cloud.Uploader
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.ui.LaunchViewModel
+import com.luna.workoutjournal.ui.account.AccountViewModel
+import com.luna.workoutjournal.ui.account.SwitchQuestionViewModel
 import com.luna.workoutjournal.ui.finish.FinishViewModel
 import com.luna.workoutjournal.ui.history.HistoryViewModel
 import com.luna.workoutjournal.ui.home.HomeSource
@@ -51,19 +65,48 @@ fun appModule(
     openDatabase: () -> AppDatabase,
     readExerciseList: () -> String,
     createRestAlarm: () -> RestAlarm,
-    createRestMemory: () -> RestMemory
+    createRestMemory: () -> RestMemory,
+    createCloudStore: () -> CloudStore,
+    createSyncMemory: () -> SyncMemory,
+    createAccountService: () -> AccountService
 ) = module {
+    single<CloudStore> { createCloudStore() }
+    single<SyncMemory> { createSyncMemory() }
+    single<AccountService> { createAccountService() }
+    single<SignedInAccount> { get<AccountService>() }
+    single {
+        val rest: RestTimer = get()
+        AccountRepository(
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            stopRest = rest::stop
+        )
+    }
+    single { DocumentReader(get(), get()) }
+    single<SyncLog> { SyncLog { Log.e("Sync", it) } }
+    single { Uploader(get<AppDatabase>().syncDao(), get(), get(), get(), get(), get(), get()) }
+    single { SyncMerger(get(), get(), get(), get(), get(), get(), get(), now = Instant::now) }
     // Lives as long as the app: for work that must finish after its screen is gone.
     single { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     single { openDatabase() }
     single { Today(LocalDate::now) }
     single { ExerciseSeeder(get(), readList = readExerciseList) }
-    single<ExerciseRepository> { RoomExerciseRepository(get(), get()) }
+    single<ExerciseRepository> { RoomExerciseRepository(get(), get(), now = Instant::now) }
     single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
     single { PlanSaver(get(), get()) }
     single { HomeSource(get(), get(), get(), get(), get()) }
-    single<SettingsRepository> { RoomSettingsRepository(get()) }
-    viewModel { LaunchViewModel(get(), get(), get()) }
+    single<SettingsRepository> { RoomSettingsRepository(get(), now = Instant::now) }
+    viewModel { LaunchViewModel(get(), get(), get(), get(), get()) }
+    single<AccountSignIn> { get<AccountRepository>() }
+    single<AccountSettings> { get<AccountRepository>() }
+    viewModel { AccountViewModel(get(), get()) }
+    viewModel { SwitchQuestionViewModel(get()) }
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get(), get()) }
     viewModel { (workoutId: String) ->
@@ -90,12 +133,12 @@ fun appModule(
         PickerViewModel(target, get(), get(), get(), get(), get())
     }
     viewModel { RotationViewModel(get(), get()) }
-    viewModel { SettingsViewModel(get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get()) }
     viewModel { (workoutId: String) -> PastWorkoutViewModel(workoutId, get(), get(), get()) }
     single { WorkoutQueue(get()) }
     viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get()) }
     single<ResultRepository> { RoomResultRepository(get()) }
-    single<PastWorkoutRepository> { RoomPastWorkoutRepository(get()) }
+    single<PastWorkoutRepository> { RoomPastWorkoutRepository(get(), now = Instant::now) }
     single<WorkoutRepository> {
         // The zone is read each time: the phone may have travelled.
         RoomWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)

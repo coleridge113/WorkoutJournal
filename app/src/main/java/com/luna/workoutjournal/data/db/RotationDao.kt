@@ -31,6 +31,9 @@ interface RotationDao {
     @Query("DELETE FROM rotation_item WHERE id = :id")
     suspend fun remove(id: String)
 
+    @Query("DELETE FROM rotation_item")
+    suspend fun clear()
+
     @Query("UPDATE rotation_item SET position = :position WHERE id = :id")
     suspend fun setPosition(id: String, position: Int)
 

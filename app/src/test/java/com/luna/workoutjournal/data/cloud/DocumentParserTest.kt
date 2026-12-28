@@ -1,0 +1,171 @@
+package com.luna.workoutjournal.data.cloud
+
+import com.luna.workoutjournal.data.db.ExerciseEntity
+import com.luna.workoutjournal.data.db.LoggedSetEntity
+import com.luna.workoutjournal.data.db.PlaylistEntity
+import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
+import com.luna.workoutjournal.data.db.RotationItemEntity
+import com.luna.workoutjournal.data.db.SyncKind
+import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
+import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.WeightUnit
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DocumentParserTest {
+    private val playlist =
+        CloudItem.Playlist(
+            PlaylistEntity("pull", "Pull", hiddenAt = 9),
+            listOf(
+                PlaylistExerciseEntity("e1", "pull", "a", 0, 3, null, null, null),
+                PlaylistExerciseEntity("e2", "pull", "b", 2, 4, 8, 20_000, 0)
+            ),
+            1_000
+        )
+    private val workout =
+        CloudItem.Workout(
+            WorkoutEntity(
+                "done",
+                "pull",
+                LocalDate.of(2026, 1, 2),
+                100,
+                200,
+                5_000,
+                4_000,
+                HeatLevel.FOUR
+            ),
+            listOf(WorkoutExerciseEntity("w1", "done", "a", 0, 3, 10, 0, 90)),
+            listOf(LoggedSetEntity("s1", "done", "a", 1, 2_500, 8, 80_000, 100, 150, 2)),
+            2_000
+        )
+    private val items =
+        listOf(
+            playlist,
+            playlist.copy(playlist = PlaylistEntity("pull", "Pull"), exercises = emptyList()),
+            workout,
+            workout.copy(workout = workout.workout.copy(usualGrams = null)),
+            CloudItem.DeletedWorkout("gone", 3_000),
+            CloudItem.OwnExercise(
+                ExerciseEntity("x", "X", "lats", "other", null, isCustom = true),
+                4_000
+            ),
+            CloudItem.BuiltInShare("y", 65, 5_000),
+            CloudItem.Settings(
+                80_000,
+                60,
+                WeightUnit.LBS,
+                listOf(RotationItemEntity("p1", "pull", 4)),
+                "p1",
+                6_000
+            ),
+            CloudItem.Settings(null, 90, WeightUnit.KG, emptyList(), null, 0)
+        )
+
+    private fun CloudDocument.with(name: String, value: Any?) =
+        copy(fields = fields + (name to value))
+
+    private fun CloudDocument.without(name: String) = copy(fields = fields - name)
+
+    private fun allowed(value: Any?): Boolean = when (value) {
+        null, is String, is Long, is Boolean -> true
+        is List<*> -> value.all { allowed(it) }
+        is Map<*, *> -> value.all { it.key is String && allowed(it.value) }
+        else -> false
+    }
+
+    @Test
+    fun `each item to a document and back is equal`() {
+        items.forEach { assertEquals(Parsed.Item(it), parse(it.toDocument())) }
+    }
+
+    @Test
+    fun `documents hold only what the cloud gives back as it was`() {
+        items.map { it.toDocument() }.forEach {
+            assertTrue(it.toString(), allowed(it.fields))
+            assertEquals(1L, it.fields["format"])
+        }
+    }
+
+    @Test
+    fun `a document has its item's kind and id`() {
+        assertEquals(
+            listOf(
+                SyncKind.PLAYLIST to "pull",
+                SyncKind.WORKOUT to "done",
+                SyncKind.WORKOUT to "gone",
+                SyncKind.EXERCISE to "x",
+                SyncKind.EXERCISE to "y",
+                SyncKind.SETTINGS to "main"
+            ),
+            items.map { it.toDocument() }.map { it.kind to it.id }.distinct()
+        )
+    }
+
+    @Test
+    fun `a higher format is newer, whatever else it holds`() {
+        items.forEach {
+            val document = CloudDocument(it.toDocument().kind, it.id, mapOf("format" to 2L))
+
+            assertEquals(Parsed.Newer, parse(document))
+        }
+    }
+
+    @Test
+    fun `any missing field is named`() {
+        items.map { it.toDocument() }.forEach { document ->
+            document.fields.keys.forEach {
+                assertEquals(Parsed.Failed(it), parse(document.without(it)))
+            }
+        }
+    }
+
+    @Test
+    fun `a missing field inside a list is named with its place`() {
+        val document = workout.toDocument()
+        val set = (document.fields["sets"] as List<*>).single() as Map<*, *>
+
+        assertEquals(
+            Parsed.Failed("sets[0].reps"),
+            parse(document.with("sets", listOf(set - "reps")))
+        )
+    }
+
+    @Test
+    fun `a wrong value is named`() {
+        val done = workout.toDocument()
+        val own = items[5].toDocument()
+        val settings = items[7].toDocument()
+
+        assertEquals(Parsed.Failed("format"), parse(done.with("format", 0L)))
+        assertEquals(Parsed.Failed("changedAt"), parse(done.with("changedAt", "now")))
+        // Firestore gives whole numbers back as Long, so nothing else is one.
+        assertEquals(Parsed.Failed("startedAt"), parse(done.with("startedAt", 100.0)))
+        assertEquals(Parsed.Failed("date"), parse(done.with("date", "today")))
+        assertEquals(Parsed.Failed("level"), parse(done.with("level", "SIX")))
+        assertEquals(Parsed.Failed("sets"), parse(done.with("sets", "none")))
+        assertEquals(Parsed.Failed("sets[0]"), parse(done.with("sets", listOf("one"))))
+        assertEquals(
+            Parsed.Failed("sharePercent"),
+            parse(own.with("sharePercent", Int.MAX_VALUE + 1L))
+        )
+        assertEquals(Parsed.Failed("name"), parse(own.with("name", null)))
+        assertEquals(Parsed.Failed("unit"), parse(settings.with("unit", "STONE")))
+    }
+
+    @Test
+    fun `only a workout can be deleted`() {
+        items.map { it.toDocument() }.filter { it.kind != SyncKind.WORKOUT }.forEach {
+            assertEquals(Parsed.Failed("deleted"), parse(it.with("deleted", true)))
+        }
+    }
+
+    @Test
+    fun `an unknown extra field is ignored`() {
+        items.forEach {
+            assertEquals(Parsed.Item(it), parse(it.toDocument().with("colour", "red")))
+        }
+    }
+}

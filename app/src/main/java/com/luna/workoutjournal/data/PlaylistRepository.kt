@@ -5,6 +5,8 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.PlaylistDetailRow
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
+import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
+import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
@@ -103,6 +105,7 @@ class RoomPlaylistRepository(
     private val rotationDao = database.rotationDao()
     private val settings = database.settingsDao()
     private val workouts = database.workoutDao()
+    private val sync = database.syncDao()
 
     /**
      * Room moves a write to another thread before it queues, so two orders saved
@@ -153,8 +156,36 @@ class RoomPlaylistRepository(
     }
 
     private suspend fun editRotation(edit: suspend () -> Unit) {
-        rotating.withLock { database.withWriteTransaction { edit() } }
+        rotating.withLock { database.withWriteTransaction { markingRotation { edit() } } }
     }
+
+    /**
+     * Marks the settings if [edit] changed the rotation or what is next. Only inside
+     * a write transaction.
+     */
+    private suspend fun <T> markingRotation(edit: suspend () -> T): T {
+        val before = rotationDao.items() to settings.get()?.nextRotationItemId
+        val result = edit()
+        if (rotationDao.items() to settings.get()?.nextRotationItemId != before) {
+            mark(SyncKind.SETTINGS, SETTINGS_SYNC_ID)
+        }
+        return result
+    }
+
+    /**
+     * Marks the playlist if [edit] changed the exercises it holds. Only inside a
+     * write transaction.
+     */
+    private suspend fun <T> markingExercises(playlistId: String, edit: suspend () -> T): T {
+        val before = dao.exercises(playlistId)
+        val result = edit()
+        if (dao.exercises(playlistId) != before) mark(SyncKind.PLAYLIST, playlistId)
+        return result
+    }
+
+    /** Only inside a write transaction. */
+    private suspend fun mark(kind: SyncKind, itemId: String) =
+        sync.mark(kind, itemId, now().toEpochMilli())
 
     override suspend fun create(name: String): CreateResult = database.withWriteTransaction {
         when (val check = checkName(name, dao.visible().map { it.name })) {
@@ -167,7 +198,11 @@ class RoomPlaylistRepository(
         database.withWriteTransaction {
             val others = dao.visible().filter { it.id != id }.map { it.name }
             val check = checkName(name, others)
-            if (check is NameCheck.Ok) dao.rename(id, check.name)
+            if (check is NameCheck.Ok) {
+                val before = dao.get(id)
+                dao.rename(id, check.name)
+                if (before != null && before.name != check.name) mark(SyncKind.PLAYLIST, id)
+            }
             check
         }
 
@@ -201,8 +236,11 @@ class RoomPlaylistRepository(
             val movedTo = nextAfterRemovingPlaylist(items, nextId, id)
 
             dao.hide(id, now().toEpochMilli())
-            rotationDao.removePlaylist(id)
-            if (movedTo != nextId) settings.moveMarker(movedTo)
+            mark(SyncKind.PLAYLIST, id)
+            markingRotation {
+                rotationDao.removePlaylist(id)
+                if (movedTo != nextId) settings.moveMarker(movedTo)
+            }
             true
         }
     }
@@ -212,44 +250,60 @@ class RoomPlaylistRepository(
         exerciseIds: List<String>,
         shares: Map<String, Int>
     ): Boolean = database.withWriteTransaction {
-        val entries = dao.exercises(playlistId).map { ListEntry(it.exerciseId, it.position) }
-        database.exerciseDao().appendNew(entries, exerciseIds, shares) { added, start ->
-            dao.addExercises(playlistId, added, start)
+        markingExercises(playlistId) {
+            val entries = dao.exercises(playlistId).map { ListEntry(it.exerciseId, it.position) }
+            database.exerciseDao().appendNew(
+                entries,
+                exerciseIds,
+                shares,
+                { mark(SyncKind.EXERCISE, it) }
+            ) { added, start ->
+                dao.addExercises(playlistId, added, start)
+            }
         }
     }
 
     override suspend fun reorder(playlistId: String, exerciseIds: List<String>) {
         ordering.withLock {
             database.withWriteTransaction {
-                dao.exercises(playlistId)
-                    .inOrder(exerciseIds) { it.exerciseId }
-                    .forEachIndexed { position, entry ->
-                        if (entry.position != position) dao.setPosition(entry.id, position)
-                    }
+                markingExercises(playlistId) {
+                    dao.exercises(playlistId)
+                        .inOrder(exerciseIds) { it.exerciseId }
+                        .forEachIndexed { position, entry ->
+                            if (entry.position != position) dao.setPosition(entry.id, position)
+                        }
+                }
             }
         }
     }
 
     override suspend fun savePlan(playlistId: String, exerciseId: String, plan: Plan) {
-        dao.savePlan(
-            playlistId,
-            exerciseId,
-            plan.sets,
-            plan.reps,
-            plan.weightGrams,
-            plan.restSeconds
-        )
+        database.withWriteTransaction {
+            markingExercises(playlistId) {
+                dao.savePlan(
+                    playlistId,
+                    exerciseId,
+                    plan.sets,
+                    plan.reps,
+                    plan.weightGrams,
+                    plan.restSeconds
+                )
+            }
+        }
     }
 
     override suspend fun removeExercise(playlistId: String, exerciseId: String) {
-        dao.removeExercise(playlistId, exerciseId)
+        database.withWriteTransaction {
+            markingExercises(playlistId) { dao.removeExercise(playlistId, exerciseId) }
+        }
     }
 
     /** A new playlist at the end of the rotation. Only inside a write transaction. */
     private suspend fun add(name: String): String {
         val id = newId()
         dao.insert(PlaylistEntity(id, name))
-        append(id)
+        mark(SyncKind.PLAYLIST, id)
+        markingRotation { append(id) }
         return id
     }
 

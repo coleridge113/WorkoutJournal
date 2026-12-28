@@ -4,7 +4,8 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
-| F11 | Workout detail, fixing mistakes, past months | 2026-12-27 | [spec](../docs/specs/2026-12-27-workout-detail-design.md) | [plan](../docs/plans/2026-12-27-workout-detail.md) | [PR #14](https://github.com/coleridge113/WorkoutJournal/pull/14) open |
+| F10 | Sign-in and cloud sync | 2026-12-28 | [spec](../docs/specs/2026-12-28-cloud-sync-design.md) | [plan](../docs/plans/2026-12-28-cloud-sync.md) | [PR #15](https://github.com/coleridge113/WorkoutJournal/pull/15) |
+| F11 | Workout detail, fixing mistakes, past months | 2026-12-27 | [spec](../docs/specs/2026-12-27-workout-detail-design.md) | [plan](../docs/plans/2026-12-27-workout-detail.md) | [PR #14](https://github.com/coleridge113/WorkoutJournal/pull/14) merged 2026-12-27 (`8c7b508`) |
 | F09 | Settings: kg/lbs, body weight, default rest | 2026-12-27 | [spec](../docs/specs/2026-12-27-settings-design.md) | [plan](../docs/plans/2026-12-27-settings.md) | [PR #13](https://github.com/coleridge113/WorkoutJournal/pull/13) merged 2026-12-27 (`1eeacc2`) |
 | F08 | History: workouts and lifts | 2026-12-27 | [spec](../docs/specs/2026-12-27-history-design.md) | [plan](../docs/plans/2026-12-27-history.md) | [PR #12](https://github.com/coleridge113/WorkoutJournal/pull/12) merged 2026-12-27 (`f3a0111`) |
 | F07 | Edit rotation | 2026-12-27 | [spec](../docs/specs/2026-12-27-edit-rotation-design.md) | [plan](../docs/plans/2026-12-27-edit-rotation.md) | [PR #11](https://github.com/coleridge113/WorkoutJournal/pull/11) merged 2026-12-27 (`3010067`) |

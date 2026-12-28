@@ -2,6 +2,7 @@ package com.luna.workoutjournal.di
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.luna.workoutjournal.data.AccountRepository
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PastWorkoutRepository
@@ -9,8 +10,15 @@ import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.data.cloud.FakeAccountService
+import com.luna.workoutjournal.data.cloud.FakeCloudStore
+import com.luna.workoutjournal.data.cloud.FakeSyncMemory
+import com.luna.workoutjournal.data.cloud.SyncMerger
+import com.luna.workoutjournal.data.cloud.Uploader
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.ui.LaunchViewModel
+import com.luna.workoutjournal.ui.account.AccountViewModel
+import com.luna.workoutjournal.ui.account.SwitchQuestionViewModel
 import com.luna.workoutjournal.ui.finish.FinishViewModel
 import com.luna.workoutjournal.ui.history.HistoryViewModel
 import com.luna.workoutjournal.ui.home.HomeViewModel
@@ -49,7 +57,15 @@ class AppModuleTest {
         val app =
             koinApplication {
                 modules(
-                    appModule({ database }, { "[]" }, { NoRestAlarm }, { FakeRestMemory() })
+                    appModule(
+                        { database },
+                        { "[]" },
+                        { NoRestAlarm },
+                        { FakeRestMemory() },
+                        { FakeCloudStore() },
+                        { FakeSyncMemory() },
+                        { FakeAccountService() }
+                    )
                 )
             }
         val koin = app.koin
@@ -62,9 +78,14 @@ class AppModuleTest {
         assertNotNull(koin.get<PastWorkoutRepository>())
         assertNotNull(koin.get<SettingsRepository>())
         assertNotNull(koin.get<RestTimer>())
+        assertNotNull(koin.get<Uploader>())
+        assertNotNull(koin.get<SyncMerger>())
+        assertNotNull(koin.get<AccountRepository>())
         val viewModels =
             listOf<ViewModel>(
                 koin.get<LaunchViewModel>(),
+                koin.get<AccountViewModel>(),
+                koin.get<SwitchQuestionViewModel>(),
                 koin.get<HomeViewModel>(),
                 koin.get<HistoryViewModel>(),
                 koin.get<PlaylistsViewModel>(),

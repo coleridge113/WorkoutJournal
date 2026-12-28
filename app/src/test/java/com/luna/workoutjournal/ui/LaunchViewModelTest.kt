@@ -8,6 +8,8 @@ import com.luna.workoutjournal.data.FakeSettingsRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.data.cloud.FakeAccountService
+import com.luna.workoutjournal.data.cloud.FakeSyncMemory
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.WeightUnit
@@ -31,6 +33,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 
@@ -46,6 +49,10 @@ class LaunchViewModelTest {
     private val settings = FakeSettingsRepository()
     private val inKg = AppSettings(WeightUnit.KG, 90, null)
     private val inLbs = inKg.copy(unit = WeightUnit.LBS)
+    private val accounts = FakeAccountService().apply { add("ana") }
+
+    // Chosen already, as on every launch but the first.
+    private val memory = FakeSyncMemory().apply { launchChoiceMade = true }
 
     @Before
     fun setUp() {
@@ -70,7 +77,9 @@ class LaunchViewModelTest {
             Today { LocalDate.of(2026, 12, 27) },
             backgroundScope
         ),
-        saved
+        saved,
+        accounts,
+        memory
     )
 
     private fun TestScope.launchingWith(unitRead: Flow<AppSettings>) = launching(
@@ -79,8 +88,11 @@ class LaunchViewModelTest {
         }
     )
 
-    private fun ready(openWorkoutId: String?, unit: WeightUnit? = WeightUnit.KG) =
-        LaunchUiState.Ready(openWorkoutId, unit)
+    private fun ready(
+        openWorkoutId: String?,
+        unit: WeightUnit? = WeightUnit.KG,
+        askSignIn: Boolean = false
+    ) = LaunchUiState.Ready(openWorkoutId, unit, askSignIn)
 
     private fun TestScope.reading(openWorkout: Flow<OpenWorkout?>) = launching(
         object : WorkoutRepository by workouts {
@@ -323,5 +335,61 @@ class LaunchViewModelTest {
 
         advanceTimeBy(7_000)
         assertEquals(ready("old", WeightUnit.LBS), viewModel.uiState.value)
+    }
+
+    /** A launch with the saved data read. */
+    private suspend fun TestScope.launched(openWorkout: OpenWorkout? = null): LaunchViewModel {
+        workouts.openWorkout.emit(openWorkout)
+        loadHome()
+        return launching().also { runCurrent() }
+    }
+
+    @Test
+    fun `the first launch asks to sign in`() = test {
+        memory.launchChoiceMade = false
+
+        assertEquals(ready(null, askSignIn = true), launched().uiState.value)
+    }
+
+    @Test
+    fun `a choice made isn't asked again`() = test {
+        assertEquals(ready(null), launched().uiState.value)
+    }
+
+    @Test
+    fun `an account signed in isn't asked`() = test {
+        memory.launchChoiceMade = false
+        accounts.signIn("ana@example.com", "password-ana")
+
+        assertEquals(ready(null), launched().uiState.value)
+    }
+
+    @Test
+    fun `an unfinished workout opens, and the choice waits`() = test {
+        memory.launchChoiceMade = false
+
+        assertEquals(ready("old"), launched(open).uiState.value)
+        assertFalse(memory.launchChoiceMade)
+    }
+
+    @Test
+    fun `a workout that couldn't be read doesn't ask`() = test {
+        memory.launchChoiceMade = false
+        val viewModel = reading(flow { throw IllegalStateException("The file is broken") })
+        loadHome()
+        runCurrent()
+
+        assertEquals(ready(null), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `once the choice is made the app shows`() = test {
+        memory.launchChoiceMade = false
+        val viewModel = launched()
+
+        viewModel.signInAnswered()
+        runCurrent()
+
+        assertEquals(ready(null), viewModel.uiState.value)
     }
 }

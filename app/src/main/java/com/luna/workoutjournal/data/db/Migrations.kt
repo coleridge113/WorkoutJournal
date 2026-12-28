@@ -40,3 +40,19 @@ private val STATEMENTS =
         "DROP INDEX IF EXISTS `index_logged_set_workoutId`",
         "DROP INDEX IF EXISTS `index_playlist_exercise_playlistId`"
     )
+
+/**
+ * Adds the table of upload marks, empty: the first merge finds what was there
+ * before it.
+ */
+val MIGRATION_2_3 =
+    object : Migration(2, 3) {
+        override suspend fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                "CREATE TABLE IF NOT EXISTS `sync_item` (`kind` TEXT NOT NULL, " +
+                    "`itemId` TEXT NOT NULL, `changedAt` INTEGER NOT NULL, " +
+                    "`deleted` INTEGER NOT NULL, `pending` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`kind`, `itemId`))"
+            )
+        }
+    }

@@ -17,9 +17,10 @@ import androidx.room3.RoomDatabase
         RotationItemEntity::class,
         WorkoutEntity::class,
         LoggedSetEntity::class,
-        WorkoutExerciseEntity::class
+        WorkoutExerciseEntity::class,
+        SyncItemEntity::class
     ],
-    version = 2
+    version = 3
 )
 @ColumnTypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -32,4 +33,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun rotationDao(): RotationDao
 
     abstract fun workoutDao(): WorkoutDao
+
+    abstract fun syncDao(): SyncDao
 }

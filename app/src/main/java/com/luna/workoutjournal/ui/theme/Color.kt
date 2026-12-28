@@ -11,6 +11,10 @@ val TextPrimary = Color(0xFFFFFFFF)
 val TextSecondary = Color(0xFFA3A3A3)
 val TabInactive = Color(0xFFB5B5B5)
 
+/** A text field's edge, and a mistake's message on the account pages. */
+val FieldOutline = Color(0xFF6B6B6B)
+val Mistake = Color(0xFFFFB3BD)
+
 /** For actions that take something away. */
 val Destructive = Color(0xFFFF453A)
 

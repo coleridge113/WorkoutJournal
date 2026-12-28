@@ -26,6 +26,10 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercise WHERE id = :id")
     suspend fun get(id: String): ExerciseEntity?
 
+    /** Hidden ones too. */
+    @Query("SELECT * FROM exercise")
+    suspend fun all(): List<ExerciseEntity>
+
     @Query("SELECT * FROM exercise WHERE hiddenAt IS NULL")
     fun visible(): Flow<List<ExerciseEntity>>
 

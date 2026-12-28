@@ -7,8 +7,13 @@ import android.util.Log
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.luna.workoutjournal.data.ExerciseSeeder
+import com.luna.workoutjournal.data.cloud.FirebaseAccountService
+import com.luna.workoutjournal.data.cloud.FirestoreCloudStore
+import com.luna.workoutjournal.data.cloud.SavedSyncMemory
+import com.luna.workoutjournal.data.cloud.Uploader
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.MIGRATION_1_2
+import com.luna.workoutjournal.data.db.MIGRATION_2_3
 import com.luna.workoutjournal.di.appModule
 import com.luna.workoutjournal.notification.AndroidRestAlarm
 import com.luna.workoutjournal.notification.SavedRestMemory
@@ -54,11 +59,15 @@ class WorkoutJournalApp : Application() {
                         ::openDatabase,
                         ::readExerciseList,
                         createRestAlarm = { AndroidRestAlarm(this@WorkoutJournalApp) },
-                        createRestMemory = { SavedRestMemory(this@WorkoutJournalApp) }
+                        createRestMemory = { SavedRestMemory(this@WorkoutJournalApp) },
+                        createCloudStore = { FirestoreCloudStore() },
+                        createSyncMemory = { SavedSyncMemory(this@WorkoutJournalApp) },
+                        createAccountService = { FirebaseAccountService() }
                     )
                 )
             }.koin
 
+        koin.get<Uploader>().start()
         koin.get<CoroutineScope>().launch(Dispatchers.IO) {
             try {
                 koin.get<ExerciseSeeder>().seed()
@@ -72,7 +81,7 @@ class WorkoutJournalApp : Application() {
     private fun openDatabase() = Room
         .databaseBuilder<AppDatabase>(this, "workout.db")
         .setDriver(BundledSQLiteDriver())
-        .addMigrations(MIGRATION_1_2)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
         .build()
 
     private fun readExerciseList() = assets.open("exercises.json").bufferedReader().use {

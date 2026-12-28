@@ -27,12 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import com.luna.workoutjournal.ui.account.AccountScreen
 import com.luna.workoutjournal.ui.components.TabBar
 import com.luna.workoutjournal.ui.components.TabBarMargin
 import com.luna.workoutjournal.ui.components.tabSwitchSpec
 import com.luna.workoutjournal.ui.finish.FinishScreen
 import com.luna.workoutjournal.ui.history.HistoryScreen
 import com.luna.workoutjournal.ui.home.HomeScreen
+import com.luna.workoutjournal.ui.navigation.AccountKey
 import com.luna.workoutjournal.ui.navigation.FinishKey
 import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
@@ -140,7 +142,16 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                     }
                     entry<SettingsKey>(metadata = slideOutOnBack) { key ->
                         PushedPage(state.currentStack.lastOrNull() == key, navigator) {
-                            SettingsScreen(onBack = { navigator.goBackFrom(key) })
+                            SettingsScreen(
+                                onBack = { navigator.goBackFrom(key) },
+                                onSignIn = { navigator.navigateFrom(key, AccountKey) }
+                            )
+                        }
+                    }
+                    entry<AccountKey>(metadata = slideOutOnBack) { key ->
+                        PushedPage(state.currentStack.lastOrNull() == key, navigator) {
+                            val back = { navigator.goBackFrom(key) }
+                            AccountScreen(onDone = back, onBack = back)
                         }
                     }
                     entry<PastWorkoutKey>(metadata = slideOutOnBack) { key ->

@@ -15,7 +15,7 @@ sealed interface NameCheck {
     data class Taken(val existing: String) : NameCheck
 }
 
-private const val NAME_MAX_LENGTH = 40
+internal const val NAME_MAX_LENGTH = 40
 
 /** When renaming, leave the thing's own name out of [taken]. */
 fun checkName(typed: String, taken: List<String>): NameCheck {

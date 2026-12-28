@@ -19,11 +19,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.luna.workoutjournal.data.AccountRepository
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.AppShell
 import com.luna.workoutjournal.ui.LaunchUiState
 import com.luna.workoutjournal.ui.LaunchViewModel
+import com.luna.workoutjournal.ui.account.AccountScreen
+import com.luna.workoutjournal.ui.account.SwitchQuestion
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.splash.SplashHost
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
@@ -33,9 +36,13 @@ import org.koin.compose.viewmodel.koinViewModel
 class MainActivity : ComponentActivity() {
     private val today: Today by inject()
 
+    private val accounts: AccountRepository by inject()
+
+    // At each start of the app too.
     override fun onStart() {
         super.onStart()
         today.refresh()
+        accounts.resume()
     }
 
     // The app is laid out for one text size. Set here, so dialogs and sheets get it too.
@@ -64,9 +71,18 @@ class MainActivity : ComponentActivity() {
                     var lastUnit by rememberSaveable { mutableStateOf(WeightUnit.KG) }
                     val unit = ready?.unit ?: lastUnit
                     SideEffect { lastUnit = unit }
+                    // Kept too, so a restored Log in doesn't flash the app first.
+                    var lastAsk by rememberSaveable { mutableStateOf(false) }
+                    val askSignIn = ready?.askSignIn ?: lastAsk
+                    SideEffect { lastAsk = askSignIn }
                     SplashHost(ready = ready != null) {
                         CompositionLocalProvider(LocalWeightUnit provides unit) {
-                            AppShell(openWorkoutId = ready?.openWorkoutId)
+                            if (askSignIn) {
+                                AccountScreen(onDone = launch::signInAnswered)
+                            } else {
+                                AppShell(openWorkoutId = ready?.openWorkoutId)
+                            }
+                            SwitchQuestion()
                         }
                     }
                 }

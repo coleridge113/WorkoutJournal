@@ -16,7 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-private const val VERSION_1 = "schemas/com.luna.workoutjournal.data.db.AppDatabase/1.json"
+private const val SCHEMAS = "schemas/com.luna.workoutjournal.data.db.AppDatabase"
 
 /**
  * One row or more in every table. The sets of two workouts are mixed, one is
@@ -25,7 +25,8 @@ private const val VERSION_1 = "schemas/com.luna.workoutjournal.data.db.AppDataba
  */
 private val ROWS =
     listOf(
-        "INSERT INTO settings VALUES ('$SETTINGS_ID', 70000, 120, 'LBS', 'item')",
+        "INSERT INTO settings (id, bodyWeightGrams, defaultRestSeconds, unit, " +
+            "nextRotationItemId) VALUES ('$SETTINGS_ID', 70000, 120, 'LBS', 'item')",
         "INSERT INTO exercise VALUES ('bench', 'Bench', 'chest', 'barbell', 0, 0, NULL)",
         "INSERT INTO exercise VALUES ('row', 'My row', 'lats', 'other', NULL, 1, 5)",
         "INSERT INTO playlist VALUES ('pull', 'Pull day', NULL)",
@@ -47,46 +48,59 @@ private val ROWS =
         "DELETE FROM logged_set WHERE id = 'gone'"
     )
 
+/** What version 2 added room for, on top of [ROWS]. */
+private val VERSION_2_ROWS =
+    listOf(
+        "UPDATE settings SET exerciseListVersion = 3",
+        "UPDATE logged_set SET sequence = rowid",
+        "INSERT INTO workout_exercise VALUES ('listed', 'open', 'bench', 0, 3, 8, 40000, 90)",
+        "INSERT INTO workout_exercise VALUES ('extra', 'open', 'row', 1, 4, NULL, NULL, NULL)"
+    )
+
 private fun set(id: String, workout: String, exercise: String, number: Int, loggedAt: Int) =
-    "INSERT INTO logged_set VALUES " +
+    "INSERT INTO logged_set (id, workoutId, exerciseId, setNumber, weightGrams, reps, " +
+        "bodyWeightGrams, sharePercent, loggedAt) VALUES " +
         "('$id', '$workout', '$exercise', $number, 60000, 10, 70000, 0, $loggedAt)"
 
 class MigrationTest {
     @get:Rule val folder = TemporaryFolder()
 
-    private val schema =
-        Json.parseToJsonElement(File(VERSION_1).readText())
-            .jsonObject.getValue("database").jsonObject
-
-    private val tables = schema.getValue("entities").jsonArray.map { it.jsonObject }
-
     private fun JsonObject.text(key: String) = getValue(key).jsonPrimitive.content
+
+    private class Schema(version: Int) {
+        private val database =
+            Json.parseToJsonElement(File("$SCHEMAS/$version.json").readText())
+                .jsonObject.getValue("database").jsonObject
+        val version = version
+        val tables = database.getValue("entities").jsonArray.map { it.jsonObject }
+        val setupQueries =
+            database.getValue("setupQueries").jsonArray.map { it.jsonPrimitive.content }
+    }
 
     @Test
     fun `a version 1 database opens with every row kept`() = runTest {
         val path = folder.root.resolve("workout.db").path
+        val schema = Schema(1)
         val before = connect(path) {
-            createVersion1()
+            create(schema)
             ROWS.forEach { execSQL(it) }
-            rows()
+            rows(schema)
         }
 
-        val database =
-            Room.databaseBuilder<AppDatabase>(path)
-                .setDriver(BundledSQLiteDriver())
-                .addMigrations(MIGRATION_1_2)
-                .build()
+        val database = open(path)
         // Room migrates and then checks the schema on the first query.
         val done = database.workoutDao().sets("done")
         val open = database.workoutDao().sets("open")
         val settings = database.settingsDao().get()
+        val marks = database.syncDao().all()
         database.close()
 
         assertEquals(listOf("a" to 1, "c" to 2, "e" to 3), done.map { it.id to it.sequence })
         assertEquals(listOf("b" to 1, "d" to 2, "f" to 3), open.map { it.id to it.sequence })
         assertEquals(null, settings?.exerciseListVersion)
+        assertEquals(emptyList<SyncItemEntity>(), marks)
         connect(path) {
-            assertEquals(before, rows())
+            assertEquals(before, rows(schema))
             assertEquals(emptyList<List<String?>>(), query("SELECT * FROM workout_exercise"))
             assertEquals(
                 emptyList<List<String?>>(),
@@ -98,6 +112,31 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `a version 2 database opens with every row kept`() = runTest {
+        val path = folder.root.resolve("workout.db").path
+        val schema = Schema(2)
+        val before = connect(path) {
+            create(schema)
+            (ROWS + VERSION_2_ROWS).forEach { execSQL(it) }
+            rows(schema)
+        }
+
+        val database = open(path)
+        // Old data gets no marks: the first merge finds it.
+        val marks = database.syncDao().all()
+        database.close()
+
+        assertEquals(emptyList<SyncItemEntity>(), marks)
+        connect(path) { assertEquals(before, rows(schema)) }
+    }
+
+    private fun open(path: String) = Room
+        .databaseBuilder<AppDatabase>(path)
+        .setDriver(BundledSQLiteDriver())
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+        .build()
+
     private fun <T> connect(path: String, block: SQLiteConnection.() -> T): T {
         val connection = BundledSQLiteDriver().open(path)
         return try {
@@ -107,21 +146,21 @@ class MigrationTest {
         }
     }
 
-    /** Builds the file from the schema Room exported, as version 1 of the app did. */
-    private fun SQLiteConnection.createVersion1() {
-        tables.forEach { table ->
+    /** Builds the file from the schema Room exported, as that version of the app did. */
+    private fun SQLiteConnection.create(schema: Schema) {
+        schema.tables.forEach { table ->
             val name = table.text("tableName")
             val indices = table["indices"]?.jsonArray.orEmpty().map { it.jsonObject }
             (listOf(table) + indices).forEach {
                 execSQL(it.text("createSql").replace("\${TABLE_NAME}", name))
             }
         }
-        schema.getValue("setupQueries").jsonArray.forEach { execSQL(it.jsonPrimitive.content) }
-        execSQL("PRAGMA user_version = 1")
+        schema.setupQueries.forEach { execSQL(it) }
+        execSQL("PRAGMA user_version = ${schema.version}")
     }
 
-    /** The columns version 1 had, of every row of its tables. */
-    private fun SQLiteConnection.rows() = tables.associate { table ->
+    /** The columns that version had, of every row of its tables. */
+    private fun SQLiteConnection.rows(schema: Schema) = schema.tables.associate { table ->
         val name = table.text("tableName")
         val columns =
             table.getValue("fields").jsonArray.joinToString { it.jsonObject.text("columnName") }
