@@ -127,7 +127,8 @@ fun WorkoutScreen(
     }
 
     val page = state.page
-    if (page == null) {
+    // A page that can no longer be re-read would not show what is logged on it.
+    if (page == null || state.loadFailed) {
         if (state.loadFailed) {
             NothingRead(viewModel::leave, viewModel::retry, modifier)
         }
@@ -150,7 +151,6 @@ fun WorkoutScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
         ) {
-            if (state.loadFailed) LoadFailed(viewModel::retry, Modifier.padding(top = 12.dp))
             VolumeHeader(page.volumeGrams, page.volume, Modifier.padding(top = 12.dp))
             ExerciseTabs(
                 tabs = page.tabs,

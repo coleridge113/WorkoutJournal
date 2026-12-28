@@ -1,13 +1,18 @@
 package com.luna.workoutjournal.ui.workout
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 
 private const val MILLIS = 1_000L
+
+/** How long after a failed read of the open workout it is read again, doubling each time. */
+private const val RETRY_MILLIS = 1_000L
+private const val MOST_DOUBLINGS = 6L
 
 /** The set a rest leads to. */
 data class NextSet(val exerciseName: String, val setNumber: Int)
@@ -58,12 +63,17 @@ class RestTimer(
     fun watch(openWorkout: Flow<String?>, scope: CoroutineScope) {
         scope.launch {
             var workout: String? = null
-            // If watching fails, the rest runs out by itself.
-            openWorkout.catch {}.collect {
-                // With no rest counting too: an alarm can outlive the app that set it.
-                if (workout != null && it != workout) stop()
-                workout = it
-            }
+            openWorkout
+                // Nothing else stops a rest when its workout ends, so never given up.
+                .retryWhen { _, failures ->
+                    delay(RETRY_MILLIS shl failures.coerceAtMost(MOST_DOUBLINGS).toInt())
+                    true
+                }
+                .collect {
+                    // With no rest counting too: an alarm can outlive the app that set it.
+                    if (workout != null && it != workout) stop()
+                    workout = it
+                }
         }
     }
 
