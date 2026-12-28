@@ -254,6 +254,31 @@ private fun otherWrites(): List<Write> {
         Write("$e.createOwn", "a taken name", emptySet()) {
             exercises.createOwn("Mine", "biceps", 0)
         },
+        Write("$e.editOwn", "everything", setOf(exercise("mine"))) {
+            exercises.editOwn("mine", "Curl", "biceps", 50)
+        },
+        Write("$e.editOwn", "the share only", setOf(exercise("mine"))) {
+            exercises.editOwn("mine", "Mine", "lats", 50)
+        },
+        Write("$e.editOwn", "as it was", emptySet()) {
+            exercises.editOwn("mine", "Mine", "lats", 40)
+        },
+        Write("$e.editOwn", "a taken name", emptySet()) {
+            exercises.editOwn("mine", "Bench", "lats", 40)
+        },
+        Write(
+            "$e.editOwn",
+            "a deleted one",
+            emptySet(),
+            before = {
+                database.exerciseDao().update(
+                    ExerciseEntity("mine", "Mine", "lats", "other", 40, true, hiddenAt = 1)
+                )
+            }
+        ) { exercises.editOwn("mine", "Curl", "biceps", 50) },
+        Write("$e.editOwn", "a missing one", emptySet()) {
+            exercises.editOwn("none", "Curl", "biceps", 50)
+        },
         Write("$e.setShare", "a built-in one", setOf(exercise("pullup"))) {
             exercises.setShare("pullup", 90)
         },

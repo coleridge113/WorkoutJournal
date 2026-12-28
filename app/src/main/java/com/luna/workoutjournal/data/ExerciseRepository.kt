@@ -25,6 +25,13 @@ interface ExerciseRepository {
 
     suspend fun createOwn(name: String, muscle: String, sharePercent: Int): CreateResult
 
+    /**
+     * Changes one of your own exercises. [NameCheck.Ok] means it is saved; any
+     * other check means nothing changed, as does null: it is deleted or missing.
+     * Refused: a built-in one. Sets already logged keep their share.
+     */
+    suspend fun editOwn(id: String, name: String, muscle: String, sharePercent: Int): NameCheck?
+
     /** [percent] is 0 to 100. Sets already logged keep their share. */
     suspend fun setShare(exerciseId: String, percent: Int)
 
@@ -74,6 +81,32 @@ class RoomExerciseRepository(
 
                 else -> CreateResult.Refused(check)
             }
+        }
+    }
+
+    override suspend fun editOwn(
+        id: String,
+        name: String,
+        muscle: String,
+        sharePercent: Int
+    ): NameCheck? {
+        requireShare(sharePercent)
+        return database.withWriteTransaction {
+            val saved = dao.get(id)?.takeIf { it.hiddenAt == null }
+                ?: return@withWriteTransaction null
+            require(saved.isCustom) { "A built-in exercise can't be edited" }
+            // Two exercises from the cloud may share a name already.
+            val check = if (name.trim() == saved.name) {
+                NameCheck.Ok(saved.name)
+            } else {
+                checkName(name, dao.visibleNamesBut(id))
+            }
+            if (check is NameCheck.Ok) {
+                sync.markingChange(SyncKind.EXERCISE, id, now, read = { dao.get(id) }) {
+                    dao.edit(id, check.name, muscle, sharePercent)
+                }
+            }
+            check
         }
     }
 

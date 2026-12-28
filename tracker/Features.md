@@ -4,7 +4,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F14 | Edit or delete your own exercises | Planned | [spec](../docs/specs/2026-12-28-own-exercise-edit-design.md) | [plan](../docs/plans/2026-12-28-own-exercise-edit.md) | Build on Sonnet: `/freya:build-plan` |
+| F14 | Edit or delete your own exercises | Building | [spec](../docs/specs/2026-12-28-own-exercise-edit-design.md) | [plan](../docs/plans/2026-12-28-own-exercise-edit.md) | Build on Sonnet: `/freya:build-plan` |
 | F20 | Mixed kg and lb weights | Idea | – | – | `/freya:plan-feature F20` |
 
 ## F20 seed notes

@@ -7,6 +7,7 @@ import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
+import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.LiftHistorySet
@@ -507,5 +508,62 @@ class ResultRepositoryTest {
 
         past.delete(id)
         assertNull(lift())
+    }
+
+    private val exercises =
+        RoomExerciseRepository(database, ExerciseSeeder(database) { "[]" }) { now }
+
+    /** An exercise of your own in place of the built-in bench. */
+    private suspend fun ownBench() = database.exerciseDao().update(
+        ExerciseEntity("bench", "Bench", "chest", "other", 0, isCustom = true)
+    )
+
+    @Test
+    fun `a new name shows in finished workouts`() = test {
+        ownBench()
+        val id = bench("2026-12-01", 40_000)
+
+        exercises.editOwn("bench", "Press", "chest", 0)
+
+        assertEquals("Press", repository.result(id)!!.exercises.first().name)
+        assertEquals("Press", repository.lift("bench").first()!!.name)
+        assertEquals("Press", repository.lifts.first().single().name)
+    }
+
+    @Test
+    fun `a new muscle moves past sets in the weekly counts`() = test {
+        ownBench()
+        bench("2026-12-01", 40_000)
+
+        exercises.editOwn("bench", "Bench", "triceps", 0)
+
+        assertEquals(setOf(day("triceps", "2026-12-01", 1)), muscleDays())
+    }
+
+    @Test
+    fun `an edit leaves what was logged, and the new share counts from the next set`() = test {
+        ownBench()
+        exercises.setNote("bench", "Seat 4")
+        database.settingsDao().save(SettingsEntity(bodyWeightGrams = 70_000))
+        val done = bench("2026-12-01", 10_000)
+        on("2026-12-02")
+        val open = start()
+        assertTrue(logging.logSet(open, "bench", 1, 10_000, 10))
+        val logged = database.rows().filterNot {
+            it.startsWith("exercise ") || it.startsWith("sync_item ")
+        }
+
+        exercises.editOwn("bench", "Press", "triceps", 50)
+
+        assertEquals(
+            logged,
+            database.rows().filterNot {
+                it.startsWith("exercise ") || it.startsWith("sync_item ")
+            }
+        )
+        assertEquals("Seat 4", database.exerciseDao().get("bench")!!.note)
+        assertTrue(logging.logSet(open, "bench", 2, 10_000, 10))
+        assertEquals(listOf(0, 50), database.workoutDao().sets(open).map { it.sharePercent })
+        assertEquals(listOf(0), database.workoutDao().sets(done).map { it.sharePercent })
     }
 }

@@ -24,6 +24,9 @@ class FakeExerciseRepository : ExerciseRepository {
     /** Every call to [createOwn]. */
     val creates = mutableListOf<Exercise>()
 
+    /** Every call to [editOwn] that saved. */
+    val edits = mutableListOf<Exercise>()
+
     var loads = 0
 
     /** What [loadBuiltIn] saves. */
@@ -64,6 +67,28 @@ class FakeExerciseRepository : ExerciseRepository {
         creates += exercise
         show(*(current + exercise).toTypedArray())
         return CreateResult.Created(id)
+    }
+
+    override suspend fun editOwn(
+        id: String,
+        name: String,
+        muscle: String,
+        sharePercent: Int
+    ): NameCheck? {
+        save()
+        val old = current.find { it.id == id } ?: return null
+        require(old.isCustom)
+        val check = if (name.trim() == old.name) {
+            NameCheck.Ok(old.name)
+        } else {
+            checkName(name, current.filter { it.id != id }.map { it.name })
+        }
+        if (check is NameCheck.Ok) {
+            val exercise = Exercise(id, check.name, muscle, sharePercent, isCustom = true)
+            edits += exercise
+            show(*current.map { if (it.id == id) exercise else it }.toTypedArray())
+        }
+        return check
     }
 
     private suspend fun save() {

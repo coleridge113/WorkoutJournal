@@ -349,4 +349,134 @@ class ExerciseRepositoryTest {
 
         collecting.cancel()
     }
+
+    private suspend fun own(id: String, name: String = "Cabel Curl", hiddenAt: Long? = null) =
+        dao.insert(
+            ExerciseEntity(id, name, "biceps", "other", 0, isCustom = true, hiddenAt = hiddenAt)
+        )
+
+    private suspend fun edit(
+        id: String,
+        name: String = "Cable Curl",
+        muscle: String = "forearms",
+        share: Int = 50
+    ) = repository.editOwn(id, name, muscle, share)
+
+    /** Fails [call] with [T] and checks that no row changed. */
+    private suspend inline fun <reified T : Throwable> refused(call: () -> Unit) {
+        val rows = database.rows()
+        val failure = runCatching { call() }.exceptionOrNull()
+        assertTrue("$failure", failure is T)
+        assertEquals(rows, database.rows())
+    }
+
+    @Test
+    fun `an edit saves the name, muscle and share and nothing else`() = runTest {
+        own("a")
+        repository.setNote("a", "Seat 4")
+        val id = playlist()
+        playlists.addExercises(id, listOf("a"), emptyMap())
+        val before = dao.get("a")!!
+        val entries = database.playlistDao().exercises(id)
+
+        assertEquals(NameCheck.Ok("Cable Curl"), edit("a", " Cable Curl "))
+
+        assertEquals(
+            before.copy(name = "Cable Curl", muscle = "forearms", bodyWeightSharePercent = 50),
+            dao.get("a")
+        )
+        assertEquals(entries, database.playlistDao().exercises(id))
+    }
+
+    @Test
+    fun `an edit can change only the capitals of its own name`() = runTest {
+        own("a", "cable curl")
+
+        assertEquals(NameCheck.Ok("Cable Curl"), edit("a"))
+
+        assertEquals("Cable Curl", dao.get("a")!!.name)
+    }
+
+    @Test
+    fun `an edit refuses a name that is taken, blank or too long`() = runTest {
+        own("a")
+        own("b", "Cable Curl")
+        val rows = database.rows()
+
+        assertEquals(NameCheck.Taken("Cable Curl"), edit("a", "cable CURL"))
+        assertEquals(NameCheck.Blank, edit("a", " "))
+        assertEquals(NameCheck.TooLong, edit("a", "x".repeat(41)))
+        assertEquals(rows, database.rows())
+    }
+
+    @Test
+    fun `an unchanged name is accepted even if another exercise has it`() = runTest {
+        own("a", "Cable Curl")
+        own("b", "Cable Curl")
+
+        assertEquals(NameCheck.Ok("Cable Curl"), edit("a"))
+
+        assertEquals("forearms", dao.get("a")!!.muscle)
+    }
+
+    @Test
+    fun `an edit can take a deleted exercise's name`() = runTest {
+        own("a")
+        own("b", "Cable Curl", hiddenAt = 1)
+
+        assertEquals(NameCheck.Ok("Cable Curl"), edit("a"))
+    }
+
+    @Test
+    fun `an edit with a share outside 0 to 100 is refused`() = runTest {
+        own("a")
+
+        refused<IllegalArgumentException> { edit("a", share = -1) }
+        refused<IllegalArgumentException> { edit("a", share = 101) }
+    }
+
+    @Test
+    fun `editing a deleted or missing exercise changes nothing`() = runTest {
+        own("a", hiddenAt = 1)
+        val rows = database.rows()
+
+        assertNull(edit("a"))
+        assertNull(edit("none"))
+        assertEquals(rows, database.rows())
+    }
+
+    @Test
+    fun `a built-in exercise can't be edited`() = runTest {
+        exercise("a")
+
+        refused<IllegalArgumentException> { edit("a") }
+    }
+
+    @Test
+    fun `the update itself leaves built-in and deleted exercises as they are`() = runTest {
+        exercise("a")
+        own("b", hiddenAt = 1)
+        val rows = database.rows()
+
+        dao.edit("a", "Cable Curl", "forearms", 50)
+        dao.edit("b", "Cable Curl", "forearms", 50)
+
+        assertEquals(rows, database.rows())
+    }
+
+    @Test
+    fun `an edit whose update fails leaves every row as it was`() = runTest {
+        own("a")
+        database.failWhen("UPDATE OF name ON exercise")
+
+        refused<SQLiteException> { edit("a") }
+    }
+
+    @Test
+    fun `an edit whose mark fails leaves every row as it was`() = runTest {
+        own("a")
+        database.failWhen("INSERT ON sync_item")
+
+        refused<SQLiteException> { edit("a") }
+    }
 }
