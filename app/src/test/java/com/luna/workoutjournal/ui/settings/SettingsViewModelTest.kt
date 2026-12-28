@@ -143,6 +143,21 @@ class SettingsViewModelTest {
         assertEquals(135, viewModel.page.restSeconds)
     }
 
+    // A merge from the cloud changes what is saved while the page is open.
+    @Test
+    fun `what was tapped and saved gives way to a later change`() = test {
+        val viewModel = opened()
+        viewModel.setUnit(WeightUnit.LBS)
+        viewModel.longerRest()
+
+        settings.saved.emit(saved.copy(unit = WeightUnit.KG, defaultRestSeconds = 30))
+
+        assertEquals(WeightUnit.KG, viewModel.page.unit)
+        assertEquals(30, viewModel.page.restSeconds)
+        viewModel.longerRest()
+        assertEquals("setDefaultRest 45", settings.writes.last())
+    }
+
     @Test
     fun `the rest stops at both ends`() = test {
         val viewModel = opened(saved.copy(defaultRestSeconds = 600))

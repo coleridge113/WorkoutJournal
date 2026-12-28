@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F10 build | All 9 tasks done; all four checks and `assembleRelease` pass, 956 tests. Database now version 3. Release APK +1.6 MB. Two merge rules added on the user's OK: a workout the cloud holds as ended replaces a stale open or re-finished copy. Walked on `Workout_Test` (trial 1 to 6, offline cases). Local only, not pushed. Not tried: a release build (R7), a real phone, the Firebase console check. |
 | 2026-12-28 | F10 plan | Spec and plan approved, for one phone at a time. The user took every recommendation, including that signing out keeps the phone's data. Live sync between phones was left out. Nothing built. |
 | 2026-12-27 | F11 review & ship | PR #14, 747 tests. User tried it: all good. Retargeted to `main` after #13 merged. Not checked: a failed save or load on screen, TalkBack, a release build. |
 | 2026-12-27 | F09 review & ship | PR #13, 658 tests. User tried it: all good. The two review fixes were reviewed: no blockers or should-fix. Not tried: a real failed save or load, TalkBack, six-week month. `MainActivity`'s fallback to the last unit has no test. |

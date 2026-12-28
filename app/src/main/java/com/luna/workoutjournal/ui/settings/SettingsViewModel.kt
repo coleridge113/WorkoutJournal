@@ -138,7 +138,10 @@ class SettingsViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val read: Flow<Result<AppSettings>?> = attempt.flatMapLatest {
         settings.settings
-            .onEach { saved = it }
+            .onEach {
+                saved = it
+                caughtUp(it)
+            }
             .map<AppSettings, Result<AppSettings>?> { Result.success(it) }
             .catch { emit(Result.failure(it)) }
             .onStart { emit(null) }
@@ -352,8 +355,24 @@ class SettingsViewModel(
     private fun save(write: suspend () -> Unit, dropped: (Screen) -> Screen) {
         val done = queue.submit(write)
         viewModelScope.launch {
-            if (done.await().isFailure) screen.update { dropped(it).copy(saveFailed = true) }
+            if (done.await().isFailure) {
+                screen.update { dropped(it).copy(saveFailed = true) }
+            } else {
+                // Taps that ended where they began may bring no new read.
+                saved?.let(::caughtUp)
+            }
         }
+    }
+
+    /**
+     * Forgets a tapped value once it is the saved one, so that a later change from
+     * elsewhere, such as a merge, shows.
+     */
+    private fun caughtUp(read: AppSettings) = screen.update {
+        it.copy(
+            unit = it.unit.takeUnless { unit -> unit == read.unit },
+            restSeconds = it.restSeconds.takeUnless { rest -> rest == read.defaultRestSeconds }
+        )
     }
 
     fun askBodyWeight() {
