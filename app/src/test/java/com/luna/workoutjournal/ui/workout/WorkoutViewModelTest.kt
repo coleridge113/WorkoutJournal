@@ -54,8 +54,8 @@ private const val HOUR = 60 * 60 * 1_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutViewModelTest {
-    private val kgBox = WeightBox(WeightUnit.KG, WeightUnit.KG)
-    private val lbBox = WeightBox(WeightUnit.LBS, WeightUnit.KG)
+    private val kgBox = WeightBox(WeightUnit.KG, WeightUnit.KG, null)
+    private val lbBox = WeightBox(WeightUnit.LBS, WeightUnit.KG, null)
     private val bothParts = listOf(
         SetChange.TypedWeight("20", kgBox),
         SetChange.Mix,
@@ -2529,8 +2529,8 @@ class WorkoutViewModelTest {
     fun `text in a box is read as it was started, after a merge changes the unit`() = test {
         // Each box ends up as the other one, or as the main one, after the merge.
         listOf(
-            Triple(WeightBox(KG, KG), "25", Weight(45_412, 20_412)),
-            Triple(WeightBox(LBS, LBS), "50", Weight(42_680, 22_680))
+            Triple(WeightBox(KG, KG, null), "25", Weight(45_412, 20_412)),
+            Triple(WeightBox(LBS, LBS, null), "50", Weight(42_680, 22_680))
         ).forEach { (box, text, expected) ->
             val merged = if (box.shown == KG) LBS else KG
             show(mixed().copy(unit = box.shown))
@@ -2555,8 +2555,8 @@ class WorkoutViewModelTest {
     fun `text in the other box keeps its unit, after a merge makes it the main one`() = test {
         // The weight has no parts, so it belongs to the box that was the main one.
         listOf(
-            Triple(WeightBox(LBS, KG), "45", Weight(20_000)),
-            Triple(WeightBox(KG, LBS), "20", Weight(20_412))
+            Triple(WeightBox(LBS, KG, null), "45", Weight(20_000)),
+            Triple(WeightBox(KG, LBS, null), "20", Weight(20_412))
         ).forEach { (box, text, lifted) ->
             val bench = exercise("bench", lastTime = listOf(SetValues(1, lifted, 10, 0)))
             show(bench.copy(unit = box.shown))

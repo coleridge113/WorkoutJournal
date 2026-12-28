@@ -208,9 +208,9 @@ class WeightTest {
         }
     }
 
-    private fun main(shown: WeightUnit) = WeightBox(shown, shown)
+    private fun main(shown: WeightUnit) = WeightBox(shown, shown, null)
 
-    private fun added(shown: WeightUnit) = WeightBox(shown.other, shown)
+    private fun added(shown: WeightUnit) = WeightBox(shown.other, shown, null)
 
     /** 20 kg and 45 lb. */
     private val both = Weight(40_412, 20_412)
@@ -218,8 +218,8 @@ class WeightTest {
     @Test
     fun `a weight has a part in each box, one without parts all in the main one`() {
         listOf(KG, LBS).forEach { shown ->
-            assertEquals(20_000L, both.part(WeightBox(KG, shown)))
-            assertEquals(20_412L, both.part(WeightBox(LBS, shown)))
+            assertEquals(20_000L, both.part(WeightBox(KG, shown, null)))
+            assertEquals(20_412L, both.part(WeightBox(LBS, shown, null)))
             assertEquals(60_000L, Weight(60_000).part(main(shown)))
             assertEquals(0L, Weight(60_000).part(added(shown)))
             assertTrue(both.isMixed(shown))
@@ -274,7 +274,7 @@ class WeightTest {
                 parts.forEach { lb ->
                     val weight = Weight(kg + lb, lb)
                     listOf(main(shown), added(shown)).forEach { box ->
-                        val other = WeightBox(box.unit.other, shown)
+                        val other = WeightBox(box.unit.other, shown, null)
                         val changed =
                             texts.map { weight.typed(box, it)!! } +
                                 weight.heavier(box) + weight.lighter(box)!!
@@ -340,7 +340,7 @@ class WeightTest {
     fun `the limit is for the total, and the part being changed gives way`() {
         listOf(KG, LBS).forEach { shown ->
             listOf(main(shown), added(shown)).forEach { box ->
-                val other = WeightBox(box.unit.other, shown)
+                val other = WeightBox(box.unit.other, shown, null)
                 val typed = both.typed(box, "9".repeat(40))!!
                 assertEquals(1_000_000L, typed.grams)
                 assertEquals(both.part(other), typed.part(other))
@@ -385,11 +385,11 @@ class WeightTest {
 
     @Test
     fun `the hint steps the main part, or the other when the main one is 0`() {
-        assertEquals(both.heavier(main(KG)), both.stepUp(KG))
-        assertEquals(both.heavier(main(LBS)), both.stepUp(LBS))
-        assertEquals(Weight(65_000), Weight(62_500).stepUp(KG))
+        assertEquals(both.heavier(main(KG)), both.stepUp(main(KG)))
+        assertEquals(both.heavier(main(LBS)), both.stepUp(main(LBS)))
+        assertEquals(Weight(65_000), Weight(62_500).stepUp(main(KG)))
         val pounds = Weight(20_412, 20_412)
-        assertEquals(pounds.heavier(added(KG)), pounds.stepUp(KG))
+        assertEquals(pounds.heavier(added(KG)), pounds.stepUp(main(KG)))
     }
 
     @Test
@@ -401,5 +401,140 @@ class WeightTest {
         }
         assertTrue(Weight(60_000).readsAs(Weight(60_000, 0), KG))
         assertFalse(Weight(60_000).readsAs(Weight(60_000, 0), LBS))
+    }
+
+    private fun side(shown: WeightUnit, bar: Long = 20_000) = WeightBox(shown, shown, bar)
+
+    private fun otherSide(shown: WeightUnit, bar: Long = 20_000) =
+        WeightBox(shown.other, shown, bar)
+
+    @Test
+    fun `per side, a box shows one side of its part, without the bar`() {
+        assertEquals(40_000L, Weight(100_000).inBox(side(KG)))
+        assertEquals(100_000L, Weight(100_000).inBox(main(KG)))
+        val mixed = Weight(109_072, 9_072)
+        assertEquals(40_000L, mixed.inBox(side(KG)))
+        assertEquals("10", formatWeight(mixed.inBox(otherSide(KG)), LBS))
+        // The part stays whole.
+        assertEquals(100_000L, mixed.part(side(KG)))
+    }
+
+    @Test
+    fun `per side or as a total, a weight keeps its grams unless it is below the bar`() {
+        val parts = listOf(0L, 1L, 999L, 2_268L, 20_003L, 20_412L, 62_505L, 100_001L)
+        val bars = listOf(0L, 15_000L, 20_000L, 20_412L)
+        listOf(KG, LBS).forEach { shown ->
+            parts.forEach { kg ->
+                parts.forEach { lb ->
+                    listOf(Weight(kg + lb, lb), Weight(kg + lb)).forEach { weight ->
+                        bars.filter { weight.part(main(shown)) >= it }.forEach { bar ->
+                            assertEquals(weight, weight.holdingBar(bar, shown))
+                            listOf(side(shown, bar), otherSide(shown, bar)).forEach { box ->
+                                val text = formatWeight(weight.inBox(box), box.unit)
+                                assertEquals("$weight $box", weight, weight.typed(box, text))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `45 pounds per side weighs what 90 pounds does`() {
+        val total = readWeight("90", LBS)!!
+
+        assertEquals(Weight(total), null.typed(side(LBS, 0), "45"))
+        assertEquals(Weight(total, total), null.typed(otherSide(KG, 0), "45"))
+        assertEquals(Weight(total + 20_000), null.typed(side(LBS), "45"))
+    }
+
+    @Test
+    fun `a side steps by 1,25 kg or to the next multiple of 2,5 pounds, from any number`() {
+        // 40.3 a side.
+        val kilos = Weight(100_600)
+        assertEquals("41.55", formatWeight(kilos.heavier(side(KG)).inBox(side(KG)), KG))
+        assertEquals("39.05", formatWeight(kilos.lighter(side(KG))!!.inBox(side(KG)), KG))
+        // 46 a side, on a 45 lb bar.
+        val bar = readWeight("45", LBS)!!
+        val pounds = null.typed(side(LBS, bar), "46")!!
+        val up = pounds.heavier(side(LBS, bar))
+        val down = pounds.lighter(side(LBS, bar))!!
+        assertEquals("47.5", formatWeight(up.inBox(side(LBS, bar)), LBS))
+        assertEquals("45", formatWeight(down.inBox(side(LBS, bar)), LBS))
+        // Doubled before it is rounded.
+        assertEquals(bar + readWeight("95", LBS)!!, up.grams)
+        assertEquals(Weight(22_500), null.heavier(side(KG)))
+    }
+
+    @Test
+    fun `a side doesn't go below the bar, and the other box and the bar stay`() {
+        assertEquals(Weight(20_000), Weight(21_000).lighter(side(KG)))
+        assertEquals(Weight(20_000), Weight(20_000).lighter(side(KG)))
+        assertNull(null.lighter(side(KG)))
+        val mixed = Weight(109_072, 9_072)
+        assertEquals(Weight(111_572, 9_072), mixed.heavier(side(KG)))
+        assertEquals(100_000L, mixed.heavier(otherSide(KG)).part(main(KG)))
+    }
+
+    @Test
+    fun `per side, a blank box is blank, or the bar alone beside the other one`() {
+        listOf(KG, LBS).forEach { shown ->
+            assertNull(Weight(60_000).typed(side(shown), ""))
+            assertNull(null.typed(side(shown), ""))
+            assertNull(null.typed(otherSide(shown), ""))
+            assertNull(null.typed(otherSide(shown), "0"))
+            assertEquals(Weight(20_000), null.typed(side(shown), "0"))
+            assertEquals(Weight(60_000), Weight(60_000).typed(otherSide(shown), ""))
+            val alone = null.typed(otherSide(shown), "10")!!
+            assertEquals(20_000L, alone.part(main(shown)))
+            assertEquals(alone, alone.typed(side(shown), ""))
+        }
+    }
+
+    @Test
+    fun `per side, the limit is for the total, bar included`() {
+        listOf(KG, LBS).forEach { shown ->
+            assertEquals(Weight(1_000_000), null.typed(side(shown), "9".repeat(40)))
+            val other = null.typed(otherSide(shown), "9".repeat(40))!!
+            assertEquals(1_000_000L, other.grams)
+            assertEquals(20_000L, other.part(main(shown)))
+            assertEquals(Weight(1_000_000), Weight(999_900).heavier(side(shown)))
+        }
+        assertEquals(Weight(1_000_000), Weight(990_000).withBar(0, 20_000, KG))
+    }
+
+    @Test
+    fun `a weight below the bar is raised to it, the other part giving way first`() {
+        assertEquals(Weight(20_000), Weight(15_000).holdingBar(20_000, KG))
+        // Total kept.
+        assertEquals(Weight(40_412, 20_412), Weight(40_412, 30_412).holdingBar(20_000, KG))
+        // Total raised, other part used up.
+        assertEquals(Weight(20_000), Weight(14_536, 4_536).holdingBar(20_000, KG))
+        // Pounds shown: the main part is the pounds.
+        assertEquals(Weight(30_000, 20_412), Weight(30_000, 4_536).holdingBar(20_412, LBS))
+        assertEquals(Weight(0), Weight(0).holdingBar(null, KG))
+        assertEquals(Weight(0), Weight(0).holdingBar(0, KG))
+    }
+
+    @Test
+    fun `another bar keeps the plates`() {
+        assertEquals(Weight(95_000), Weight(100_000).withBar(20_000, 15_000, KG))
+        assertEquals(Weight(104_072, 9_072), Weight(109_072, 9_072).withBar(20_000, 15_000, KG))
+        assertEquals(Weight(115_000, 95_000), Weight(100_000, 80_000).withBar(0, 15_000, LBS))
+        assertEquals(Weight(80_000), Weight(100_000).withBar(20_000, 0, KG))
+    }
+
+    @Test
+    fun `no bar halves the weight`() {
+        assertEquals(30_000L, Weight(60_000).inBox(side(KG, 0)))
+        assertEquals(Weight(62_500), Weight(60_000).heavier(side(KG, 0)))
+    }
+
+    @Test
+    fun `the per-side hint steps the other box where the main one holds no plates`() {
+        assertEquals(Weight(102_500), Weight(100_000).stepUp(side(KG)))
+        val alone = Weight(29_072, 9_072)
+        assertEquals(alone.heavier(otherSide(KG)), alone.stepUp(side(KG)))
     }
 }

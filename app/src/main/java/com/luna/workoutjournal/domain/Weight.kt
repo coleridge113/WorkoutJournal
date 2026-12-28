@@ -12,6 +12,11 @@ private const val GRAMS_PER_HUNDREDTH_KG = 10L
 /** 5 lb, in the tenths that pounds are shown in. */
 private const val LB_STEP_TENTHS = 50L
 
+private const val SIDE_KG_STEP_GRAMS = 1_250L
+
+/** 2.5 lb, in tenths. */
+private const val SIDE_LB_STEP_TENTHS = 25L
+
 private const val BODY_KG_STEP_GRAMS = 500L
 private const val BODY_LB_STEP_TENTHS = 10L
 
@@ -44,9 +49,10 @@ fun weightOf(grams: Long, lbPartGrams: Long?): Weight =
 
 /**
  * The box that takes the part in [unit]. [shown] is the exercise's unit, or else
- * the app's: its box is the main one.
+ * the app's: its box is the main one. With a [barGrams] the box holds one side's
+ * plates, and the main one's part has the bar in it; without, it holds the part.
  */
-data class WeightBox(val unit: WeightUnit, val shown: WeightUnit) {
+data class WeightBox(val unit: WeightUnit, val shown: WeightUnit, val barGrams: Long?) {
     val isMain: Boolean get() = unit == shown
 }
 
@@ -63,18 +69,56 @@ fun Weight.part(box: WeightBox): Long = when {
     else -> grams - lbPartGrams
 }
 
-fun Weight.isMixed(shown: WeightUnit): Boolean = part(WeightBox(shown.other, shown)) > 0
+/** What the box shows: its part, or one side of it without the bar. */
+fun Weight.inBox(box: WeightBox): Long {
+    val part = part(box)
+    val bar = box.barGrams ?: return part
+    val plates = if (box.isMain) part - bar else part
+    return (plates.coerceAtLeast(0) + 1) / 2
+}
 
 /**
- * The weight with [grams] in one box and the other as it was. An empty box is 0;
- * the weight is blank only if the main one is emptied with nothing in the other.
- * The limit is for the total, so the part being changed gives way.
+ * The weight with its main part no lighter than the bar. The other part gives
+ * way first, so the total stays where it can. Unchanged without a bar.
+ */
+fun Weight.holdingBar(barGrams: Long?, shown: WeightUnit): Weight {
+    val main = WeightBox(shown, shown, null)
+    if (barGrams == null || part(main) >= barGrams) return this
+    return ofParts(barGrams, (grams - barGrams).coerceAtLeast(0), shown)
+}
+
+/** The same plates on another bar, within the limit for the total. */
+fun Weight.withBar(from: Long, to: Long, shown: WeightUnit): Weight {
+    val main = part(WeightBox(shown, shown, null))
+    val kept = grams - main
+    val changed = ((main - from).coerceAtLeast(0) + to)
+        .coerceAtMost((WEIGHT_GRAMS.last - kept).coerceAtLeast(0))
+    if (lbPartGrams == null) return Weight(changed)
+    return Weight(changed + kept, if (shown == WeightUnit.LBS) changed else kept)
+}
+
+private fun ofParts(main: Long, other: Long, shown: WeightUnit): Weight {
+    val lb = if (shown == WeightUnit.LBS) main else other
+    return Weight(main + other, lb.takeIf { other > 0 })
+}
+
+fun Weight.isMixed(shown: WeightUnit): Boolean = part(WeightBox(shown.other, shown, null)) > 0
+
+/**
+ * The weight with [grams] as the part in one box and the other as it was. An
+ * empty box is 0, or the bar; the weight is blank only if the main one is emptied
+ * with nothing in the other. The limit is for the total, so the part being
+ * changed gives way.
  */
 fun Weight?.withPart(box: WeightBox, grams: Long?): Weight? {
     val current = this?.part(box) ?: 0
-    val kept = this?.part(box.copy(unit = box.unit.other)) ?: 0
+    var kept = this?.part(box.copy(unit = box.unit.other)) ?: 0
+    val bar = box.barGrams ?: 0
     if (grams == null && box.isMain && kept == 0L) return null
-    val changed = (grams ?: 0).coerceAtMost((WEIGHT_GRAMS.last - kept).coerceAtLeast(0))
+    // Beside a part in the other box, the bar is under the main one.
+    if (!box.isMain) kept = maxOf(kept, bar)
+    val empty = if (box.isMain) bar else 0
+    val changed = (grams ?: empty).coerceAtMost((WEIGHT_GRAMS.last - kept).coerceAtLeast(0))
     // A blank weight holds nothing in the other box, but its main one can be typed as 0.
     if (changed == current && (this != null || !box.isMain)) return this
     val inMain = if (box.isMain) changed else kept
@@ -84,35 +128,63 @@ fun Weight?.withPart(box: WeightBox, grams: Long?): Weight? {
 }
 
 /** One step up in one box. */
-fun Weight?.heavier(box: WeightBox): Weight =
-    checkNotNull(withPart(box, heavier(this?.part(box), box.unit)))
+fun Weight?.heavier(box: WeightBox): Weight {
+    if (box.barGrams == null) {
+        return checkNotNull(withPart(box, heavier(this?.part(box), box.unit)))
+    }
+    val side = this?.inBox(box) ?: 0
+    return checkNotNull(withPart(box, box.partOf(heavierSides(side, box.unit))))
+}
 
 /** One step down in one box. A blank weight stays blank. */
-fun Weight?.lighter(box: WeightBox): Weight? =
-    this?.let { withPart(box, lighter(it.part(box), box.unit)) }
+fun Weight?.lighter(box: WeightBox): Weight? = this?.let {
+    val part = if (box.barGrams == null) {
+        lighter(it.part(box), box.unit)
+    } else {
+        box.partOf(lighterSides(it.inBox(box), box.unit))
+    }
+    withPart(box, part)
+}
+
+/** The part a box holds with [plates] on both sides of it. */
+private fun WeightBox.partOf(plates: Long): Long =
+    plates.coerceAtMost(WEIGHT_GRAMS.last) + if (isMain) barGrams ?: 0 else 0
 
 /**
- * The weight with [text] typed in one box. Text that reads the same as that part
- * of one of the [replaced] weights, or as what is there, gives those exact grams.
- * Text that is no number changes nothing.
+ * The weight with [text] typed in one box. Text that reads the same as what the
+ * box shows of one of the [replaced] weights, or of what is there, gives that
+ * exact part. Text that is no number changes nothing.
  */
 fun Weight?.typed(box: WeightBox, text: String, vararg replaced: Weight?): Weight? {
     if (text.isBlank()) return withPart(box, null)
-    val parts = (replaced.asList() + this).map { it?.part(box) }
-    val grams = readWeight(text, box.unit, *parts.toTypedArray()) ?: return this
-    return withPart(box, grams)
+    val weights = (replaced.asList() + this)
+    if (box.barGrams == null) {
+        val parts = weights.map { it?.part(box) }
+        val grams = readWeight(text, box.unit, *parts.toTypedArray()) ?: return this
+        return withPart(box, grams)
+    }
+    val typed = typedAmount(text) ?: return this
+    // A part lighter than the bar shows as 0, which is not what 0 typed here means.
+    val same = weights.filterNotNull().firstOrNull {
+        (!box.isMain || it.part(box) >= box.barGrams) && typed.reads(it.inBox(box), box.unit)
+    }
+    // Doubled before it is rounded to the gram.
+    val part = same?.part(box) ?: box.partOf(gramsOf(typed.multiply(BigDecimal(2)), box.unit))
+    return withPart(box, part)
 }
 
-/** One step up from a lifted weight: of the main part, or of the other if that is all. */
-fun Weight.stepUp(shown: WeightUnit): Weight {
-    val main = WeightBox(shown, shown)
-    val onlyOther = part(main) == 0L && isMixed(shown)
-    return heavier(if (onlyOther) WeightBox(shown.other, shown) else main)
+/**
+ * One step up from a lifted weight: of the main box, or of the other where the
+ * main one holds no plates and the weight is mixed.
+ */
+fun Weight.stepUp(main: WeightBox): Weight {
+    val onlyOther = inBox(main) == 0L && isMixed(main.shown)
+    return heavier(if (onlyOther) main.copy(unit = main.unit.other) else main)
 }
 
 /** Whether both boxes show the same for [other]. */
 fun Weight.readsAs(other: Weight, shown: WeightUnit): Boolean = WeightUnit.entries.all {
-    val box = WeightBox(it, shown)
+    val box = WeightBox(it, shown, null)
     shownAmount(part(box), it) == shownAmount(other.part(box), it)
 }
 
@@ -161,16 +233,21 @@ fun formatWeight(grams: Long, unit: WeightUnit): String = amountText(shownAmount
  * that weight back exactly, so typing what is already there changes nothing.
  */
 fun readWeight(text: String, unit: WeightUnit, vararg replaced: Long?): Long? {
+    val typed = typedAmount(text) ?: return null
+    return replaced.firstOrNull { it != null && typed.reads(it, unit) } ?: gramsOf(typed, unit)
+}
+
+private fun typedAmount(text: String): BigDecimal? {
     val trimmed = text.trim()
     if (!typedNumber.matches(trimmed)) return null
-    val typed = BigDecimal(trimmed.replace(',', '.'))
-    replaced.forEach { grams ->
-        if (grams != null &&
-            typed.compareTo(BigDecimal(amountText(shownAmount(grams, unit), unit))) == 0
-        ) {
-            return grams
-        }
-    }
+    return BigDecimal(trimmed.replace(',', '.'))
+}
+
+/** Whether this is the number [grams] shows as. */
+private fun BigDecimal.reads(grams: Long, unit: WeightUnit): Boolean =
+    compareTo(BigDecimal(formatWeight(grams, unit))) == 0
+
+private fun gramsOf(typed: BigDecimal, unit: WeightUnit): Long {
     val grams =
         when (unit) {
             WeightUnit.KG -> typed.movePointRight(3)
@@ -201,7 +278,7 @@ fun lighterBody(grams: Long?, unit: WeightUnit): Long? = grams?.let {
     stepDown(it, unit, BODY_KG_STEP_GRAMS, BODY_LB_STEP_TENTHS).coerceIn(BODY_WEIGHT_GRAMS)
 }
 
-private fun stepUp(grams: Long, unit: WeightUnit, kgStep: Long, lbStep: Long): Long = when (unit) {
+internal fun stepUp(grams: Long, unit: WeightUnit, kgStep: Long, lbStep: Long): Long = when (unit) {
     WeightUnit.KG -> shownGrams(grams) + kgStep
 
     WeightUnit.LBS -> {
@@ -210,7 +287,7 @@ private fun stepUp(grams: Long, unit: WeightUnit, kgStep: Long, lbStep: Long): L
     }
 }
 
-private fun stepDown(grams: Long, unit: WeightUnit, kgStep: Long, lbStep: Long): Long =
+internal fun stepDown(grams: Long, unit: WeightUnit, kgStep: Long, lbStep: Long): Long =
     when (unit) {
         WeightUnit.KG -> (shownGrams(grams) - kgStep).coerceAtLeast(0)
 
@@ -220,6 +297,27 @@ private fun stepDown(grams: Long, unit: WeightUnit, kgStep: Long, lbStep: Long):
             gramsOfTenths((steps - 1).coerceAtLeast(0) * lbStep)
         }
     }
+
+/** The plates of both sides, one step above a side of [grams]. */
+private fun heavierSides(grams: Long, unit: WeightUnit): Long = when (unit) {
+    WeightUnit.KG -> 2 * (shownGrams(grams) + SIDE_KG_STEP_GRAMS)
+
+    WeightUnit.LBS -> {
+        val steps = shownAmount(grams, unit) / SIDE_LB_STEP_TENTHS
+        gramsOfTenths(2 * (steps + 1) * SIDE_LB_STEP_TENTHS)
+    }
+}
+
+/** As [heavierSides], one step below, not under 0. */
+private fun lighterSides(grams: Long, unit: WeightUnit): Long = when (unit) {
+    WeightUnit.KG -> 2 * (shownGrams(grams) - SIDE_KG_STEP_GRAMS).coerceAtLeast(0)
+
+    WeightUnit.LBS -> {
+        val steps =
+            (shownAmount(grams, unit) + SIDE_LB_STEP_TENTHS - 1) / SIDE_LB_STEP_TENTHS
+        gramsOfTenths(2 * (steps - 1).coerceAtLeast(0) * SIDE_LB_STEP_TENTHS)
+    }
+}
 
 /** The grams of the number shown in kg. */
 private fun shownGrams(grams: Long): Long =

@@ -4,4 +4,4 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F21 | Weight per side, with a bar | Planned | [spec](../docs/specs/2026-12-29-per-side-weight-design.md) | [plan](../docs/plans/2026-12-29-per-side-weight.md) | Build on Sonnet: `/freya:build-plan` |
+| F21 | Weight per side, with a bar | Building | [spec](../docs/specs/2026-12-29-per-side-weight-design.md) | [plan](../docs/plans/2026-12-29-per-side-weight.md) | Build on Sonnet: `/freya:build-plan` |

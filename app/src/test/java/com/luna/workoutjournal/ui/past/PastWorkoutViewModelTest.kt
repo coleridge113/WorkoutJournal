@@ -48,8 +48,8 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PastWorkoutViewModelTest {
-    private val kgBox = WeightBox(WeightUnit.KG, WeightUnit.KG)
-    private val lbBox = WeightBox(WeightUnit.LBS, WeightUnit.KG)
+    private val kgBox = WeightBox(WeightUnit.KG, WeightUnit.KG, null)
+    private val lbBox = WeightBox(WeightUnit.LBS, WeightUnit.KG, null)
     private val bothParts = listOf(
         SetChange.TypedWeight("20", kgBox),
         SetChange.Mix,

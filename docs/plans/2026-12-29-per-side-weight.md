@@ -1,7 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-29) <<<
 Branch: `feat/per-side-weight`, from `main` at ec1e52a.
-State: plan ready (the user asked for no separate approval), nothing built.
-NEXT: task 1, write the failing tests for R3 in `WeightTest.kt`.
+State: task 1 done, all four checks pass, 1596 tests. Nothing on screen has changed. Not installed.
+NEXT: task 2, database version 7 and cloud format 5 (gets its own review).
+Noted: `stepUp` now takes the main box; the lb bars are constants.
 
 # Per-side weight plan
 Spec: [per-side weight design](../specs/2026-12-29-per-side-weight-design.md). Execution: main session, 7 tasks in order. Read the spec first; its decisions, tables and risks (R1 to R13) are not repeated here.
@@ -98,4 +99,4 @@ Done when: checks pass and the branch is ready to try. Review: no
 R3: task 1. R1, R2, R8, R9, R10: task 2 (R9's rule: 7). R13: task 3. R4, R5, R7, R11, R12: task 4 (R7 again in 6). R6: task 6. R1 again on the emulator: task 7.
 
 ## Breaks made
-None yet.
+- R3 (task 1): a per-side weight rebuilt from the typed side every time fails `WeightTest`. Undone.

@@ -72,7 +72,7 @@ fun SetPanel(
         val focus = LocalFocusManager.current
 
         WeightRow(correction, numbers, box, focus, onChange)
-        val other = WeightBox(unit.other, unit)
+        val other = WeightBox(unit.other, unit, null)
         if (correction.showsOther(unit)) {
             WeightRow(correction, numbers, other, focus, onChange)
             if (weight?.isMixed(unit) == true) {

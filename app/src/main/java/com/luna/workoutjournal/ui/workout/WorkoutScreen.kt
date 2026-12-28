@@ -650,7 +650,7 @@ private fun Dials(
                 modifier = Modifier.weight(1f)
             )
         }
-        val other = WeightBox(unit.other, unit)
+        val other = WeightBox(unit.other, unit, null)
         if (exercise.showsOther(unit)) {
             WeightDial(exercise, other, viewModel, tap, Modifier.fillMaxWidth())
             if (weight?.isMixed(unit) == true) {

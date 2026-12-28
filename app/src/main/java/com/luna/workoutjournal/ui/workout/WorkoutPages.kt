@@ -202,10 +202,10 @@ internal fun WorkoutExercise.heavierFrom(screen: Screen): Weight? {
 }
 
 /** The weight the hint offers, one step up from [from]. */
-internal fun weightAbove(from: Weight, unit: WeightUnit): Weight = from.stepUp(unit)
+internal fun weightAbove(from: Weight, unit: WeightUnit): Weight = from.stepUp(unit.mainBox)
 
 /** The box that is typed and stepped where there is one box only. */
-internal val WeightUnit.mainBox: WeightBox get() = WeightBox(this, this)
+internal val WeightUnit.mainBox: WeightBox get() = WeightBox(this, this, null)
 
 /** These numbers, with [other] exactly where the weight reads the same as it. */
 internal fun PreFill.readingAs(other: Weight?, shown: WeightUnit): PreFill {
