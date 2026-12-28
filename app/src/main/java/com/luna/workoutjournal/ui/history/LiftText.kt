@@ -13,9 +13,8 @@ import com.luna.workoutjournal.domain.LiftSession
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.amountText
 import com.luna.workoutjournal.domain.estimateAmount
-import com.luna.workoutjournal.domain.formatWeight
-import com.luna.workoutjournal.ui.components.amountString
 import com.luna.workoutjournal.ui.components.dayAndMonth
+import com.luna.workoutjournal.ui.components.markedWeight
 import com.luna.workoutjournal.ui.components.monthAndYear
 import com.luna.workoutjournal.ui.components.monthCaption
 import com.luna.workoutjournal.ui.components.workoutDate
@@ -30,8 +29,6 @@ import kotlin.math.abs
 
 /** The words the lift page is written with, so tests can write it without Android. */
 interface LiftWords : SetWords {
-    fun withUnit(number: String, unit: WeightUnit): String
-
     /** A weight on top of the body's, as "+10 kg". */
     fun added(weight: String): String
 
@@ -92,7 +89,7 @@ private fun figureText(
     unit: WeightUnit,
     words: LiftWords
 ): String {
-    val weight = words.withUnit(formatWeight(set.weight.grams, unit), unit)
+    val weight = words.withUnit(markedWeight(set.weight, unit), unit)
     return when {
         history.countsReps -> words.reps(set.reps)
         set.sharePercent == 0 -> words.weighted(weight, set.reps)
@@ -208,7 +205,7 @@ fun repsWeightText(row: BestReps, unit: WeightUnit, words: LiftWords): String {
 /** A session's sets, as Workout detail writes each, breaking only between them. */
 fun sessionSetsText(session: LiftSession, unit: WeightUnit, words: LiftWords): String =
     session.sets.joinToString(", ") {
-        setText(it.weight.grams, it.reps, it.sharePercent, unit, words).replace(' ', '\u00A0')
+        setText(it.weight, it.reps, it.sharePercent, unit, unit, words).replace(' ', '\u00A0')
     }
 
 @Composable
@@ -217,9 +214,6 @@ fun liftWords(): LiftWords = ResourceLiftWords(LocalResources.current)
 private class ResourceLiftWords(private val resources: Resources) :
     LiftWords,
     SetWords by ResourceSetWords(resources) {
-    override fun withUnit(number: String, unit: WeightUnit) =
-        resources.getString(amountString(unit), number)
-
     override fun added(weight: String) = resources.getString(R.string.lift_added, weight)
 
     override fun bodyWeight() = resources.getString(R.string.body_weight)

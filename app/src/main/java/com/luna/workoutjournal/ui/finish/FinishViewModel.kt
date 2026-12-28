@@ -66,17 +66,23 @@ sealed interface FinishUiState {
 
 /**
  * What the workout is compared with. The differences are between the numbers
- * shown, so they are worked out for the screen's unit.
+ * shown, so they are worked out for each exercise's unit.
  */
 data class SinceLast(val previousVolumeGrams: Long, val exercises: List<ResultExercise>) {
     /** The exercises that differ from last time. */
-    fun changes(unit: WeightUnit): List<ChangeRow> = exercises.mapNotNull { exercise ->
-        exerciseChange(exercise.sets, exercise.lastTimeSets, unit)
-            ?.let { ChangeRow(exercise.exerciseId, exercise.name, it) }
+    fun changes(appUnit: WeightUnit): List<ChangeRow> = exercises.mapNotNull { exercise ->
+        exerciseChange(exercise.sets, exercise.lastTimeSets, exercise.unit ?: appUnit)
+            ?.let { ChangeRow(exercise.exerciseId, exercise.name, it, exercise.unit) }
     }
 }
 
-data class ChangeRow(val exerciseId: String, val name: String, val change: ExerciseChange)
+data class ChangeRow(
+    val exerciseId: String,
+    val name: String,
+    val change: ExerciseChange,
+    /** The exercise's own, which [change] is in; null is the app's. */
+    val unit: WeightUnit? = null
+)
 
 class FinishViewModel(
     private val workoutId: String,

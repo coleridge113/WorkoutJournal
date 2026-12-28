@@ -1,7 +1,8 @@
 package com.luna.workoutjournal.ui.past
 
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
-import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.ui.components.markedWeight
 
 /** The words a set's tile is written with, so tests can write one without Android. */
 interface TileWords {
@@ -15,15 +16,29 @@ interface TileWords {
     fun blank(): String
 }
 
-/** The weight line of a tile. A share above 0 means it is added to the body's. */
-fun tileWeight(grams: Long?, sharePercent: Int?, unit: WeightUnit, words: TileWords): String =
-    when {
-        grams == null -> words.weighted(words.blank(), unit)
+/**
+ * The weight line of a tile. A share above 0 means it is added to the body's.
+ * [unit] is the exercise's own, or null for [appUnit].
+ */
+fun tileWeight(
+    weight: Weight?,
+    sharePercent: Int?,
+    unit: WeightUnit?,
+    appUnit: WeightUnit,
+    words: TileWords
+): String {
+    val shown = unit ?: appUnit
+    return when {
+        weight == null -> words.weighted(words.blank(), shown)
 
         sharePercent == null || sharePercent == 0 ->
-            words.weighted(formatWeight(grams, unit), unit)
+            words.weighted(markedWeight(weight, shown), shown)
 
-        grams == 0L -> words.body()
+        weight.grams == 0L -> words.body()
 
-        else -> words.bodyAdded(formatWeight(grams, unit))
+        else -> {
+            val number = markedWeight(weight, shown)
+            words.bodyAdded(if (shown == appUnit) number else words.weighted(number, shown))
+        }
     }
+}

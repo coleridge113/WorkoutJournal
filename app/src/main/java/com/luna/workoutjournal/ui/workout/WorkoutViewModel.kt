@@ -401,7 +401,7 @@ class WorkoutViewModel(
         if (saving || screen.value.ending || screen.value.left) return
         val exercise = selectedExercise() ?: return
         val set = exercise.logged().firstOrNull { it.id == setId } ?: return
-        val correction = set.toCorrection()
+        val correction = set.toCorrection(exercise.unit)
         screen.update { it.copy(correction = correction, saveFailed = false) }
     }
 

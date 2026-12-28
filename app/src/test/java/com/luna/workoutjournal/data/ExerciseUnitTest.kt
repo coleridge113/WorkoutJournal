@@ -6,7 +6,9 @@ import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import java.time.LocalDate
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -104,27 +106,28 @@ class ExerciseUnitTest : WorkoutRepositoryFixture() {
     }
 
     @Test
-    fun `an open workout and a playlist are read again after a change`() = test {
+    fun `every screen's read is read again after a change`() = test {
+        bench(40_000)
+        later()
+        val finished = workouts.finishedSets().first().workoutId
         val workout = started()
-        val open = Channel<WeightUnit?>(Channel.UNLIMITED)
-        val listed = Channel<WeightUnit?>(Channel.UNLIMITED)
-        val collecting = listOf(
-            launch {
-                repository.workout(workout).collect { open.send(it!!.exercises.single().unit) }
-            },
-            launch {
-                playlists.playlist("pull").collect { listed.send(it!!.exercises.single().unit) }
-            }
+        val reads: List<Flow<WeightUnit?>> = listOf(
+            repository.workout(workout).map { it!!.exercises.single().unit },
+            playlists.playlist("pull").map { it!!.exercises.single().unit },
+            past.workout(finished).map { it!!.exercises.single().unit },
+            results.lifts.map { it.single().unit },
+            results.lift("bench").map { it!!.unit }
         )
+        val seen = reads.map { Channel<WeightUnit?>(Channel.UNLIMITED) }
+        val collecting = reads.zip(seen).map { (read, into) ->
+            launch { read.collect { into.send(it) } }
+        }
 
-        assertEquals(null, open.receive())
-        assertEquals(null, listed.receive())
+        seen.forEach { assertEquals(null, it.receive()) }
         exercises.setUnit("bench", WeightUnit.LBS)
-        assertEquals(WeightUnit.LBS, open.receive())
-        assertEquals(WeightUnit.LBS, listed.receive())
+        seen.forEach { assertEquals(WeightUnit.LBS, it.receive()) }
         exercises.setUnit("bench", null)
-        assertEquals(null, open.receive())
-        assertEquals(null, listed.receive())
+        seen.forEach { assertEquals(null, it.receive()) }
 
         collecting.forEach { it.cancel() }
     }

@@ -287,7 +287,8 @@ internal fun shown(
         warmUps = exercise.warmUps,
         warmUp = warmUp,
         note = exercise.note,
-        heavierFrom = exercise.heavierFrom(screen)
+        heavierFrom = exercise.heavierFrom(screen),
+        unit = exercise.unit
     )
 }
 

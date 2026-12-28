@@ -16,6 +16,7 @@ import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private val words = object : LiftWords, SetWords by FakeSetWords {
@@ -243,5 +244,26 @@ class LiftTextTest {
         )
 
         assertFalse(", ." in chartLabel(crossed, KG, today, words))
+    }
+
+    @Test
+    fun `a mixed set is marked in the best set, a tapped point and the sessions`() {
+        val mixed = LiftHistorySet(Weight(40_412, 20_412), 5, 70_000, 0)
+        val session = session("2026-12-23", mixed)
+        val history = history(session)
+
+        assertEquals("40.41* kg × 5", bestSetText(history, KG, words))
+        assertEquals("89.1* lb × 5", bestSetText(history, LBS, words))
+        assertTrue(pointText(history, session, KG, today, words).contains("40.41* kg × 5"))
+        assertEquals("40.41*\u00A0×\u00A05", sessionSetsText(session, KG, words))
+    }
+
+    @Test
+    fun `estimates and best reps have no mark`() {
+        val mixed = LiftHistorySet(Weight(40_412, 20_412), 5, 70_000, 0)
+        val history = history(session("2026-12-23", mixed))
+
+        assertFalse(estimateText(history, KG, words)!!.contains('*'))
+        assertEquals("40.41 kg", repsWeightText(history.bestReps(KG).single(), KG, words))
     }
 }

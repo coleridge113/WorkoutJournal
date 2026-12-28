@@ -236,4 +236,13 @@ class FinishViewModelTest {
     fun `a missing workout`() {
         assertEquals(FinishUiState.Gone, state())
     }
+
+    @Test
+    fun `an exercise with its own unit is compared and written in it`() {
+        val exercises = finished().exercises.map { it.copy(unit = WeightUnit.LBS) }
+        results.finished = finished().copy(exercises = exercises)
+
+        val row = ChangeRow("row", "Barbell row", ExerciseChange.Weight(55), WeightUnit.LBS)
+        assertEquals(listOf(row), page().sinceLast!!.changes(WeightUnit.KG))
+    }
 }

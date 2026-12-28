@@ -46,11 +46,12 @@ fun planText(plan: Plan, sharePercent: Int?, unit: WeightUnit, words: PlanWords)
     }
 }
 
+/** [unit] is the exercise's own, or null for the app's. */
 @Composable
-fun planText(plan: Plan, sharePercent: Int?): String = planText(
+fun planText(plan: Plan, sharePercent: Int?, unit: WeightUnit?): String = planText(
     plan,
     sharePercent,
-    LocalWeightUnit.current,
+    unit ?: LocalWeightUnit.current,
     ResourcePlanWords(LocalResources.current)
 )
 

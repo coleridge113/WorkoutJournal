@@ -290,7 +290,8 @@ class FillInViewModel(
                 sharePercent = exercise.sharePercent ?: 0,
                 weight = weight,
                 reps = reps,
-                loggedWeight = weight
+                loggedWeight = weight,
+                unit = exercise.unit
             )
         val panel = SetEdit(exercise.exerciseId, exercise.name, index, correction)
         screen.update { it.copy(panel = panel) }

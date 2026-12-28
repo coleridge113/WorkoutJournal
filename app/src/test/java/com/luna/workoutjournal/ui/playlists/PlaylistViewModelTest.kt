@@ -714,4 +714,40 @@ class PlaylistViewModelTest {
         assertEquals(true, viewModel.state.note?.failed)
         assertEquals("Wide", viewModel.state.panel?.note)
     }
+
+    @Test
+    fun `the unit is saved for the panel's exercise, and set back`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+
+        viewModel.setUnit(LBS)
+        viewModel.setUnit(null)
+
+        assertEquals(listOf("face-pull" to LBS, "face-pull" to null), exercises.units)
+        assertFalse(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `a unit that can't be saved says so`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+        exercises.failing = true
+
+        viewModel.setUnit(LBS)
+
+        assertTrue(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `a weight being typed is saved, in its own unit, when the unit changes`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+        viewModel.startTyping(PlanField.Weight, KG)
+        viewModel.typed("40")
+
+        viewModel.setUnit(LBS)
+
+        assertEquals(40_000L, playlists.plans.single().weightGrams)
+        assertEquals(40_000L, viewModel.draft.weightGrams)
+    }
 }

@@ -281,6 +281,14 @@ class PlaylistViewModel(
         save({ exercises.setShare(id, percent) })
     }
 
+    /** Null is the app's. A weight being typed is saved first, read in the old one. */
+    fun setUnit(unit: WeightUnit?) {
+        commitTyped()
+        val id = screen.value.openId ?: return
+        screen.update { it.copy(saveFailed = false) }
+        save({ exercises.setUnit(id, unit) })
+    }
+
     fun editNote() {
         commitTyped()
         val id = screen.value.openId ?: return

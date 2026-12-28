@@ -49,7 +49,7 @@ fun SetPanel(
     val weight = correction.weight
     val reps = correction.reps
     val numbers = PreFill(weight, reps)
-    val unit = LocalWeightUnit.current
+    val unit = correction.unit ?: LocalWeightUnit.current
     val box = unit.mainBox
     AppSheet(
         title = stringResource(

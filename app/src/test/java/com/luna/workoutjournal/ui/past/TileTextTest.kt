@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui.past
 
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
@@ -20,7 +21,7 @@ class TileTextTest {
         }
 
     private fun text(grams: Long?, share: Int?, unit: WeightUnit = KG) =
-        tileWeight(grams, share, unit, words)
+        tileWeight(grams?.let(::Weight), share, null, unit, words)
 
     @Test
     fun `a weight with its unit`() {
@@ -40,5 +41,24 @@ class TileTextTest {
         assertEquals("Body", text(0, 100))
         assertEquals("Body + 10", text(10_000, 65))
         assertEquals("Body + 22", text(10_000, 65, LBS))
+    }
+
+    @Test
+    fun `a mixed weight is marked, in the exercise's unit`() {
+        val both = Weight(40_412, 20_412)
+
+        assertEquals("40.41* kg", tileWeight(both, 0, null, KG, words))
+        assertEquals("89.1* lb", tileWeight(both, 0, LBS, KG, words))
+        assertEquals("Body + 40.41*", tileWeight(both, 100, null, KG, words))
+    }
+
+    @Test
+    fun `an exercise's own unit is used, and named beside added weight`() {
+        val plain = Weight(61_235)
+
+        assertEquals("135 lb", tileWeight(plain, 0, LBS, KG, words))
+        assertEquals("– lb", tileWeight(null, 0, LBS, KG, words))
+        assertEquals("Body + 135 lb", tileWeight(plain, 100, LBS, KG, words))
+        assertEquals("Body + 135", tileWeight(plain, 100, LBS, LBS, words))
     }
 }

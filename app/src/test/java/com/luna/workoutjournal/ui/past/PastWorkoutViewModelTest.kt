@@ -10,6 +10,7 @@ import com.luna.workoutjournal.domain.SetBasis
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
 import com.luna.workoutjournal.domain.WorkoutSet
@@ -1129,5 +1130,16 @@ class PastWorkoutViewModelTest {
 
             assertNull(viewModel.panel.weight)
         }
+    }
+
+    @Test
+    fun `an exercise's own unit goes to the panel of a set and of a missed one`() = test {
+        val viewModel = opened(workout(bench.copy(unit = WeightUnit.LBS)))
+
+        viewModel.openSet("b1")
+        assertEquals(WeightUnit.LBS, viewModel.uiState.value.panel!!.unit)
+        viewModel.closePanel()
+        viewModel.addSet("bench")
+        assertEquals(WeightUnit.LBS, viewModel.uiState.value.panel!!.unit)
     }
 }

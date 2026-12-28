@@ -33,7 +33,7 @@ private fun valueText(lift: LiftTrend): String {
     if (lift.countsReps) {
         return pluralStringResource(R.plurals.lift_reps, latest.toInt(), latest.toInt())
     }
-    val weight = withUnit(amountText(latest, LocalWeightUnit.current))
+    val weight = withUnit(amountText(latest, lift.unit ?: LocalWeightUnit.current), lift.unit)
     return if (lift.addedToBodyWeight) stringResource(R.string.lift_added, weight) else weight
 }
 
@@ -55,7 +55,7 @@ private fun changeText(lift: LiftTrend): String {
 
         else -> stringResource(
             if (change > 0) R.string.lift_up else R.string.lift_down,
-            withUnit(amountText(size, LocalWeightUnit.current))
+            withUnit(amountText(size, lift.unit ?: LocalWeightUnit.current), lift.unit)
         )
     }
 }
@@ -64,7 +64,7 @@ private fun changeText(lift: LiftTrend): String {
 @Composable
 internal fun LiftRow(trend: LiftTrend, onClick: () -> Unit, modifier: Modifier = Modifier) {
     // As shown, so the value, the change and the line agree.
-    val lift = trend.shownIn(LocalWeightUnit.current)
+    val lift = trend.shownIn(trend.unit ?: LocalWeightUnit.current)
     val value = valueText(lift)
     val change = changeText(lift)
     val sessions = lift.values.size

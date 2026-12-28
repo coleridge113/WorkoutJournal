@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.ExerciseChange
 import com.luna.workoutjournal.domain.ResultLine
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.amountText
 import com.luna.workoutjournal.domain.volumeDifference
 import com.luna.workoutjournal.domain.volumeText
@@ -192,12 +193,16 @@ private fun Changes(playlistName: String, volumeGrams: Long, sinceLast: SinceLas
             value = if (total == 0L) {
                 stringResource(R.string.same)
             } else {
-                stringResource(R.string.change_amount, sign(total), withUnit(wholeText(abs(total))))
+                stringResource(
+                    R.string.change_amount,
+                    sign(total),
+                    withUnit(wholeText(abs(total)), null)
+                )
             }
         )
         sinceLast.changes(unit).forEach {
             HorizontalDivider()
-            ChangeLine(it.name, changeText(it.change))
+            ChangeLine(it.name, changeText(it.change, it.unit))
         }
     }
 }
@@ -221,11 +226,11 @@ private fun ChangeLine(name: String, value: String) {
 private fun sign(change: Long) = if (change < 0) "−" else "+"
 
 @Composable
-private fun changeText(change: ExerciseChange): String = when (change) {
+private fun changeText(change: ExerciseChange, unit: WeightUnit?): String = when (change) {
     is ExerciseChange.Weight -> stringResource(
         R.string.change_amount,
         sign(change.amount),
-        withUnit(amountText(abs(change.amount), LocalWeightUnit.current))
+        withUnit(amountText(abs(change.amount), unit ?: LocalWeightUnit.current), unit)
     )
 
     is ExerciseChange.Reps -> pluralStringResource(

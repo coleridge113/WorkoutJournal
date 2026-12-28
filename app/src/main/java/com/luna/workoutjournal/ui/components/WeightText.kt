@@ -11,21 +11,27 @@ import com.luna.workoutjournal.domain.volumeText
 
 // The one place that picks between a kg string and its pound twin.
 
+// [unit] is the exercise's own, or null for the app's. It has no default, so each
+// caller says which.
+
 /** A weight with its unit, as "62.5 kg" or "137.8 lb". */
 @Composable
-fun weightWithUnit(grams: Long): String = withUnit(formatWeight(grams, LocalWeightUnit.current))
+fun weightWithUnit(grams: Long, unit: WeightUnit?): String =
+    withUnit(formatWeight(grams, unit ?: LocalWeightUnit.current), unit)
 
 /** A volume with its unit, as "6,830 kg". */
 @Composable
-fun volumeWithUnit(grams: Long): String = withUnit(volumeText(grams, LocalWeightUnit.current))
+fun volumeWithUnit(grams: Long): String = withUnit(volumeText(grams, LocalWeightUnit.current), null)
 
 /** A distance still to lift with its unit. */
 @Composable
-fun distanceWithUnit(grams: Long): String = withUnit(distanceText(grams, LocalWeightUnit.current))
+fun distanceWithUnit(grams: Long): String =
+    withUnit(distanceText(grams, LocalWeightUnit.current), null)
 
 /** A number already written, followed by the unit. */
 @Composable
-fun withUnit(number: String): String = stringResource(amountString(LocalWeightUnit.current), number)
+fun withUnit(number: String, unit: WeightUnit?): String =
+    stringResource(amountString(unit ?: LocalWeightUnit.current), number)
 
 @StringRes
 fun amountString(unit: WeightUnit): Int = unit.pick(R.string.amount_kg, R.string.amount_lb)

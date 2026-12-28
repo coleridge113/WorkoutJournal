@@ -71,7 +71,9 @@ data class Correction(
     /** What it is saved as, which its title goes by. */
     val savedAsWarmUp: Boolean = false,
     /** The switch: what it is to be saved as. */
-    val warmUp: Boolean = false
+    val warmUp: Boolean = false,
+    /** The exercise's own when the panel opened; null is the app's. */
+    val unit: WeightUnit? = null
 ) {
     /** The weight to save: a blank one is nothing added to the body's. */
     val savedWeight: Weight? get() = weight ?: Weight(0).takeIf { sharePercent > 0 }
@@ -116,7 +118,7 @@ sealed interface SetChange {
 }
 
 /** A saved set's numbers, as a correction of it starts. */
-internal fun WorkoutSet.toCorrection() = Correction(
+internal fun WorkoutSet.toCorrection(unit: WeightUnit?) = Correction(
     setId = id,
     setNumber = setNumber,
     sharePercent = sharePercent,
@@ -124,7 +126,8 @@ internal fun WorkoutSet.toCorrection() = Correction(
     reps = reps,
     loggedWeight = weight,
     savedAsWarmUp = isWarmUp,
-    warmUp = isWarmUp
+    warmUp = isWarmUp,
+    unit = unit
 )
 
 data class WorkoutPage(
@@ -177,7 +180,9 @@ data class ShownExercise(
     val warmUp: Boolean = false,
     val note: String? = null,
     /** The weight the "go heavier" hint steps up from; null hides the line. */
-    val heavierFrom: Weight? = null
+    val heavierFrom: Weight? = null,
+    /** The exercise's own; null is the app's. */
+    val unit: WeightUnit? = null
 ) {
     val countsBodyWeight: Boolean get() = shareCounts(sharePercent)
 }

@@ -74,6 +74,7 @@ import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.amountString
 import com.luna.workoutjournal.ui.components.dayBodyWeightLabel
+import com.luna.workoutjournal.ui.components.spokenWeight
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.weightWithUnit
@@ -327,17 +328,23 @@ private fun Tile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val unit = LocalWeightUnit.current
     val weight =
         tileWeight(
-            set.weight?.grams,
+            set.weight,
             exercise.sharePercent,
-            unit,
+            exercise.unit,
+            LocalWeightUnit.current,
             ResourceTileWords(LocalResources.current)
         )
     val reps = pluralStringResource(R.plurals.lift_reps, set.reps, set.reps)
     val label =
-        stringResource(R.string.past_tile_label, exercise.name, index + 1, weight, set.reps)
+        stringResource(
+            R.string.past_tile_label,
+            exercise.name,
+            index + 1,
+            spokenWeight(weight),
+            set.reps
+        )
     val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = modifier
@@ -402,7 +409,7 @@ private fun BodyWeightRow(grams: Long?, onClick: () -> Unit) {
             color = TextSecondary
         )
         Text(
-            text = grams?.let { weightWithUnit(it) } ?: stringResource(R.string.not_set),
+            text = grams?.let { weightWithUnit(it, null) } ?: stringResource(R.string.not_set),
             style = MaterialTheme.typography.titleMedium.copy(
                 fontSize = 14.sp,
                 lineHeight = 20.sp

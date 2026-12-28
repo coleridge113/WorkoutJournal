@@ -2296,4 +2296,14 @@ class WorkoutViewModelTest {
             workouts.writes
         )
     }
+
+    @Test
+    fun `an exercise's own unit is shown, and goes to the panel of its set`() = test {
+        show(bench.logged(set(1, 60_000, 10)).copy(unit = LBS))
+        val viewModel = opened()
+
+        assertEquals(LBS, viewModel.shown.unit)
+        viewModel.openCorrection("set1")
+        assertEquals(LBS, viewModel.state.correction!!.unit)
+    }
 }

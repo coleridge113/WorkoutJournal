@@ -15,6 +15,7 @@ import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.SaveState
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
 import com.luna.workoutjournal.ui.navigation.FillInKey
@@ -648,5 +649,15 @@ class FillInViewModelTest {
         val again = opened(saved.restored())
 
         assertEquals(listOf(DraftSet(both, 8)), again.exercise("row").sets)
+    }
+
+    @Test
+    fun `an exercise's own unit goes to the panel of a tile`() = test {
+        results.filledIn = filled(bench.copy(unit = WeightUnit.LBS))
+        val viewModel = opened()
+
+        viewModel.openSet("bench", 0)
+
+        assertEquals(WeightUnit.LBS, viewModel.state.panel!!.correction.unit)
     }
 }

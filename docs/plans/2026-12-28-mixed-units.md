@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/mixed-units`, from `feat/own-exercise-edit` (F14, PR #27, not merged). Not pushed.
-State: tasks 1 to 4 done (`ExerciseRepository.setUnit`; every read gives the exercise's `unit`, nothing shows it yet). All four checks pass.
-NEXT: review of task 4, then task 5, showing it.
+State: tasks 1 to 5 done (marks, each exercise's unit shown and typed in the main box, the panel's unit choice). All four checks pass.
+NEXT: task 6, typing both parts in the set panel.
 
 # Mixed units plan
 Spec: [mixed units design](../specs/2026-12-28-mixed-units-design.md). Execution: main session, 8 tasks in order. Read the spec first; its decisions, two path tables and risks (R1 to R16) are not repeated here.
