@@ -109,6 +109,7 @@ class SyncMergerTest {
     private val reader = DocumentReader(database, seeder)
     private val cloud = FakeCloudStore()
     private val memory = FakeSyncMemory()
+    private val logged = mutableListOf<String>()
     private var uid: String? = "ana"
 
     /** Run after the server has answered and before the merge hears of it. */
@@ -118,7 +119,7 @@ class SyncMergerTest {
             override suspend fun readAll(uid: String) = cloud.readAll(uid).also { during() }
         }
     private val merger =
-        SyncMerger(database, reader, seeder, store, { uid }, memory) {
+        SyncMerger(database, reader, seeder, store, { uid }, memory, logged::add) {
             Instant.ofEpochMilli(NOW)
         }
 
@@ -730,6 +731,7 @@ class SyncMergerTest {
         cloud.put("ana", whole.copy(fields = whole.fields - "name"))
 
         stops(MergeResult.Failed)
+        assertEquals(listOf("Can't read PLAYLIST broken: name"), logged)
     }
 
     @Test
@@ -757,6 +759,8 @@ class SyncMergerTest {
 
         cloud.failure = IllegalStateException("permission denied")
         stops(MergeResult.Failed)
+        // The class only: a message could hold what was saved.
+        assertEquals(listOf("Merge failed: IllegalStateException"), logged)
     }
 
     @Test

@@ -32,6 +32,7 @@ class SyncMerger(
     private val cloud: CloudStore,
     private val account: SignedInAccount,
     private val memory: SyncMemory,
+    private val log: SyncLog = SyncLog {},
     private val now: () -> Instant
 ) {
     private val merging = Mutex()
@@ -61,7 +62,8 @@ class SyncMerger(
             throw e
         } catch (_: CloudUnreachableException) {
             MergeResult.Offline
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            log.error("Merge failed: ${e.javaClass.simpleName}")
             MergeResult.Failed
         }
     }
@@ -74,12 +76,19 @@ class SyncMerger(
         // Read now, so the transaction below doesn't wait for the file.
         seeder.bundledShares()
 
-        val parsed =
+        val documents =
             cloud.readAll(uid)
                 .filter { it.kind != SyncKind.SETTINGS || it.id == SETTINGS_SYNC_ID }
-                .map(::parse)
+        val parsed = documents.map(::parse)
         if (Parsed.Newer in parsed) return MergeResult.NeedsUpdate
-        if (parsed.any { it is Parsed.Failed }) return MergeResult.Failed
+        val bad = documents.zip(parsed).filter { it.second is Parsed.Failed }
+        if (bad.isNotEmpty()) {
+            for ((document, result) in bad) {
+                val field = (result as Parsed.Failed).field
+                log.error("Can't read ${document.kind} ${document.id}: $field")
+            }
+            return MergeResult.Failed
+        }
         val items = parsed.map { (it as Parsed.Item).item }
 
         return accounts.withLock {

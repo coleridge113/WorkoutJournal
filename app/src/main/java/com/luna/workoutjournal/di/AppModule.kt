@@ -1,6 +1,7 @@
 package com.luna.workoutjournal.di
 
 import android.os.SystemClock
+import android.util.Log
 import com.luna.workoutjournal.data.AccountRepository
 import com.luna.workoutjournal.data.AccountSettings
 import com.luna.workoutjournal.data.AccountSignIn
@@ -21,6 +22,7 @@ import com.luna.workoutjournal.data.cloud.AccountService
 import com.luna.workoutjournal.data.cloud.CloudStore
 import com.luna.workoutjournal.data.cloud.DocumentReader
 import com.luna.workoutjournal.data.cloud.SignedInAccount
+import com.luna.workoutjournal.data.cloud.SyncLog
 import com.luna.workoutjournal.data.cloud.SyncMemory
 import com.luna.workoutjournal.data.cloud.SyncMerger
 import com.luna.workoutjournal.data.cloud.Uploader
@@ -87,8 +89,9 @@ fun appModule(
         )
     }
     single { DocumentReader(get(), get()) }
-    single { Uploader(get<AppDatabase>().syncDao(), get(), get(), get(), get(), get()) }
-    single { SyncMerger(get(), get(), get(), get(), get(), get(), now = Instant::now) }
+    single<SyncLog> { SyncLog { Log.e("Sync", it) } }
+    single { Uploader(get<AppDatabase>().syncDao(), get(), get(), get(), get(), get(), get()) }
+    single { SyncMerger(get(), get(), get(), get(), get(), get(), get(), now = Instant::now) }
     // Lives as long as the app: for work that must finish after its screen is gone.
     single { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     single { openDatabase() }

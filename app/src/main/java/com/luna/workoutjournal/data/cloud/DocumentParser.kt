@@ -15,8 +15,12 @@ import java.time.format.DateTimeParseException
 
 /**
  * Fields this app doesn't know are ignored. A field added later has to be read
- * as optional, because documents already in the cloud don't have it. If an older
- * app mustn't write over it, raise [DOCUMENT_FORMAT] too.
+ * as optional, because documents already in the cloud don't have it.
+ *
+ * An older app that edits an item replaces its whole document, so the new field
+ * is lost. Raising [DOCUMENT_FORMAT] only stops an older app at its next merge:
+ * one already merged still writes over newer documents, as nothing checks the
+ * cloud's format before a send.
  */
 fun parse(document: CloudDocument): Parsed = try {
     val fields = Fields(document.fields)

@@ -31,6 +31,7 @@ class UploaderTest {
     private var uid: String? = "ana"
     private var account = SignedInAccount { uid }
     private val scopes = mutableListOf<CoroutineScope>()
+    private val logged = mutableListOf<String>()
 
     @After
     fun close() {
@@ -47,7 +48,7 @@ class UploaderTest {
     /** An uploader as the app starts one. */
     private fun TestScope.started(cloud: CloudStore = this@UploaderTest.cloud): Uploader {
         val scope = CoroutineScope(dispatcher).also(scopes::add)
-        val uploader = Uploader(sync, reader, cloud, account, memory, scope)
+        val uploader = Uploader(sync, reader, cloud, account, memory, scope, logged::add)
         uploader.start()
         settle()
         return uploader
@@ -174,6 +175,7 @@ class UploaderTest {
         assertEquals(setOf("pull"), pending())
         assertEquals(listOf("pull"), sentIds)
         assertTrue(uploader.refused.value)
+        assertEquals(listOf("Upload refused: PLAYLIST pull"), logged)
         // Writes to the table that aren't a change to it don't retry it either.
         change("push")
         accept(cloud.sent.last())

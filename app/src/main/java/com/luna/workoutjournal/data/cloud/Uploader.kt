@@ -31,7 +31,8 @@ class Uploader(
     private val cloud: CloudStore,
     private val account: SignedInAccount,
     private val memory: SyncMemory,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val log: SyncLog = SyncLog {}
 ) {
     private data class Item(val uid: String, val kind: SyncKind, val id: String)
 
@@ -84,7 +85,8 @@ class Uploader(
                 sync.pending()
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                log.error("Can't read what is pending: ${e.javaClass.simpleName}")
                 // The next trigger reads it again.
                 return
             }
@@ -108,7 +110,8 @@ class Uploader(
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            log.error("Upload failed: ${mark.kind} ${mark.itemId}: ${e.javaClass.simpleName}")
             onTheWay.remove(item)
             refuse(item, mark.changedAt)
         }
@@ -123,11 +126,13 @@ class Uploader(
                     sync.confirm(item.kind, item.id, changedAt)
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    log.error("Can't confirm ${item.kind} ${item.id}: ${e.javaClass.simpleName}")
                     // Still pending, so the next trigger sends it again.
                 }
             }
         } else {
+            log.error("Upload refused: ${item.kind} ${item.id}")
             refuse(item, changedAt)
         }
         // Only now: until the mark is cleared, a pass would send it again.
