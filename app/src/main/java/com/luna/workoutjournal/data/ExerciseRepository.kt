@@ -3,9 +3,11 @@ package com.luna.workoutjournal.data
 import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.ExerciseEntity
+import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.checkName
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -27,10 +29,12 @@ interface ExerciseRepository {
 
 class RoomExerciseRepository(
     private val database: AppDatabase,
-    private val seeder: ExerciseSeeder
+    private val seeder: ExerciseSeeder,
+    private val now: () -> Instant
 ) : ExerciseRepository {
     private val dao = database.exerciseDao()
     private val playlistDao = database.playlistDao()
+    private val sync = database.syncDao()
 
     override val exercises: Flow<List<Exercise>>
         get() = dao.visible().map { entities -> entities.map { it.toExercise() } }
@@ -56,6 +60,7 @@ class RoomExerciseRepository(
                             isCustom = true
                         )
                     )
+                    mark(id)
                     CreateResult.Created(id)
                 }
 
@@ -66,8 +71,16 @@ class RoomExerciseRepository(
 
     override suspend fun setShare(exerciseId: String, percent: Int) {
         requireShare(percent)
-        dao.setShare(exerciseId, percent)
+        database.withWriteTransaction {
+            val before = dao.get(exerciseId)
+            dao.setShare(exerciseId, percent)
+            if (before != null && before.bodyWeightSharePercent != percent) mark(exerciseId)
+        }
     }
+
+    /** Only inside a write transaction. */
+    private suspend fun mark(exerciseId: String) =
+        sync.mark(SyncKind.EXERCISE, exerciseId, now().toEpochMilli())
 }
 
 private fun ExerciseEntity.toExercise() =

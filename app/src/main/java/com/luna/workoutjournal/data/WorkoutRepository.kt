@@ -5,7 +5,9 @@ import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
+import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
 import com.luna.workoutjournal.data.db.SettingsEntity
+import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
@@ -120,6 +122,7 @@ class RoomWorkoutRepository(
 ) : WorkoutRepository {
     private val workouts = database.workoutDao()
     private val settings = database.settingsDao()
+    private val sync = database.syncDao()
 
     override val openWorkout: Flow<OpenWorkout?> get() = workouts.openSummary()
 
@@ -307,7 +310,8 @@ class RoomWorkoutRepository(
         database.exerciseDao().appendNew(
             workouts.exercises(workoutId).map { ListEntry(it.exerciseId, it.position) },
             exerciseIds,
-            shares
+            shares,
+            { mark(SyncKind.EXERCISE, it) }
         ) { added, start ->
             val plan = Plan()
             added.forEachIndexed { index, exerciseId ->
@@ -341,7 +345,9 @@ class RoomWorkoutRepository(
         val split = swapSplit(old.plannedSets, logged)
         // The shares are asked last, so that a refused swap saves none.
         if (split.given == 0 ||
-            !database.exerciseDao().saveAnsweredShares(listOf(newId), shares)
+            !database.exerciseDao().saveAnsweredShares(listOf(newId), shares) {
+                mark(SyncKind.EXERCISE, it)
+            }
         ) {
             return@withWriteTransaction false
         }
@@ -383,8 +389,10 @@ class RoomWorkoutRepository(
     override suspend fun setBodyWeight(grams: Long) {
         require(grams in BODY_WEIGHT_GRAMS) { "A body weight is 20 to 300 kg" }
         database.withWriteTransaction {
+            val before = settings.get()?.bodyWeightGrams
             settings.updateBodyWeight(grams)
             workouts.setOpenBodyWeight(grams)
+            if (before != grams) mark(SyncKind.SETTINGS, SETTINGS_SYNC_ID)
         }
     }
 
@@ -424,6 +432,7 @@ class RoomWorkoutRepository(
                 level = rating.level
             )
         )
+        mark(SyncKind.WORKOUT, workout.id)
         moveRotationOn(workout.playlistId)
         return FinishResult.Finished(volume, rating)
     }
@@ -432,8 +441,15 @@ class RoomWorkoutRepository(
         val items = database.rotationDao().items().map { RotationItem(it.id, it.playlistId) }
         val nextId = settings.get()?.nextRotationItemId
         val movedTo = nextAfterFinish(items, nextId, finishedPlaylistId)
-        if (movedTo != nextId) settings.moveMarker(movedTo)
+        if (movedTo != nextId) {
+            settings.moveMarker(movedTo)
+            mark(SyncKind.SETTINGS, SETTINGS_SYNC_ID)
+        }
     }
+
+    /** Only inside a write transaction. */
+    private suspend fun mark(kind: SyncKind, itemId: String) =
+        sync.mark(kind, itemId, now().toEpochMilli())
 
     private suspend fun openWorkoutWith(workoutId: String) =
         workouts.get(workoutId)?.takeIf { it.finishedAt == null }

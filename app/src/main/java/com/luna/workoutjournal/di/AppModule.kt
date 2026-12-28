@@ -58,11 +58,11 @@ fun appModule(
     single { openDatabase() }
     single { Today(LocalDate::now) }
     single { ExerciseSeeder(get(), readList = readExerciseList) }
-    single<ExerciseRepository> { RoomExerciseRepository(get(), get()) }
+    single<ExerciseRepository> { RoomExerciseRepository(get(), get(), now = Instant::now) }
     single<PlaylistRepository> { RoomPlaylistRepository(get(), get(), now = Instant::now) }
     single { PlanSaver(get(), get()) }
     single { HomeSource(get(), get(), get(), get(), get()) }
-    single<SettingsRepository> { RoomSettingsRepository(get()) }
+    single<SettingsRepository> { RoomSettingsRepository(get(), now = Instant::now) }
     viewModel { LaunchViewModel(get(), get(), get()) }
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get(), get()) }
@@ -95,7 +95,7 @@ fun appModule(
     single { WorkoutQueue(get()) }
     viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get()) }
     single<ResultRepository> { RoomResultRepository(get()) }
-    single<PastWorkoutRepository> { RoomPastWorkoutRepository(get()) }
+    single<PastWorkoutRepository> { RoomPastWorkoutRepository(get(), now = Instant::now) }
     single<WorkoutRepository> {
         // The zone is read each time: the phone may have travelled.
         RoomWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)

@@ -3,6 +3,7 @@ package com.luna.workoutjournal.data
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.WeightUnit
+import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -14,7 +15,7 @@ import org.junit.Test
 
 class SettingsRepositoryTest {
     private val database = testDatabase()
-    private val repository = RoomSettingsRepository(database)
+    private val repository = RoomSettingsRepository(database) { Instant.ofEpochMilli(1_000) }
 
     private val saved =
         SettingsEntity(

@@ -1,9 +1,13 @@
 package com.luna.workoutjournal.data
 
+import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
+import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
 import com.luna.workoutjournal.data.db.SettingsEntity
+import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.domain.REST_SECONDS
 import com.luna.workoutjournal.domain.WeightUnit
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -28,7 +32,8 @@ interface SettingsRepository {
     suspend fun setDefaultRest(seconds: Int)
 }
 
-class RoomSettingsRepository(database: AppDatabase) : SettingsRepository {
+class RoomSettingsRepository(private val database: AppDatabase, private val now: () -> Instant) :
+    SettingsRepository {
     private val dao = database.settingsDao()
 
     override val settings: Flow<AppSettings>
@@ -42,13 +47,26 @@ class RoomSettingsRepository(database: AppDatabase) : SettingsRepository {
                 .distinctUntilChanged()
 
     override suspend fun setUnit(unit: WeightUnit) {
-        dao.updateUnit(unit)
+        edit { dao.updateUnit(unit) }
     }
 
     override suspend fun setDefaultRest(seconds: Int) {
         require(seconds in REST_SECONDS) {
             "A rest is ${REST_SECONDS.first} to ${REST_SECONDS.last} seconds"
         }
-        dao.updateDefaultRest(seconds)
+        edit { dao.updateDefaultRest(seconds) }
+    }
+
+    /** Saves a change and, if it changed anything, its upload mark. */
+    private suspend fun edit(change: suspend () -> Unit) {
+        database.withWriteTransaction {
+            // With no row yet, what is saved is the defaults.
+            val before = dao.get() ?: SettingsEntity()
+            change()
+            if (dao.get() != before) {
+                database.syncDao()
+                    .mark(SyncKind.SETTINGS, SETTINGS_SYNC_ID, now().toEpochMilli())
+            }
+        }
     }
 }

@@ -4,6 +4,7 @@ import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.LoggedSetEntity
+import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.PastExercise
@@ -11,6 +12,7 @@ import com.luna.workoutjournal.domain.PastWorkout
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.rateWorkout
 import com.luna.workoutjournal.domain.setBasis
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -53,8 +55,10 @@ interface PastWorkoutRepository {
     suspend fun delete(workoutId: String)
 }
 
-class RoomPastWorkoutRepository(private val database: AppDatabase) : PastWorkoutRepository {
+class RoomPastWorkoutRepository(private val database: AppDatabase, private val now: () -> Instant) :
+    PastWorkoutRepository {
     private val workouts = database.workoutDao()
+    private val sync = database.syncDao()
 
     override fun workout(id: String): Flow<PastWorkout?> = database.invalidationTracker
         .createFlow(*WORKOUT_TABLES)
@@ -139,9 +143,16 @@ class RoomPastWorkoutRepository(private val database: AppDatabase) : PastWorkout
 
     override suspend fun delete(workoutId: String) {
         database.withWriteTransaction {
-            if (workouts.get(workoutId) != null) workouts.delete(finished(workoutId))
+            if (workouts.get(workoutId) != null) {
+                workouts.delete(finished(workoutId))
+                mark(workoutId, deleted = true)
+            }
         }
     }
+
+    /** Only inside a write transaction. */
+    private suspend fun mark(workoutId: String, deleted: Boolean = false) =
+        sync.mark(SyncKind.WORKOUT, workoutId, now().toEpochMilli(), deleted)
 
     /** Only inside a transaction. */
     private suspend fun finished(workoutId: String): WorkoutEntity =
@@ -149,7 +160,10 @@ class RoomPastWorkoutRepository(private val database: AppDatabase) : PastWorkout
             "No finished workout"
         }
 
-    /** Only inside a write transaction. */
+    /**
+     * Ends each change to a workout's sets: works out its results again and marks
+     * it for upload. Only inside a write transaction.
+     */
     private suspend fun rate(workout: WorkoutEntity) {
         val volume = workouts.sets(workout.id).volumeGrams()
         val rating =
@@ -158,6 +172,7 @@ class RoomPastWorkoutRepository(private val database: AppDatabase) : PastWorkout
                 workouts.volumesBefore(workout.playlistId, workout.startedAt, workout.id)
             )
         workouts.updateResults(workout.id, volume, rating.usualGrams, rating.level)
+        mark(workout.id)
     }
 
     /** Only inside a transaction. */
