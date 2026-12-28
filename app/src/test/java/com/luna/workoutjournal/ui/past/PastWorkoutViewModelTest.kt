@@ -3,6 +3,7 @@ package com.luna.workoutjournal.ui.past
 import com.luna.workoutjournal.data.FakePastWorkoutRepository
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.Loading
 import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.PastWorkout
 import com.luna.workoutjournal.domain.Plan
@@ -133,6 +134,32 @@ class PastWorkoutViewModelTest {
         assertEquals(workout, viewModel.state.workout)
         assertEquals(date, viewModel.state.today)
         assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `a saved set and a missed one start as the exercise is loaded`() = test {
+        val loaded = Loading(perSide = true, isBarbell = true)
+        val heavy = exercise("heavy", set("h1", 1, 100_000, 8)).copy(loading = loaded)
+        val light = exercise("light", set("l1", 1, 15_000, 8)).copy(loading = loaded)
+        val viewModel = opened(workout(heavy, light))
+
+        viewModel.openSet("h1")
+        assertEquals(20_000L, viewModel.panel.barFor(WeightUnit.KG))
+        assertEquals(Weight(100_000), viewModel.panel.savedWeight)
+        viewModel.closePanel()
+
+        viewModel.openSet("l1")
+        assertNull(viewModel.panel.barFor(WeightUnit.KG))
+        assertEquals(Weight(15_000), viewModel.panel.savedWeight)
+        viewModel.closePanel()
+
+        viewModel.addSet("heavy")
+        assertEquals(20_000L, viewModel.panel.barFor(WeightUnit.KG))
+        viewModel.closePanel()
+
+        viewModel.addSet("light")
+        assertNull(viewModel.panel.barFor(WeightUnit.KG))
+        assertEquals(Weight(15_000), viewModel.panel.savedWeight)
     }
 
     @Test

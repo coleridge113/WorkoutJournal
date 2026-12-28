@@ -522,6 +522,7 @@
     <string name="less_bar">Lighter bar</string>
     <string name="more_bar">Heavier bar</string>
     <string name="bar_remembered">Remembered for this exercise. Sets you already logged keep their weight.</string>
+    <string name="bar_this_set">For this set only.</string>
     <string name="load_total">%1$s total</string>
     <string name="load_bar">%1$s bar</string>
     <string name="load_plates">2 × %1$s</string>

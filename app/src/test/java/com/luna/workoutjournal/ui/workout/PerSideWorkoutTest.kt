@@ -361,6 +361,44 @@ class PerSideWorkoutTest {
         assertEquals(20_000L, viewModel.shown.barGrams)
     }
 
+    @Test
+    fun `a logged set and a warm-up open per side and remember nothing`() = test {
+        val set = WorkoutSet("a", 1, Weight(100_000), 10, 0, 0, 0, 1)
+        val warm = WorkoutSet("w", 1, Weight(15_000), 10, 0, 0, 0, 2, isWarmUp = true)
+        val viewModel = opened(bench(sets = listOf(set)).copy(warmUps = listOf(warm)))
+
+        viewModel.openCorrection("a")
+        val panel = viewModel.uiState.value.correction!!
+        assertEquals(20_000L, panel.barFor(KG))
+        viewModel.adjust(SetChange.Bar(15_000, KG))
+        viewModel.saveCorrection()
+
+        // Below the bar, it opens as a total, and is saved as it was.
+        viewModel.openCorrection("w")
+        assertNull(viewModel.uiState.value.correction!!.barFor(KG))
+        viewModel.saveCorrection()
+
+        assertEquals(
+            listOf("correctSet a 95000 10", "correctSet w 15000 10"),
+            workouts.writes
+        )
+        assertEquals(emptyList<Any>(), exercises.loadings)
+    }
+
+    @Test
+    fun `the panel starts from the bar chosen on the screen`() = test {
+        exercises.failing = true
+        val set = WorkoutSet("a", 1, Weight(100_000), 10, 0, 0, 0, 1)
+        val viewModel = opened(bench(sets = listOf(set)))
+        viewModel.openBar()
+        viewModel.changeBar(15_000)
+        viewModel.closeBar()
+
+        viewModel.openCorrection("a")
+
+        assertEquals(15_000L, viewModel.uiState.value.correction!!.barFor(KG))
+    }
+
     private fun earning(grams: Long) = bench(grams = grams).let { exercise ->
         exercise.copy(
             plan = Plan(sets = 1, reps = 10),

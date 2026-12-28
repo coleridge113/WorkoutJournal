@@ -8,6 +8,7 @@ import com.luna.workoutjournal.domain.DraftExercise
 import com.luna.workoutjournal.domain.DraftSet
 import com.luna.workoutjournal.domain.FillIn
 import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.Loading
 import com.luna.workoutjournal.domain.MissedExercise
 import com.luna.workoutjournal.domain.MissedSet
 import com.luna.workoutjournal.domain.PastWorkout
@@ -131,6 +132,31 @@ class FillInViewModelTest {
         assertEquals(70_000L, page.draft.bodyWeightGrams)
         assertEquals(HeatLevel.THREE, page.level)
         assertEquals(listOf(DAY), results.datesAsked)
+    }
+
+    @Test
+    fun `a draft's tiles and added sets start as it was filled in`() = test {
+        val loaded = Loading(perSide = true, isBarbell = true)
+        results.filledIn = filled(
+            exercise("heavy", 0, DraftSet(Weight(100_000), 8)).copy(loading = loaded),
+            exercise("light", 0, DraftSet(Weight(15_000), 8)).copy(loading = loaded),
+            exercise("blank", 0, DraftSet(null, 8)).copy(loading = loaded)
+        )
+        val viewModel = opened()
+        fun bar() = viewModel.state.panel!!.correction.barFor(WeightUnit.KG)
+
+        listOf("heavy" to 20_000L, "light" to null, "blank" to 20_000L).forEach {
+            viewModel.openSet(it.first, 0)
+            assertEquals(it.first, it.second, bar())
+            viewModel.done()
+            viewModel.addSet(it.first)
+            assertEquals(it.first, it.second, bar())
+            viewModel.closePanel()
+        }
+        assertEquals(
+            listOf(100_000L, 15_000L, null),
+            viewModel.draft.exercises.map { it.sets.first().weight?.grams }
+        )
     }
 
     @Test

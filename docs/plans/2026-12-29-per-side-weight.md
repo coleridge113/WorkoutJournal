@@ -1,9 +1,9 @@
 ## >>> WHERE WE LEFT OFF (2026-12-29) <<<
 Branch: `feat/per-side-weight`, from `main` at ec1e52a.
-State: tasks 1 to 5 done (task 4 review: one blocker fixed, a typed box could show another total than Log saved), all four checks pass. The workout screen has the toggle and bar; not seen on a screen yet. Nothing on screen has changed. Not installed.
-NEXT: task 6, the set panel. It reuses `PerSideRow`, `LoadLine` and `BarChoices` from `ui/components/PerSide.kt`.
+State: tasks 1 to 6 done, all four checks pass. The workout screen and set panel have the toggle and bar; neither seen on a screen yet. Not installed.
+NEXT: task 7, docs, `assembleRelease`, the Firebase rule and the walk on `Workout_Test`.
 For the user's trial: a bar changed while the warm-up switch is on keeps the plates for the warm-up; the working set after it is filled from last time's total again, so its plates change.
-Noted: `stepUp` and `goHeavier` take the main box; the lb bars are constants. `setLoading` takes the same mutex as `setUnit`. `ExerciseEntity.loading()` is the one mapper. For task 5: `ShownExercise.barGrams` (null: totals) is also the bar button's, `offersPerSide` shows the toggle, `uiState.bar` is the sheet.
+Noted: `Correction.barFor(shown)` works out the panel's mode from the weight it opened with, so the past screens pass no unit (the plan said they would). `stepUp` and `goHeavier` take the main box; the lb bars are constants. `setLoading` takes the same mutex as `setUnit`. `ExerciseEntity.loading()` is the one mapper. For task 5: `ShownExercise.barGrams` (null: totals) is also the bar button's, `offersPerSide` shows the toggle, `uiState.bar` is the sheet.
 
 # Per-side weight plan
 Spec: [per-side weight design](../specs/2026-12-29-per-side-weight-design.md). Execution: main session, 7 tasks in order. Read the spec first; its decisions, tables and risks (R1 to R13) are not repeated here.
@@ -112,3 +112,4 @@ R3: task 1. R1, R2, R8, R9, R10: task 2 (R9's rule: 7). R13: task 3. R4, R5, R7,
 - R7 (task 4): text read by the mode at commit: fails. Undone.
 - R11 (task 4): written outside the queue; the screen's choice dropped on a failed save: fails. Undone.
 - R12 (task 4): the share check dropped: fails. Undone.
+- R6 (task 6): decision 10 dropped: the panel tests fail. Undone.
