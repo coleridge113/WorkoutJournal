@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-29) <<<
 Branch: `feat/per-side-weight`, from `main` at ec1e52a.
-State: tasks 1 and 2 done, all four checks pass, 1608 tests. Schema 7 is in, schemas 1 to 6 unchanged. Not installed.
-NEXT: task 2's review, then task 3, every reader gives the loading.
+State: tasks 1 and 2 done and reviewed (no blockers; an ordering test added), all four checks pass, 1609 tests. Schema 7 is in, schemas 1 to 6 unchanged. Not installed.
+NEXT: task 3, every reader gives the loading.
 Noted: `stepUp` now takes the main box; the lb bars are constants. `setLoading` takes the same mutex as `setUnit`.
 
 # Per-side weight plan

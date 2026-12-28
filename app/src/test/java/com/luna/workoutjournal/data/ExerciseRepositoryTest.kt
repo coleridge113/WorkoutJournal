@@ -373,6 +373,26 @@ class ExerciseRepositoryTest {
     }
 
     @Test
+    fun `loadings chosen on top of each other land in the order they were made`() = runTest {
+        exercise("a")
+        val loadings = listOf(true to 15_000L, false to 20_000L, true to null)
+
+        repeat(100) { round ->
+            coroutineScope {
+                repeat(3) { tap ->
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        val (perSide, bar) = loadings[(round + tap) % 3]
+                        repository.setLoading("a", perSide, bar)
+                    }
+                }
+            }
+
+            val saved = dao.get("a")!!
+            assertEquals(loadings[(round + 2) % 3], saved.perSide to saved.barGrams)
+        }
+    }
+
+    @Test
     fun `a unit is saved on its own, and set back to the app's`() = runTest {
         exercise("a", share = 40, hiddenAt = 5)
         val before = dao.get("a")!!
