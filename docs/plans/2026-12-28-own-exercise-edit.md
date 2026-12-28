@@ -1,5 +1,5 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
-Branch: `feat/own-exercise-edit`, pushed, draft PR against `main`.
+Branch: `feat/own-exercise-edit`, pushed, draft PR #27 against `main`.
 State: all tasks and review fixes done, reviewed at 264b337, all four checks green, 1457 tests. `assembleRelease` and the walk not rerun since the last fix.
 NEXT: user trial, then `/freya:review-ship F14`. P145 is the first follow-up.
 
