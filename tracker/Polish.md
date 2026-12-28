@@ -21,6 +21,11 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 | P100 | "Go to Playlists" is two navigator calls, the second unguarded | Navigation | Open | F19 review | `onShowPlaylists` in `AppShell.kt`: `goHomeFrom` then `showFirst`; one function that does both only while the page is on top |
 | P101 | With two workouts on a day, the first volume sits left of the second | Home | Open | F19 walk | The + takes its width from the first line only (`DayDetails.kt`) |
 | P102 | Finding a muscle in the exercise picker means scrolling a long row of pills | Exercise picker | Open | User design 2026-12-28 | See P102 below |
+| P103 | A character typed as **Save** is tapped can be dropped if that save fails | Notes | Open | F13 review | Pass the field's text with Save (`NoteDialog`, `NoteEditing.save`) |
+| P104 | A workout left 12 hours with no sets closes its page and an open note's text with it, without a word | Notes | Open | F13 review | `checkStale` in `WorkoutViewModel` calls `leave` while the note dialog is up |
+| P105 | Finish has a second state flow for the note | Notes | Open | F13 review | Fold `noteForm` in `FinishViewModel` into `uiState` |
+| P106 | Other dialogs may show stale text after Android closes the app | UI | Open | F13 review | `rememberTextFieldState` in `NameDialog`, `OwnExerciseSheet` and `ResetPassword`; see the line in `Learnings.md`. Not reproduced |
+| P107 | Four pages repeat the same note dialog wiring | Notes | Open | F13 review | `NoteDialog` is hosted in the workout, playlist, Finish and workout detail screens; one shared host |
 
 ## P102: muscle filter in a bottom sheet
 Design, read-only: https://claude.ai/artifact/EaEBRoUpyD4Bi4kNKdxwSd. The user asked for several muscles at once and no **All** button (2026-12-28). On its own branch; no schema change or new library.

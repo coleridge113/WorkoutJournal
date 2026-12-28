@@ -240,9 +240,9 @@ Details: [history design](../specs/2026-12-27-history-design.md).
 - A switch between **Workouts** and **Lifts**; the tab opens on Workouts.
 - **Workouts:** newest first, each with its heat square, volume and comparison. A scrolling filter row ("All", then playlists A to Z) shows once workouts come from two playlists. A deleted playlist's workouts stay under "All".
 - A workout with a note has a small note icon after its date ([notes design](../specs/2026-12-28-notes-design.md)).
+- **Lifts:** the heaviest set per exercise over its last five sessions, as a small line, the most recently trained first. An exercise with no weight in any of them shows the most reps in one set.
 
 A note anywhere shows two lines; a tap on a longer one shows all of it. It is written in a dialog with **Save** and **Cancel**, and tapping outside doesn't close it.
-- **Lifts:** the heaviest set per exercise over its last five sessions, as a small line, the most recently trained first. An exercise with no weight in any of them shows the most reps in one set.
 
 ### Settings
 Short form; the [settings design](../specs/2026-12-27-settings-design.md) has the exact wording and rules.
