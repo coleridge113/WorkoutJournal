@@ -17,6 +17,8 @@ import com.luna.workoutjournal.data.cloud.SyncMerger
 import com.luna.workoutjournal.data.cloud.Uploader
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.ui.LaunchViewModel
+import com.luna.workoutjournal.ui.account.AccountViewModel
+import com.luna.workoutjournal.ui.account.SwitchQuestionViewModel
 import com.luna.workoutjournal.ui.finish.FinishViewModel
 import com.luna.workoutjournal.ui.history.HistoryViewModel
 import com.luna.workoutjournal.ui.home.HomeViewModel
@@ -82,6 +84,8 @@ class AppModuleTest {
         val viewModels =
             listOf<ViewModel>(
                 koin.get<LaunchViewModel>(),
+                koin.get<AccountViewModel>(),
+                koin.get<SwitchQuestionViewModel>(),
                 koin.get<HomeViewModel>(),
                 koin.get<HistoryViewModel>(),
                 koin.get<PlaylistsViewModel>(),

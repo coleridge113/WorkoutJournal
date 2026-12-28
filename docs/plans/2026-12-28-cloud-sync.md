@@ -1,6 +1,6 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/cloud-sync`. Not pushed.
-State: tasks 1 to 7 done and reviewed, review fixes in, checks green. Release APK +1.0 MB (task 1).
+State: tasks 1 to 8 done, checks and `assembleRelease` green (934 tests). Release APK +1.6 MB in all. Data and account tasks reviewed.
 Notes: `ui/account/GoogleSignIn.kt` already holds `googleWebClientId` (task 8 extends it). `kotlinx-coroutines-play-services` is not approved: tasks 5 and 7 use `suspendCancellableCoroutine`.
 Notes: a built-in exercise also has a document once it has a mark (a share put back must reach the cloud). An item never marked reads `changedAt` 0, so task 6 marks phone-only items before they upload. `tracker/HANDOVER.md` and `tracker/Ideas.md` edits are the user's: leave them unstaged.
 For review-ship: a later bundled list that corrects the share of an already marked built-in exercise would change its document without a mark (can't happen with list version 1).
@@ -10,7 +10,8 @@ For review-ship: an older acceptance can clear a newer refusal from `refused`; a
 For tasks 8 and 9, the `AccountRepository` API: state `account`, `switchQuestion` (show the dialog app-wide while it is set), `syncStatus` (null: no line), `waitingCount`, `loginExpired`; `signIn`, `createAccount`, `signInWithGoogle`, `sendReset`, `answerSwitch`, `signOut`, `deleteAccount(Proof)`; after `Done` or an Add, `withTimeoutOrNull(15_000) { awaitMerge() }`. Google token: `requestGoogleIdToken(activity)` in `ui/account/GoogleSignIn.kt`. Task 8 sets `launchChoiceMade`.
 For review-ship, from task 6: an open workout's cloud-deleted playlist loses its rotation place at a first merge; merge failures aren't logged; time a merge of a few hundred workouts.
 For review-ship, from task 7: `loginExpired` misses a login that expires before its first merge; the switch question stays if the login expires under it; `forgetMerge` doesn't cancel the old merge, so the next one can wait past 15 s; after deleting an account the next sign-in gets the phone's data unasked (as planned: tell the user).
-NEXT: task 8, Log in and Create account. `design-export/` is from a side request: don't stage it.
+Task 9 replaces the `privacy_policy_url` placeholder string and adds Settings' "Sign in", which pushes `AccountKey`. Until then the emulator (guest, choice made) has no way to sign in; trial step 1 needs cleared app data.
+NEXT: task 9, Settings and trial notes. `design-export/` is from a side request: don't stage it.
 
 # Cloud sync plan
 Spec: [cloud sync design](../specs/2026-12-28-cloud-sync-design.md). Execution: subagent-driven, 9 tasks in order; the session commits. Read the spec first: rules, copy and risk numbers (R1 to R10) are there and not repeated here.

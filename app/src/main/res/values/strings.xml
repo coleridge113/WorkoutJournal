@@ -289,4 +289,44 @@
     <string name="default_rest">Default rest</string>
     <string name="default_rest_note">For exercises without a rest of their own.</string>
     <string name="settings_load_failed">Couldn\'t load your settings.</string>
+
+    <string name="log_in">Log in</string>
+    <string name="logging_in">Logging in…</string>
+    <string name="create_account">Create account</string>
+    <string name="creating_account">Creating account…</string>
+    <string name="getting_data">Getting your data…</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="password_hint">At least 8 characters</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="or">or</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="continue_as_guest">Continue as guest</string>
+    <string name="guest_note">Without an account, your workouts are saved only on this phone.</string>
+    <string name="new_here">New here?</string>
+    <string name="have_account">Already have an account?</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <!-- A placeholder until the policy is written and hosted. -->
+    <string name="privacy_policy_url" translatable="false">https://example.com/PRIVACY-POLICY-ADDRESS-NOT-SET</string>
+    <string name="email_empty">Enter your email</string>
+    <string name="email_invalid">Check your email, like name@example.com</string>
+    <string name="email_in_use">This email already has an account. Log in instead.</string>
+    <string name="password_empty">Enter your password</string>
+    <string name="password_short">Use at least 8 characters</string>
+    <string name="password_easy">This password is easy to guess. Try another one.</string>
+    <string name="wrong_credentials">Email or password is incorrect.</string>
+    <string name="too_many_tries">Too many tries. Wait a few minutes and try again.</string>
+    <string name="cant_connect">Can\'t connect. Check your internet and try again.</string>
+    <string name="google_failed">Couldn\'t connect to Google. Try again.</string>
+    <string name="went_wrong">Something went wrong. Try again.</string>
+    <string name="reset_title">Reset your password</string>
+    <string name="reset_send">Send</string>
+    <string name="reset_sending">Sending…</string>
+    <string name="reset_sent">If this email has an account, a reset link is on its way.</string>
+    <string name="switch_question">Add this phone\'s workouts to %1$s?</string>
+    <string name="add">Add</string>
 </resources>

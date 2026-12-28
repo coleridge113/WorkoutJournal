@@ -61,6 +61,38 @@ sealed interface SyncStatus {
     data object NeedsUpdate : SyncStatus
 }
 
+/** What the Log in and Create account screens ask of accounts. */
+interface AccountSignIn {
+    val switchQuestion: StateFlow<Account?>
+
+    /** False for a guest. */
+    val signedIn: Boolean
+
+    suspend fun signIn(email: String, password: String): AccountResult
+
+    suspend fun createAccount(email: String, password: String): AccountResult
+
+    suspend fun signInWithGoogle(idToken: String): AccountResult
+
+    /** [AccountResult.Done] for an email with no account too. */
+    suspend fun sendReset(email: String): AccountResult
+
+    /** Answers [switchQuestion]. Adding merges; not adding signs out. */
+    suspend fun answerSwitch(add: Boolean)
+
+    /**
+     * Returns once a change of account under way is done, such as the answer to
+     * [switchQuestion] and the start of its merge.
+     */
+    suspend fun awaitChange()
+
+    /**
+     * Returns when the merge running now ends. Giving up on the wait, as after a
+     * time limit, leaves the merge running.
+     */
+    suspend fun awaitMerge()
+}
+
 /** How far the merge with the account signed in has got. */
 private sealed interface Merging {
     data object NotStarted : Merging
@@ -92,7 +124,7 @@ class AccountRepository(
     private val scope: CoroutineScope,
     /** For when a merge ends the open workout: its rest has nothing to lead to. */
     private val stopRest: () -> Unit
-) {
+) : AccountSignIn {
     /** One change of account, or look at it, at a time. */
     private val operations = Mutex()
 
@@ -109,7 +141,7 @@ class AccountRepository(
      * The account waiting to hear whether this phone's data is added to it. Show
      * the question while this isn't null, and answer with [answerSwitch].
      */
-    val switchQuestion: StateFlow<Account?> = asking.asStateFlow()
+    override val switchQuestion: StateFlow<Account?> = asking.asStateFlow()
 
     /** Changes not uploaded yet, for the question before signing out. */
     val waitingCount: Flow<Int> = database.syncDao().pendingCount()
@@ -144,10 +176,13 @@ class AccountRepository(
             }
         }.distinctUntilChanged()
 
-    suspend fun signIn(email: String, password: String): AccountResult =
+    override val signedIn: Boolean
+        get() = service.current() != null
+
+    override suspend fun signIn(email: String, password: String): AccountResult =
         enter({ it }) { service.signIn(email.trim(), password) }
 
-    suspend fun createAccount(email: String, password: String): AccountResult = enter(
+    override suspend fun createAccount(email: String, password: String): AccountResult = enter(
         // There is no password to be wrong yet.
         { if (it == AccountError.WRONG_CREDENTIALS) AccountError.OTHER else it }
     ) {
@@ -156,19 +191,17 @@ class AccountRepository(
         attempt { service.sendConfirmation() }
     }
 
-    suspend fun signInWithGoogle(idToken: String): AccountResult = enter(::asGoogle) {
+    override suspend fun signInWithGoogle(idToken: String): AccountResult = enter(::asGoogle) {
         service.signInWithGoogle(idToken)
     }
 
-    /** [AccountResult.Done] for an email with no account too. */
-    suspend fun sendReset(email: String): AccountResult =
+    override suspend fun sendReset(email: String): AccountResult =
         when (val error = attempt { service.sendReset(email.trim()) }) {
             null, AccountError.WRONG_CREDENTIALS -> AccountResult.Done
             else -> AccountResult.Failed(error)
         }
 
-    /** Answers [switchQuestion]. Adding merges; not adding signs out. */
-    suspend fun answerSwitch(add: Boolean): Unit = inScope {
+    override suspend fun answerSwitch(add: Boolean): Unit = inScope {
         val asked = asking.value ?: return@inScope
         if (!add) {
             leave()
@@ -219,11 +252,9 @@ class AccountRepository(
         }
     }
 
-    /**
-     * Returns when the merge running now ends. Giving up on the wait, as after a
-     * time limit, leaves the merge running.
-     */
-    suspend fun awaitMerge() {
+    override suspend fun awaitChange() = operations.withLock {}
+
+    override suspend fun awaitMerge() {
         mergeJob?.join()
     }
 

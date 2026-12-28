@@ -25,6 +25,8 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.AppShell
 import com.luna.workoutjournal.ui.LaunchUiState
 import com.luna.workoutjournal.ui.LaunchViewModel
+import com.luna.workoutjournal.ui.account.AccountScreen
+import com.luna.workoutjournal.ui.account.SwitchQuestion
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.splash.SplashHost
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
@@ -69,9 +71,18 @@ class MainActivity : ComponentActivity() {
                     var lastUnit by rememberSaveable { mutableStateOf(WeightUnit.KG) }
                     val unit = ready?.unit ?: lastUnit
                     SideEffect { lastUnit = unit }
+                    // Kept too, so a restored Log in doesn't flash the app first.
+                    var lastAsk by rememberSaveable { mutableStateOf(false) }
+                    val askSignIn = ready?.askSignIn ?: lastAsk
+                    SideEffect { lastAsk = askSignIn }
                     SplashHost(ready = ready != null) {
                         CompositionLocalProvider(LocalWeightUnit provides unit) {
-                            AppShell(openWorkoutId = ready?.openWorkoutId)
+                            if (askSignIn) {
+                                AccountScreen(onDone = launch::signInAnswered)
+                            } else {
+                                AppShell(openWorkoutId = ready?.openWorkoutId)
+                            }
+                            SwitchQuestion()
                         }
                     }
                 }

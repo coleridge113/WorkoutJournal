@@ -2,6 +2,7 @@ package com.luna.workoutjournal.di
 
 import android.os.SystemClock
 import com.luna.workoutjournal.data.AccountRepository
+import com.luna.workoutjournal.data.AccountSignIn
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PastWorkoutRepository
@@ -25,6 +26,8 @@ import com.luna.workoutjournal.data.cloud.Uploader
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.ui.LaunchViewModel
+import com.luna.workoutjournal.ui.account.AccountViewModel
+import com.luna.workoutjournal.ui.account.SwitchQuestionViewModel
 import com.luna.workoutjournal.ui.finish.FinishViewModel
 import com.luna.workoutjournal.ui.history.HistoryViewModel
 import com.luna.workoutjournal.ui.home.HomeSource
@@ -95,7 +98,10 @@ fun appModule(
     single { PlanSaver(get(), get()) }
     single { HomeSource(get(), get(), get(), get(), get()) }
     single<SettingsRepository> { RoomSettingsRepository(get(), now = Instant::now) }
-    viewModel { LaunchViewModel(get(), get(), get()) }
+    viewModel { LaunchViewModel(get(), get(), get(), get(), get()) }
+    single<AccountSignIn> { get<AccountRepository>() }
+    viewModel { AccountViewModel(get(), get()) }
+    viewModel { SwitchQuestionViewModel(get()) }
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get(), get()) }
     viewModel { (workoutId: String) ->

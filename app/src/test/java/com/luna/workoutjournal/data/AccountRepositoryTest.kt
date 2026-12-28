@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -801,5 +802,32 @@ class AccountRepositoryTest {
         settle()
 
         assertEquals("ana", memory.mergedAccount)
+    }
+
+    // The screen waits on this after the switch question, so the merge has started by then.
+    @Test
+    fun `waiting for a change returns once the answer has started its merge`() = test {
+        afterAna()
+        signIn(BEN)
+        val answer = CompletableDeferred<Unit>()
+        onRead = { answer.await() }
+
+        val adding = launch { accounts.answerSwitch(add = true) }
+        var merged = "unset" as String?
+        // Runs the moment the question clears, as on the main thread, before the merge starts.
+        val waiting = launch(UnconfinedTestDispatcher(testScheduler)) {
+            accounts.switchQuestion.first { it == null }
+            accounts.awaitChange()
+            accounts.awaitMerge()
+            merged = memory.mergedAccount
+        }
+        testScheduler.advanceUntilIdle()
+        assertTrue(waiting.isActive)
+
+        answer.complete(Unit)
+        adding.join()
+        settle()
+
+        assertEquals("ben", merged)
     }
 }

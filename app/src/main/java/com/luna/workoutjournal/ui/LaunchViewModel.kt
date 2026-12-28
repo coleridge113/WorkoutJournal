@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.data.cloud.AccountService
+import com.luna.workoutjournal.data.cloud.SyncMemory
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.home.HomeSource
 import com.luna.workoutjournal.ui.splash.SPLASH_MINIMUM_MILLIS
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -33,18 +36,35 @@ sealed interface LaunchUiState {
     /**
      * With no [openWorkoutId], the app opens on Home. [unit] follows the saved one
      * and is null until it has been read; [openWorkoutId] stays as it was opened.
+     * While [askSignIn], Log in shows in place of the app.
      */
-    data class Ready(val openWorkoutId: String?, val unit: WeightUnit?) : LaunchUiState
+    data class Ready(
+        val openWorkoutId: String?,
+        val unit: WeightUnit?,
+        val askSignIn: Boolean = false
+    ) : LaunchUiState
 }
 
 /** An answer from reading the unit; a null one is a read that failed. */
 private data class UnitRead(val unit: WeightUnit?)
 
 /** Reads what the app should open on, while the splash shows. */
-class LaunchViewModel(workouts: WorkoutRepository, home: HomeSource, settings: SettingsRepository) :
-    ViewModel() {
+class LaunchViewModel(
+    workouts: WorkoutRepository,
+    home: HomeSource,
+    settings: SettingsRepository,
+    accounts: AccountService,
+    memory: SyncMemory
+) : ViewModel() {
     private val state = MutableStateFlow<LaunchUiState>(LaunchUiState.Loading)
     val uiState: StateFlow<LaunchUiState> = state.asStateFlow()
+
+    private val askSignIn = MutableStateFlow(false)
+
+    /** Signing in or staying a guest has been chosen. */
+    fun signInAnswered() {
+        askSignIn.value = false
+    }
 
     init {
         // Waited for from outside: a read that can't be stopped must not outlast the limit.
@@ -72,9 +92,14 @@ class LaunchViewModel(workouts: WorkoutRepository, home: HomeSource, settings: S
                 if (id == null) homeRead.await()
                 unit.first { it != null }
             }
+            // A read that didn't answer can't say that no workout is open.
+            val noneOpen = read.isCompleted && read.await().let { it.isSuccess && id == null }
             read.cancel()
             homeRead.cancel()
-            unit.collect { state.value = LaunchUiState.Ready(id, it?.unit) }
+            askSignIn.value =
+                noneOpen && !memory.launchChoiceMade && accounts.account.first() == null
+            unit.combine(askSignIn) { saved, ask -> LaunchUiState.Ready(id, saved?.unit, ask) }
+                .collect { state.value = it }
         }
     }
 }
