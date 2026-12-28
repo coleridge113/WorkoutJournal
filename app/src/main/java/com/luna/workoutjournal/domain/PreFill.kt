@@ -1,12 +1,7 @@
 package com.luna.workoutjournal.domain
 
 /** A set as it was logged, with the share it was saved with. */
-data class SetValues(
-    val setNumber: Int,
-    val weightGrams: Long,
-    val reps: Int,
-    val sharePercent: Int
-)
+data class SetValues(val setNumber: Int, val weight: Weight, val reps: Int, val sharePercent: Int)
 
 /**
  * Whether a weight at one share means the same at the other: added to body
@@ -15,15 +10,13 @@ data class SetValues(
 fun sameWeightMeaning(share: Int, other: Int): Boolean = (share > 0) == (other > 0)
 
 /** What a set starts out showing. Null is blank. */
-data class PreFill(val weightGrams: Long? = null, val reps: Int? = null) {
-    // A set keeps to the same limits and steps as a plan.
-    private val asPlan get() = Plan(reps = reps, weightGrams = weightGrams)
+data class PreFill(val weight: Weight? = null, val reps: Int? = null) {
+    fun lighter(box: WeightBox): PreFill = copy(weight = weight.lighter(box))
 
-    fun lighter(unit: WeightUnit): PreFill = copy(weightGrams = asPlan.lighter(unit).weightGrams)
+    fun heavier(box: WeightBox): PreFill = copy(weight = weight.heavier(box))
 
-    fun heavier(unit: WeightUnit): PreFill = copy(weightGrams = asPlan.heavier(unit).weightGrams)
-
-    fun withReps(reps: Int): PreFill = copy(reps = asPlan.withReps(reps).reps)
+    // A set keeps to the same limits as a plan.
+    fun withReps(reps: Int): PreFill = copy(reps = Plan().withReps(reps).reps)
 }
 
 /**
@@ -44,14 +37,14 @@ fun preFill(
 
     val previous = if (setNumber == 1) sameSet else previousToday
     val weight = if (previous == null) {
-        planned.weightGrams.takeIf { neverLogged }
+        planned.weight.takeIf { neverLogged }
     } else {
-        previous.weightGrams.takeIf {
+        previous.weight.takeIf {
             sameWeightMeaning(previous.sharePercent, sharePercent ?: 0)
         }
     }
     return PreFill(
-        weightGrams = weight,
+        weight = weight,
         reps = if (neverLogged) planned.reps else sameSet?.reps
     )
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.domain.part
 import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NumberRow
@@ -45,10 +46,11 @@ fun SetPanel(
     @StringRes saveLabel: Int = R.string.save,
     canSave: Boolean = correction.canSave
 ) {
-    val weight = correction.weightGrams
+    val weight = correction.weight
     val reps = correction.reps
     val numbers = PreFill(weight, reps)
     val unit = LocalWeightUnit.current
+    val box = unit.mainBox
     AppSheet(
         title = stringResource(
             if (correction.savedAsWarmUp) R.string.warm_up_number else R.string.set_number,
@@ -69,12 +71,12 @@ fun SetPanel(
                         weightLabel(unit)
                     }
                 ),
-                value = weight?.let { formatWeight(it, unit) }.orEmpty(),
+                value = weight?.let { formatWeight(it.part(box), unit) }.orEmpty(),
                 keyboard = KeyboardType.Decimal,
                 fewerLabel = stringResource(R.string.less_weight),
                 moreLabel = stringResource(R.string.more_weight),
-                canLower = numbers.lighter(unit) != numbers,
-                canRaise = numbers.heavier(unit) != numbers,
+                canLower = numbers.lighter(box) != numbers,
+                canRaise = numbers.heavier(box) != numbers,
                 onFewer = focus.tap { onChange(SetChange.Lighter(unit)) },
                 onMore = focus.tap { onChange(SetChange.Heavier(unit)) },
                 onStart = {},

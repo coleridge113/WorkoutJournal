@@ -3,7 +3,11 @@ package com.luna.workoutjournal.domain
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
  * A workout being added to a past day, before it is saved. Change one with the
@@ -24,7 +28,7 @@ data class PastDraft(
             exercises.sumOf { exercise ->
                 exercise.sets.sumOf {
                     setVolumeGrams(
-                        it.weightGrams ?: 0,
+                        it.weight?.grams ?: 0,
                         it.reps,
                         bodyWeightGrams ?: 0,
                         exercise.sharePercent ?: 0
@@ -36,7 +40,7 @@ data class PastDraft(
     val left: SaveState
         get() {
             val blanks = exercises.sumOf { exercise ->
-                exercise.sets.count { it.weightGrams == null }
+                exercise.sets.count { it.weight == null }
             }
             val unticked = exercises.count { !it.ticked }
             return when {
@@ -53,7 +57,7 @@ data class PastDraft(
     fun firstBlank(exerciseId: String): Int? = exercises
         .firstOrNull { it.exerciseId == exerciseId }
         ?.sets
-        ?.indexOfFirst { it.weightGrams == null }
+        ?.indexOfFirst { it.weight == null }
         ?.takeIf { it >= 0 }
 
     /**
@@ -61,13 +65,13 @@ data class PastDraft(
      * and otherwise leaves it as it is. A new weight also fills the blank sets
      * after it.
      */
-    fun changeSet(exerciseId: String, index: Int, weightGrams: Long?, reps: Int): PastDraft =
+    fun changeSet(exerciseId: String, index: Int, weight: Weight?, reps: Int): PastDraft =
         edit(exerciseId) { exercise ->
             val old = exercise.sets[index]
-            val kept = old.weightGrams.takeUnless { exercise.countsBodyWeight }
+            val kept = old.weight.takeUnless { exercise.countsBodyWeight }
             // A weight left as it was is still the one logged.
-            val new = exercise.set(weightGrams ?: kept, reps).let {
-                if (it.weightGrams == old.weightGrams) {
+            val new = exercise.set(weight ?: kept, reps).let {
+                if (it.weight == old.weight) {
                     it.copy(loggedShare = old.loggedShare)
                 } else {
                     it
@@ -76,14 +80,14 @@ data class PastDraft(
             if (new == old) {
                 exercise
             } else {
-                val entered = new.weightGrams.takeIf { it != old.weightGrams }
+                val entered = new.weight.takeIf { it != old.weight }
                 val sets =
                     exercise.sets.mapIndexed { place, set ->
                         when {
                             place == index -> new
 
-                            place > index && set.weightGrams == null ->
-                                set.copy(weightGrams = entered, loggedShare = null)
+                            place > index && set.weight == null ->
+                                set.copy(weight = entered, loggedShare = null)
 
                             else -> set
                         }
@@ -92,10 +96,10 @@ data class PastDraft(
             }
         }
 
-    fun addSet(exerciseId: String, weightGrams: Long?, reps: Int): PastDraft = edit(exerciseId) {
+    fun addSet(exerciseId: String, weight: Weight?, reps: Int): PastDraft = edit(exerciseId) {
         val last = it.sets.lastOrNull()
-        val copied = last?.loggedShare.takeIf { _ -> weightGrams == last?.weightGrams }
-        val added = it.set(weightGrams, reps).copy(loggedShare = copied)
+        val copied = last?.loggedShare.takeIf { _ -> weight == last?.weight }
+        val added = it.set(weight, reps).copy(loggedShare = copied)
         it.copy(sets = it.sets + added, ticked = false)
     }
 
@@ -117,7 +121,7 @@ data class PastDraft(
         val countable =
             it.sharePercent != null &&
                 !needsBodyWeight(it) &&
-                it.sets.none { set -> set.weightGrams == null }
+                it.sets.none { set -> set.weight == null }
         if (it.ticked || countable) it.copy(ticked = !it.ticked) else it
     }
 
@@ -158,7 +162,7 @@ data class PastDraft(
             answered.copy(
                 sets = answered.sets.map { set ->
                     val logged = set.loggedShare
-                    val kept = set.weightGrams.takeIf {
+                    val kept = set.weight.takeIf {
                         logged == null || sameWeightMeaning(logged, percent)
                     }
                     answered.set(kept, set.reps)
@@ -192,11 +196,11 @@ data class DraftExercise(
     val countsBodyWeight: Boolean get() = (sharePercent ?: 0) > 0
 
     /** A set of it with these numbers, within the limits. */
-    fun set(weightGrams: Long?, reps: Int): DraftSet {
-        val kept = Plan().withReps(reps).withWeight(weightGrams)
+    fun set(weight: Weight?, reps: Int): DraftSet {
+        val kept = weight?.let { weightOf(it.grams.coerceIn(WEIGHT_GRAMS), it.lbPartGrams) }
         return DraftSet(
-            kept.weightGrams ?: 0L.takeIf { countsBodyWeight },
-            checkNotNull(kept.reps)
+            kept ?: Weight(0).takeIf { countsBodyWeight },
+            checkNotNull(Plan().withReps(reps).reps)
         )
     }
 }
@@ -205,8 +209,42 @@ data class DraftExercise(
  * A null weight is blank. [loggedShare] is what the weight was logged under,
  * kept only while the exercise's share is unknown.
  */
+@Serializable(with = DraftSetSerializer::class)
+data class DraftSet(val weight: Weight?, val reps: Int, val loggedShare: Int? = null)
+
+/**
+ * A [DraftSet] as it is saved, the weight's two numbers side by side. Drafts kept
+ * by an older app have no lb part.
+ */
 @Serializable
-data class DraftSet(val weightGrams: Long?, val reps: Int, val loggedShare: Int? = null)
+private data class SavedDraftSet(
+    val weightGrams: Long?,
+    val reps: Int,
+    val loggedShare: Int? = null,
+    val lbPartGrams: Long? = null
+)
+
+private object DraftSetSerializer : KSerializer<DraftSet> {
+    private val saved = SavedDraftSet.serializer()
+
+    override val descriptor: SerialDescriptor = saved.descriptor
+
+    override fun serialize(encoder: Encoder, value: DraftSet) = encoder.encodeSerializableValue(
+        saved,
+        SavedDraftSet(
+            value.weight?.grams,
+            value.reps,
+            value.loggedShare,
+            value.weight?.lbPartGrams
+        )
+    )
+
+    override fun deserialize(decoder: Decoder): DraftSet {
+        val set = decoder.decodeSerializableValue(saved)
+        val weight = set.weightGrams?.let { weightOf(it, set.lbPartGrams) }
+        return DraftSet(weight, set.reps, set.loggedShare)
+    }
+}
 
 /** What the save bar says. */
 sealed interface SaveState {

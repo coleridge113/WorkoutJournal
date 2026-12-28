@@ -334,7 +334,7 @@ private fun SetLine(set: WorkoutSet, label: Int, onClick: () -> Unit) {
             modifier = Modifier.weight(1f)
         )
         Text(
-            text = setText(set.weightGrams, set.reps, set.sharePercent),
+            text = setText(set.weight.grams, set.reps, set.sharePercent),
             style = MaterialTheme.typography.titleMedium
         )
     }

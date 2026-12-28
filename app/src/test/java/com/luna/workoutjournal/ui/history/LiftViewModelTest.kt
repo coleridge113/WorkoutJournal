@@ -5,6 +5,7 @@ import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.LiftHistorySet
 import com.luna.workoutjournal.domain.LiftSession
 import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.domain.Weight
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,7 +32,9 @@ class LiftViewModelTest {
 
     private fun lift(reps: Int) = LiftHistory(
         "Bench press",
-        listOf(LiftSession("w", date, "Push day", listOf(LiftHistorySet(75_000, reps, 0, 0))))
+        listOf(
+            LiftSession("w", date, "Push day", listOf(LiftHistorySet(Weight(75_000), reps, 0, 0)))
+        )
     )
 
     @Before

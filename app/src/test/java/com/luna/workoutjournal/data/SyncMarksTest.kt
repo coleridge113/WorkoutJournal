@@ -23,6 +23,7 @@ import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.StarterPlaylists
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import java.time.Instant
 import java.time.LocalDate
@@ -363,7 +364,7 @@ private fun workoutWrites(): List<Write> {
             workouts.finishAndStart("open", "push")
         },
         Write("$w.discardAndStart", "warm-ups only", none, { open(logged = false) }) {
-            assertTrue(workouts.logSet("open", "bench", 1, 20_000, 8, warmUp = true))
+            assertTrue(workouts.logSet("open", "bench", 1, Weight(20_000), 8, warmUp = true))
             assertTrue(workouts.discardAndStart("open", "push") is StartResult.Started)
         },
         Write("$w.setBodyWeight", "another", setOf(SETTINGS), { open() }) {
@@ -371,10 +372,10 @@ private fun workoutWrites(): List<Write> {
         },
         Write("$w.setBodyWeight", "the same", none) { workouts.setBodyWeight(70_000) },
         Write("$w.logSet", "the next set", none, { open() }) {
-            workouts.logSet("open", "bench", 2, 40_000, 8)
+            workouts.logSet("open", "bench", 2, Weight(40_000), 8)
         },
         Write("$w.correctSet", "an open set", none, { open() }) {
-            workouts.correctSet("open-1", 50_000, 5)
+            workouts.correctSet("open-1", Weight(50_000), 5)
         },
         Write("$w.undoLastSet", "the only one", none, { open() }) { workouts.undoLastSet("open") },
         Write("$w.addExercises", "to the open one", none, { open() }) {
@@ -422,7 +423,7 @@ private fun missed(
     playlistId,
     LocalDate.of(2026, 12, 20),
     70_000,
-    listOf(MissedExercise(exerciseId, Plan(), listOf(MissedSet(40_000, 8)), 0)),
+    listOf(MissedExercise(exerciseId, Plan(), listOf(MissedSet(Weight(40_000), 8)), 0)),
     shares
 )
 
@@ -441,29 +442,31 @@ private fun pastWrites(): List<Write> {
             past.add(missed("pull"))
         },
         Write("$r.correctSet", "other numbers", done) {
-            past.correctSet("done-1", 50_000, 5, false)
+            past.correctSet("done-1", Weight(50_000), 5, false)
         },
         Write("$r.correctSet", "the same numbers", emptySet()) {
-            past.correctSet("done-1", 40_000, 10, false)
+            past.correctSet("done-1", Weight(40_000), 10, false)
         },
         Write("$r.correctSet", "marked a warm-up", done) {
-            past.correctSet("done-1", 40_000, 10, true)
+            past.correctSet("done-1", Weight(40_000), 10, true)
         },
         Write(
             "$r.correctSet",
             "unmarked",
             done,
-            before = { past.correctSet("done-1", 40_000, 10, true) }
-        ) { past.correctSet("done-1", 40_000, 10, false) },
+            before = { past.correctSet("done-1", Weight(40_000), 10, true) }
+        ) { past.correctSet("done-1", Weight(40_000), 10, false) },
         Write(
             "$r.correctSet",
             "marking the only working set",
             emptySet(),
             before = { past.removeSet("done-2") }
-        ) { past.correctSet("done-1", 40_000, 10, true) },
-        Write("$r.addSet", "the next set", done) { past.addSet("done", "bench", 3, 40_000, 10, 0) },
+        ) { past.correctSet("done-1", Weight(40_000), 10, true) },
+        Write("$r.addSet", "the next set", done) {
+            past.addSet("done", "bench", 3, Weight(40_000), 10, 0)
+        },
         Write("$r.addSet", "not the next", emptySet()) {
-            past.addSet("done", "bench", 5, 40_000, 10, 0)
+            past.addSet("done", "bench", 5, Weight(40_000), 10, 0)
         },
         Write("$r.removeSet", "one of two", done) { past.removeSet("done-1") },
         Write(

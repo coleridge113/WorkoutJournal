@@ -23,6 +23,7 @@ data class LiftSetRow(
     val playlistName: String,
     val exerciseName: String,
     val weightGrams: Long,
+    val lbPartGrams: Long?,
     val reps: Int,
     val bodyWeightGrams: Long,
     val sharePercent: Int
@@ -71,20 +72,28 @@ interface WorkoutDao {
 
     /** The number of sets changed: none if it is gone or its workout is finished. */
     @Query(
-        "UPDATE logged_set SET weightGrams = :weightGrams, reps = :reps " +
+        "UPDATE logged_set SET weightGrams = :weightGrams, " +
+            "lbPartGrams = :lbPartGrams, reps = :reps " +
             "WHERE id = :setId AND " +
             "workoutId IN (SELECT id FROM workout WHERE finishedAt IS NULL)"
     )
-    suspend fun correctOpenSet(setId: String, weightGrams: Long, reps: Int): Int
+    suspend fun correctOpenSet(setId: String, weightGrams: Long, lbPartGrams: Long?, reps: Int): Int
 
     /** As [correctOpenSet], for a finished workout, and its kind too. */
     @Query(
-        "UPDATE logged_set SET weightGrams = :weightGrams, reps = :reps, " +
+        "UPDATE logged_set SET weightGrams = :weightGrams, " +
+            "lbPartGrams = :lbPartGrams, reps = :reps, " +
             "isWarmUp = :isWarmUp " +
             "WHERE id = :setId AND " +
             "workoutId IN (SELECT id FROM workout WHERE finishedAt IS NOT NULL)"
     )
-    suspend fun correctFinishedSet(setId: String, weightGrams: Long, reps: Int, isWarmUp: Boolean)
+    suspend fun correctFinishedSet(
+        setId: String,
+        weightGrams: Long,
+        lbPartGrams: Long?,
+        reps: Int,
+        isWarmUp: Boolean
+    )
 
     @Query("SELECT * FROM logged_set WHERE id = :id")
     suspend fun set(id: String): LoggedSetEntity?
@@ -247,7 +256,8 @@ interface WorkoutDao {
      */
     @Query(
         "SELECT logged_set.workoutId, workout.date, playlist.name AS playlistName, " +
-            "exercise.name AS exerciseName, logged_set.weightGrams, logged_set.reps, " +
+            "exercise.name AS exerciseName, logged_set.weightGrams, " +
+            "logged_set.lbPartGrams, logged_set.reps, " +
             "logged_set.bodyWeightGrams, logged_set.sharePercent " +
             "FROM logged_set " +
             "JOIN workout ON workout.id = logged_set.workoutId " +

@@ -14,6 +14,7 @@ import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.preFill
 import java.time.Instant
 import java.time.ZoneId
@@ -71,7 +72,7 @@ abstract class WorkoutRepositoryFixture {
         val last =
             workouts.sets(workout).filter { it.exerciseId == exercise && !it.isWarmUp }
         val number = (last.maxOfOrNull { it.setNumber } ?: 0) + 1
-        assertTrue(repository.logSet(workout, exercise, number, weightGrams, reps))
+        assertTrue(repository.logSet(workout, exercise, number, Weight(weightGrams), reps))
     }
 
     /** Writes the next set of its kind straight to the database. */
@@ -119,9 +120,9 @@ abstract class WorkoutRepositoryFixture {
             setNumber = (entry.sets.maxOfOrNull { it.setNumber } ?: 0) + 1,
             lastTimeSets = entry.lastTimeSets,
             todaySets = entry.sets.map {
-                SetValues(it.setNumber, it.weightGrams, it.reps, it.sharePercent)
+                SetValues(it.setNumber, it.weight, it.reps, it.sharePercent)
             },
-            planned = PreFill(entry.plan.weightGrams, entry.plan.reps),
+            planned = PreFill(entry.plan.weightGrams?.let(::Weight), entry.plan.reps),
             sharePercent = entry.sharePercent
         )
     }

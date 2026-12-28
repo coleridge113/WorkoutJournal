@@ -6,6 +6,7 @@ import com.luna.workoutjournal.domain.Grouping
 import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.LiftHistorySet
 import com.luna.workoutjournal.domain.LiftSession
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
@@ -67,9 +68,9 @@ class LiftTextTest {
         LiftHistory("Bench press", sessions.toList())
 
     private fun set(grams: Long, reps: Int, share: Int = 0) =
-        LiftHistorySet(grams, reps, 70_000, share)
+        LiftHistorySet(Weight(grams), reps, 70_000, share)
 
-    private fun onBody(grams: Long, reps: Int) = LiftHistorySet(grams, reps, 70_000, 100)
+    private fun onBody(grams: Long, reps: Int) = LiftHistorySet(Weight(grams), reps, 70_000, 100)
 
     @Test
     fun `the session count names the first month, or the only day`() {

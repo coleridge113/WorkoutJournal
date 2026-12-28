@@ -103,8 +103,8 @@ fun exerciseChange(
     val weight = if (!comparable) {
         0L
     } else {
-        shownAmount(today.maxOf { it.weightGrams }, unit) -
-            shownAmount(lastTime.maxOf { it.weightGrams }, unit)
+        shownAmount(today.maxOf { it.weight.grams }, unit) -
+            shownAmount(lastTime.maxOf { it.weight.grams }, unit)
     }
     if (weight != 0L) return ExerciseChange.Weight(weight)
     val reps = today.sumOf { it.reps } - lastTime.sumOf { it.reps }

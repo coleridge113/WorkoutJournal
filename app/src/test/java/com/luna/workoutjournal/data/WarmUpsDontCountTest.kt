@@ -8,6 +8,7 @@ import com.luna.workoutjournal.domain.MuscleSets
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
+import com.luna.workoutjournal.domain.Weight
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.first
@@ -86,7 +87,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
                 val muscleSets = results.muscleSets(LocalDate.parse("2026-01-01")).first()
                 val shown = past.workout(open).first()!!
                 // A fix works the volume out again.
-                past.correctSet(shown.exercises.first().sets.first().id, 45_000, 10, false)
+                past.correctSet(shown.exercises.first().sets.first().id, Weight(45_000), 10, false)
                 figures =
                     Figures(
                         liveVolume = detail.volumeGrams,
@@ -96,7 +97,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
                                 entry.sets.map {
                                     SetValues(
                                         it.setNumber,
-                                        it.weightGrams,
+                                        it.weight,
                                         it.reps,
                                         it.sharePercent
                                     )
@@ -118,7 +119,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
                                 entry.sets.map {
                                     SetValues(
                                         it.setNumber,
-                                        it.weightGrams,
+                                        it.weight,
                                         it.reps,
                                         it.sharePercent
                                     )
@@ -161,7 +162,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
 
         val bench = detail(started())!!.exercises.single()
 
-        assertEquals(listOf(SetValues(1, 40_000, 10, 0)), bench.lastTimeSets)
+        assertEquals(listOf(SetValues(1, Weight(40_000), 10, 0)), bench.lastTimeSets)
     }
 
     @Test
@@ -173,7 +174,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
         val bench = detail(started())!!.exercises.single()
 
         assertNull(bench.lastTimePlan)
-        assertEquals(listOf(SetValues(1, 40_000, 10, 0)), bench.lastTimeSets)
+        assertEquals(listOf(SetValues(1, Weight(40_000), 10, 0)), bench.lastTimeSets)
     }
 
     @Test
@@ -204,6 +205,6 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
 
         val lift = results.lift("bench").first()!!
 
-        assertEquals(listOf(40_000L), lift.sessions.single().sets.map { it.weightGrams })
+        assertEquals(listOf(40_000L), lift.sessions.single().sets.map { it.weight.grams })
     }
 }

@@ -3,6 +3,7 @@ package com.luna.workoutjournal.ui.workout
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.VolumeGoal
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.ui.NoteForm
@@ -61,10 +62,10 @@ data class Correction(
     val setId: String?,
     val setNumber: Int,
     val sharePercent: Int,
-    val weightGrams: Long?,
+    val weight: Weight?,
     val reps: Int?,
     /** The weight as the set started, which typing it back returns. */
-    val loggedWeightGrams: Long?,
+    val loggedWeight: Weight?,
     val saving: Boolean = false,
     val failed: Boolean = false,
     /** What it is saved as, which its title goes by. */
@@ -73,28 +74,28 @@ data class Correction(
     val warmUp: Boolean = false
 ) {
     /** The weight to save: a blank one is nothing added to the body's. */
-    val savedWeightGrams: Long? get() = weightGrams ?: 0L.takeIf { sharePercent > 0 }
+    val savedWeight: Weight? get() = weight ?: Weight(0).takeIf { sharePercent > 0 }
 
-    val canSave: Boolean get() = savedWeightGrams != null && reps != null && !saving
+    val canSave: Boolean get() = savedWeight != null && reps != null && !saving
 
-    private val numbers get() = PreFill(weightGrams, reps)
+    private val numbers get() = PreFill(weight, reps)
 
-    private fun withNumbers(new: PreFill) = copy(weightGrams = new.weightGrams, reps = new.reps)
+    private fun withNumbers(new: PreFill) = copy(weight = new.weight, reps = new.reps)
 
     fun changed(change: SetChange): Correction = withNumbers(
         when (change) {
-            is SetChange.Lighter -> numbers.lighter(change.unit)
+            is SetChange.Lighter -> numbers.lighter(change.unit.mainBox)
 
-            is SetChange.Heavier -> numbers.heavier(change.unit)
+            is SetChange.Heavier -> numbers.heavier(change.unit.mainBox)
 
             SetChange.FewerReps -> numbers.withReps((reps ?: 2) - 1)
 
             SetChange.MoreReps -> numbers.withReps((reps ?: 0) + 1)
 
             is SetChange.TypedWeight ->
-                numbers.typed(PlanField.Weight, change.text, change.unit, loggedWeightGrams)
+                numbers.typed(PlanField.Weight, change.text, change.unit.mainBox, loggedWeight)
 
-            is SetChange.TypedReps -> numbers.typed(PlanField.Reps, change.text, unit = null)
+            is SetChange.TypedReps -> numbers.typed(PlanField.Reps, change.text, box = null)
         }
     )
 }
@@ -119,9 +120,9 @@ internal fun WorkoutSet.toCorrection() = Correction(
     setId = id,
     setNumber = setNumber,
     sharePercent = sharePercent,
-    weightGrams = weightGrams,
+    weight = weight,
     reps = reps,
-    loggedWeightGrams = weightGrams,
+    loggedWeight = weight,
     savedAsWarmUp = isWarmUp,
     warmUp = isWarmUp
 )
@@ -161,7 +162,7 @@ data class ShownExercise(
     val bodyWeightGrams: Long?,
     val rows: List<SetRow>,
     /** What the next set will be logged with; null is blank. */
-    val weightGrams: Long?,
+    val weight: Weight?,
     val reps: Int?,
     val button: MainButton,
     /** The planned sets are done and no extra row is open. */
@@ -176,7 +177,7 @@ data class ShownExercise(
     val warmUp: Boolean = false,
     val note: String? = null,
     /** The weight the "go heavier" hint steps up from; null hides the line. */
-    val heavierFrom: Long? = null
+    val heavierFrom: Weight? = null
 ) {
     val countsBodyWeight: Boolean get() = shareCounts(sharePercent)
 }

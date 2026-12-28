@@ -65,8 +65,10 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.PreFill
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.domain.part
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.LoadFailed
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
@@ -343,12 +345,12 @@ private fun UnderlinedButton(label: String, onClick: () -> Unit, modifier: Modif
 
 /** Offers the weight above [from], after a time when every set was done. */
 @Composable
-private fun HeavierLine(from: Long, bodyWeight: Boolean, onClick: () -> Unit) {
+private fun HeavierLine(from: Weight, bodyWeight: Boolean, onClick: () -> Unit) {
     val next = weightAbove(from, LocalWeightUnit.current)
     UnderlinedButton(
         stringResource(
             if (bodyWeight) R.string.heavier_hint_body else R.string.heavier_hint,
-            weightWithUnit(next)
+            weightWithUnit(next.grams)
         ),
         onClick,
         Modifier.offset(x = (-12).dp)
@@ -527,7 +529,7 @@ private fun SetLine(row: SetRow, onCorrect: () -> Unit) {
                 text = row.lastTime?.let {
                     stringResource(
                         R.string.last_set,
-                        setText(it.weightGrams, it.reps, it.sharePercent)
+                        setText(it.weight.grams, it.reps, it.sharePercent)
                     )
                 }.orEmpty(),
                 style = MaterialTheme.typography.labelSmall,
@@ -537,7 +539,7 @@ private fun SetLine(row: SetRow, onCorrect: () -> Unit) {
             val today = row.today
             Text(
                 text = when {
-                    today != null -> setText(today.weightGrams, today.reps, today.sharePercent)
+                    today != null -> setText(today.weight.grams, today.reps, today.sharePercent)
                     row.isNext -> stringResource(R.string.set_now)
                     else -> ""
                 },
@@ -576,7 +578,7 @@ private fun WarmUpLine(set: WorkoutSet, onCorrect: () -> Unit) {
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = setText(set.weightGrams, set.reps, set.sharePercent),
+                text = setText(set.weight.grams, set.reps, set.sharePercent),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(end = 12.dp)
             )
@@ -598,10 +600,11 @@ private fun Dials(
     tap: (() -> Unit) -> () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val weight = exercise.weightGrams
+    val weight = exercise.weight
     val reps = exercise.reps
     val numbers = PreFill(weight, reps)
     val unit = LocalWeightUnit.current
+    val box = unit.mainBox
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         PerUnit(unit) {
             Dial(
@@ -612,12 +615,12 @@ private fun Dials(
                         unitLabel(unit)
                     }
                 ),
-                value = weight?.let { formatWeight(it, unit) }.orEmpty(),
+                value = weight?.let { formatWeight(it.part(box), unit) }.orEmpty(),
                 keyboard = KeyboardType.Decimal,
                 fewerLabel = stringResource(R.string.less_weight),
                 moreLabel = stringResource(R.string.more_weight),
-                canLower = numbers.lighter(unit) != numbers,
-                canRaise = numbers.heavier(unit) != numbers,
+                canLower = numbers.lighter(box) != numbers,
+                canRaise = numbers.heavier(box) != numbers,
                 onFewer = tap { viewModel.lighter(unit) },
                 onMore = tap { viewModel.heavier(unit) },
                 onStart = { viewModel.startTyping(PlanField.Weight, unit) },

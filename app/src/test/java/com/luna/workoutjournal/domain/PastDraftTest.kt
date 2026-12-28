@@ -12,7 +12,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private fun sets(weightGrams: Long?, vararg reps: Int) = reps.map { DraftSet(weightGrams, it) }
+private fun sets(weightGrams: Long?, vararg reps: Int) = reps.map {
+    DraftSet(weightGrams?.let(::Weight), it)
+}
 
 private fun exercise(id: String, share: Int?, sets: List<DraftSet>) =
     DraftExercise(id, id, share, Plan(), sets)
@@ -61,18 +63,23 @@ class PastDraftTest {
                 exercise("kg", 0, sets(63_503, 5))
             )
         // As the panel gives them back after Done: the number shown, read again.
-        val lbs = readWeight(formatWeight(62_500, WeightUnit.LBS), WeightUnit.LBS, 62_500)
-        val kg = readWeight(formatWeight(63_503, WeightUnit.KG), WeightUnit.KG, 63_503)
+        val lbs =
+            readWeight(formatWeight(62_500, WeightUnit.LBS), WeightUnit.LBS, 62_500)?.let(::Weight)
+        val kg =
+            readWeight(formatWeight(63_503, WeightUnit.KG), WeightUnit.KG, 63_503)?.let(::Weight)
         val seen = filled.changeSet("lbs", 0, lbs, 5).changeSet("kg", 0, kg, 5)
 
         assertEquals(filled, seen)
         val ticked = seen.tickAll()
         assertEquals(
             listOf(62_500L, 63_503L),
-            ticked.exercises.flatMap { it.sets }.map { it.weightGrams }
+            ticked.exercises.flatMap { it.sets }.map { it.weight?.grams }
         )
         // New reps keep the exact weight too.
-        assertEquals(DraftSet(63_503, 6), ticked.changeSet("kg", 0, kg, 6).exercise("kg").sets[0])
+        assertEquals(
+            DraftSet(Weight(63_503), 6),
+            ticked.changeSet("kg", 0, kg, 6).exercise("kg").sets[0]
+        )
     }
 
     @Test
@@ -80,9 +87,9 @@ class PastDraftTest {
         val ticked = PUSH.tickAll()
         val changes =
             mapOf(
-                "weight" to ticked.changeSet("bench", 0, 80_000, 5),
-                "reps" to ticked.changeSet("bench", 0, 75_000, 6),
-                "added set" to ticked.addSet("bench", 72_500, 5),
+                "weight" to ticked.changeSet("bench", 0, Weight(80_000), 5),
+                "reps" to ticked.changeSet("bench", 0, Weight(75_000), 6),
+                "added set" to ticked.addSet("bench", Weight(72_500), 5),
                 "removed set" to ticked.removeSet("bench", 2)
             )
 
@@ -108,7 +115,7 @@ class PastDraftTest {
     fun `an edit that changes nothing gives back an equal draft`() {
         val ticked = PUSH.tickAll().copy(changed = false)
 
-        assertEquals(ticked, ticked.changeSet("bench", 0, 75_000, 5))
+        assertEquals(ticked, ticked.changeSet("bench", 0, Weight(75_000), 5))
         assertEquals(ticked, ticked.changeSet("dip", 0, null, 10))
         assertEquals(ticked, ticked.setBodyWeight(70_000))
         assertEquals(ticked, ticked.append(listOf(exercise("bench", 0, sets(null, 10)))))
@@ -150,11 +157,11 @@ class PastDraftTest {
     fun `a weight fills the blank sets after it`() {
         val blank = draft(exercise("row", 0, sets(null, 10, 9, 8) + sets(30_000, 7)))
 
-        val entered = blank.changeSet("row", 1, 20_000, 9)
+        val entered = blank.changeSet("row", 1, Weight(20_000), 9)
 
         assertEquals(
             listOf(null, 20_000L, 20_000L, 30_000L),
-            entered.exercise("row").sets.map { it.weightGrams }
+            entered.exercise("row").sets.map { it.weight?.grams }
         )
     }
 
@@ -173,21 +180,21 @@ class PastDraftTest {
         val dip = draft(exercise("dip", 100, sets(5_000, 10)))
 
         assertEquals(
-            DraftSet(0, 1),
+            DraftSet(Weight(0), 1),
             dip.changeSet("dip", 0, null, 0).exercise("dip").sets[0]
         )
         assertEquals(
-            DraftSet(1_000_000, 100),
-            dip.addSet("dip", 9_000_000, 500).exercises[0].sets[1]
+            DraftSet(Weight(1_000_000), 100),
+            dip.addSet("dip", Weight(9_000_000), 500).exercises[0].sets[1]
         )
-        assertEquals(DraftSet(0, 8), dip.addSet("dip", null, 8).exercises[0].sets[1])
+        assertEquals(DraftSet(Weight(0), 8), dip.addSet("dip", null, 8).exercises[0].sets[1])
     }
 
     @Test
     fun `clearing a weight keeps the old one`() {
         assertEquals(
             75_000L,
-            PUSH.changeSet("bench", 0, null, 5).exercise("bench").sets[0].weightGrams
+            PUSH.changeSet("bench", 0, null, 5).exercise("bench").sets[0].weight?.grams
         )
     }
 
@@ -318,23 +325,110 @@ class PastDraftTest {
 
     @Test
     fun `answering a share keeps only the weights logged under that kind of it`() {
-        val plain = unanswered(DraftSet(40_000, 8, loggedShare = 0))
-        val added = unanswered(DraftSet(10_000, 8, loggedShare = 65))
+        val plain = unanswered(DraftSet(Weight(40_000), 8, loggedShare = 0))
+        val added = unanswered(DraftSet(Weight(10_000), 8, loggedShare = 65))
 
-        assertEquals(listOf(DraftSet(0, 8)), plain.answerShare("new", 65).newSets())
-        assertEquals(listOf(DraftSet(40_000, 8)), plain.answerShare("new", 0).newSets())
-        assertEquals(listOf(DraftSet(10_000, 8)), added.answerShare("new", 100).newSets())
+        assertEquals(listOf(DraftSet(Weight(0), 8)), plain.answerShare("new", 65).newSets())
+        assertEquals(listOf(DraftSet(Weight(40_000), 8)), plain.answerShare("new", 0).newSets())
+        assertEquals(listOf(DraftSet(Weight(10_000), 8)), added.answerShare("new", 100).newSets())
         assertEquals(listOf(DraftSet(null, 8)), added.answerShare("new", 0).newSets())
     }
 
     @Test
     fun `a weight entered before the answer is the user's, one only copied is not`() {
-        val plain = unanswered(DraftSet(40_000, 8, loggedShare = 0))
+        val plain = unanswered(DraftSet(Weight(40_000), 8, loggedShare = 0))
 
-        val typed = plain.changeSet("new", 0, 15_000, 8).answerShare("new", 65)
-        assertEquals(listOf(DraftSet(15_000, 8)), typed.newSets())
+        val typed = plain.changeSet("new", 0, Weight(15_000), 8).answerShare("new", 65)
+        assertEquals(listOf(DraftSet(Weight(15_000), 8)), typed.newSets())
 
-        val more = plain.changeSet("new", 0, 40_000, 9).addSet("new", 40_000, 9)
-        assertEquals(List(2) { DraftSet(0, 9) }, more.answerShare("new", 65).newSets())
+        val more = plain.changeSet("new", 0, Weight(40_000), 9).addSet("new", Weight(40_000), 9)
+        assertEquals(List(2) { DraftSet(Weight(0), 9) }, more.answerShare("new", 65).newSets())
+    }
+
+    /** 20 kg and 45 lb. */
+    private val both = Weight(40_412, 20_412)
+
+    @Test
+    fun `a change of parts alone unticks, and fills the blanks after it with both`() {
+        val start =
+            draft(
+                exercise("row", 0, listOf(DraftSet(Weight(40_412), 8), DraftSet(null, 8)))
+            ).changeSet("row", 0, both, 8)
+
+        assertEquals(listOf(DraftSet(both, 8), DraftSet(both, 8)), start.exercises[0].sets)
+        val ticked = start.tickAll()
+        assertFalse(ticked.changeSet("row", 0, Weight(40_412), 8).exercises[0].ticked)
+        assertEquals(ticked, ticked.changeSet("row", 0, both, 8))
+    }
+
+    @Test
+    fun `an added set keeps the logged share only with both parts as before`() {
+        val start = unanswered(DraftSet(both, 8, loggedShare = 65))
+
+        assertEquals(65, start.addSet("new", both, 8).newSets()[1].loggedShare)
+        assertEquals(null, start.addSet("new", Weight(40_412), 8).newSets()[1].loggedShare)
+        assertEquals(both, start.addSet("new", both, 8).newSets()[1].weight)
+    }
+
+    @Test
+    fun `answering a share keeps both parts or neither, both ways`() {
+        val plain = unanswered(DraftSet(both, 8, loggedShare = 0))
+        val added = unanswered(DraftSet(both, 8, loggedShare = 65))
+
+        assertEquals(listOf(DraftSet(both, 8)), plain.answerShare("new", 0).newSets())
+        assertEquals(listOf(DraftSet(Weight(0), 8)), plain.answerShare("new", 65).newSets())
+        assertEquals(listOf(DraftSet(both, 8)), added.answerShare("new", 50).newSets())
+        assertEquals(listOf(DraftSet(null, 8)), added.answerShare("new", 0).newSets())
+    }
+
+    @Test
+    fun `a set keeps to the limit, and a part that then doesn't fit goes`() {
+        val exercise = exercise("row", 0, emptyList())
+
+        assertEquals(both, exercise.set(both, 8).weight)
+        assertEquals(
+            Weight(1_000_000, 20_412),
+            exercise.set(Weight(2_000_000, 20_412), 8).weight
+        )
+        assertEquals(
+            Weight(1_000_000),
+            exercise.set(Weight(2_000_000, 1_500_000), 8).weight
+        )
+    }
+
+    @Test
+    fun `a kept draft comes back with both parts`() {
+        val kept =
+            draft(
+                exercise(
+                    "row",
+                    null,
+                    listOf(DraftSet(both, 8, loggedShare = 65), DraftSet(null, 8))
+                )
+            )
+
+        val text = Json.encodeToString(PastDraft.serializer(), kept)
+
+        assertEquals(kept, Json.decodeFromString(PastDraft.serializer(), text))
+    }
+
+    @Test
+    fun `a draft kept by the older app is read, without parts`() {
+        // As that app saved it.
+        val text =
+            """{"exercises":[{"exerciseId":"row","name":"row","sharePercent":null,""" +
+                """"plan":{},"sets":[{"weightGrams":40000,"reps":8,"loggedShare":65},""" +
+                """{"weightGrams":null,"reps":8}]}],"bodyWeightGrams":70000}"""
+
+        assertEquals(
+            draft(
+                exercise(
+                    "row",
+                    null,
+                    listOf(DraftSet(Weight(40_000), 8, loggedShare = 65), DraftSet(null, 8))
+                )
+            ),
+            Json.decodeFromString(PastDraft.serializer(), text)
+        )
     }
 }

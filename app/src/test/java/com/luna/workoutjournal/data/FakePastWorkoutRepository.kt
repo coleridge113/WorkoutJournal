@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data
 
 import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.PastWorkout
+import com.luna.workoutjournal.domain.Weight
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -52,11 +53,11 @@ class FakePastWorkoutRepository : PastWorkoutRepository {
 
     override suspend fun correctSet(
         setId: String,
-        weightGrams: Long,
+        weight: Weight,
         reps: Int,
         warmUp: Boolean
     ): Boolean {
-        change("correct $setId $weightGrams $reps" + if (warmUp) " warm-up" else "")
+        change("correct $setId ${weight.written()} $reps" + if (warmUp) " warm-up" else "")
         return accepted
     }
 
@@ -64,12 +65,12 @@ class FakePastWorkoutRepository : PastWorkoutRepository {
         workoutId: String,
         exerciseId: String,
         setNumber: Int,
-        weightGrams: Long,
+        weight: Weight,
         reps: Int,
         sharePercent: Int
     ): Boolean {
         addShares += sharePercent
-        change("add $workoutId $exerciseId $setNumber $weightGrams $reps")
+        change("add $workoutId $exerciseId $setNumber ${weight.written()} $reps")
         return accepted
     }
 

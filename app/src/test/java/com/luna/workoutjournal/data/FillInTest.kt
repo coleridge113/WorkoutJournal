@@ -12,6 +12,7 @@ import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.PastDraft
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistWorkout
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.lastDoneBefore
 import com.luna.workoutjournal.domain.rateWorkout
 import java.time.LocalDate
@@ -62,7 +63,7 @@ class FillInTest : WorkoutRepositoryFixture() {
     private suspend fun fillIn(playlistId: String = "pull") =
         results.fillIn(playlistId, DAY, "added")!!
 
-    private fun DraftExercise.weights() = sets.map { it.weightGrams }
+    private fun DraftExercise.weights() = sets.map { it.weight?.grams }
 
     private suspend fun entry(
         exerciseId: String,
@@ -122,7 +123,7 @@ class FillInTest : WorkoutRepositoryFixture() {
         val picked = results.lastSets(listOf("pullup", "bench", "row"), DAY)
 
         assertEquals(listOf("pullup", "bench", "row"), picked.map { it.exerciseId })
-        assertEquals(List(3) { DraftSet(0, 10) }, picked[0].sets)
+        assertEquals(List(3) { DraftSet(Weight(0), 10) }, picked[0].sets)
         assertEquals(List(3) { DraftSet(null, 10) }, picked[1].sets)
         assertNull(picked[2].sharePercent)
     }
@@ -138,7 +139,7 @@ class FillInTest : WorkoutRepositoryFixture() {
         val filled = fillIn().exercises
 
         assertEquals(listOf("bench", "pullup"), filled.map { it.exerciseId })
-        assertEquals(listOf(DraftSet(5_000, 6)), filled[1].sets)
+        assertEquals(listOf(DraftSet(Weight(5_000), 6)), filled[1].sets)
         assertEquals(Plan(3, 8, 40_000), filled[0].plan)
     }
 
@@ -156,7 +157,7 @@ class FillInTest : WorkoutRepositoryFixture() {
 
         assertEquals(List(2) { DraftSet(null, 10) }, filled[1].sets)
         assertEquals(List(2) { DraftSet(null, 6) }, filled[2].sets)
-        assertEquals(listOf(DraftSet(0, 8)), filled[3].sets)
+        assertEquals(listOf(DraftSet(Weight(0), 8)), filled[3].sets)
     }
 
     @Test
@@ -200,7 +201,7 @@ class FillInTest : WorkoutRepositoryFixture() {
                     MissedExercise(
                         exercise.exerciseId,
                         exercise.plan,
-                        exercise.sets.map { MissedSet(it.weightGrams!!, it.reps) },
+                        exercise.sets.map { MissedSet(it.weight!!, it.reps) },
                         exercise.sharePercent!!
                     )
                 }

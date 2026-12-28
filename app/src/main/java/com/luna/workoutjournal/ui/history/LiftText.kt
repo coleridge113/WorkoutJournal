@@ -92,11 +92,11 @@ private fun figureText(
     unit: WeightUnit,
     words: LiftWords
 ): String {
-    val weight = words.withUnit(formatWeight(set.weightGrams, unit), unit)
+    val weight = words.withUnit(formatWeight(set.weight.grams, unit), unit)
     return when {
         history.countsReps -> words.reps(set.reps)
         set.sharePercent == 0 -> words.weighted(weight, set.reps)
-        set.weightGrams == 0L -> words.body(set.reps)
+        set.weight.grams == 0L -> words.body(set.reps)
         else -> words.weighted(words.added(weight), set.reps)
     }
 }
@@ -208,7 +208,7 @@ fun repsWeightText(row: BestReps, unit: WeightUnit, words: LiftWords): String {
 /** A session's sets, as Workout detail writes each, breaking only between them. */
 fun sessionSetsText(session: LiftSession, unit: WeightUnit, words: LiftWords): String =
     session.sets.joinToString(", ") {
-        setText(it.weightGrams, it.reps, it.sharePercent, unit, words).replace(' ', '\u00A0')
+        setText(it.weight.grams, it.reps, it.sharePercent, unit, words).replace(' ', '\u00A0')
     }
 
 @Composable

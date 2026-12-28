@@ -1,12 +1,15 @@
 package com.luna.workoutjournal.ui.workout
 
+import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.playlists.PlanField
 
-/** Numbers changed for one set and not yet logged. A null value is blank. */
+/** Numbers changed for one set and not yet logged. A null one is blank. */
 internal data class Draft(
     val setNumber: Int,
-    val changed: Map<PlanField, Long?>,
+    /** Which of [numbers] were changed. */
+    val changed: Set<PlanField>,
+    val numbers: PreFill,
     /** The exercise's when they were changed, which the weight was meant for. */
     val sharePercent: Int?
 )

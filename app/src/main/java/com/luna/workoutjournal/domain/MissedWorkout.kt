@@ -24,4 +24,4 @@ data class MissedExercise(
     val sharePercent: Int
 )
 
-data class MissedSet(val weightGrams: Long, val reps: Int)
+data class MissedSet(val weight: Weight, val reps: Int)

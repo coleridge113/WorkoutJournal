@@ -15,7 +15,7 @@ class LiftHistoryTest {
     private val latest = LocalDate.parse("2026-12-23")
 
     private fun set(weightGrams: Long, reps: Int, share: Int = 0, body: Long = 70_000) =
-        LiftHistorySet(weightGrams, reps, body, share)
+        LiftHistorySet(Weight(weightGrams), reps, body, share)
 
     private fun session(date: LocalDate, vararg sets: LiftHistorySet) =
         LiftSession("w$date", date, "Push day", sets.toList())

@@ -15,6 +15,7 @@ import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.PastDraft
 import com.luna.workoutjournal.domain.SaveState
 import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.heavierBody
 import com.luna.workoutjournal.domain.lighterBody
@@ -79,7 +80,7 @@ data class SetEdit(
     val canDone: Boolean
         get() =
             correction.reps != null &&
-                (correction.savedWeightGrams != null || correction.loggedWeightGrams == null)
+                (correction.savedWeight != null || correction.loggedWeight == null)
 }
 
 data class BodyWeightEdit(
@@ -271,25 +272,25 @@ class FillInViewModel(
     fun openSet(exerciseId: String, index: Int) {
         val exercise = exercise(exerciseId) ?: return
         val set = exercise.sets.getOrNull(index) ?: return
-        open(exercise, index, set.weightGrams, set.reps)
+        open(exercise, index, set.weight, set.reps)
     }
 
     /** The new set starts with the numbers of the last one. */
     fun addSet(exerciseId: String) {
         val exercise = exercise(exerciseId) ?: return
         val last = exercise.sets.last()
-        open(exercise, null, last.weightGrams, last.reps)
+        open(exercise, null, last.weight, last.reps)
     }
 
-    private fun open(exercise: DraftExercise, index: Int?, weight: Long?, reps: Int) {
+    private fun open(exercise: DraftExercise, index: Int?, weight: Weight?, reps: Int) {
         val correction =
             Correction(
                 setId = null,
                 setNumber = (index ?: exercise.sets.size) + 1,
                 sharePercent = exercise.sharePercent ?: 0,
-                weightGrams = weight,
+                weight = weight,
                 reps = reps,
-                loggedWeightGrams = weight
+                loggedWeight = weight
             )
         val panel = SetEdit(exercise.exerciseId, exercise.name, index, correction)
         screen.update { it.copy(panel = panel) }
@@ -309,7 +310,7 @@ class FillInViewModel(
 
     fun done() {
         val panel = screen.value.panel?.takeIf { it.canDone } ?: return
-        val weight = panel.correction.savedWeightGrams
+        val weight = panel.correction.savedWeight
         val reps = checkNotNull(panel.correction.reps)
         edit {
             if (panel.index == null) {
@@ -424,7 +425,7 @@ class FillInViewModel(
                 MissedExercise(
                     exercise.exerciseId,
                     exercise.plan,
-                    exercise.sets.map { MissedSet(checkNotNull(it.weightGrams), it.reps) },
+                    exercise.sets.map { MissedSet(checkNotNull(it.weight), it.reps) },
                     checkNotNull(exercise.sharePercent)
                 )
             },

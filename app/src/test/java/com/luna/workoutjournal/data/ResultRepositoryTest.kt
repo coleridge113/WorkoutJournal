@@ -19,6 +19,7 @@ import com.luna.workoutjournal.domain.Rating
 import com.luna.workoutjournal.domain.ResultExercise
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.domain.Weight
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -69,7 +70,7 @@ class ResultRepositoryTest {
     ): String {
         on(date)
         val id = start(playlistId)
-        assertTrue(logging.logSet(id, "bench", 1, weightGrams, 10))
+        assertTrue(logging.logSet(id, "bench", 1, Weight(weightGrams), 10))
         logging.finish(id)
         return id
     }
@@ -94,8 +95,8 @@ class ResultRepositoryTest {
                 ResultExercise(
                     "bench",
                     "Bench",
-                    listOf(SetValues(1, 45_000, 10, 0)),
-                    listOf(SetValues(1, 50_000, 10, 0))
+                    listOf(SetValues(1, Weight(45_000), 10, 0)),
+                    listOf(SetValues(1, Weight(50_000), 10, 0))
                 ),
                 ResultExercise("row", "Row", emptyList(), emptyList())
             ),
@@ -121,7 +122,7 @@ class ResultRepositoryTest {
         on("2026-12-02")
         val id = start()
         assertTrue(logging.swapExercise(id, "bench", "fly", emptyMap()))
-        assertTrue(logging.logSet(id, "fly", 1, 10_000, 12))
+        assertTrue(logging.logSet(id, "fly", 1, Weight(10_000), 12))
         logging.finish(id)
 
         val result = repository.result(id)!!
@@ -143,7 +144,7 @@ class ResultRepositoryTest {
         val first = bench("2026-12-01", 40_000)
         on("2026-12-02")
         val open = start()
-        assertTrue(logging.logSet(open, "bench", 1, 99_000, 10))
+        assertTrue(logging.logSet(open, "bench", 1, Weight(99_000), 10))
 
         assertEquals(emptyList<Long>(), repository.result(first)!!.earlierVolumes)
         assertEquals(1, repository.month(YearMonth.of(2026, 12)).first().size)
@@ -193,7 +194,7 @@ class ResultRepositoryTest {
     @Test
     fun `an open workout is in neither history nor lifts`() = test {
         val open = start()
-        assertTrue(logging.logSet(open, "bench", 1, 99_000, 10))
+        assertTrue(logging.logSet(open, "bench", 1, Weight(99_000), 10))
 
         assertEquals(emptyList<PlaylistWorkout>(), repository.history.first())
         assertEquals(emptyList<LiftTrend>(), repository.lifts.first())
@@ -266,7 +267,7 @@ class ResultRepositoryTest {
     fun `an unfinished workout never counts in the first date`() = test {
         on("2026-12-01")
         val open = start()
-        assertTrue(logging.logSet(open, "bench", 1, 40_000, 10))
+        assertTrue(logging.logSet(open, "bench", 1, Weight(40_000), 10))
 
         assertNull(repository.firstDate.first())
     }
@@ -328,7 +329,7 @@ class ResultRepositoryTest {
     private suspend fun lift() = repository.lift("bench").first()
 
     private suspend fun liftWeights() =
-        lift()!!.sessions.flatMap { session -> session.sets.map { it.weightGrams } }
+        lift()!!.sessions.flatMap { session -> session.sets.map { it.weight.grams } }
 
     @Test
     fun `a lift has every finished session, oldest first, each with its sets by number`() = test {
@@ -337,9 +338,9 @@ class ResultRepositoryTest {
         bench("2026-12-01", 10_000)
         on("2026-12-02")
         val id = start()
-        assertTrue(logging.logSet(id, "bench", 1, 20_000, 8))
-        assertTrue(logging.logSet(id, "bench", 2, 22_500, 6))
-        assertTrue(logging.logSet(id, "row", 1, 40_000, 10))
+        assertTrue(logging.logSet(id, "bench", 1, Weight(20_000), 8))
+        assertTrue(logging.logSet(id, "bench", 2, Weight(22_500), 6))
+        assertTrue(logging.logSet(id, "row", 1, Weight(40_000), 10))
         logging.finish(id)
 
         val lift = lift()!!
@@ -351,7 +352,10 @@ class ResultRepositoryTest {
         )
         assertEquals(id, lift.sessions[1].workoutId)
         assertEquals(
-            listOf(LiftHistorySet(20_000, 8, 0, 0), LiftHistorySet(22_500, 6, 0, 0)),
+            listOf(
+                LiftHistorySet(Weight(20_000), 8, 0, 0),
+                LiftHistorySet(Weight(22_500), 6, 0, 0)
+            ),
             lift.sessions[1].sets
         )
     }
@@ -362,7 +366,7 @@ class ResultRepositoryTest {
         finished("a", "2026-12-01", 10_000)
         now = Instant.parse("2026-12-01T08:00:00Z")
         val early = start()
-        assertTrue(logging.logSet(early, "bench", 1, 30_000, 10))
+        assertTrue(logging.logSet(early, "bench", 1, Weight(30_000), 10))
         logging.finish(early)
 
         assertEquals(listOf(early, "a", "b"), lift()!!.sessions.map { it.workoutId })
@@ -380,7 +384,7 @@ class ResultRepositoryTest {
     @Test
     fun `an open workout is no session of a lift`() = test {
         val open = start()
-        assertTrue(logging.logSet(open, "bench", 1, 99_000, 10))
+        assertTrue(logging.logSet(open, "bench", 1, Weight(99_000), 10))
 
         assertNull(lift())
         assertNull(repository.lift("gone").first())
@@ -396,7 +400,7 @@ class ResultRepositoryTest {
         database.settingsDao().save(SettingsEntity(bodyWeightGrams = 80_000))
 
         assertEquals(
-            listOf(LiftHistorySet(10_000, 10, 70_000, 65)),
+            listOf(LiftHistorySet(Weight(10_000), 10, 70_000, 65)),
             lift()!!.sessions.single().sets
         )
     }
@@ -413,12 +417,12 @@ class ResultRepositoryTest {
     fun `muscle sets count the working sets of finished workouts`() = test {
         on("2026-12-01")
         val id = start()
-        assertTrue(logging.logSet(id, "bench", 1, 40_000, 10))
-        assertTrue(logging.logSet(id, "bench", 1, 40_000, 10, warmUp = true))
+        assertTrue(logging.logSet(id, "bench", 1, Weight(40_000), 10))
+        assertTrue(logging.logSet(id, "bench", 1, Weight(40_000), 10, warmUp = true))
         logging.finish(id)
         on("2026-12-02")
         val open = start()
-        assertTrue(logging.logSet(open, "bench", 1, 40_000, 10))
+        assertTrue(logging.logSet(open, "bench", 1, Weight(40_000), 10))
 
         assertEquals(setOf(day("chest", "2026-12-01", 1)), muscleDays())
     }
@@ -427,13 +431,13 @@ class ResultRepositoryTest {
     fun `a muscle's exercises add up and two muscles stay apart`() = test {
         on("2026-12-01")
         val id = start()
-        assertTrue(logging.logSet(id, "bench", 1, 40_000, 10))
+        assertTrue(logging.logSet(id, "bench", 1, Weight(40_000), 10))
         assertTrue(logging.swapExercise(id, "row", "fly", emptyMap()))
-        assertTrue(logging.logSet(id, "fly", 1, 10_000, 10))
+        assertTrue(logging.logSet(id, "fly", 1, Weight(10_000), 10))
         logging.finish(id)
         on("2026-12-02")
         val other = start()
-        assertTrue(logging.logSet(other, "row", 1, 40_000, 10))
+        assertTrue(logging.logSet(other, "row", 1, Weight(40_000), 10))
         logging.finish(other)
 
         assertEquals(
@@ -467,14 +471,14 @@ class ResultRepositoryTest {
         val past = RoomPastWorkoutRepository(database, { now }, { ZoneOffset.UTC })
         on("2026-12-01")
         val id = start()
-        assertTrue(logging.logSet(id, "bench", 1, 40_000, 10))
-        assertTrue(logging.logSet(id, "bench", 2, 50_000, 10))
+        assertTrue(logging.logSet(id, "bench", 1, Weight(40_000), 10))
+        assertTrue(logging.logSet(id, "bench", 2, Weight(50_000), 10))
         logging.finish(id)
         val sets = repository.muscleSets(december)
         assertEquals(listOf(day("chest", "2026-12-01", 2)), sets.first().days)
 
         val set = database.workoutDao().sets(id).first()
-        assertTrue(past.correctSet(set.id, 40_000, 10, true))
+        assertTrue(past.correctSet(set.id, Weight(40_000), 10, true))
         assertEquals(listOf(day("chest", "2026-12-01", 1)), sets.first().days)
 
         past.delete(id)
@@ -496,15 +500,15 @@ class ResultRepositoryTest {
         val past = RoomPastWorkoutRepository(database, { now }, { ZoneOffset.UTC })
         on("2026-12-01")
         val id = start()
-        assertTrue(logging.logSet(id, "bench", 1, 40_000, 10))
-        assertTrue(logging.logSet(id, "bench", 2, 50_000, 10))
+        assertTrue(logging.logSet(id, "bench", 1, Weight(40_000), 10))
+        assertTrue(logging.logSet(id, "bench", 2, Weight(50_000), 10))
         logging.finish(id)
         val sets = database.workoutDao().sets(id)
 
-        assertTrue(past.correctSet(sets[0].id, 45_000, 10, false))
+        assertTrue(past.correctSet(sets[0].id, Weight(45_000), 10, false))
         assertEquals(listOf(45_000L, 50_000L), liftWeights())
 
-        assertTrue(past.correctSet(sets[1].id, 50_000, 10, true))
+        assertTrue(past.correctSet(sets[1].id, Weight(50_000), 10, true))
         assertEquals(listOf(45_000L), liftWeights())
 
         past.delete(id)
@@ -549,7 +553,7 @@ class ResultRepositoryTest {
         val done = bench("2026-12-01", 10_000)
         on("2026-12-02")
         val open = start()
-        assertTrue(logging.logSet(open, "bench", 1, 10_000, 10))
+        assertTrue(logging.logSet(open, "bench", 1, Weight(10_000), 10))
         val logged = database.rows().filterNot {
             it.startsWith("exercise ") || it.startsWith("sync_item ")
         }
@@ -563,7 +567,7 @@ class ResultRepositoryTest {
             }
         )
         assertEquals("Seat 4", database.exerciseDao().get("bench")!!.note)
-        assertTrue(logging.logSet(open, "bench", 2, 10_000, 10))
+        assertTrue(logging.logSet(open, "bench", 2, Weight(10_000), 10))
         assertEquals(listOf(0, 50), database.workoutDao().sets(open).map { it.sharePercent })
         assertEquals(listOf(0), database.workoutDao().sets(done).map { it.sharePercent })
     }
@@ -578,7 +582,7 @@ class ResultRepositoryTest {
         suspend fun drafted() = repository.lastSets(listOf("bench"), day).single().sets
 
         database.exerciseDao().setShare("bench", 50)
-        assertEquals(listOf(DraftSet(10_000, 10)), drafted())
+        assertEquals(listOf(DraftSet(Weight(10_000), 10)), drafted())
         database.exerciseDao().setShare("bench", 0)
         assertEquals(listOf(DraftSet(null, 10)), drafted())
         assertEquals(
@@ -594,7 +598,7 @@ class ResultRepositoryTest {
 
         val drafted = repository.lastSets(listOf("bench"), LocalDate.parse("2026-12-05"))
 
-        assertEquals(listOf(DraftSet(0, 10)), drafted.single().sets)
+        assertEquals(listOf(DraftSet(Weight(0), 10)), drafted.single().sets)
     }
 
     @Test
@@ -607,10 +611,10 @@ class ResultRepositoryTest {
 
         val bench = repository.result(last)!!.exercises.first()
 
-        assertEquals(listOf(SetValues(1, 10_000, 10, 65)), bench.lastTimeSets)
-        assertEquals(listOf(SetValues(1, 40_000, 10, 0)), bench.sets)
+        assertEquals(listOf(SetValues(1, Weight(10_000), 10, 65)), bench.lastTimeSets)
+        assertEquals(listOf(SetValues(1, Weight(40_000), 10, 0)), bench.sets)
         val open = logging.workout(start()).first()!!.exercises.first()
-        assertEquals(listOf(SetValues(1, 40_000, 10, 0)), open.lastTimeSets)
+        assertEquals(listOf(SetValues(1, Weight(40_000), 10, 0)), open.lastTimeSets)
     }
 
     @Test
@@ -622,7 +626,7 @@ class ResultRepositoryTest {
 
         val open = logging.workout(start()).first()!!.exercises.first()
 
-        assertEquals(listOf(SetValues(1, 10_000, 10, 65)), open.lastTimeSets)
+        assertEquals(listOf(SetValues(1, Weight(10_000), 10, 65)), open.lastTimeSets)
     }
 
     @Test
@@ -635,6 +639,56 @@ class ResultRepositoryTest {
 
         val drafted = repository.lastSets(listOf("bench"), LocalDate.parse("2026-12-05"))
 
-        assertEquals(listOf(DraftSet(10_000, 10, loggedShare = 65)), drafted.single().sets)
+        assertEquals(listOf(DraftSet(Weight(10_000), 10, loggedShare = 65)), drafted.single().sets)
+    }
+
+    /** 20 kg and 45 lb. */
+    private val both = Weight(40_412, 20_412)
+
+    private suspend fun benchBoth(date: String): String {
+        on(date)
+        val id = start()
+        assertTrue(logging.logSet(id, "bench", 1, both, 10))
+        logging.finish(id)
+        return id
+    }
+
+    @Test
+    fun `a result, last time and the lift page read both parts`() = test {
+        benchBoth("2026-12-01")
+        val last = benchBoth("2026-12-02")
+
+        val bench = repository.result(last)!!.exercises.first()
+        val lift = repository.lift("bench").first()!!
+
+        assertEquals(both, bench.sets.single().weight)
+        assertEquals(both, bench.lastTimeSets.single().weight)
+        assertEquals(
+            listOf(both, both),
+            lift.sessions.flatMap { session -> session.sets.map { it.weight } }
+        )
+    }
+
+    @Test
+    fun `a past day is filled in with both parts, or none across kinds of body weight`() = test {
+        database.settingsDao().save(SettingsEntity(bodyWeightGrams = 70_000))
+        database.exerciseDao().setShare("bench", 65)
+        benchBoth("2026-12-01")
+        val day = LocalDate.parse("2026-12-05")
+
+        suspend fun picked() = repository.lastSets(listOf("bench"), day).single().sets
+
+        suspend fun filled() = repository.fillIn("pull", day, "new")!!.exercises.first().sets
+
+        database.exerciseDao().setShare("bench", 50)
+        assertEquals(listOf(DraftSet(both, 10)), picked())
+        assertEquals(listOf(DraftSet(both, 10)), filled())
+        database.exerciseDao().setShare("bench", 0)
+        assertEquals(listOf(DraftSet(null, 10)), picked())
+        assertEquals(listOf(DraftSet(null, 10)), filled())
+        val exercises = database.exerciseDao()
+        exercises.update(exercises.get("bench")!!.copy(bodyWeightSharePercent = null))
+        assertEquals(listOf(DraftSet(both, 10, loggedShare = 65)), picked())
+        assertEquals(listOf(DraftSet(both, 10, loggedShare = 65)), filled())
     }
 }

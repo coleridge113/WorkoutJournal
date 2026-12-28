@@ -13,6 +13,7 @@ import com.luna.workoutjournal.domain.ResultLine
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.Instant
@@ -65,14 +66,14 @@ class FinishViewModelTest {
             ResultExercise(
                 "row",
                 "Barbell row",
-                listOf(SetValues(1, 42_500, 8, 0)),
-                listOf(SetValues(1, 40_000, 8, 0))
+                listOf(SetValues(1, Weight(42_500), 8, 0)),
+                listOf(SetValues(1, Weight(40_000), 8, 0))
             ),
             ResultExercise(
                 "curl",
                 "Curl",
-                listOf(SetValues(1, 10_000, 8, 0)),
-                listOf(SetValues(1, 10_000, 8, 0))
+                listOf(SetValues(1, Weight(10_000), 8, 0)),
+                listOf(SetValues(1, Weight(10_000), 8, 0))
             )
         )
     )

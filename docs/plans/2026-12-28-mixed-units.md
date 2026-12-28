@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/mixed-units`, from `feat/own-exercise-edit` (F14, PR #27, not merged). Not pushed.
-State: tasks 1 and 2 done (`Weight`; version 6 and format 4). All four checks pass.
-NEXT: review of task 2, then task 3, every path carries the whole weight.
+State: tasks 1 to 3 done (every path carries a `Weight`; boxes still type and step the main box only, and show its part). All four checks pass.
+NEXT: review of task 3, then task 4, an exercise's own unit.
 
 # Mixed units plan
 Spec: [mixed units design](../specs/2026-12-28-mixed-units-design.md). Execution: main session, 8 tasks in order. Read the spec first; its decisions, two path tables and risks (R1 to R16) are not repeated here.

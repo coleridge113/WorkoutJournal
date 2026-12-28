@@ -255,7 +255,7 @@ private fun Exercise(exercise: DraftExercise, bodyWeightGrams: Long?, viewModel:
 
 @Composable
 private fun Tick(exercise: DraftExercise, onClick: () -> Unit) {
-    val blanks = exercise.sets.count { it.weightGrams == null }
+    val blanks = exercise.sets.count { it.weight == null }
     val label =
         if (blanks > 0) {
             pluralStringResource(R.plurals.past_blank_label, blanks, exercise.name, blanks)
@@ -330,7 +330,7 @@ private fun Tile(
     val unit = LocalWeightUnit.current
     val weight =
         tileWeight(
-            set.weightGrams,
+            set.weight?.grams,
             exercise.sharePercent,
             unit,
             ResourceTileWords(LocalResources.current)
@@ -344,7 +344,7 @@ private fun Tile(
             .heightIn(min = 54.dp)
             .then(
                 // A weight still to fill in has an edge and no fill.
-                if (set.weightGrams == null) {
+                if (set.weight == null) {
                     Modifier.border(1.5.dp, FieldOutline, shape)
                 } else {
                     Modifier.background(Control, shape)
