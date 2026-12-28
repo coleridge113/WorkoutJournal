@@ -1,8 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-29) <<<
 Branch: `feat/per-side-weight`, from `main` at ec1e52a.
-State: tasks 1 to 3 done (task 2 reviewed: no blockers), all four checks pass, 1613 tests. Nothing on screen has changed. Not installed.
-NEXT: task 4, the workout's boxes without the screen (gets its own review).
-Noted: `stepUp` takes the main box; the lb bars are constants. `setLoading` takes the same mutex as `setUnit`. `ExerciseEntity.loading()` is the one mapper, in `ExerciseRepository.kt`.
+State: tasks 1 to 4 done, all four checks pass, 1633 tests. Nothing on screen has changed. Not installed.
+NEXT: task 4's review, then task 5, the workout screen.
+Noted: `stepUp` and `goHeavier` take the main box; the lb bars are constants. `setLoading` takes the same mutex as `setUnit`. `ExerciseEntity.loading()` is the one mapper. For task 5: `ShownExercise.barGrams` (null: totals) is also the bar button's, `offersPerSide` shows the toggle, `uiState.bar` is the sheet.
 
 # Per-side weight plan
 Spec: [per-side weight design](../specs/2026-12-29-per-side-weight-design.md). Execution: main session, 7 tasks in order. Read the spec first; its decisions, tables and risks (R1 to R13) are not repeated here.
@@ -106,3 +106,8 @@ R3: task 1. R1, R2, R8, R9, R10: task 2 (R9's rule: 7). R13: task 3. R4, R5, R7,
 - R10 (task 2): mark dropped; a share correction wiping the loading: `SyncMarksTest`, `ExerciseSeederTest` fail. Undone.
 
 - R13 (task 3): the draft's loading marked as required: `PastDraftTest` fails. Undone.
+- R4 (task 4): raised only for display: `PerSideWorkoutTest` fails. Undone.
+- R5 (task 4): the bar taken from the last read: fails. Undone.
+- R7 (task 4): text read by the mode at commit: fails. Undone.
+- R11 (task 4): written outside the queue; the screen's choice dropped on a failed save: fails. Undone.
+- R12 (task 4): the share check dropped: fails. Undone.

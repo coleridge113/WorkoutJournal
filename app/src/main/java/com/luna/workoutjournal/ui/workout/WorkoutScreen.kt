@@ -211,7 +211,7 @@ fun WorkoutScreen(
                             from = from,
                             unit = unit,
                             bodyWeight = page.exercise.countsBodyWeight,
-                            onClick = focus.tap { viewModel.goHeavier(unit) }
+                            onClick = focus.tap { viewModel.goHeavier(unit.mainBox) }
                         )
                     }
                 }
@@ -362,7 +362,7 @@ private fun UnderlinedButton(label: String, onClick: () -> Unit, modifier: Modif
 /** Offers the weight above [from], after a time when every set was done. */
 @Composable
 private fun HeavierLine(from: Weight, unit: WeightUnit, bodyWeight: Boolean, onClick: () -> Unit) {
-    val next = weightAbove(from, unit)
+    val next = weightAbove(from, unit.mainBox)
     val text = stringResource(
         if (bodyWeight) R.string.heavier_hint_body else R.string.heavier_hint,
         withUnit(markedWeight(next, unit), unit)

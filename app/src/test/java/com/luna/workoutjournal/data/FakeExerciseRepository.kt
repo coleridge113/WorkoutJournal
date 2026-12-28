@@ -74,7 +74,11 @@ class FakeExerciseRepository : ExerciseRepository {
         units += exerciseId to unit
     }
 
+    /** Set to hold the next loading only, so that a later one could pass it. */
+    var slowLoading: CompletableDeferred<Unit>? = null
+
     override suspend fun setLoading(exerciseId: String, perSide: Boolean, barGrams: Long?) {
+        slowLoading?.also { slowLoading = null }?.await()
         save()
         loadings += Triple(exerciseId, perSide, barGrams)
     }

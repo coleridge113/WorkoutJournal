@@ -26,6 +26,8 @@ data class WorkoutUiState(
     val question: WorkoutQuestion? = null,
     /** Set while asking for the body weight. */
     val bodyWeight: BodyWeightQuestion? = null,
+    /** Set while the bar of the shown exercise is being picked. */
+    val bar: BarSheetState? = null,
     /** Set while a logged set is being corrected. */
     val correction: Correction? = null,
     /** Set while the shown exercise's note is being written. */
@@ -50,6 +52,9 @@ sealed interface WorkoutQuestion {
         val onlyWarmUps: Boolean = false
     ) : WorkoutQuestion
 }
+
+/** The bar under the shown exercise, and the unit it is picked in. */
+data class BarSheetState(val exerciseName: String, val barGrams: Long, val unit: WeightUnit)
 
 data class BodyWeightQuestion(
     /** The saved one, when changing it. */
@@ -201,7 +206,11 @@ data class ShownExercise(
     /** The exercise's own; null is the app's. */
     val unit: WeightUnit? = null,
     /** The other box was opened or changed here, so it stays until a set is logged. */
-    val mixing: Boolean = false
+    val mixing: Boolean = false,
+    /** The bar the boxes are typed per side on; null where they hold totals. */
+    val barGrams: Long? = null,
+    /** Whether it can be typed per side: not where it uses body weight. */
+    val offersPerSide: Boolean = true
 ) {
     /** Whether the box in the other unit than [shown] is there. */
     fun showsOther(shown: WeightUnit): Boolean = mixing || weight?.isMixed(shown) == true
