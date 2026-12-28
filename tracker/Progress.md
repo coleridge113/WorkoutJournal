@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-29 | F14 ship | To PR #27, marked ready. 1457 tests, all four checks and `assembleRelease` pass. The user answered "Tried both, all good"; which steps or device were not said. P145 is fixed only in PR #28. |
 | 2026-12-29 | F20 review | Autopilot, reviewed at 2523bf3, draft PR #28: 1580 tests, four checks pass. `assembleRelease` and the emulator walk ran before that commit and were not rerun. Not tried by the user. P154 to P158 filed. |
 | 2026-12-29 | F20 build | All 8 tasks done, 1578 tests, all four checks and `assembleRelease` pass. Seven failure cases and trial steps 1 to 8 passed on `Workout_Test`, now at database version 6. Local, not pushed. Not tried: the dropped-weight Log on screen, TalkBack, merge cases on a device. |
 | 2026-12-28 | F20 plan | Autopilot: 17 auto-decisions, not approved one by one. 8 tasks, main session; tasks 2, 3, 4 and 7 get their own review. Read `firestore.rules`: format 4 needs no change. The first launch moves a phone to database version 6, which older builds can't open, so nothing is installed before task 8. |
@@ -53,4 +54,3 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 | 2026-12-27 | F09 build | All 5 tasks done; all four checks pass, 658 tests. No schema change or new library. The user changed one rule during the build: kg shows at most two decimals. Walked on `Workout_Test` (trial 1 to 7, restore). Not checked: six-week month, failed save or load, TalkBack, a real phone. |
 | 2026-12-27 | F09 plan | Planned in an autopilot run, so not approved by the user: 10 auto-decisions, one with low confidence (kg keeps all its decimals, so 140 lb reads 63.503 kg). 5 tasks, main session; tasks 2 and 3 get their own review. No schema change or new library needed. Nothing built. |
 | 2026-12-27 | F08 review & ship | PR #12 open, 588 tests. User tried it: all good. Review: no blockers; the one should-fix (scroll outliving the view and filter after an app restart) is fixed, only smoke-tested. Not checked on a screen: deleting a playlist, empty and failure states, TalkBack, back swipe. Three nits left. |
-| 2026-12-27 | F08 build | All 5 tasks done; all four checks pass, 588 tests. Local only, not pushed. No schema change or new library. Walked on `Workout_Test` with made-up workouts (its own data restored after); not checked: deleting a playlist, empty and failure states, TalkBack, back swipe, a real phone. |
