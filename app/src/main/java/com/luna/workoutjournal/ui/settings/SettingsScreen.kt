@@ -51,6 +51,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = koinViewModel()
 ) {
@@ -68,10 +69,17 @@ fun SettingsScreen(
         when (val shown = state) {
             SettingsUiState.Loading -> Unit
 
-            SettingsUiState.Failed ->
+            SettingsUiState.Failed -> {
                 LoadFailed(viewModel::retry, message = R.string.settings_load_failed)
+                PrivacyPolicyLink()
+            }
 
-            is SettingsUiState.Page -> Rows(shown, viewModel)
+            is SettingsUiState.Page -> {
+                Rows(shown, viewModel)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                AccountRows(shown, viewModel, onSignIn)
+                PrivacyPolicyLink()
+            }
         }
     }
 }

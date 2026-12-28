@@ -142,7 +142,10 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                     }
                     entry<SettingsKey>(metadata = slideOutOnBack) { key ->
                         PushedPage(state.currentStack.lastOrNull() == key, navigator) {
-                            SettingsScreen(onBack = { navigator.goBackFrom(key) })
+                            SettingsScreen(
+                                onBack = { navigator.goBackFrom(key) },
+                                onSignIn = { navigator.navigateFrom(key, AccountKey) }
+                            )
                         }
                     }
                     entry<AccountKey>(metadata = slideOutOnBack) { key ->

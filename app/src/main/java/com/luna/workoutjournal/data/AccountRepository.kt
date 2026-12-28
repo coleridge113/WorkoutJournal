@@ -93,6 +93,30 @@ interface AccountSignIn {
     suspend fun awaitMerge()
 }
 
+/** What Settings shows of the account, and asks of it. */
+interface AccountSettings {
+    /** Null for a guest. */
+    val account: Flow<Account?>
+
+    /** The login ran out or was disabled, rather than being signed out of here. */
+    val loginExpired: Flow<Boolean>
+
+    /** Null for a guest, and while the merge after a sign-in runs. */
+    val syncStatus: Flow<SyncStatus?>
+
+    /** Changes not uploaded yet, for the question before signing out. */
+    val waitingCount: Flow<Int>
+
+    /** The phone keeps its data and marks. */
+    suspend fun signOut()
+
+    /**
+     * A fresh sign-in, then every document, then the login. The phone keeps its
+     * data. Nothing uploads once the documents start to go.
+     */
+    suspend fun deleteAccount(proof: Proof): DeleteResult
+}
+
 /** How far the merge with the account signed in has got. */
 private sealed interface Merging {
     data object NotStarted : Merging
@@ -124,7 +148,8 @@ class AccountRepository(
     private val scope: CoroutineScope,
     /** For when a merge ends the open workout: its rest has nothing to lead to. */
     private val stopRest: () -> Unit
-) : AccountSignIn {
+) : AccountSignIn,
+    AccountSettings {
     /** One change of account, or look at it, at a time. */
     private val operations = Mutex()
 
@@ -134,8 +159,7 @@ class AccountRepository(
 
     private val asking = MutableStateFlow<Account?>(null)
 
-    /** Null for a guest. */
-    val account: Flow<Account?> = service.account
+    override val account: Flow<Account?> = service.account
 
     /**
      * The account waiting to hear whether this phone's data is added to it. Show
@@ -143,15 +167,12 @@ class AccountRepository(
      */
     override val switchQuestion: StateFlow<Account?> = asking.asStateFlow()
 
-    /** Changes not uploaded yet, for the question before signing out. */
-    val waitingCount: Flow<Int> = database.syncDao().pendingCount()
+    override val waitingCount: Flow<Int> = database.syncDao().pendingCount()
 
-    /** The login ran out or was disabled, rather than being signed out of here. */
-    val loginExpired: Flow<Boolean> =
+    override val loginExpired: Flow<Boolean> =
         service.account.map { it == null && memory.mergedAccount != null }.distinctUntilChanged()
 
-    /** Null for a guest, and while the merge after a sign-in runs. */
-    val syncStatus: Flow<SyncStatus?> =
+    override val syncStatus: Flow<SyncStatus?> =
         combine(service.account, merging, waitingCount, uploader.refused) {
                 account,
                 merge,
@@ -214,14 +235,9 @@ class AccountRepository(
         }
     }
 
-    /** The phone keeps its data and marks. */
-    suspend fun signOut(): Unit = inScope { leave() }
+    override suspend fun signOut(): Unit = inScope { leave() }
 
-    /**
-     * A fresh sign-in, then every document, then the login. The phone keeps its
-     * data. Nothing uploads once the documents start to go.
-     */
-    suspend fun deleteAccount(proof: Proof): DeleteResult = inScope {
+    override suspend fun deleteAccount(proof: Proof): DeleteResult = inScope {
         val uid = service.uid() ?: return@inScope DeleteResult.NotStarted(AccountError.OTHER)
         val result = merger.changeAccount { delete(uid, proof) }
         when (result) {

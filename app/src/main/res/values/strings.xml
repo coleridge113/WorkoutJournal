@@ -310,8 +310,7 @@
     <string name="new_here">New here?</string>
     <string name="have_account">Already have an account?</string>
     <string name="privacy_policy">Privacy policy</string>
-    <!-- A placeholder until the policy is written and hosted. -->
-    <string name="privacy_policy_url" translatable="false">https://example.com/PRIVACY-POLICY-ADDRESS-NOT-SET</string>
+    <string name="privacy_policy_url" translatable="false">https://github.com/coleridge113/WorkoutJournal/blob/main/docs/privacy-policy.md</string>
     <string name="email_empty">Enter your email</string>
     <string name="email_invalid">Check your email, like name@example.com</string>
     <string name="email_in_use">This email already has an account. Log in instead.</string>
@@ -329,4 +328,31 @@
     <string name="reset_sent">If this email has an account, a reset link is on its way.</string>
     <string name="switch_question">Add this phone\'s workouts to %1$s?</string>
     <string name="add">Add</string>
+
+    <string name="account">Account</string>
+    <string name="account_guest">Your workouts are saved only on this phone.</string>
+    <string name="account_expired">You\'ve been signed out. Sign in again to keep your cloud copy up to date.</string>
+    <string name="sign_in">Sign in</string>
+    <string name="sync_uploaded">Everything is uploaded</string>
+    <plurals name="sync_waiting">
+        <item quantity="one">%1$d change waiting to upload</item>
+        <item quantity="other">%1$d changes waiting to upload</item>
+    </plurals>
+    <string name="sync_failed">Couldn\'t sync. We\'ll try again.</string>
+    <string name="sync_needs_update">Update the app to sync.</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_question">Sign out?</string>
+    <string name="sign_out_message">Your workouts stay on this phone.</string>
+    <plurals name="sign_out_waiting">
+        <item quantity="one">%1$d change hasn\'t been uploaded. It goes up when you sign in to this account again.</item>
+        <item quantity="other">%1$d changes haven\'t been uploaded. They go up when you sign in to this account again.</item>
+    </plurals>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_account_question">Delete your account?</string>
+    <string name="delete_account_message">Your account and its cloud copy are deleted for good. Your workouts stay on this phone.</string>
+    <string name="delete_account_password">Enter your password to delete it.</string>
+    <string name="deleting_account">Deleting your account…</string>
+    <string name="deleting">Deleting…</string>
+    <string name="delete_account_stopped">Your account isn\'t fully deleted. Try again.</string>
+    <string name="delete_account_stopped_offline">Your account isn\'t fully deleted. Check your internet and try again.</string>
 </resources>
