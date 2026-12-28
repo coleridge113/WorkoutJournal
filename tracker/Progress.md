@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-29 | F21 plan | The user accepted all nine recommendations, approved database version 7 and cloud format 5, and asked for no separate approval of the spec or plan. 7 tasks, main session; tasks 2 and 4 get their own review. Found: opening an old set lighter than the bar must not raise it (decision 10). |
 | 2026-12-29 | F20 ship | To PR #28, stacked on #27, marked ready. 1580 tests, all four checks and `assembleRelease` pass. The user answered "Tried both, all good"; which steps or device were not said. |
 | 2026-12-29 | F14 ship | To PR #27, marked ready. 1457 tests, all four checks and `assembleRelease` pass. The user answered "Tried both, all good"; which steps or device were not said. P145 is fixed only in PR #28. |
 | 2026-12-29 | F20 review | Autopilot, reviewed at 2523bf3, draft PR #28: 1580 tests, four checks pass. `assembleRelease` and the emulator walk ran before that commit and were not rerun. Not tried by the user. P154 to P158 filed. |
@@ -53,4 +54,3 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 | 2026-12-27 | F11 plan | Planned in an autopilot run, so not approved by the user: 14 auto-decisions, four with low confidence (a missed set's starting numbers, asking before removing a set, the day selected in an earlier month, when Home returns to today). 6 tasks, main session; tasks 2 and 3 get their own review. No schema change or new library needed. Nothing built. |
 | 2026-12-27 | F09 review & fixes | Draft PR #13 open, 658 tests. Final review: no blockers; fixed a restored app falling back to kg when its read fails or is late, and long numbers cut off in weight boxes (seen at 411 and 360 dp). Nits are P57 to P62. Built on autopilot, not tried by the user. |
 | 2026-12-27 | F09 build | All 5 tasks done; all four checks pass, 658 tests. No schema change or new library. The user changed one rule during the build: kg shows at most two decimals. Walked on `Workout_Test` (trial 1 to 7, restore). Not checked: six-week month, failed save or load, TalkBack, a real phone. |
-| 2026-12-27 | F09 plan | Planned in an autopilot run, so not approved by the user: 10 auto-decisions, one with low confidence (kg keeps all its decimals, so 140 lb reads 63.503 kg). 5 tasks, main session; tasks 2 and 3 get their own review. No schema change or new library needed. Nothing built. |
