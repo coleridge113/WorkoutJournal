@@ -15,6 +15,13 @@ private const val LB_STEP_TENTHS = 50L
 private const val BODY_KG_STEP_GRAMS = 500L
 private const val BODY_LB_STEP_TENTHS = 10L
 
+/** 0.5 kg, in grams and in the hundredths shown. */
+private const val ESTIMATE_KG_STEP_GRAMS = 500L
+private const val ESTIMATE_KG_STEP = 50L
+
+/** 1 lb, in tenths. */
+private const val ESTIMATE_LB_STEP = 10L
+
 private val typedNumber = Regex("""\d+([.,]\d*)?|[.,]\d+""")
 
 /** Decimal places between the unit and its [shownAmount]. */
@@ -37,6 +44,19 @@ fun shownAmount(grams: Long, unit: WeightUnit): Long = when (unit) {
             .movePointRight(1)
             .divide(GRAMS_PER_POUND, 0, RoundingMode.HALF_UP)
             .toLong()
+}
+
+/**
+ * An estimate or a change, to the nearest 0.5 kg or 1 lb with a half going away
+ * from 0, in the [shownAmount] scale.
+ */
+fun estimateAmount(grams: Long, unit: WeightUnit): Long {
+    val (step, amount) =
+        when (unit) {
+            WeightUnit.KG -> BigDecimal.valueOf(ESTIMATE_KG_STEP_GRAMS) to ESTIMATE_KG_STEP
+            WeightUnit.LBS -> GRAMS_PER_POUND to ESTIMATE_LB_STEP
+        }
+    return BigDecimal.valueOf(grams).divide(step, 0, RoundingMode.HALF_UP).toLong() * amount
 }
 
 /** A [shownAmount] as a number, with no more decimals than it needs. */

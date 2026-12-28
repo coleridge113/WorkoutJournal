@@ -49,6 +49,23 @@ class WeightTest {
     }
 
     @Test
+    fun `an estimate is to the nearest half kilogram or pound, a half going up`() {
+        assertEquals("83.5", amountText(estimateAmount(83_250, KG), KG))
+        assertEquals("83", amountText(estimateAmount(83_249, KG), KG))
+        assertEquals("53.5", amountText(estimateAmount(53_333, KG), KG))
+        assertEquals("184", amountText(estimateAmount(83_250, LBS), LBS))
+        assertEquals("0", amountText(estimateAmount(226, LBS), LBS))
+        assertEquals("1", amountText(estimateAmount(227, LBS), LBS))
+    }
+
+    @Test
+    fun `a drop rounds its size, then takes its direction`() {
+        assertEquals(-250L, estimateAmount(-2_250, KG))
+        assertEquals(-200L, estimateAmount(-2_249, KG))
+        assertEquals(0L, estimateAmount(-249, KG))
+    }
+
+    @Test
     fun `a volume is whole, to the nearest one`() {
         assertEquals("15,058", volumeText(6_830_000, LBS))
         assertEquals("0", volumeText(499, KG))
