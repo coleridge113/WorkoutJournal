@@ -1,36 +1,12 @@
-# Handover — 2026-12-29, autopilot run on F14 and F20 finished
+# Handover — 2026-12-29, F14 and F20 shipped to pull requests
 
-Start with: the user's trial on `feat/mixed-units`, then `/freya:review-ship F14`
+Start with: merge PR #27, then PR #28, both with merge commits, then `resume`
 
-## The run
-1. F14, edit or delete your own exercises. Base: `main`. **Done**: draft PR #27, reviewed at 264b337, tickets P145 to P153.
-2. F20, mixed kg and lb weights. Base: `feat/own-exercise-edit`. **Done**: draft PR #28, stacked on #27, reviewed at 2523bf3, tickets P154 to P158.
+## Next step
+Both PRs are marked ready and not merged. After merging, fill in the merge commits in `Features-done.md`. The user answered "Tried both, all good"; which steps or device were not said. No next feature is picked; open tickets are in `Polish.md`.
 
-Pushing the two feature branches and opening draft PRs is allowed (user said "go" on 2026-12-28). Never merge.
-
-## Kickoff answers (the user accepted every recommendation)
-F14:
-1. Editable: name, main muscle, body weight use. A rename shows in past workouts; a new muscle moves past sets in the weekly counts; a body weight change affects new sets only.
-2. Deleting asks first, names the playlists it is in and takes it out of them. Past workouts keep it. Rejected: refusing until removed by hand.
-3. An unfinished workout that holds it keeps it until finished.
-4. A deleted name can be reused, as a new exercise with no history. No "bring back" screen.
-5. An out-of-date phone may bring a deleted exercise back (newer edit wins, as for playlists).
-
-F20 (seed notes in Features.md also hold):
-6. Approved: database version 6 (lb part of a set, an exercise's own unit; total stays in grams; tested migration) and cloud format 4. No `firestore.rules` change expected, no new libraries.
-7. Any exercise can have its own unit, built-in too; same in every playlist; copied to the cloud.
-8. Its weights show in that unit everywhere (workout, history, lift page, plans). Volume totals stay in the app's unit.
-9. A mixed weight can be typed wherever a set is entered (workout, correction, past workout). Playlist plans keep one unit.
-10. A mixed weight shows as the total with a small mark; tapping the set shows the kg and lb parts; both are filled in next time.
-
-Run:
-11. `Workout_Test` may move to database version 6 and its dev test account may get format 4 documents. Save a copy of the database first. Never clear its data or sign out.
-12. Leave the untracked `design-export/`, design zips and `.DS_Store` alone.
-
-F14 decision made during the run (also binds F20): a past set is read and saved with its own body weight share; a weight is not carried or compared across sets that differ on share > 0 (F14 spec, decision 11, risk R11).
-
-## Next
-The user tries both on `feat/mixed-units` (the trial checklists in the two 2026-12-28 specs: own-exercise-edit and mixed-units), then `/freya:review-ship` for F14 and then F20. Merge #27 then #28 with merge commits. Nothing is merged or tried by the user.
+## Made during the run
+A past set is read and saved with its own body weight share; a weight is not carried or compared across sets that differ on share > 0 (F14 spec, decision 11). The auto-decisions in both specs were not approved one by one.
 
 ## Heatmap squares are not square (user noticed 2026-12-29, not fixed, not from this run)
 The width stretches to a seventh of the screen, the height is fixed (`HomeScreen.kt` 45 dp, 40 dp in a six-week month; `MonthHeatmap` default 40 dp, used by Finish). Measured 48 x 45 dp on `Workout_Test`. Offered: height follows width (grid grows about 13 dp, 45 dp in six-week months; check Start workout against the tab bar, see the home heatmap spec), or keep heights and narrow the squares (wider gaps). The user has not picked.
