@@ -597,7 +597,8 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
                                         1
                                     )
                                 ),
-                            lastTimeSets = listOf(SetValues(1, 55_000, 10))
+                            lastTimeSets = listOf(SetValues(1, 55_000, 10)),
+                            lastTimePlan = Plan(3, 10)
                         ),
                         WorkoutExercise(
                             exerciseId = "pullup",
@@ -910,5 +911,102 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
 
         assertEquals(SQLiteException::class.java, failure?.javaClass)
         assertEquals(before, database.rows())
+    }
+
+    private suspend fun benchIn(workout: String) =
+        detail(workout)!!.exercises.first { it.exerciseId == "bench" }
+
+    /** A finished pull day where bench is listed but only pull-ups are logged. */
+    private suspend fun benchSkipped() {
+        later()
+        val id = started()
+        include(id, "pullup")
+        log(id, "pullup", 0, 8)
+        repository.finish(id)
+    }
+
+    @Test
+    fun `last time's plan is from the workout its sets are from`() = test {
+        bench(40_000)
+        bench(50_000, playlistId = "push")
+        later()
+        val workout = started()
+
+        val bench = benchIn(workout)
+
+        assertEquals(Plan(3, 10), bench.lastTimePlan)
+        assertEquals(listOf(SetValues(1, 50_000, 10)), bench.lastTimeSets)
+        database.playlistDao().savePlan("push", "bench", 5, 5, 100_000, 45)
+        assertEquals(Plan(3, 10), benchIn(workout).lastTimePlan)
+    }
+
+    @Test
+    fun `a missed session leaves no plan until the exercise is logged again`() = test {
+        bench(40_000)
+        benchSkipped()
+        later()
+        val workout = started()
+
+        val bench = benchIn(workout)
+
+        assertNull(bench.lastTimePlan)
+        assertEquals(listOf(SetValues(1, 40_000, 10)), bench.lastTimeSets)
+        log(workout, "bench", 40_000, 10)
+        repository.finish(workout)
+        later()
+        assertEquals(Plan(3, 8, 40_000), benchIn(started()).lastTimePlan)
+    }
+
+    @Test
+    fun `a workout without the exercise in its list is not a missed session`() = test {
+        bench(40_000)
+        later()
+        val without = started()
+        include(without, "pullup")
+        repository.removeExercise(without, "bench")
+        log(without, "pullup", 0, 8)
+        repository.finish(without)
+        later()
+
+        assertEquals(Plan(3, 8, 40_000), benchIn(started()).lastTimePlan)
+    }
+
+    @Test
+    fun `the open workout is never last time`() = test {
+        val first = started()
+        log(first, "bench", 40_000, 10)
+        assertNull(benchIn(first).lastTimePlan)
+        repository.finish(first)
+        later()
+        val workout = started()
+        log(workout, "bench", 60_000, 5)
+
+        assertEquals(Plan(3, 8, 40_000), benchIn(workout).lastTimePlan)
+    }
+
+    @Test
+    fun `swapped out after one set, the cut plan is last time's`() = test {
+        val first = started()
+        log(first, "bench", 40_000, 10)
+        assertTrue(repository.swapExercise(first, "bench", "pullup", emptyMap()))
+        log(first, "pullup", 0, 8)
+        repository.finish(first)
+        later()
+
+        assertEquals(Plan(1, 8, 40_000), benchIn(started()).lastTimePlan)
+    }
+
+    @Test
+    fun `swapped out after only a warm-up is not a missed session`() = test {
+        bench(40_000)
+        later()
+        val swapped = started()
+        add(swapped, "bench", 20_000, 10, warmUp = true)
+        assertTrue(repository.swapExercise(swapped, "bench", "pullup", emptyMap()))
+        log(swapped, "pullup", 0, 8)
+        repository.finish(swapped)
+        later()
+
+        assertEquals(Plan(3, 8, 40_000), benchIn(started()).lastTimePlan)
     }
 }

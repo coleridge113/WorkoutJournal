@@ -1,7 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/heavier-hint`, stacked on `feat/weekly-sets` (F18, not merged). Not pushed.
-State: planned in an autopilot run, auto-decisions not yet approved by the user. Nothing built.
-NEXT: task 1, write `HeavierHintTest`.
+State: task 1 done, four checks green (1318 tests). Auto-decisions not yet approved by the user.
+Note: the whole-workout expectation in `WorkoutRepositoryTest` gained `lastTimePlan`.
+NEXT: task 2, view model tests first.
 
 # "Time to go heavier" hint plan
 Spec: [heavier hint design](../specs/2026-12-28-heavier-hint-design.md). Execution: main session, 3 tasks in order. Read the spec first: the rule, wording and risks (R1 to R5) are there and not repeated here.

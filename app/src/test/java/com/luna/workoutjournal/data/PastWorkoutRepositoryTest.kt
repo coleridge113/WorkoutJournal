@@ -8,6 +8,9 @@ import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.MissedExercise
+import com.luna.workoutjournal.domain.MissedSet
+import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.SetBasis
 import com.luna.workoutjournal.domain.SetValues
@@ -267,6 +270,27 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         correct(target, 100_000)
 
         assertEquals(Triple(1_000_000L, 500_000L, HeatLevel.FOUR), rating(target))
+    }
+
+    @Test
+    fun `an added past workout gives its plan, and deleting a later one too`() = test {
+        fun missed(id: String, daysBack: Long, plan: Plan) = MissedWorkout(
+            id,
+            "pull",
+            LocalDate.of(2026, 12, 26).minusDays(daysBack),
+            70_000,
+            listOf(MissedExercise("bench", plan, listOf(MissedSet(55_000, 10)))),
+            emptyMap()
+        )
+        past.add(missed("earlier", 6, Plan(4, 6, 40_000)))
+        suspend fun lastTimePlan() = detail(started())!!.exercises.single().lastTimePlan
+        assertEquals(Plan(4, 6, 40_000), lastTimePlan())
+
+        past.add(missed("later", 3, Plan(2, 12, 40_000)))
+        assertEquals(Plan(2, 12, 40_000), lastTimePlan())
+
+        past.delete("later")
+        assertEquals(Plan(4, 6, 40_000), lastTimePlan())
     }
 
     @Test

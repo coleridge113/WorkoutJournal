@@ -306,6 +306,19 @@ interface WorkoutDao {
     )
     suspend fun lastTimeSets(exerciseId: String): List<LoggedSetEntity>
 
+    /**
+     * An exercise's row in the finished workout with the latest start that lists
+     * it, as in [lastTimeSets]. A row with no planned sets was swapped out.
+     */
+    @Query(
+        "SELECT workout_exercise.* FROM workout_exercise " +
+            "JOIN workout ON workout.id = workout_exercise.workoutId " +
+            "WHERE workout_exercise.exerciseId = :exerciseId " +
+            "AND workout_exercise.plannedSets > 0 AND workout.finishedAt IS NOT NULL " +
+            "ORDER BY workout.startedAt DESC, workout.id DESC LIMIT 1"
+    )
+    suspend fun lastListed(exerciseId: String): WorkoutExerciseEntity?
+
     /** The finished workout of a playlist with the latest start, on a date before [before]. */
     @Query(
         "SELECT * FROM workout WHERE playlistId = :playlistId AND finishedAt IS NOT NULL " +

@@ -5,12 +5,14 @@ import com.luna.workoutjournal.domain.FinishedWorkout
 import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.LiftTrend
 import com.luna.workoutjournal.domain.MuscleSets
+import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** No figure the app shows counts a warm-up. */
@@ -23,6 +25,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
         val earlierVolumes: List<Long>,
         val sets: List<List<SetValues>>,
         val lastTimeSets: List<List<SetValues>>,
+        val lastTimePlan: List<Plan?>,
         val preFills: List<PreFill>,
         val finished: FinishResult,
         val result: FinishedWorkout,
@@ -93,6 +96,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
                                 entry.sets.map { SetValues(it.setNumber, it.weightGrams, it.reps) }
                             },
                         lastTimeSets = detail.exercises.map { it.lastTimeSets },
+                        lastTimePlan = detail.exercises.map { it.lastTimePlan },
                         preFills = preFills,
                         finished = finished,
                         result = result,
@@ -143,6 +147,18 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
 
         val bench = detail(started())!!.exercises.single()
 
+        assertEquals(listOf(SetValues(1, 40_000, 10)), bench.lastTimeSets)
+    }
+
+    @Test
+    fun `a session of only warm-ups is a missed one`() = test {
+        bench(40_000)
+        warmedUpOnly(20_000)
+        later()
+
+        val bench = detail(started())!!.exercises.single()
+
+        assertNull(bench.lastTimePlan)
         assertEquals(listOf(SetValues(1, 40_000, 10)), bench.lastTimeSets)
     }
 

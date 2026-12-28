@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 
 private val SETS = 1..20
 private val REPS = 1..100
-private val WEIGHT_GRAMS = 0L..1_000_000L
+internal val WEIGHT_GRAMS = 0L..1_000_000L
 
 /**
  * What an exercise in a playlist plans for the first time it is done. A null

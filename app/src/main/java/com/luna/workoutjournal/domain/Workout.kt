@@ -48,7 +48,12 @@ data class WorkoutExercise(
     val lastTimeSets: List<SetValues>,
     /** Today's warm-ups, by their own numbers. */
     val warmUps: List<WorkoutSet> = emptyList(),
-    val note: String? = null
+    val note: String? = null,
+    /**
+     * What was planned in the workout [lastTimeSets] is from; null if a later one
+     * missed the exercise.
+     */
+    val lastTimePlan: Plan? = null
 )
 
 /** A set logged today, with the body weight and share it counts. */
