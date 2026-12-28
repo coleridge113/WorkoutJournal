@@ -240,7 +240,7 @@ class FillInViewModelTest {
         viewModel.removeExercise("bench")
         viewModel.openSet("bench", 0)
         viewModel.openBodyWeight()
-        viewModel.askLeave()
+        assertTrue("back is taken and does nothing", viewModel.back())
         viewModel.leave()
 
         assertTrue(viewModel.state.saving)
@@ -332,25 +332,33 @@ class FillInViewModelTest {
     }
 
     @Test
-    fun `only a changed page asks before leaving`() = test {
+    fun `back asks only once the page was changed`() = test {
         val viewModel = opened()
-        assertFalse(viewModel.draft.changed)
         viewModel.doneUnchanged("bench", 0)
-        assertFalse(viewModel.draft.changed)
+
+        assertFalse("the page can go", viewModel.back())
+        assertFalse(viewModel.state.askingLeave)
 
         viewModel.tick("bench")
-        assertTrue(viewModel.draft.changed)
-        viewModel.askLeave()
+
+        assertTrue(viewModel.back())
         assertTrue(viewModel.state.askingLeave)
         viewModel.keepEditing()
         assertFalse(viewModel.state.askingLeave)
         assertFalse(viewModel.state.goHome)
 
-        viewModel.askLeave()
+        viewModel.back()
         viewModel.leave()
 
         assertTrue(viewModel.state.goHome)
         assertTrue(past.changes.isEmpty())
+    }
+
+    @Test
+    fun `a page that couldn't load lets back through`() = test {
+        results.failing = true
+
+        assertFalse(opened().back())
     }
 
     @Test

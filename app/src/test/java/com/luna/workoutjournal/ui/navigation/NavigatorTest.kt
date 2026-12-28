@@ -282,4 +282,33 @@ class NavigatorTest {
         assertEquals(HistoryKey, state.currentTab)
         assertEquals(listOf(HistoryKey), stack(HistoryKey))
     }
+
+    @Test
+    fun `going home from a page clears its tab and shows the start tab`() {
+        navigator.selectTab(PlaylistsKey)
+        navigator.navigate(PlaylistKey("pull"))
+        navigator.navigate(DetailKey)
+
+        navigator.goHomeFrom(DetailKey)
+
+        assertEquals(HomeKey, state.currentTab)
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+    }
+
+    @Test
+    fun `going home asked twice, or from a page under another, does nothing more`() {
+        navigator.navigate(DetailKey)
+        navigator.navigate(PlaylistKey("pull"))
+
+        navigator.goHomeFrom(DetailKey)
+        assertEquals(listOf(HomeKey, DetailKey, PlaylistKey("pull")), stack(HomeKey))
+
+        navigator.goBack()
+        navigator.goHomeFrom(DetailKey)
+        navigator.selectTab(PlaylistsKey)
+        navigator.goHomeFrom(DetailKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(HomeKey), stack(HomeKey))
+    }
 }

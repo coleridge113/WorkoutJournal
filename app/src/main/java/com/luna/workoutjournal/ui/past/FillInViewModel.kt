@@ -352,9 +352,16 @@ class FillInViewModel(
         screen.update { it.copy(askingShareFor = null) }
     }
 
-    /** For back once something was changed: asks first, and does nothing during a save. */
-    fun askLeave() {
-        screen.update { if (it.saving) it else it.copy(askingLeave = true) }
+    /**
+     * False if the page can simply close. True if it stays: after a change it asks
+     * first, and while saving back does nothing.
+     */
+    fun back(): Boolean {
+        val now = screen.value
+        if (now.saving) return true
+        if (now.draft?.changed != true) return false
+        screen.update { it.copy(askingLeave = true) }
+        return true
     }
 
     fun keepEditing() {

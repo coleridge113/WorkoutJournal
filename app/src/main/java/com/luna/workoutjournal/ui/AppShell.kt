@@ -35,6 +35,7 @@ import com.luna.workoutjournal.ui.finish.FinishScreen
 import com.luna.workoutjournal.ui.history.HistoryScreen
 import com.luna.workoutjournal.ui.home.HomeScreen
 import com.luna.workoutjournal.ui.navigation.AccountKey
+import com.luna.workoutjournal.ui.navigation.FillInKey
 import com.luna.workoutjournal.ui.navigation.FinishKey
 import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
@@ -49,6 +50,8 @@ import com.luna.workoutjournal.ui.navigation.SettingsKey
 import com.luna.workoutjournal.ui.navigation.TopTab
 import com.luna.workoutjournal.ui.navigation.WorkoutKey
 import com.luna.workoutjournal.ui.navigation.rememberNavigationState
+import com.luna.workoutjournal.ui.past.FillInScreen
+import com.luna.workoutjournal.ui.past.FillInViewModel
 import com.luna.workoutjournal.ui.past.PastWorkoutScreen
 import com.luna.workoutjournal.ui.playlists.PickerScreen
 import com.luna.workoutjournal.ui.playlists.PlaylistScreen
@@ -56,6 +59,8 @@ import com.luna.workoutjournal.ui.playlists.PlaylistsScreen
 import com.luna.workoutjournal.ui.rotation.RotationScreen
 import com.luna.workoutjournal.ui.settings.SettingsScreen
 import com.luna.workoutjournal.ui.workout.WorkoutScreen
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * The tabs' screens with the floating tab bar over them. A fresh start with [openWorkoutId] opens
@@ -159,6 +164,23 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                             PastWorkoutScreen(
                                 workoutId = key.workoutId,
                                 onBack = { navigator.goBackFrom(key) }
+                            )
+                        }
+                    }
+                    entry<FillInKey>(metadata = slideOutOnBack) { key ->
+                        val viewModel: FillInViewModel = koinViewModel { parametersOf(key) }
+                        // The page asks first once something was changed.
+                        val back = { if (!viewModel.back()) navigator.goBackFrom(key) }
+                        PushedPage(state.currentStack.lastOrNull() == key, navigator, back) {
+                            FillInScreen(
+                                viewModel = viewModel,
+                                onBack = back,
+                                onHome = { navigator.goHomeFrom(key) },
+                                onAddExercise = { added ->
+                                    val target =
+                                        PickerTarget.Past(key.workoutId, key.epochDay, added)
+                                    navigator.navigateFrom(key, PickerKey(target))
+                                }
                             )
                         }
                     }
@@ -272,10 +294,16 @@ private fun slideOut(spec: FiniteAnimationSpec<IntOffset>) =
 /**
  * A pushed page. It takes the back swipe over from [NavDisplay], so the swipe plays
  * the same slide as the back button once the finger lifts. NavDisplay's own swipe
- * handling drops a popped page on release, with nothing left to slide.
+ * handling drops a popped page on release, with nothing left to slide. [onBack] is
+ * for a page that has something to do first.
  */
 @Composable
-private fun PushedPage(onTop: Boolean, navigator: Navigator, content: @Composable () -> Unit) {
-    BackHandler(enabled = onTop, onBack = navigator::goBack)
+private fun PushedPage(
+    onTop: Boolean,
+    navigator: Navigator,
+    onBack: () -> Unit = navigator::goBack,
+    content: @Composable () -> Unit
+) {
+    BackHandler(enabled = onTop, onBack = onBack)
     Surface(Modifier.fillMaxSize(), content = content)
 }

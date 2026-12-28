@@ -53,6 +53,16 @@ class Navigator(private val state: NavigationState) {
         if (state.currentStack.lastOrNull() == page) goBack()
     }
 
+    /**
+     * Returns the current tab to its first screen and shows the start tab, only
+     * while [page] is on top, as in [goBackFrom].
+     */
+    fun goHomeFrom(page: NavKey) {
+        if (state.currentStack.lastOrNull() != page) return
+        selectTab(state.currentTab)
+        state.currentTab = state.startTab
+    }
+
     /** Switches to [tab] and returns it to its first screen. */
     fun showFirst(tab: NavKey) {
         state.currentTab = tab
