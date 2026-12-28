@@ -116,3 +116,4 @@ R7: task 1. R1, R2, R9, R10: task 2 (R10's rule: 8). R3, R4, R5, R6, R14, R16: t
 
 ## Breaks made
 - R7 (task 1): the other part from its shown text; no exact weight in reading. Both failed `WeightTest`.
+- Task 2, all caught: R1 (delete unfinished workouts, fill the lb part with 0: `MigrationTest`), R2 (`MigrationTest`), R9 (each field left out of writing, reading and the built-in's merge: coverage, parser, reader, merger tests), R10 (either field required, format 3 sent: parser, merger, uploader), R11's reader half (`DocumentReaderTest`), R12's seeder, edit and rename (`ExerciseSeederTest`, `ExerciseRepositoryTest`, `SyncMergerTest`).
