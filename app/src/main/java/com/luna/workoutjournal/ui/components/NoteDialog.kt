@@ -1,0 +1,80 @@
+package com.luna.workoutjournal.ui.components
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import com.luna.workoutjournal.R
+import com.luna.workoutjournal.ui.NoteForm
+
+/** Writes a note. Tapping outside does nothing, so a long one isn't lost. */
+@Composable
+fun NoteDialog(
+    form: NoteForm,
+    onType: (String) -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val field = rememberTextFieldState(form.text)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(field) {
+        field.reportText(onType)
+    }
+
+    KeyboardSafeDialog(
+        title = form.name?.let { stringResource(R.string.note_on, it) }
+            ?: stringResource(R.string.note_on_workout),
+        onDismiss = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = onSave,
+                enabled = form.canSave,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !form.saving,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+        dismissOnClickOutside = false
+    ) {
+        OutlinedTextField(
+            state = field,
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focus),
+            isError = form.length > form.limit,
+            supportingText = {
+                Text(stringResource(R.string.note_counter, form.length, form.limit))
+            },
+            lineLimits = TextFieldLineLimits.MultiLine(
+                minHeightInLines = 3,
+                maxHeightInLines = 8
+            ),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+        )
+        if (form.failed) SaveFailed()
+        // Inside the dialog's window, where the field is.
+        LaunchedEffect(Unit) { focus.requestFocus() }
+    }
+}

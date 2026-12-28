@@ -51,6 +51,8 @@ import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.Confirmation
 import com.luna.workoutjournal.ui.components.LoadFailed
+import com.luna.workoutjournal.ui.components.NoteDialog
+import com.luna.workoutjournal.ui.components.NoteSection
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.usualText
 import com.luna.workoutjournal.ui.components.volumeWithUnit
@@ -113,6 +115,7 @@ fun PastWorkoutScreen(
         if (workout != null && today != null) {
             Summary(workout.workout, today)
             if (state.saveFailed) SaveFailed()
+            NoteSection(workout.note, viewModel::editNote)
             workout.exercises.forEach {
                 Exercise(it, onOpen = viewModel::openSet, onAdd = viewModel::addSet)
             }
@@ -136,6 +139,14 @@ fun PastWorkoutScreen(
         )
     }
     state.question?.let { Ask(it, viewModel) }
+    state.note?.let {
+        NoteDialog(
+            form = it,
+            onType = viewModel::typedNote,
+            onSave = viewModel::saveNote,
+            onDismiss = viewModel::closeNote
+        )
+    }
 }
 
 @Composable

@@ -6,7 +6,10 @@ import com.luna.workoutjournal.data.PastWorkoutRepository
 import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.PastWorkout
 import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
 import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.ui.NoteEditing
+import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.playlists.PlanField
 import com.luna.workoutjournal.ui.workout.Correction
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
@@ -43,6 +46,8 @@ data class PastWorkoutUiState(
     val onlyWorkingSet: Boolean = false,
     /** What has to be answered before going on. */
     val question: PastQuestion? = null,
+    /** Set while the note is being written. */
+    val note: NoteForm? = null,
     /** A change didn't save, with no panel open to say so. */
     val saveFailed: Boolean = false,
     /** Null while loading. */
@@ -99,11 +104,14 @@ class PastWorkoutViewModel(
     /** A change is being saved, and no other is taken. */
     private var writing = false
 
+    private val notes = NoteEditing(viewModelScope, queue, past::setNote)
+
     val uiState: StateFlow<PastWorkoutUiState> =
         combine(
             attempt.flatMapLatest { read() }
                 .onEach { if (it is Read.Loaded && it.workout != null) saved = it.workout },
             screen,
+            notes.state,
             today.date,
             ::state
         ).stateIn(viewModelScope, SharingStarted.Lazily, PastWorkoutUiState())
@@ -112,7 +120,12 @@ class PastWorkoutViewModel(
         .map<PastWorkout?, Read> { Read.Loaded(it) }
         .catch { emit(Read.Failed) }
 
-    private fun state(read: Read, screen: Screen, today: LocalDate): PastWorkoutUiState {
+    private fun state(
+        read: Read,
+        screen: Screen,
+        note: NoteForm?,
+        today: LocalDate
+    ): PastWorkoutUiState {
         val gone = read is Read.Loaded && read.workout == null
         return PastWorkoutUiState(
             workout = saved,
@@ -121,6 +134,7 @@ class PastWorkoutViewModel(
             panel = screen.panel?.correction.takeUnless { gone },
             onlyWorkingSet = screen.panel?.correction?.let(::isOnlyWorkingSet) == true,
             question = screen.question.takeUnless { gone },
+            note = note.takeUnless { gone },
             saveFailed = screen.saveFailed,
             today = today
         )
@@ -290,6 +304,18 @@ class PastWorkoutViewModel(
     fun closeQuestion() {
         screen.update { it.copy(question = null) }
     }
+
+    /** Does nothing until the workout is read. */
+    fun editNote() {
+        val workout = saved ?: return
+        notes.open(workoutId, null, WORKOUT_NOTE_LENGTH, workout.note)
+    }
+
+    fun typedNote(text: String) = notes.typed(text)
+
+    fun closeNote() = notes.close()
+
+    fun saveNote() = notes.save()
 
     fun retry() = attempt.update { it + 1 }
 
