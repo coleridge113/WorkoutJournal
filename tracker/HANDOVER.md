@@ -32,6 +32,9 @@ F14 decision made during the run (also binds F20): a past set is read and saved 
 ## Next
 The user tries both on `feat/mixed-units` (the trial checklists in the two 2026-12-28 specs: own-exercise-edit and mixed-units), then `/freya:review-ship` for F14 and then F20. Merge #27 then #28 with merge commits. Nothing is merged or tried by the user.
 
+## Heatmap squares are not square (user noticed 2026-12-29, not fixed, not from this run)
+The width stretches to a seventh of the screen, the height is fixed (`HomeScreen.kt` 45 dp, 40 dp in a six-week month; `MonthHeatmap` default 40 dp, used by Finish). Measured 48 x 45 dp on `Workout_Test`. Offered: height follows width (grid grows about 13 dp, 45 dp in six-week months; check Start workout against the tab bar, see the home heatmap spec), or keep heights and narrow the squares (wider gaps). The user has not picked.
+
 ## Test environment
 `Workout_Test` (serial from `adb devices`, was `emulator-5554`), its dev test account, and Firebase's local emulator. The user's phone is on adb: never touch it. Stop and ask before anything else that can't be undone.
 
