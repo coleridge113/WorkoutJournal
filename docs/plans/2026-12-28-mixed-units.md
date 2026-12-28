@@ -1,7 +1,8 @@
-## >>> WHERE WE LEFT OFF (2026-12-28) <<<
+## >>> WHERE WE LEFT OFF (2026-12-29) <<<
 Branch: `feat/mixed-units`, from `feat/own-exercise-edit` (F14, PR #27, not merged). Not pushed.
-State: tasks 1 to 6 done (the set panel types both parts; the workout's boxes are still the main one only). All four checks pass. Nothing run on a device.
-NEXT: task 7, typing both parts in a workout.
+State: tasks 1 to 7 done. All four checks pass, 1575 tests. Nothing run on a device.
+P145: the field's focus loss commits before a tap's action, so Log now calls `log()` before clearing focus (`WorkoutScreen.kt`). No test covers that order; try it in task 8.
+NEXT: review of task 7, then task 8.
 
 # Mixed units plan
 Spec: [mixed units design](../specs/2026-12-28-mixed-units-design.md). Execution: main session, 8 tasks in order. Read the spec first; its decisions, two path tables and risks (R1 to R16) are not repeated here.
@@ -121,3 +122,4 @@ R7: task 1. R1, R2, R9, R10: task 2 (R10's rule: 8). R3, R4, R5, R6, R14, R16: t
 - Task 4, all caught: R11 (`setUnit` without its mark: `SyncMarksTest`). The unit left out of each read (playlist, open and past workout, draft, result, lift page, Lifts rows: `ExerciseUnitTest`).
 - R13 (task 5), all caught: the app's unit used in set text, tiles and Finish changes; decision 11 dropped from sets and tiles; no mark; the unit left off the workout page and each panel. The unit picked inside composables (Lifts rows, lift page, hint, boxes, exercise panel, plan text) has no test: trial steps 5 and 6.
 - Task 6, all caught: only the total saved; steps going to the main box; the logged weight not passed when typing; the opened box not remembered; `Mix` opening nothing.
+- Task 7, all caught by `WorkoutViewModelTest`: R8 (typed text read by the unit at commit), R15 (check dropped), R5 (total only, in `log()` and in the pre-fill), R6 (share check dropped, in the pre-fill and for a changed weight), the hint comparing totals.
