@@ -88,5 +88,18 @@ val MIGRATION_4_5 =
         }
     }
 
+/**
+ * Adds a set's lb part and an exercise's own unit, both empty. As for notes, no
+ * table is rebuilt.
+ */
+val MIGRATION_5_6 =
+    object : Migration(5, 6) {
+        override suspend fun migrate(connection: SQLiteConnection) {
+            connection.execSQL("ALTER TABLE `logged_set` ADD COLUMN `lbPartGrams` INTEGER")
+            connection.execSQL("ALTER TABLE `exercise` ADD COLUMN `weightUnit` TEXT")
+        }
+    }
+
 /** Every step from an older version, for the app and its tests. */
-val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+val MIGRATIONS =
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)

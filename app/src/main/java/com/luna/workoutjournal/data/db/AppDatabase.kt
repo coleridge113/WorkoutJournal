@@ -20,7 +20,7 @@ import androidx.room3.RoomDatabase
         WorkoutExerciseEntity::class,
         SyncItemEntity::class
     ],
-    version = 5
+    version = 6
 )
 @ColumnTypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

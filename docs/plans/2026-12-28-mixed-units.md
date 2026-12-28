@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/mixed-units`, from `feat/own-exercise-edit` (F14, PR #27, not merged). Not pushed.
-State: task 1 done (`Weight`, not used yet). All four checks pass.
-NEXT: task 2, version 6 and format 4.
+State: tasks 1 and 2 done (`Weight`; version 6 and format 4). All four checks pass.
+NEXT: review of task 2, then task 3, every path carries the whole weight.
 
 # Mixed units plan
 Spec: [mixed units design](../specs/2026-12-28-mixed-units-design.md). Execution: main session, 8 tasks in order. Read the spec first; its decisions, two path tables and risks (R1 to R16) are not repeated here.
@@ -115,4 +115,4 @@ Done when: checks pass, the failure cases hold, no trigger is left, and the bran
 R7: task 1. R1, R2, R9, R10: task 2 (R10's rule: 8). R3, R4, R5, R6, R14, R16: task 3 (R5, R6 again: 6, 7). R11, R12: tasks 2 and 4. R13: task 5. R8, R15: task 7. R1, R2, R14 again on the emulator: task 8.
 
 ## Breaks made
-None yet.
+- R7 (task 1): the other part from its shown text; no exact weight in reading. Both failed `WeightTest`.

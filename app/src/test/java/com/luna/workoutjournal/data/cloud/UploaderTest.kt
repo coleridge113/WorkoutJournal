@@ -322,7 +322,7 @@ class UploaderTest {
         settle()
 
         assertEquals(
-            mapOf("format" to 3L, "changedAt" to 3_000L, "deleted" to true),
+            mapOf("format" to 4L, "changedAt" to 3_000L, "deleted" to true),
             cloud.sent.single().document.fields
         )
     }

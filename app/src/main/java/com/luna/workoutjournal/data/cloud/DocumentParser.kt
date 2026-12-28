@@ -10,6 +10,7 @@ import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.domain.weightOf
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -93,18 +94,20 @@ private fun Fields.workout(id: String, changedAt: Long) = CloudItem.Workout(
         )
     },
     list("sets") {
+        val weight = weightOf(it.long("weightGrams"), it.longOrNone("lbPartGrams"))
         LoggedSetEntity(
             id = it.string("id"),
             workoutId = id,
             exerciseId = it.string("exerciseId"),
             setNumber = it.int("setNumber"),
-            weightGrams = it.long("weightGrams"),
+            weightGrams = weight.grams,
             reps = it.int("reps"),
             bodyWeightGrams = it.long("bodyWeightGrams"),
             sharePercent = it.int("sharePercent"),
             loggedAt = it.long("loggedAt"),
             sequence = it.int("sequence"),
-            isWarmUp = it.booleanOr("isWarmUp", false)
+            isWarmUp = it.booleanOr("isWarmUp", false),
+            lbPartGrams = weight.lbPartGrams
         )
     },
     changedAt
@@ -120,7 +123,8 @@ private fun Fields.exercise(id: String, changedAt: Long): CloudItem = if (boolea
             bodyWeightSharePercent = intOrNull("sharePercent"),
             isCustom = true,
             hiddenAt = longOrNull("hiddenAt"),
-            note = stringOrNone("note")
+            note = stringOrNone("note"),
+            weightUnit = enumOrNone<WeightUnit>("weightUnit")
         ),
         changedAt
     )
@@ -129,6 +133,7 @@ private fun Fields.exercise(id: String, changedAt: Long): CloudItem = if (boolea
         id,
         intOrNull("sharePercent"),
         stringOrNone("note"),
+        enumOrNone<WeightUnit>("weightUnit"),
         changedAt
     )
 }
@@ -159,6 +164,13 @@ private class Fields(private val map: Map<*, *>, private val path: String = "") 
     /** For a field added later: absent or null is none, and anything but text is bad. */
     fun stringOrNone(name: String): String? =
         if (map.containsKey(name)) stringOrNull(name) else null
+
+    /** As [stringOrNone], for one of an enum's names. */
+    inline fun <reified T : Enum<T>> enumOrNone(name: String): T? =
+        stringOrNone(name)?.let { enum<T>(name) }
+
+    /** As [stringOrNone], for a whole number. */
+    fun longOrNone(name: String): Long? = if (map.containsKey(name)) longOrNull(name) else null
 
     fun long(name: String): Long = required(name, longOrNull(name))
 

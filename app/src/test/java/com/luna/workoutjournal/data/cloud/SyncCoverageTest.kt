@@ -68,8 +68,16 @@ class SyncCoverageTest {
         )
     private val sets =
         listOf(
-            LoggedSetEntity("s1", "w1", "a", 1, 2, 3, 4, 5, 6, 7, isWarmUp = false),
-            LoggedSetEntity("s2", "w2", "b", 8, 9, 10, 11, 12, 13, 14, isWarmUp = true)
+            LoggedSetEntity(
+                "s1", "w1", "a", 1, 2, 3, 4, 5, 6, 7,
+                isWarmUp = false,
+                lbPartGrams = 1
+            ),
+            LoggedSetEntity(
+                "s2", "w2", "b", 8, 9, 10, 11, 12, 13, 14,
+                isWarmUp = true,
+                lbPartGrams = 8
+            )
         )
     private val exercises =
         listOf(
@@ -81,7 +89,8 @@ class SyncCoverageTest {
                 1,
                 isCustom = true,
                 hiddenAt = 2,
-                note = "Seat 4"
+                note = "Seat 4",
+                weightUnit = WeightUnit.KG
             ),
             ExerciseEntity(
                 "b",
@@ -91,7 +100,8 @@ class SyncCoverageTest {
                 3,
                 isCustom = false,
                 hiddenAt = 4,
-                note = "Seat 5"
+                note = "Seat 5",
+                weightUnit = WeightUnit.LBS
             )
         )
     private val rotation =
@@ -173,25 +183,46 @@ class SyncCoverageTest {
 
     @Test
     fun `a built-in exercise leaves out only what is listed`() {
-        val sent = CloudItem.BuiltInExercise("a", 65, "Seat 4", 1).toDocument().fields.keys
+        val sent = CloudItem.BuiltInExercise(
+            "a",
+            65,
+            "Seat 4",
+            WeightUnit.LBS,
+            1
+        ).toDocument().fields.keys
         val leftOut = setOf("name", "muscle", "equipment", "hiddenAt")
 
         // The id is the document's, and sharePercent is bodyWeightSharePercent.
         assertEquals(
-            setOf("format", "changedAt", "deleted", "isCustom", "sharePercent", "note"),
+            setOf(
+                "format",
+                "changedAt",
+                "deleted",
+                "isCustom",
+                "sharePercent",
+                "note",
+                "weightUnit"
+            ),
             sent
         )
         assertEquals(
-            leftOut + setOf("id", "bodyWeightSharePercent", "isCustom", "note"),
+            leftOut +
+                setOf("id", "bodyWeightSharePercent", "isCustom", "note", "weightUnit"),
             exercises.first().columns().keys
         )
     }
 
     @Test
-    fun `a built-in exercise's share and note come back from the cloud`() {
+    fun `a built-in exercise's share, note and unit come back from the cloud`() {
         exercises.forEach {
             assertRoundTrips(
-                CloudItem.BuiltInExercise(it.id, it.bodyWeightSharePercent, it.note, 1)
+                CloudItem.BuiltInExercise(
+                    it.id,
+                    it.bodyWeightSharePercent,
+                    it.note,
+                    it.weightUnit,
+                    1
+                )
             )
         }
     }

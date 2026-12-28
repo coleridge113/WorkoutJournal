@@ -28,16 +28,20 @@ private val ROWS =
     listOf(
         "INSERT INTO settings (id, bodyWeightGrams, defaultRestSeconds, unit, " +
             "nextRotationItemId) VALUES ('$SETTINGS_ID', 70000, 120, 'LBS', 'item')",
-        "INSERT INTO exercise VALUES ('bench', 'Bench', 'chest', 'barbell', 0, 0, NULL)",
-        "INSERT INTO exercise VALUES ('row', 'My row', 'lats', 'other', NULL, 1, 5)",
+        "INSERT INTO exercise (id, name, muscle, equipment, bodyWeightSharePercent, " +
+            "isCustom, hiddenAt) VALUES ('bench', 'Bench', 'chest', 'barbell', 0, 0, NULL)",
+        "INSERT INTO exercise (id, name, muscle, equipment, bodyWeightSharePercent, " +
+            "isCustom, hiddenAt) VALUES ('row', 'My row', 'lats', 'other', NULL, 1, 5)",
         "INSERT INTO playlist VALUES ('pull', 'Pull day', NULL)",
         "INSERT INTO playlist VALUES ('old', 'Old day', 7)",
         "INSERT INTO playlist_exercise VALUES ('entry', 'pull', 'bench', 0, 3, 8, 40000, 90)",
         "INSERT INTO playlist_exercise VALUES ('other', 'pull', 'row', 1, 4, NULL, NULL, NULL)",
         "INSERT INTO rotation_item VALUES ('item', 'pull', 0)",
-        "INSERT INTO workout VALUES " +
+        "INSERT INTO workout (id, playlistId, date, startedAt, finishedAt, volumeGrams, " +
+            "usualGrams, level) VALUES " +
             "('done', 'pull', '2026-12-24', 1000, 2000, 1200000, 1100000, 'FOUR')",
-        "INSERT INTO workout VALUES " +
+        "INSERT INTO workout (id, playlistId, date, startedAt, finishedAt, volumeGrams, " +
+            "usualGrams, level) VALUES " +
             "('open', 'pull', '2026-12-26', 3000, NULL, NULL, NULL, NULL)",
         set("a", "done", "bench", 1, loggedAt = 1500),
         set("b", "open", "bench", 1, loggedAt = 3500),
@@ -68,6 +72,13 @@ private val VERSION_4_ROWS =
         "INSERT INTO logged_set (id, workoutId, exerciseId, setNumber, weightGrams, reps, " +
             "bodyWeightGrams, sharePercent, loggedAt, sequence, isWarmUp) VALUES " +
             "('warm', 'done', 'bench', 1, 20000, 10, 70000, 0, 1300, 9, 1)"
+    )
+
+/** What version 5 added room for, on top of [VERSION_4_ROWS]. */
+private val VERSION_5_ROWS =
+    listOf(
+        "UPDATE exercise SET note = 'Seat 4' WHERE id = 'bench'",
+        "UPDATE workout SET note = 'Slept well' WHERE id = 'done'"
     )
 
 private const val NEW_INDEX = "index_logged_set_workoutId_exerciseId_isWarmUp_setNumber"
@@ -118,6 +129,7 @@ class MigrationTest {
             assertEquals(before, rows(schema))
             assertNoWarmUps()
             assertNoNotes()
+            assertNoPartsOrUnits()
             assertEquals(emptyList<List<String?>>(), query("SELECT * FROM workout_exercise"))
             assertEquals(
                 emptyList<List<String?>>(),
@@ -149,6 +161,7 @@ class MigrationTest {
             assertEquals(before, rows(schema))
             assertNoWarmUps()
             assertNoNotes()
+            assertNoPartsOrUnits()
         }
     }
 
@@ -166,6 +179,7 @@ class MigrationTest {
             assertEquals(before, rows(schema))
             assertNoWarmUps()
             assertNoNotes()
+            assertNoPartsOrUnits()
             // Set 1 is taken, so only a warm-up can have that number too.
             execSQL(insert("warm", warmUp = 1))
             assertTrue(runCatching { execSQL(insert("again", warmUp = 0)) }.isFailure)
@@ -199,6 +213,7 @@ class MigrationTest {
             assertEquals(before, rows(schema))
             assertNoWarmUps()
             assertNoNotes()
+            assertNoPartsOrUnits()
         }
     }
 
@@ -213,9 +228,10 @@ class MigrationTest {
         database.close()
 
         connect(path) {
-            assertEquals(listOf(listOf<String?>("5")), query("PRAGMA user_version"))
+            assertEquals(listOf(listOf<String?>("6")), query("PRAGMA user_version"))
             assertEquals(before, rows(schema))
             assertNoNotes()
+            assertNoPartsOrUnits()
         }
     }
 
@@ -248,6 +264,77 @@ class MigrationTest {
         connect(path) {
             assertEquals(before, rows(schema))
             assertNoNotes()
+            assertNoPartsOrUnits()
+        }
+    }
+
+    @Test
+    fun `a version 5 database opens with every row kept and no parts or units`() = runTest {
+        val path = folder.root.resolve("workout.db").path
+        val schema = Schema(5)
+        val before = version5(path, schema)
+
+        val database = open(path)
+        database.workoutDao().sets("done")
+        database.close()
+
+        connect(path) {
+            assertEquals(listOf(listOf<String?>("6")), query("PRAGMA user_version"))
+            assertEquals(before, rows(schema))
+            assertNoPartsOrUnits()
+        }
+    }
+
+    @Test
+    fun `an upgrade that can't add the unit column adds no lb part either`() = runTest {
+        val path = folder.root.resolve("workout.db").path
+        val schema = Schema(5)
+        val before = version5(path, schema)
+        // The second column to add is already there.
+        connect(path) { execSQL("ALTER TABLE exercise ADD COLUMN weightUnit TEXT") }
+
+        val database = open(path)
+        assertTrue(runCatching { database.workoutDao().sets("done") }.isFailure)
+        database.close()
+
+        connect(path) {
+            assertEquals(listOf(listOf<String?>("5")), query("PRAGMA user_version"))
+            assertEquals(
+                emptyList<List<String?>>(),
+                query(
+                    "SELECT name FROM pragma_table_info('logged_set') WHERE name = 'lbPartGrams'"
+                )
+            )
+            assertEquals(before, rows(schema))
+            execSQL("ALTER TABLE exercise DROP COLUMN weightUnit")
+        }
+        val again = open(path)
+        val done = again.workoutDao().sets("done")
+        again.close()
+
+        assertEquals(listOf("warm", "a", "c", "e").toSet(), done.map { it.id }.toSet())
+        connect(path) {
+            assertEquals(before, rows(schema))
+            assertNoPartsOrUnits()
+        }
+    }
+
+    private fun version5(path: String, schema: Schema) = connect(path) {
+        create(schema)
+        (ROWS + VERSION_2_ROWS + VERSION_3_ROWS + VERSION_4_ROWS + VERSION_5_ROWS)
+            .forEach { execSQL(it) }
+        rows(schema)
+    }
+
+    private fun SQLiteConnection.assertNoPartsOrUnits() {
+        listOf(
+            "lbPartGrams" to "logged_set",
+            "weightUnit" to "exercise"
+        ).forEach { (column, table) ->
+            assertEquals(
+                listOf(listOf<String?>(null)),
+                query("SELECT DISTINCT $column FROM $table")
+            )
         }
     }
 

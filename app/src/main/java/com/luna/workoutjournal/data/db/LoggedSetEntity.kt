@@ -41,5 +41,7 @@ data class LoggedSetEntity(
     /** The order the sets of a workout were logged in, from 1. The clock can move back. */
     @ColumnInfo(defaultValue = "0") val sequence: Int = 0,
     /** A warm-up is saved and shown, and counts in no figure. It is numbered apart. */
-    @ColumnInfo(defaultValue = "0") val isWarmUp: Boolean = false
+    @ColumnInfo(defaultValue = "0") val isWarmUp: Boolean = false,
+    /** The grams of the lb part of [weightGrams]; null without parts, as in `Weight`. */
+    val lbPartGrams: Long? = null
 )

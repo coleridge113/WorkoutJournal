@@ -3,6 +3,7 @@ package com.luna.workoutjournal.data
 import com.luna.workoutjournal.data.db.SyncItemEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.testDatabase
+import com.luna.workoutjournal.domain.WeightUnit
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
@@ -93,7 +94,13 @@ class ExerciseSeederTest {
     fun `your changes survive seeding again`() = runTest {
         seeder.seed()
         val entry = parseExercises(asset).first()
-        val changed = entry.copy(name = "Mine", bodyWeightSharePercent = 40, hiddenAt = 1)
+        val changed =
+            entry.copy(
+                name = "Mine",
+                bodyWeightSharePercent = 40,
+                hiddenAt = 1,
+                weightUnit = WeightUnit.LBS
+            )
         dao.update(changed)
 
         ExerciseSeeder(database, EXERCISE_LIST_VERSION + 1) { asset }.seed()
@@ -245,6 +252,19 @@ class ExerciseSeederTest {
             1 to
                 "0bd646f6eae5a2490c6b32fd4009d146d3e3308a147b097a338c7a7345bb6c42",
             EXERCISE_LIST_VERSION to sha
+        )
+    }
+
+    @Test
+    fun `a new version that corrects a share keeps the unit`() = runTest {
+        load(1, entry(0))
+        dao.update(checkNotNull(dao.get("a")).copy(weightUnit = WeightUnit.LBS))
+
+        load(2, entry(65, was = old(0, before = 2)))
+
+        assertEquals(
+            65 to WeightUnit.LBS,
+            dao.get("a")?.let { it.bodyWeightSharePercent to it.weightUnit }
         )
     }
 

@@ -53,8 +53,22 @@ class DocumentParserTest {
                 ExerciseEntity("x", "X", "lats", "other", null, isCustom = true),
                 4_000
             ),
-            CloudItem.BuiltInExercise("y", 65, "Seat 4", 5_000),
-            CloudItem.BuiltInExercise("z", null, null, 5_000),
+            CloudItem.BuiltInExercise("y", 65, "Seat 4", null, 5_000),
+            CloudItem.BuiltInExercise("z", null, null, WeightUnit.LBS, 5_000),
+            CloudItem.OwnExercise(
+                ExerciseEntity(
+                    "lb",
+                    "Lb",
+                    "lats",
+                    "other",
+                    0,
+                    isCustom = true,
+                    weightUnit = WeightUnit.LBS
+                ),
+                4_000
+            ),
+            workout.copy(sets = workout.sets.map { it.copy(lbPartGrams = 0) }),
+            workout.copy(sets = workout.sets.map { it.copy(lbPartGrams = 2_500) }),
             CloudItem.Settings(
                 80_000,
                 60,
@@ -87,7 +101,7 @@ class DocumentParserTest {
     fun `documents hold only what the cloud gives back as it was`() {
         items.map { it.toDocument() }.forEach {
             assertTrue(it.toString(), allowed(it.fields))
-            assertEquals(3L, it.fields["format"])
+            assertEquals(4L, it.fields["format"])
         }
     }
 
@@ -101,6 +115,7 @@ class DocumentParserTest {
                 SyncKind.EXERCISE to "x",
                 SyncKind.EXERCISE to "y",
                 SyncKind.EXERCISE to "z",
+                SyncKind.EXERCISE to "lb",
                 SyncKind.SETTINGS to "main"
             ),
             items.map { it.toDocument() }.map { it.kind to it.id }.distinct()
@@ -110,7 +125,7 @@ class DocumentParserTest {
     @Test
     fun `a higher format is newer, whatever else it holds`() {
         items.forEach {
-            val document = CloudDocument(it.toDocument().kind, it.id, mapOf("format" to 4L))
+            val document = CloudDocument(it.toDocument().kind, it.id, mapOf("format" to 5L))
 
             assertEquals(Parsed.Newer, parse(document))
         }
@@ -119,8 +134,8 @@ class DocumentParserTest {
     @Test
     fun `any missing field is named`() {
         items.map { it.toDocument() }.forEach { document ->
-            // A note came later, so a document without one is read.
-            (document.fields.keys - "note").forEach {
+            // A note and a unit came later, so a document without them is read.
+            (document.fields.keys - "note" - "weightUnit").forEach {
                 assertEquals(Parsed.Failed(it), parse(document.without(it)))
             }
         }
@@ -141,7 +156,7 @@ class DocumentParserTest {
     fun `a wrong value is named`() {
         val done = workout.toDocument()
         val own = items[6].toDocument()
-        val settings = items[9].toDocument()
+        val settings = items.filterIsInstance<CloudItem.Settings>().first().toDocument()
 
         assertEquals(Parsed.Failed("format"), parse(done.with("format", 0L)))
         assertEquals(Parsed.Failed("changedAt"), parse(done.with("changedAt", "now")))
@@ -227,7 +242,7 @@ class DocumentParserTest {
                 ExerciseEntity("x", "X", "lats", "other", null, isCustom = true, note = "Seat 4"),
                 4_000
             ),
-            CloudItem.BuiltInExercise("y", 65, "Seat 4", 5_000)
+            CloudItem.BuiltInExercise("y", 65, "Seat 4", null, 5_000)
         )
 
     @Test
@@ -259,9 +274,87 @@ class DocumentParserTest {
 
     @Test
     fun `line breaks and emoji in a note come back`() {
-        val item = CloudItem.BuiltInExercise("y", 65, "Seat 4\nPin 7 \uD83D\uDCAA", 5_000)
+        val item = CloudItem.BuiltInExercise("y", 65, "Seat 4\nPin 7 \uD83D\uDCAA", null, 5_000)
 
         assertEquals(Parsed.Item(item), parse(item.toDocument()))
+    }
+
+    private fun setPart(value: Any?) = workoutWithSet { it + ("lbPartGrams" to value) }
+
+    private fun parsedPart(lbPartGrams: Long?) =
+        Parsed.Item(workout.copy(sets = workout.sets.map { it.copy(lbPartGrams = lbPartGrams) }))
+
+    @Test
+    fun `a set from before mixed weights has no lb part, in every older format`() {
+        val without = workoutWithSet { it - "lbPartGrams" }
+
+        listOf(1L, 2L, 3L).forEach {
+            assertEquals(parsedPart(null), parse(without.with("format", it)))
+        }
+        assertEquals(parsedPart(null), parse(setPart(null)))
+    }
+
+    @Test
+    fun `an lb part within the total is read, and one outside it is dropped`() {
+        assertEquals(parsedPart(0), parse(setPart(0L)))
+        assertEquals(parsedPart(2_500), parse(setPart(2_500L)))
+        assertEquals(parsedPart(null), parse(setPart(2_501L)))
+        assertEquals(parsedPart(null), parse(setPart(-1L)))
+    }
+
+    @Test
+    fun `an lb part that isn't a whole number is named`() {
+        listOf("2000", 2_000.0, true).forEach {
+            assertEquals(Parsed.Failed("sets[0].lbPartGrams"), parse(setPart(it)))
+        }
+    }
+
+    /** An own and a built-in exercise, each with a unit of its own. */
+    private val inPounds =
+        listOf(
+            CloudItem.OwnExercise(
+                ExerciseEntity(
+                    "x",
+                    "X",
+                    "lats",
+                    "other",
+                    null,
+                    isCustom = true,
+                    weightUnit = WeightUnit.LBS
+                ),
+                4_000
+            ),
+            CloudItem.BuiltInExercise("y", 65, null, WeightUnit.LBS, 5_000)
+        )
+
+    private fun CloudItem.withoutUnit(): CloudItem = when (this) {
+        is CloudItem.OwnExercise -> copy(exercise = exercise.copy(weightUnit = null))
+        is CloudItem.BuiltInExercise -> copy(weightUnit = null)
+        else -> this
+    }
+
+    @Test
+    fun `an exercise from before units, or with an empty one, has none`() {
+        inPounds.forEach { item ->
+            val none = Parsed.Item(item.withoutUnit())
+            listOf(1L, 2L, 3L).forEach {
+                val older = item.toDocument().without("weightUnit").with("format", it)
+                assertEquals(none, parse(older))
+            }
+            assertEquals(none, parse(item.toDocument().with("weightUnit", null)))
+        }
+    }
+
+    @Test
+    fun `a unit this app doesn't know, or that isn't text, is named`() {
+        inPounds.forEach { item ->
+            listOf("STONE", "lbs", 1L).forEach {
+                assertEquals(
+                    Parsed.Failed("weightUnit"),
+                    parse(item.toDocument().with("weightUnit", it))
+                )
+            }
+        }
     }
 
     private fun CloudItem.withoutNote(): CloudItem = when (this) {

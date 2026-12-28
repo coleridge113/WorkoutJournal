@@ -11,6 +11,7 @@ import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.WeightUnit
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -386,6 +387,27 @@ class ExerciseRepositoryTest {
             dao.get("a")
         )
         assertEquals(entries, database.playlistDao().exercises(id))
+    }
+
+    @Test
+    fun `an edit, a share, a note and deleting leave the exercise's unit`() = runTest {
+        own("a")
+        exercise("b")
+        listOf("a", "b").forEach {
+            dao.update(dao.get(it)!!.copy(weightUnit = WeightUnit.LBS))
+        }
+
+        edit("a")
+        listOf("a", "b").forEach {
+            repository.setShare(it, 30)
+            repository.setNote(it, "Seat 4")
+        }
+        repository.deleteOwn("a")
+
+        assertEquals(
+            listOf(WeightUnit.LBS, WeightUnit.LBS),
+            listOf("a", "b").map { dao.get(it)!!.weightUnit }
+        )
     }
 
     @Test

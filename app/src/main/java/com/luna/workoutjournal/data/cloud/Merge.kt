@@ -162,7 +162,11 @@ internal class Merge(
                 val saved = checkNotNull(exercises.get(item.id))
                 check(!saved.isCustom) { "Not a built-in exercise" }
                 exercises.update(
-                    saved.copy(bodyWeightSharePercent = item.sharePercent, note = item.note)
+                    saved.copy(
+                        bodyWeightSharePercent = item.sharePercent,
+                        note = item.note,
+                        weightUnit = item.weightUnit
+                    )
                 )
             }
 
