@@ -118,7 +118,15 @@ class Uploader(
         if (accepted) {
             forgetRefusal(item)
             // After a switch of account the change still has to reach the new one.
-            if (target() == item.uid) sync.confirm(item.kind, item.id, changedAt)
+            if (target() == item.uid) {
+                try {
+                    sync.confirm(item.kind, item.id, changedAt)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Still pending, so the next trigger sends it again.
+                }
+            }
         } else {
             refuse(item, changedAt)
         }

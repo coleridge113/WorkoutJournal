@@ -16,7 +16,8 @@ interface CloudStore {
     fun send(uid: String, document: CloudDocument, onResult: (accepted: Boolean) -> Unit)
 
     /**
-     * Every document of [uid], from the server and never from a cache.
+     * Every document of [uid], asked of the server, so it fails with no connection.
+     * Writes and deletes this process hasn't had an answer for show in it too.
      *
      * @throws CloudUnreachableException if the server doesn't answer.
      */

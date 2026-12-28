@@ -3,6 +3,7 @@ package com.luna.workoutjournal.data.cloud
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
+import com.luna.workoutjournal.data.db.SyncDao
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.testDatabase
 import kotlinx.coroutines.CoroutineScope
@@ -192,6 +193,26 @@ class UploaderTest {
         assertFalse(uploader.refused.value)
         accept(cloud.sent.last())
         assertEquals(emptySet<String>(), pending())
+    }
+
+    @Test
+    fun `a confirmation that can't be saved leaves the item to be sent again`() = test {
+        val full =
+            object : SyncDao by sync {
+                override suspend fun confirm(kind: SyncKind, itemId: String, changedAt: Long) =
+                    error("disk full")
+            }
+        val scope = CoroutineScope(dispatcher).also(scopes::add)
+        val uploader = Uploader(full, reader, cloud, account, memory, scope)
+        uploader.start()
+        change("pull")
+
+        accept(cloud.sent.single())
+
+        assertEquals(setOf("pull"), pending())
+        uploader.uploadPending()
+        settle()
+        assertEquals(listOf("pull", "pull"), sentIds)
     }
 
     @Test
