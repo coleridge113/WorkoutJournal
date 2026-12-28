@@ -147,7 +147,9 @@ fun appModule(
     single { WorkoutQueue(get()) }
     viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get()) }
     single<ResultRepository> { RoomResultRepository(get()) }
-    single<PastWorkoutRepository> { RoomPastWorkoutRepository(get(), now = Instant::now) }
+    single<PastWorkoutRepository> {
+        RoomPastWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)
+    }
     single<WorkoutRepository> {
         // The zone is read each time: the phone may have travelled.
         RoomWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)

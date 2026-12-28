@@ -99,6 +99,17 @@ interface WorkoutDao {
     )
     suspend fun volumesBefore(playlistId: String, startedAt: Long, id: String): List<Long>
 
+    /** The latest start of the finished workouts on [date]; null with none. */
+    @Query("SELECT MAX(startedAt) FROM workout WHERE date = :date AND finishedAt IS NOT NULL")
+    suspend fun latestStartOn(date: LocalDate): Long?
+
+    /** Whether a finished workout comes after this start and id, as in [volumesBefore]. */
+    @Query(
+        "SELECT EXISTS (SELECT 1 FROM workout WHERE finishedAt IS NOT NULL " +
+            "AND (startedAt > :startedAt OR (startedAt = :startedAt AND id > :id)))"
+    )
+    suspend fun anyFinishedAfter(startedAt: Long, id: String): Boolean
+
     /** Warm-ups too. Finished workouts keep the body weight they were lifted at. */
     @Query(
         "UPDATE logged_set SET bodyWeightGrams = :grams " +

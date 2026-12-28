@@ -33,7 +33,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
 
     private class History : WorkoutRepositoryFixture() {
         private val results = RoomResultRepository(database)
-        private val past = RoomPastWorkoutRepository(database) { now }
+        private val past = RoomPastWorkoutRepository(database, { now }, { zone })
 
         /**
          * Six finished pull days of bench and pull-ups, and a seventh still open

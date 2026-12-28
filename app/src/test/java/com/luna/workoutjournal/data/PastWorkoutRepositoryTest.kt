@@ -22,7 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
-    private val past = RoomPastWorkoutRepository(database) { now }
+    private val past = RoomPastWorkoutRepository(database, { now }, { zone })
 
     /** A finished pull day with two bench sets. */
     private suspend fun finishedPull(): String {
