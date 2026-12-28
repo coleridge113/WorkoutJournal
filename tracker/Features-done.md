@@ -4,6 +4,7 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
+| F17 | "Time to go heavier" hint | 2026-12-28 | [spec](../docs/specs/2026-12-28-heavier-hint-design.md) | [plan](../docs/plans/2026-12-28-heavier-hint.md) | [PR #23](https://github.com/coleridge113/WorkoutJournal/pull/23) |
 | F18 | Weekly sets per muscle | 2026-12-28 | [spec](../docs/specs/2026-12-28-weekly-sets-design.md) | [plan](../docs/plans/2026-12-28-weekly-sets.md) | [PR #22](https://github.com/coleridge113/WorkoutJournal/pull/22) |
 | F16 | Lift page | 2026-12-28 | [spec](../docs/specs/2026-12-28-lift-page-design.md) | [plan](../docs/plans/2026-12-28-lift-page.md) | [PR #21](https://github.com/coleridge113/WorkoutJournal/pull/21) |
 | F13 | Notes on exercises and workouts | 2026-12-28 | [spec](../docs/specs/2026-12-28-notes-design.md) | [plan](../docs/plans/2026-12-28-notes.md) | [PR #19](https://github.com/coleridge113/WorkoutJournal/pull/19), on main via [#20](https://github.com/coleridge113/WorkoutJournal/pull/20) merged 2026-12-28 (`8d12654`) |

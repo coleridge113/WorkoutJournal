@@ -5,7 +5,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
-| F17 | "Time to go heavier" hint | Idea | – | – | `/freya:plan-feature F17` |
 | F20 | Mixed kg and lb weights | Idea | – | – | `/freya:plan-feature F20` |
 
 ## F14 seed notes
@@ -13,12 +12,6 @@ Picked 2026-12-28. Today an exercise you create can't be renamed or deleted, so 
 - To settle: what can be edited (name, main muscle, whether it uses body weight); whether a rename also shows in past workouts; what deleting does to playlists and an unfinished workout that hold it; whether a deleted name can be reused.
 - Past sets must stay, with their volume and level. Deleting probably hides the exercise, as deleting a playlist does. The change must reach the cloud copy.
 - In a merge only a deleted workout stays deleted; for anything else the newer edit wins, so a stale phone can bring a hidden exercise back. Settle whether that is all right.
-
-## F17 seed notes
-Picked 2026-12-28. When last time went well enough, suggest the next weight up. Pre-fill repeats last time's weight, so nothing nudges progress.
-- A suggestion to tap, never an automatic change.
-- To settle: hitting every planned rep, or a rep range such as 8 to 12 (which the plan can't hold today, so it needs a schema change); the step per exercise and unit; body-weight exercises; what a missed session does.
-- After F15, so a warm-up never counts as last time's set.
 
 ## F20 seed notes
 Agreed 2026-12-28: the user has had to mix kg and lb plates.

@@ -173,7 +173,7 @@ fun WorkoutScreen(
             }
             if (page.exercise.canAddSet) {
                 UnderlinedButton(
-                    R.string.add_set,
+                    stringResource(R.string.add_set),
                     focus.tap(viewModel::addSet),
                     Modifier.offset(x = (-12).dp)
                 )
@@ -183,6 +183,14 @@ fun WorkoutScreen(
                 // Each exercise gets its own fields, so one can't type into another.
                 key(page.exercise.id) {
                     Dials(page.exercise, viewModel, focus::tap, Modifier.padding(top = 18.dp))
+                    page.exercise.heavierFrom?.let { from ->
+                        val unit = LocalWeightUnit.current
+                        HeavierLine(
+                            from = from,
+                            bodyWeight = (page.exercise.sharePercent ?: 0) > 0,
+                            onClick = focus.tap { viewModel.goHeavier(unit) }
+                        )
+                    }
                 }
             }
         }
@@ -314,10 +322,28 @@ private fun TopBar(title: String, onLeave: () -> Unit, onFinish: () -> Unit) {
 }
 
 @Composable
-private fun UnderlinedButton(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun UnderlinedButton(label: Int, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    UnderlinedButton(stringResource(label), onClick, modifier)
+
+@Composable
+private fun UnderlinedButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     TextButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp)) {
-        Text(text = stringResource(label), textDecoration = TextDecoration.Underline)
+        Text(text = label, textDecoration = TextDecoration.Underline)
     }
+}
+
+/** Offers the weight above [from], after a time when every set was done. */
+@Composable
+private fun HeavierLine(from: Long, bodyWeight: Boolean, onClick: () -> Unit) {
+    val next = checkNotNull(PreFill(from).heavier(LocalWeightUnit.current).weightGrams)
+    UnderlinedButton(
+        stringResource(
+            if (bodyWeight) R.string.heavier_hint_body else R.string.heavier_hint,
+            weightWithUnit(next)
+        ),
+        onClick,
+        Modifier.offset(x = (-12).dp)
+    )
 }
 
 /**

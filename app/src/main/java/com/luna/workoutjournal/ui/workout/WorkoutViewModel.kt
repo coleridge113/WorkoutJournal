@@ -228,12 +228,24 @@ class WorkoutViewModel(
         val text = typing.text ?: return
         val exercise = saved?.exercises?.firstOrNull { it.exerciseId == typing.exerciseId }
             ?: return
-        change(exercise, typing.field) { it.typed(typing.field, text, typing.unit) }
+        // Read as last time's weight where it shows the same, as the boxes do.
+        val earned = exercise.earnedToday(screen.value)
+        change(exercise, typing.field) { it.typed(typing.field, text, typing.unit, earned) }
     }
 
     fun lighter(unit: WeightUnit) = step(PlanField.Weight) { it.lighter(unit) }
 
     fun heavier(unit: WeightUnit) = step(PlanField.Weight) { it.heavier(unit) }
+
+    /** The hint's tap. It hides the hint, so a second one changes nothing. */
+    fun goHeavier(unit: WeightUnit) {
+        commitTyped()
+        val exercise = selectedExercise() ?: return
+        val from = exercise.heavierFrom(screen.value) ?: return
+        change(exercise, PlanField.Weight) {
+            it.copy(weightGrams = PreFill(from).heavier(unit).weightGrams)
+        }
+    }
 
     fun fewerReps() = stepReps(-1)
 
