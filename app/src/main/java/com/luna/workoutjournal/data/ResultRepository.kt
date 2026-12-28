@@ -2,12 +2,16 @@ package com.luna.workoutjournal.data
 
 import androidx.room3.withReadTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
+import com.luna.workoutjournal.data.db.LiftSetRow
 import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.DraftExercise
 import com.luna.workoutjournal.domain.DraftSet
 import com.luna.workoutjournal.domain.FillIn
 import com.luna.workoutjournal.domain.FinishedWorkout
+import com.luna.workoutjournal.domain.LiftHistory
+import com.luna.workoutjournal.domain.LiftHistorySet
+import com.luna.workoutjournal.domain.LiftSession
 import com.luna.workoutjournal.domain.LiftTrend
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistRecord
@@ -62,6 +66,9 @@ interface ResultRepository {
 
     /** Each exercise's last five finished sessions, the latest trained first. */
     val lifts: Flow<List<LiftTrend>>
+
+    /** Every finished session of one exercise; null with none. */
+    fun lift(exerciseId: String): Flow<LiftHistory?>
 }
 
 private const val PLAIN_REPS = 10
@@ -188,6 +195,30 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
 
     override val lifts: Flow<List<LiftTrend>>
         get() = workouts.recentLiftSets().map(::liftTrends).distinctUntilChanged()
+
+    override fun lift(exerciseId: String): Flow<LiftHistory?> =
+        workouts.liftSets(exerciseId).map { liftHistory(exerciseId, it) }.distinctUntilChanged()
+
+    private fun liftHistory(exerciseId: String, rows: List<LiftSetRow>): LiftHistory? {
+        if (rows.isEmpty()) return null
+        val sessions =
+            rows.groupBy { it.workoutId }.map { (workoutId, sets) ->
+                LiftSession(
+                    workoutId,
+                    sets.first().date,
+                    sets.first().playlistName,
+                    sets.map {
+                        LiftHistorySet(
+                            it.weightGrams,
+                            it.reps,
+                            it.bodyWeightGrams,
+                            it.sharePercent
+                        )
+                    }
+                )
+            }
+        return LiftHistory(exerciseId, rows.first().exerciseName, sessions)
+    }
 
     /** The working sets: warm-ups aren't compared. */
     private fun List<LoggedSetEntity>.byExercise() = filterNot { it.isWarmUp }

@@ -5,6 +5,7 @@ import com.luna.workoutjournal.domain.DraftExercise
 import com.luna.workoutjournal.domain.DraftSet
 import com.luna.workoutjournal.domain.FillIn
 import com.luna.workoutjournal.domain.FinishedWorkout
+import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.LiftTrend
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistRecord
@@ -48,6 +49,15 @@ class FakeResultRepository : ResultRepository {
 
     /** Set to have [lifts] fail instead. */
     var liftsFailing = false
+
+    /** What [lift] gives, whatever the exercise. */
+    val liftHistory = MutableSharedFlow<LiftHistory?>(replay = 1)
+
+    /** Set to have [lift] fail instead. */
+    var liftFailing = false
+
+    override fun lift(exerciseId: String): Flow<LiftHistory?> =
+        if (liftFailing) flow { fail() } else liftHistory
 
     /** What [fillIn] gives, whatever is asked. */
     var filledIn: FillIn? = null

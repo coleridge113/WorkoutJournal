@@ -9,6 +9,7 @@ import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.LiftHistorySet
 import com.luna.workoutjournal.domain.LiftTrend
 import com.luna.workoutjournal.domain.PlaylistWorkout
 import com.luna.workoutjournal.domain.Rating
@@ -319,5 +320,102 @@ class ResultRepositoryTest {
         val lift = repository.lifts.first().single()
 
         assertEquals(listOf(20_000L, 30_000L, 40_000L, 50_000L, 60_000L), lift.values)
+    }
+
+    private suspend fun lift() = repository.lift("bench").first()
+
+    private suspend fun liftWeights() =
+        lift()!!.sessions.flatMap { session -> session.sets.map { it.weightGrams } }
+
+    @Test
+    fun `a lift has every finished session, oldest first, each with its sets by number`() = test {
+        // Written out of order, so that only the query can put them right.
+        bench("2026-12-03", 30_000)
+        bench("2026-12-01", 10_000)
+        on("2026-12-02")
+        val id = start()
+        assertTrue(logging.logSet(id, "bench", 1, 20_000, 8))
+        assertTrue(logging.logSet(id, "bench", 2, 22_500, 6))
+        assertTrue(logging.logSet(id, "row", 1, 40_000, 10))
+        logging.finish(id)
+
+        val lift = lift()!!
+
+        assertEquals("bench", lift.exerciseId)
+        assertEquals("Bench", lift.name)
+        assertEquals(
+            listOf("2026-12-01", "2026-12-02", "2026-12-03").map(LocalDate::parse),
+            lift.sessions.map { it.date }
+        )
+        assertEquals(id, lift.sessions[1].workoutId)
+        assertEquals(
+            listOf(LiftHistorySet(20_000, 8, 0, 0), LiftHistorySet(22_500, 6, 0, 0)),
+            lift.sessions[1].sets
+        )
+    }
+
+    @Test
+    fun `sessions of one day are ordered by start, then id`() = test {
+        finished("b", "2026-12-01", 20_000)
+        finished("a", "2026-12-01", 10_000)
+        now = Instant.parse("2026-12-01T08:00:00Z")
+        val early = start()
+        assertTrue(logging.logSet(early, "bench", 1, 30_000, 10))
+        logging.finish(early)
+
+        assertEquals(listOf(early, "a", "b"), lift()!!.sessions.map { it.workoutId })
+    }
+
+    @Test
+    fun `a lift takes every playlist, deleted ones too`() = test {
+        bench("2026-12-01", 40_000)
+        bench("2026-12-02", 50_000, "push")
+        database.playlistDao().hide("push", 1)
+
+        assertEquals(listOf("Pull day", "Push day"), lift()!!.sessions.map { it.playlistName })
+    }
+
+    @Test
+    fun `an open workout is no session of a lift`() = test {
+        val open = start()
+        assertTrue(logging.logSet(open, "bench", 1, 99_000, 10))
+
+        assertNull(lift())
+        assertNull(repository.lift("gone").first())
+    }
+
+    @Test
+    fun `a set keeps the body weight and share it was saved with`() = test {
+        database.exerciseDao().setShare("bench", 65)
+        database.settingsDao().save(SettingsEntity(bodyWeightGrams = 70_000))
+        bench("2026-12-01", 10_000)
+
+        database.exerciseDao().setShare("bench", 100)
+        database.settingsDao().save(SettingsEntity(bodyWeightGrams = 80_000))
+
+        assertEquals(
+            listOf(LiftHistorySet(10_000, 10, 70_000, 65)),
+            lift()!!.sessions.single().sets
+        )
+    }
+
+    @Test
+    fun `a correction, a warm-up mark and a deleted workout each give a new value`() = test {
+        val past = RoomPastWorkoutRepository(database, { now }, { ZoneOffset.UTC })
+        on("2026-12-01")
+        val id = start()
+        assertTrue(logging.logSet(id, "bench", 1, 40_000, 10))
+        assertTrue(logging.logSet(id, "bench", 2, 50_000, 10))
+        logging.finish(id)
+        val sets = database.workoutDao().sets(id)
+
+        assertTrue(past.correctSet(sets[0].id, 45_000, 10, false))
+        assertEquals(listOf(45_000L, 50_000L), liftWeights())
+
+        assertTrue(past.correctSet(sets[1].id, 50_000, 10, true))
+        assertEquals(listOf(45_000L), liftWeights())
+
+        past.delete(id)
+        assertNull(lift())
     }
 }

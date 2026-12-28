@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data
 
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.FinishedWorkout
+import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.LiftTrend
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
@@ -27,6 +28,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
         val month: List<String>,
         val history: List<String>,
         val lifts: List<LiftTrend>,
+        val liftPages: List<LiftHistory>,
         val pastSets: List<List<SetValues>>,
         val correctedVolume: Long
     )
@@ -70,6 +72,11 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
                     results.month(YearMonth.of(2026, 12)).first()
                 val history = results.history.first()
                 val lifts = results.lifts.first()
+                val liftPages =
+                    listOf("bench", "pullup").map { exercise ->
+                        val lift = results.lift(exercise).first()!!
+                        lift.copy(sessions = lift.sessions.map { it.copy(workoutId = "") })
+                    }
                 val shown = past.workout(open).first()!!
                 // A fix works the volume out again.
                 past.correctSet(shown.exercises.first().sets.first().id, 45_000, 10, false)
@@ -89,6 +96,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
                         month = month.map { it.copy(id = "").toString() },
                         history = history.map { it.workout.copy(id = "").toString() },
                         lifts = lifts,
+                        liftPages = liftPages,
                         pastSets =
                             shown.exercises.map { entry ->
                                 entry.sets.map { SetValues(it.setNumber, it.weightGrams, it.reps) }
@@ -152,5 +160,15 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
 
         assertEquals(emptyList<SetValues>(), bench.lastTimeSets)
         assertEquals(listOf("pullup"), results.lifts.first().map { it.exerciseId })
+    }
+
+    @Test
+    fun `a session of warm-ups isn't on a lift's page`() = test {
+        bench(40_000)
+        warmedUpOnly(500_000)
+
+        val lift = results.lift("bench").first()!!
+
+        assertEquals(listOf(40_000L), lift.sessions.single().sets.map { it.weightGrams })
     }
 }
