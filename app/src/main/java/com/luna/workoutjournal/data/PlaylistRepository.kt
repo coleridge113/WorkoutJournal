@@ -29,7 +29,9 @@ data class PlaylistEntry(
     val exerciseId: String,
     val name: String,
     val sharePercent: Int?,
-    val plan: Plan
+    val plan: Plan,
+    /** The exercise's, so the same in every playlist. */
+    val note: String? = null
 )
 
 interface PlaylistRepository {
@@ -306,6 +308,7 @@ private fun PlaylistDetailRow.toEntry(): PlaylistEntry? {
         exerciseId = exerciseId,
         name = checkNotNull(exerciseName),
         sharePercent = sharePercent,
-        plan = Plan(checkNotNull(plannedSets), plannedReps, plannedWeightGrams, restSeconds)
+        plan = Plan(checkNotNull(plannedSets), plannedReps, plannedWeightGrams, restSeconds),
+        note = note
     )
 }

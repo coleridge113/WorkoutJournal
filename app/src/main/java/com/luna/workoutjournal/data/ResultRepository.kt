@@ -169,7 +169,8 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                             sets = sets[entry.exerciseId].orEmpty(),
                             lastTimeSets = previousSets[entry.exerciseId].orEmpty()
                         )
-                    }
+                    },
+                note = workout.note
             )
         }
 

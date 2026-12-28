@@ -8,6 +8,7 @@ import com.luna.workoutjournal.domain.PastWorkout
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.SetBasis
 import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
 import com.luna.workoutjournal.domain.WorkoutSet
@@ -935,5 +936,55 @@ class PastWorkoutViewModelTest {
         viewModel.typed(Reps, "5", KG)
         viewModel.save()
         assertEquals(listOf("add w bench 1 40000 5"), past.changes)
+    }
+
+    @Test
+    fun `no note is offered until the workout is read`() = test {
+        val viewModel = watched()
+
+        viewModel.editNote()
+
+        assertNull(viewModel.state.note)
+    }
+
+    @Test
+    fun `the dialog starts with the saved note and the save goes to this workout`() = test {
+        val viewModel = opened(workout.copy(note = "Slept badly"))
+
+        viewModel.editNote()
+        assertEquals("Slept badly", viewModel.state.note?.text)
+        assertEquals(WORKOUT_NOTE_LENGTH, viewModel.state.note?.limit)
+        assertNull(viewModel.state.note?.name)
+        viewModel.typedNote("Slept well")
+        viewModel.saveNote()
+
+        assertEquals(listOf("note w Slept well"), past.changes)
+        assertNull(viewModel.state.note)
+    }
+
+    @Test
+    fun `a set saved while the note is open leaves the typed text`() = test {
+        val viewModel = opened()
+        viewModel.editNote()
+        viewModel.typedNote("Slept badly")
+
+        viewModel.openSet("b1")
+        viewModel.moreReps()
+        viewModel.save()
+        assertEquals("Slept badly", viewModel.state.note?.text)
+        viewModel.saveNote()
+
+        assertEquals(listOf("correct b1 62500 9", "note w Slept badly"), past.changes)
+    }
+
+    @Test
+    fun `a deleted workout closes the note dialog`() = test {
+        val viewModel = opened()
+        viewModel.editNote()
+
+        past.past.emit(null)
+
+        assertNull(viewModel.state.note)
+        assertTrue(viewModel.state.goBack)
     }
 }

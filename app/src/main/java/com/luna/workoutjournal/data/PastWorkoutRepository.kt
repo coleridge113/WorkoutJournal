@@ -12,6 +12,8 @@ import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.PastWorkout
+import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
+import com.luna.workoutjournal.domain.cleanNote
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.pastStart
 import com.luna.workoutjournal.domain.rateWorkout
@@ -39,7 +41,7 @@ interface PastWorkoutRepository {
 
     // Each change below happens whole or not at all, to a finished workout only,
     // and works out that workout's volume, usual and level again. Later workouts
-    // keep theirs.
+    // keep theirs. [setNote] and [delete] work nothing out.
 
     /**
      * Changes the weight, reps and kind of a set. A change of kind numbers the
@@ -67,6 +69,13 @@ interface PastWorkoutRepository {
      * False, changing nothing, for the workout's only working set.
      */
     suspend fun removeSet(setId: String): Boolean
+
+    /**
+     * Saves [note] as [cleanNote] leaves it; a blank one removes the note. The
+     * volume, usual and level stay. Refused: one that is then too long, and a
+     * workout that isn't there or isn't finished.
+     */
+    suspend fun setNote(workoutId: String, note: String)
 
     /** Deletes a finished workout with its sets and list; a missing one is fine. */
     suspend fun delete(workoutId: String)
@@ -285,6 +294,21 @@ class RoomPastWorkoutRepository(
         removable
     }
 
+    override suspend fun setNote(workoutId: String, note: String) {
+        val saved = requireNote(note, WORKOUT_NOTE_LENGTH)
+        database.withWriteTransaction {
+            finished(workoutId)
+            sync.markingChange(
+                SyncKind.WORKOUT,
+                workoutId,
+                now,
+                read = { workouts.get(workoutId)?.note }
+            ) {
+                workouts.setNote(workoutId, saved)
+            }
+        }
+    }
+
     override suspend fun delete(workoutId: String) {
         database.withWriteTransaction {
             if (workouts.get(workoutId) != null) {
@@ -331,7 +355,8 @@ class RoomPastWorkoutRepository(
                         checkNotNull(database.playlistDao().get(workout.playlistId)).name,
                     volumeGrams = checkNotNull(workout.volumeGrams),
                     level = checkNotNull(workout.level),
-                    usualGrams = workout.usualGrams
+                    usualGrams = workout.usualGrams,
+                    hasNote = workout.note != null
                 ),
             exercises =
                 workouts.exercises(workoutId).map { entry ->
@@ -353,7 +378,8 @@ class RoomPastWorkoutRepository(
                             ),
                         warmUps = warmUps.map { it.toWorkoutSet() }
                     )
-                }
+                },
+            note = workout.note
         )
     }
 }

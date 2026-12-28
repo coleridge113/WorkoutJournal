@@ -87,6 +87,10 @@ interface WorkoutDao {
     )
     suspend fun updateResults(id: String, volumeGrams: Long, usualGrams: Long?, level: HeatLevel)
 
+    /** Changes a finished workout's note only. */
+    @Query("UPDATE workout SET note = :note WHERE id = :id AND finishedAt IS NOT NULL")
+    suspend fun setNote(id: String, note: String?)
+
     /**
      * Volumes of the finished workouts of a playlist that come before the one
      * with this start and id, newest first.
@@ -185,7 +189,8 @@ interface WorkoutDao {
     /** The finished workouts that started on [first] to [last]. */
     @Query(
         "SELECT workout.id, workout.date, playlist.name AS playlistName, " +
-            "workout.volumeGrams, workout.level, workout.usualGrams " +
+            "workout.volumeGrams, workout.level, workout.usualGrams, " +
+            "workout.note IS NOT NULL AS hasNote " +
             "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
             "WHERE workout.finishedAt IS NOT NULL AND workout.date BETWEEN :first AND :last " +
             "ORDER BY workout.startedAt, workout.id"
@@ -195,7 +200,8 @@ interface WorkoutDao {
     /** Every finished workout, the latest start first. */
     @Query(
         "SELECT workout.playlistId, workout.id, workout.date, playlist.name AS playlistName, " +
-            "workout.volumeGrams, workout.level, workout.usualGrams " +
+            "workout.volumeGrams, workout.level, workout.usualGrams, " +
+            "workout.note IS NOT NULL AS hasNote " +
             "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
             "WHERE workout.finishedAt IS NOT NULL " +
             "ORDER BY workout.startedAt DESC, workout.id DESC"
@@ -225,7 +231,8 @@ interface WorkoutDao {
     /** The finished workouts of one playlist, the latest start first. */
     @Query(
         "SELECT workout.id, workout.date, playlist.name AS playlistName, " +
-            "workout.volumeGrams, workout.level, workout.usualGrams " +
+            "workout.volumeGrams, workout.level, workout.usualGrams, " +
+            "workout.note IS NOT NULL AS hasNote " +
             "FROM workout JOIN playlist ON playlist.id = workout.playlistId " +
             "WHERE workout.playlistId = :playlistId AND workout.finishedAt IS NOT NULL " +
             "ORDER BY workout.startedAt DESC, workout.id DESC"

@@ -127,6 +127,7 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 - Sets (1 to 20), reps (1 to 100) and weight (0 to 1,000 kg, steps of 2.5, can be blank). Tap a number to type it. Every change saves at once.
 - The body-weight share can be changed here. It applies in every playlist, and past workouts keep the old value.
 - **Remove from playlist** asks first. Past sets stay.
+- **Note:** optional text of up to 200 characters, the exercise's own, so the same in every playlist ([notes design](../specs/2026-12-28-notes-design.md)).
 
 **Exercise picker**
 - Search, one muscle filter at a time, tick several, then add them together at the end of the playlist.
@@ -163,6 +164,7 @@ Short form; the [workout logging design](../specs/2026-12-26-workout-logging-des
 - **Body weight** corrected during a workout also corrects that workout's sets.
 - A playlist with an unfinished workout that has sets can't be deleted.
 - **Warm-up:** a switch above the log button, off by default, makes the next set a warm-up and then goes off. Warm-ups are listed above set 1, numbered apart. With only warm-ups logged a workout can't be finished, only discarded ([warm-up sets design](../specs/2026-12-28-warm-up-sets-design.md)).
+- **Exercise note:** shown under the exercise's name. The menu has **Add a note** or **Edit note**. Writing one keeps the numbers typed for the next set, the warm-up switch and the rest ([notes design](../specs/2026-12-28-notes-design.md)).
 
 ## Screens
 
@@ -193,6 +195,7 @@ Short form; the [finish screen design](../specs/2026-12-27-finish-screen-design.
 - The month of the workout, its day outlined and warming up to its level. It plays once, and not if the level didn't rise or animations are off.
 - Since the last workout of the same playlist: the total's difference, then each exercise whose heaviest set or, at the same weight, total reps changed. Drops show too.
 - What's next in the rotation.
+- **Note:** a few words about the day, up to 500 characters, added or edited under the month. **Done** needs none ([notes design](../specs/2026-12-28-notes-design.md)).
 
 ### Workout detail
 Short form; the [workout detail design](../specs/2026-12-27-workout-detail-design.md) has the exact wording and rules.
@@ -201,6 +204,7 @@ Short form; the [workout detail design](../specs/2026-12-27-workout-detail-desig
 - Tap a set to correct its weight and reps, or to remove it. **Add a set** adds a missed one to an exercise already in the workout. No reopening, date change or new exercise.
 - **Delete workout** asks first and is permanent. The rotation stays where it is. A finished workout always has a set that isn't a warm-up: removing the last one offers to delete the workout.
 - A saved set can be switched to a warm-up or back in its panel, which numbers the sets again and works out the workout as any fix does. **Add a set** never adds a warm-up.
+- **Note:** the workout's, under the total, added, edited or emptied. It never changes the total or the color. None while adding a past workout: save it, then add it here ([notes design](../specs/2026-12-28-notes-design.md)).
 
 ### Adding a past workout
 Short form; the [past workout design](../specs/2026-12-28-past-workout-design.md) has the exact wording and rules.
@@ -235,7 +239,10 @@ Details: [history design](../specs/2026-12-27-history-design.md).
 
 - A switch between **Workouts** and **Lifts**; the tab opens on Workouts.
 - **Workouts:** newest first, each with its heat square, volume and comparison. A scrolling filter row ("All", then playlists A to Z) shows once workouts come from two playlists. A deleted playlist's workouts stay under "All".
+- A workout with a note has a small note icon after its date ([notes design](../specs/2026-12-28-notes-design.md)).
 - **Lifts:** the heaviest set per exercise over its last five sessions, as a small line, the most recently trained first. An exercise with no weight in any of them shows the most reps in one set.
+
+A note anywhere shows two lines; a tap on a longer one shows all of it. It is written in a dialog with **Save** and **Cancel**, and tapping outside doesn't close it.
 
 ### Settings
 Short form; the [settings design](../specs/2026-12-27-settings-design.md) has the exact wording and rules.
@@ -250,11 +257,11 @@ Short form; the [settings design](../specs/2026-12-27-settings-design.md) has th
 | Record | Fields |
 | --- | --- |
 | Settings | body weight, default rest in seconds, display unit (kg or lbs) |
-| Exercise | id, name, body-weight share (0% when it doesn't use body weight) |
+| Exercise | id, name, body-weight share (0% when it doesn't use body weight), note (optional) |
 | Playlist | id, name |
 | Playlist exercise | playlist id, exercise id, position, planned sets, reps and weight |
 | Rotation | ordered playlist ids, id of the next item |
-| Workout | id, playlist id, started at, finished at, volume, usual at the time, level |
+| Workout | id, playlist id, started at, finished at, volume, usual at the time, level, note (optional) |
 | Workout exercise | workout id, exercise id, position, planned sets, reps and weight, rest |
 | Logged set | workout id, exercise id, set number, order logged in the workout, weight, reps, body weight and share used, logged at, warm-up or not (numbered apart) |
 

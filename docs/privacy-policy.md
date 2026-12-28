@@ -16,8 +16,8 @@ Signing in keeps a copy of your data online, so that you can get it back on a ne
 
 - **To sign you in:** your email address, and your password if you use one. The password is handled by Google's sign-in service (Firebase Authentication); the app doesn't save it. If you choose "Continue with Google", the sign-in service also receives your Google account's basic profile, such as your name and picture.
 - **Playlists:** their names, exercises and plans, and your rotation.
-- **Finished workouts:** dates and times, exercises, sets (weight and repetitions), the body weight counted in each set, and the totals worked out from them.
-- **Exercises:** the ones you created, and any change you made to how much body weight a built-in one counts.
+- **Finished workouts:** dates and times, exercises, sets (weight and repetitions), the body weight counted in each set, the totals worked out from them, and any note you wrote on the workout.
+- **Exercises:** the ones you created, any change you made to how much body weight a built-in one counts, and any note you wrote on an exercise.
 - **Settings:** your body weight, default rest time and weight unit.
 
 A workout you haven't finished stays on your phone.

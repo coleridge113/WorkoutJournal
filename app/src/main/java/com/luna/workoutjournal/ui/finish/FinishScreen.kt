@@ -44,6 +44,8 @@ import com.luna.workoutjournal.domain.volumeText
 import com.luna.workoutjournal.domain.wholeText
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.MonthHeatmap
+import com.luna.workoutjournal.ui.components.NoteDialog
+import com.luna.workoutjournal.ui.components.NoteSection
 import com.luna.workoutjournal.ui.components.WarmUp
 import com.luna.workoutjournal.ui.components.unitLabel
 import com.luna.workoutjournal.ui.components.weekdayAndDate
@@ -63,12 +65,21 @@ fun FinishScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     if (state == FinishUiState.Gone) LaunchedEffect(Unit) { onDone() }
-    FinishContent(state, onDone)
+    FinishContent(state, onDone, viewModel::editNote)
+    val note by viewModel.noteForm.collectAsStateWithLifecycle()
+    note?.let {
+        NoteDialog(
+            form = it,
+            onType = viewModel::typedNote,
+            onSave = viewModel::saveNote,
+            onDismiss = viewModel::closeNote
+        )
+    }
 }
 
 /** The page scrolls; the next playlist and Done stay at the bottom. */
 @Composable
-private fun FinishContent(state: FinishUiState, onDone: () -> Unit) {
+private fun FinishContent(state: FinishUiState, onDone: () -> Unit, onEditNote: () -> Unit) {
     if (state == FinishUiState.Loading || state == FinishUiState.Gone) return
     Column(
         Modifier
@@ -90,6 +101,7 @@ private fun FinishContent(state: FinishUiState, onDone: () -> Unit) {
                     outlined = state.date,
                     warmUp = WarmUp(state.levelBefore).takeIf { state.warmsUp }
                 )
+                NoteSection(state.note, onEditNote)
                 state.sinceLast?.let { Changes(state.playlistName, state.volumeGrams, it) }
             } else {
                 Text(

@@ -45,9 +45,10 @@ suspend fun AppDatabase.rows(): List<String> = useReaderConnection { connection 
 }
 
 /** Makes every write of [event], as "INSERT ON workout", that meets [condition] fail. */
-suspend fun AppDatabase.failWhen(event: String, condition: String = "1") = useWriterConnection {
-    it.usePrepared(
-        "CREATE TRIGGER fail BEFORE $event WHEN $condition " +
-            "BEGIN SELECT RAISE(ABORT, 'no'); END"
-    ) { statement -> statement.step() }
-}
+suspend fun AppDatabase.failWhen(event: String, condition: String = "1", name: String = "fail") =
+    useWriterConnection {
+        it.usePrepared(
+            "CREATE TRIGGER $name BEFORE $event WHEN $condition " +
+                "BEGIN SELECT RAISE(ABORT, 'no'); END"
+        ) { statement -> statement.step() }
+    }

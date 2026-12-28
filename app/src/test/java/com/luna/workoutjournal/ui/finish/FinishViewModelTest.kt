@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui.finish
 
+import com.luna.workoutjournal.data.FakePastWorkoutRepository
 import com.luna.workoutjournal.data.FakePlaylistRepository
 import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.domain.DayWorkout
@@ -11,11 +12,14 @@ import com.luna.workoutjournal.domain.ResultExercise
 import com.luna.workoutjournal.domain.ResultLine
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.SetValues
+import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
 import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -73,13 +77,20 @@ class FinishViewModelTest {
         )
     )
 
-    private fun state() = FinishViewModel(
+    private val past = FakePastWorkoutRepository()
+    private val queue = WorkoutQueue(CoroutineScope(UnconfinedTestDispatcher()))
+
+    private fun viewModel() = FinishViewModel(
         "this",
         results,
         playlists,
+        past,
+        queue,
         { Instant.parse("2026-12-27T10:00:00Z") },
         { ZoneOffset.UTC }
-    ).uiState.value
+    )
+
+    private fun state() = viewModel().uiState.value
 
     private fun page() = state() as FinishUiState.Page
 
@@ -153,6 +164,62 @@ class FinishViewModelTest {
 
         assertEquals(30, page().month.days.size)
         assertEquals(listOf(YearMonth.of(2026, 11)), results.months)
+    }
+
+    @Test
+    fun `a saved note shows, and nothing else changes`() {
+        results.finished = finished()
+        val viewModel = viewModel()
+        val before = viewModel.uiState.value as FinishUiState.Page
+        assertNull(before.note)
+
+        viewModel.editNote()
+        assertNull(viewModel.noteForm.value?.name)
+        assertEquals(WORKOUT_NOTE_LENGTH, viewModel.noteForm.value?.limit)
+        viewModel.typedNote(" Slept badly ")
+        viewModel.saveNote()
+
+        assertEquals(listOf("note this  Slept badly "), past.changes)
+        assertNull(viewModel.noteForm.value)
+        assertEquals(before.copy(note = "Slept badly"), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a page read again shows the saved note, and the dialog starts with it`() {
+        results.finished = finished().copy(note = "Slept badly")
+        val viewModel = viewModel()
+
+        viewModel.editNote()
+
+        assertEquals("Slept badly", (viewModel.uiState.value as FinishUiState.Page).note)
+        assertEquals("Slept badly", viewModel.noteForm.value?.text)
+    }
+
+    @Test
+    fun `an emptied note goes, and a failed save leaves the page as it was`() {
+        results.finished = finished().copy(note = "Slept badly")
+        val viewModel = viewModel()
+        viewModel.editNote()
+        viewModel.typedNote("")
+
+        past.failing = true
+        viewModel.saveNote()
+        assertEquals(true, viewModel.noteForm.value?.failed)
+        assertEquals("Slept badly", (viewModel.uiState.value as FinishUiState.Page).note)
+
+        past.failing = false
+        viewModel.saveNote()
+        assertNull((viewModel.uiState.value as FinishUiState.Page).note)
+    }
+
+    @Test
+    fun `a page that couldn't be read offers no note`() {
+        results.failing = true
+        val viewModel = viewModel()
+
+        viewModel.editNote()
+
+        assertNull(viewModel.noteForm.value)
     }
 
     @Test

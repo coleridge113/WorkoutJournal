@@ -4,6 +4,7 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
+| F13 | Notes on exercises and workouts | 2026-12-28 | [spec](../docs/specs/2026-12-28-notes-design.md) | [plan](../docs/plans/2026-12-28-notes.md) | [PR #19](https://github.com/coleridge113/WorkoutJournal/pull/19) |
 | F19 | Add a workout to a past day | 2026-12-28 | [spec](../docs/specs/2026-12-28-past-workout-design.md) | [plan](../docs/plans/2026-12-28-past-workout.md) | [PR #18](https://github.com/coleridge113/WorkoutJournal/pull/18) |
 | F15 | Warm-up sets | 2026-12-28 | [spec](../docs/specs/2026-12-28-warm-up-sets-design.md) | [plan](../docs/plans/2026-12-28-warm-up-sets.md) | [PR #17](https://github.com/coleridge113/WorkoutJournal/pull/17) |
 | F10 | Sign-in and cloud sync | 2026-12-28 | [spec](../docs/specs/2026-12-28-cloud-sync-design.md) | [plan](../docs/plans/2026-12-28-cloud-sync.md) | [PR #15](https://github.com/coleridge113/WorkoutJournal/pull/15) merged 2026-12-28 (`4528cbc`) |

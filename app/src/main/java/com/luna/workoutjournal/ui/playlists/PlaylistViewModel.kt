@@ -10,11 +10,14 @@ import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
+import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.DragOrder
+import com.luna.workoutjournal.ui.NoteEditing
+import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.neighbour
 import com.luna.workoutjournal.ui.save
 import com.luna.workoutjournal.ui.workout.RestTimer
@@ -42,6 +45,8 @@ data class PlaylistUiState(
     val panel: PlaylistEntry? = null,
     val askingToRemove: Boolean = false,
     val askingShare: Boolean = false,
+    /** Set while the panel's exercise has its note written. */
+    val note: NoteForm? = null,
     val nameForm: NameForm? = null,
     val saving: Boolean = false,
     val askingToDelete: Boolean = false,
@@ -93,6 +98,7 @@ class PlaylistViewModel(
     val starter = StartWorkout(workouts, queue, rest, viewModelScope)
 
     private val screen = MutableStateFlow(Screen())
+    private val notes = NoteEditing(viewModelScope, queue, exercises::setNote)
 
     /** What is saved, as of the last read. */
     private var saved: PlaylistDetail? = null
@@ -115,7 +121,9 @@ class PlaylistViewModel(
             dropSavedOrder(screen, playlist)
             toUiState(screen, playlist)
                 .copy(start = start, record = record, defaultRestSeconds = rest)
-        }.stateIn(viewModelScope, SharingStarted.Lazily, PlaylistUiState())
+        }
+            .combine(notes.state) { state, note -> state.copy(note = note) }
+            .stateIn(viewModelScope, SharingStarted.Lazily, PlaylistUiState())
 
     /** Once the saved exercises match, later changes to them show again. */
     private fun dropSavedOrder(current: Screen, playlist: PlaylistDetail?) {
@@ -282,6 +290,19 @@ class PlaylistViewModel(
         screen.update { it.copy(askingShare = false, saveFailed = false) }
         save({ exercises.setShare(id, percent) })
     }
+
+    fun editNote() {
+        commitTyped()
+        val id = screen.value.openId ?: return
+        val entry = saved?.exercises?.firstOrNull { it.exerciseId == id } ?: return
+        notes.open(id, entry.name, EXERCISE_NOTE_LENGTH, entry.note)
+    }
+
+    fun typedNote(text: String) = notes.typed(text)
+
+    fun closeNote() = notes.close()
+
+    fun saveNote() = notes.save()
 
     fun askRename() {
         val name = saved?.name ?: return

@@ -4,19 +4,11 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F13 | Notes on exercises and workouts | Idea | – | – | `/freya:plan-feature F13` |
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
 | F16 | Lift page | Idea | – | – | `/freya:plan-feature F16` |
-| F17 | "Time to go heavier" hint | Idea | – | – | After F15: `/freya:plan-feature F17` |
-| F18 | Weekly sets per muscle | Idea | – | – | After F15: `/freya:plan-feature F18` |
-
-## F13 seed notes
-Agreed 2026-12-28: both kinds, as one feature.
-- **Exercise note:** a reminder that stays until changed ("seat at 4"). Belongs to the exercise, so it is the same in every playlist. Shows during a workout, and in the playlist's exercise panel.
-- **Workout note:** about one day ("slept badly"). Written on Finish; shown and edited on Workout detail.
-- Proposed, not yet agreed: optional plain text; about 200 characters for an exercise, more for a workout; long notes cut to two lines until tapped; a small mark in History on workouts with a note; no mockup, built from existing parts.
-- Needs a Room version with a migration and its test, and both notes in the cloud copy, built-in exercises included.
-- The cloud copy holds only a share for a built-in exercise (`BuiltInShare`); a note needs that widened, and a choice on whether the newer copy wins the whole item.
+| F17 | "Time to go heavier" hint | Idea | – | – | `/freya:plan-feature F17` |
+| F18 | Weekly sets per muscle | Idea | – | – | `/freya:plan-feature F18` |
+| F20 | Mixed kg and lb weights | Idea | – | – | `/freya:plan-feature F20` |
 
 ## F14 seed notes
 Picked 2026-12-28. Today an exercise you create can't be renamed or deleted, so a typo stays. Built-in exercises are out of scope.
@@ -47,3 +39,11 @@ Picked 2026-12-28. When last time went well enough, suggest the next weight up. 
 Picked 2026-12-28. Sets per main muscle for each week, to show what is being neglected.
 - To settle: where it lives (History is the likely place); how many weeks; whether it shows a target or only counts. Weeks start on Sunday, as on Home. Orange is only for volume, so the bars need another color.
 - Exercises have one main muscle, so a bench press counts for chest and not triceps; say so or accept it. Probably no schema change. Warm-ups (F15) don't count.
+
+## F20 seed notes
+Agreed 2026-12-28: the user has had to mix kg and lb plates.
+- **Both:** a set can mix units, and an exercise can have its own unit (a machine or rack marked only in lb), which it shows and steps in whatever the app setting.
+- The user types the total of each unit (both sides added up). No plate calculator or bar weight. Each box steps on its own (2.5 kg, 5 lb).
+- A mixed weight on an exercise with its own unit shows in that unit; otherwise in the app's.
+- Proposed, not objected to: a small mark on a mixed weight, the breakdown on tapping the set, both parts saved as numbers (the total stays in grams) and filled in again for the next set and workout.
+- Needs a database version with a tested migration, a newer cloud format and a rules check.

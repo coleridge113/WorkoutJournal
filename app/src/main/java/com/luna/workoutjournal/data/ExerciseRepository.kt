@@ -4,9 +4,11 @@ import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.SyncKind
+import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.checkName
+import com.luna.workoutjournal.domain.cleanNote
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,6 +27,12 @@ interface ExerciseRepository {
 
     /** [percent] is 0 to 100. Sets already logged keep their share. */
     suspend fun setShare(exerciseId: String, percent: Int)
+
+    /**
+     * Saves [note] as [cleanNote] leaves it; a blank one removes the note. Refused:
+     * one that is then too long, and a missing exercise.
+     */
+    suspend fun setNote(exerciseId: String, note: String)
 }
 
 class RoomExerciseRepository(
@@ -74,7 +82,29 @@ class RoomExerciseRepository(
             dao.changeShare(exerciseId, percent) { sync.markNow(SyncKind.EXERCISE, it, now) }
         }
     }
+
+    override suspend fun setNote(exerciseId: String, note: String) {
+        val saved = requireNote(note, EXERCISE_NOTE_LENGTH)
+        database.withWriteTransaction {
+            requireNotNull(dao.get(exerciseId)) { "No exercise" }
+            sync.markingChange(
+                SyncKind.EXERCISE,
+                exerciseId,
+                now,
+                read = { dao.get(exerciseId)?.note }
+            ) {
+                dao.setNote(exerciseId, saved)
+            }
+        }
+    }
 }
 
 private fun ExerciseEntity.toExercise() =
     Exercise(id, name, muscle, bodyWeightSharePercent, isCustom)
+
+/** The note as it is saved, if it is at most [length] long. */
+internal fun requireNote(typed: String, length: Int): String? {
+    val note = cleanNote(typed)
+    require((note?.length ?: 0) <= length) { "A note is at most $length characters" }
+    return note
+}

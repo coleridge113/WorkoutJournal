@@ -269,7 +269,8 @@ class RoomWorkoutRepository(
                     restSeconds = restLength(entry.restSeconds, saved.defaultRestSeconds),
                     sets = working.map { it.toWorkoutSet() },
                     lastTimeSets = workouts.lastTimeSets(entry.exerciseId).map { it.toValues() },
-                    warmUps = warmUps.map { it.toWorkoutSet() }
+                    warmUps = warmUps.map { it.toWorkoutSet() },
+                    note = exercise.note
                 )
             }
         return WorkoutDetail(

@@ -247,4 +247,14 @@ class ExerciseSeederTest {
             EXERCISE_LIST_VERSION to sha
         )
     }
+
+    @Test
+    fun `a new version that corrects a share keeps the note`() = runTest {
+        load(1, entry(0))
+        dao.setNote("a", "Seat 4")
+
+        load(2, entry(65, was = old(0, before = 2)))
+
+        assertEquals(65 to "Seat 4", dao.get("a")?.let { it.bodyWeightSharePercent to it.note })
+    }
 }

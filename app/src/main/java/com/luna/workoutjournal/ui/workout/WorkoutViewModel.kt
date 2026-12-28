@@ -2,7 +2,9 @@ package com.luna.workoutjournal.ui.workout
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.WeightUnit
@@ -10,6 +12,8 @@ import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.isStale
 import com.luna.workoutjournal.domain.setsLeft
+import com.luna.workoutjournal.ui.NoteEditing
+import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.playlists.PlanField
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,6 +36,7 @@ private const val SETTLE_MILLIS = 500L
 class WorkoutViewModel(
     private val workoutId: String,
     private val workouts: WorkoutRepository,
+    exercises: ExerciseRepository,
     private val queue: WorkoutQueue,
     private val rest: RestTimer,
     private val now: () -> Long = System::currentTimeMillis
@@ -40,6 +45,7 @@ class WorkoutViewModel(
     private val weight = BodyWeightAsking(viewModelScope, queue, workouts) { failed ->
         screen.update { it.copy(saveFailed = failed) }
     }
+    private val notes = NoteEditing(viewModelScope, queue, exercises::setNote)
 
     /** The workout as last read. Kept once it is gone, so the screen leaves with it. */
     private var saved: WorkoutDetail? = null
@@ -71,13 +77,14 @@ class WorkoutViewModel(
         combine(
             screen,
             workouts.workout(workoutId).onEach(::read),
-            weight.state
-        ) { screen, _, asked -> state(screen, asked) }
+            weight.state,
+            notes.state
+        ) { screen, _, asked, note -> state(screen, asked, note) }
             // Added after, so the count doesn't build the page again each second.
             .combine(restLeft) { state, left -> state.copy(restLeft = left) }
             .stateIn(viewModelScope, SharingStarted.Lazily, WorkoutUiState())
 
-    private fun state(screen: Screen, asked: BodyWeightAsk): WorkoutUiState {
+    private fun state(screen: Screen, asked: BodyWeightAsk, note: NoteForm?): WorkoutUiState {
         val detail = saved
         val page = detail?.let { page(it, screen) }
         val staying = !gone && !screen.left
@@ -92,7 +99,9 @@ class WorkoutViewModel(
             bodyWeight = page?.takeIf {
                 staying
             }?.let { bodyWeight(it.exercise, screen, asked, detail.bodyWeightGrams) },
-            correction = screen.correction.takeIf { staying }
+            correction = screen.correction.takeIf { staying },
+            // A question goes on top; the text is still there after it.
+            note = note.takeIf { staying && question == null }
         )
     }
 
@@ -389,6 +398,20 @@ class WorkoutViewModel(
     fun closeCorrection() {
         screen.update { it.copy(correction = null) }
     }
+
+    /** Writes the note of the shown exercise, which the save keeps to. */
+    fun editNote() {
+        commitTyped()
+        if (screen.value.ending || screen.value.left) return
+        val exercise = selectedExercise() ?: return
+        notes.open(exercise.exerciseId, exercise.name, EXERCISE_NOTE_LENGTH, exercise.note)
+    }
+
+    fun typedNote(text: String) = notes.typed(text)
+
+    fun closeNote() = notes.close()
+
+    fun saveNote() = notes.save()
 
     fun askBodyWeight() {
         commitTyped()

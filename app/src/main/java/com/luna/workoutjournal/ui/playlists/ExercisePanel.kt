@@ -27,6 +27,7 @@ import com.luna.workoutjournal.domain.restLength
 import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
+import com.luna.workoutjournal.ui.components.NoteSection
 import com.luna.workoutjournal.ui.components.NumberRow
 import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
@@ -99,6 +100,9 @@ fun ExercisePanel(
             onFewer = focus.tap(viewModel::shorterRest),
             onMore = focus.tap(viewModel::longerRest)
         )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        NoteSection(exercise.note, focus.tap(viewModel::editNote))
+        Caption(stringResource(R.string.exercise_note_caption))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(

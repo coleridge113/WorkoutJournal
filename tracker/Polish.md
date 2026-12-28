@@ -20,3 +20,21 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 | P99 | The fill-in page holds its way out in three flags | Add a past workout | Open | F19 review | `saving`, `leaving` and `left` in `FillScreen`; one phase enum |
 | P100 | "Go to Playlists" is two navigator calls, the second unguarded | Navigation | Open | F19 review | `onShowPlaylists` in `AppShell.kt`: `goHomeFrom` then `showFirst`; one function that does both only while the page is on top |
 | P101 | With two workouts on a day, the first volume sits left of the second | Home | Open | F19 walk | The + takes its width from the first line only (`DayDetails.kt`) |
+| P102 | Finding a muscle in the exercise picker means scrolling a long row of pills | Exercise picker | Open | User design 2026-12-28 | See P102 below |
+| P103 | A character typed as **Save** is tapped can be dropped if that save fails | Notes | Open | F13 review | Pass the field's text with Save (`NoteDialog`, `NoteEditing.save`) |
+| P104 | A workout left 12 hours with no sets closes its page and an open note's text with it, without a word | Notes | Open | F13 review | `checkStale` in `WorkoutViewModel` calls `leave` while the note dialog is up |
+| P105 | Finish has a second state flow for the note | Notes | Open | F13 review | Fold `noteForm` in `FinishViewModel` into `uiState` |
+| P106 | Other dialogs may show stale text after Android closes the app | UI | Open | F13 review | `rememberTextFieldState` in `NameDialog`, `OwnExerciseSheet` and `ResetPassword`; see the line in `Learnings.md`. Not reproduced |
+| P107 | Four pages repeat the same note dialog wiring | Notes | Open | F13 review | `NoteDialog` is hosted in the workout, playlist, Finish and workout detail screens; one shared host |
+
+## P102: muscle filter in a bottom sheet
+Design, read-only: https://claude.ai/artifact/EaEBRoUpyD4Bi4kNKdxwSd. The user asked for several muscles at once and no **All** button (2026-12-28). On its own branch; no schema change or new library.
+- **Filter button** beside the search box replaces the row of pills (`MuscleFilter` in `PickerScreen.kt`), when swapping an exercise too. White while a filter is on.
+- **Sheet "Filter by muscle":** every muscle, grouped. Choose as many as you like; tap again to undo. The list shows exercises of any chosen muscle and follows each tap, so closing the sheet any way keeps the choice. The main button closes it: "Show 68 exercises" (counting the typed search too), "Show all exercises" with none chosen, "No exercise matches" at zero. **Clear** appears only while a muscle is chosen, and leaves the sheet open.
+- **Groups, in this order:** Arms (triceps, biceps, forearms) · Chest and shoulders (chest, shoulders) · Back and neck (lats, middle back, lower back, traps, neck) · Core (abdominals) · Legs (quadriceps, hamstrings, glutes, calves, adductors, abductors). A test checks that every muscle in `exercises.json` is in exactly one group.
+- The list keeps its order: yours, common, then A to Z.
+- **While a filter is on,** each chosen muscle has a pill under the search box ("Triceps ✕"), in the sheet's order; tapping one removes that muscle. The row scrolls sideways when they don't fit. Ticked exercises stay ticked when the filter changes.
+- **Create an exercise** (`OwnExerciseSheet.kt`): the same groups for "Main muscle", still one muscle only.
+- After creating an exercise, a filter that would hide it is cleared, as now; one that includes its muscle stays.
+- Update the picker rules in `APP_FLOW.md` ("one muscle filter at a time").
+- **Swapping an exercise** (agreed 2026-12-28): the sheet opens with the swapped exercise's muscle already chosen; exercises with the same movement in their name (row, press, curl, raise, pulldown, fly) are listed first, then an "Other rows" style group from other muscles (some rows are filed under lats). No data change.

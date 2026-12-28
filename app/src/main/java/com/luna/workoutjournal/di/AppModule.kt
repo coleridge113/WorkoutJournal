@@ -117,7 +117,15 @@ fun appModule(
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get(), get()) }
     viewModel { (workoutId: String) ->
-        FinishViewModel(workoutId, get(), get(), Instant::now, ZoneId::systemDefault)
+        FinishViewModel(
+            workoutId,
+            get(),
+            get(),
+            get(),
+            get(),
+            Instant::now,
+            ZoneId::systemDefault
+        )
     }
     single<RestAlarm> { createRestAlarm() }
     single<RestMemory> { createRestMemory() }
@@ -154,7 +162,7 @@ fun appModule(
     viewModel { SettingsViewModel(get(), get(), get(), get()) }
     viewModel { (workoutId: String) -> PastWorkoutViewModel(workoutId, get(), get(), get()) }
     single { WorkoutQueue(get()) }
-    viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get()) }
+    viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get(), get()) }
     single<ResultRepository> { RoomResultRepository(get(), zone = ZoneId::systemDefault) }
     single<PastWorkoutRepository> {
         RoomPastWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)

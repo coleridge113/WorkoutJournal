@@ -29,6 +29,7 @@ internal fun KeyboardSafeDialog(
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)? = null,
     spacing: Dp = 12.dp,
+    dismissOnClickOutside: Boolean = true,
     content: @Composable () -> Unit
 ) {
     AlertDialog(
@@ -36,7 +37,10 @@ internal fun KeyboardSafeDialog(
         modifier = Modifier
             .safeDrawingPadding()
             .padding(vertical = 8.dp),
-        properties = DialogProperties(decorFitsSystemWindows = false),
+        properties = DialogProperties(
+            dismissOnClickOutside = dismissOnClickOutside,
+            decorFitsSystemWindows = false
+        ),
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
