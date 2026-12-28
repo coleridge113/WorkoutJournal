@@ -29,10 +29,12 @@ import com.luna.workoutjournal.ui.components.chipColors
 import com.luna.workoutjournal.ui.components.nameError
 import com.luna.workoutjournal.ui.components.reportText
 
-/** Your own exercise: name, main muscle, and whether it uses your body weight. */
+/** Creates or edits your own exercise: name, main muscle, and body weight use. */
 @Composable
 fun OwnExerciseSheet(form: OwnForm, saving: Boolean, viewModel: PickerViewModel) {
-    AppSheet(title = stringResource(R.string.create_exercise), onDismiss = viewModel::closeOwn) {
+    val editing = form.editing != null
+    val title = if (editing) R.string.edit_exercise else R.string.create_exercise
+    AppSheet(title = stringResource(title), onDismiss = viewModel::closeOwn) {
         // The sheet is its own window, so it has its own focus.
         val focus = LocalFocusManager.current
         // Not saveable: text saved for a sheet that was gone when the app came back
@@ -82,6 +84,7 @@ fun OwnExerciseSheet(form: OwnForm, saving: Boolean, viewModel: PickerViewModel)
         if (form.usesBodyWeight == true && form.sharePercent != null) {
             Caption(stringResource(R.string.share_value, form.sharePercent))
         }
+        if (editing) Caption(stringResource(R.string.share_edit_note))
         Button(
             onClick = { viewModel.saveOwn(name.text.toString()) },
             enabled = !saving && form.muscle != null && form.sharePercent != null,
@@ -89,7 +92,7 @@ fun OwnExerciseSheet(form: OwnForm, saving: Boolean, viewModel: PickerViewModel)
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
         ) {
-            Text(stringResource(R.string.create))
+            Text(stringResource(if (editing) R.string.save else R.string.create))
         }
     }
 }

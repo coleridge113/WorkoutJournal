@@ -74,8 +74,8 @@ interface PlaylistRepository {
 
     /**
      * Saves the answered [shares] and adds [exerciseIds] to the end of the
-     * playlist in that order, skipping any already there. False, changing
-     * nothing, if a share would still be unknown.
+     * playlist in that order, skipping any already there and any deleted. False,
+     * changing nothing, if a share would still be unknown.
      */
     suspend fun addExercises(
         playlistId: String,

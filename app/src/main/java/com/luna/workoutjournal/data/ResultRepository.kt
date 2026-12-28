@@ -23,6 +23,7 @@ import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.liftTrends
 import com.luna.workoutjournal.domain.pastStart
 import com.luna.workoutjournal.domain.playlistRecord
+import com.luna.workoutjournal.domain.sameWeightMeaning
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -151,7 +152,19 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                 // A planned weight isn't what was lifted, so it stays blank.
                 List(plan.sets) { draft.set(null, plan.reps ?: PLAIN_REPS) }
             } else {
-                logged.sortedBy { it.setNumber }.map { DraftSet(it.weightGrams, it.reps) }
+                logged.sortedBy { it.setNumber }.map {
+                    val share = exercise.bodyWeightSharePercent
+                    when {
+                        // Compared once the share question is answered.
+                        share == null -> DraftSet(it.weightGrams, it.reps, it.sharePercent)
+
+                        sameWeightMeaning(it.sharePercent, share) ->
+                            DraftSet(it.weightGrams, it.reps)
+
+                        // Blank, or nothing added where body weight counts now.
+                        else -> draft.set(null, it.reps)
+                    }
+                }
             }
         return draft.copy(sets = sets)
     }
@@ -231,5 +244,7 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
 
     /** The working sets: warm-ups aren't compared. */
     private fun List<LoggedSetEntity>.byExercise() = filterNot { it.isWarmUp }
-        .groupBy({ it.exerciseId }, { SetValues(it.setNumber, it.weightGrams, it.reps) })
+        .groupBy({ it.exerciseId }, {
+            SetValues(it.setNumber, it.weightGrams, it.reps, it.sharePercent)
+        })
 }

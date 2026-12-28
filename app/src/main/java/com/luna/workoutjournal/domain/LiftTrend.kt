@@ -21,11 +21,13 @@ data class LiftTrend(
     /** The best set of each session, oldest first. */
     val values: List<Long>,
     /** The latest heaviest set was added to body weight. */
-    val addedToBodyWeight: Boolean
+    val addedToBodyWeight: Boolean,
+    /** The oldest and latest used body weight otherwise, so their weights say nothing. */
+    val endsDiffer: Boolean = false
 ) {
-    /** Latest against oldest; null with one session. */
+    /** Latest against oldest; null with one session, or weights that can't be compared. */
     val change: Long?
-        get() = if (values.size < 2) null else values.last() - values.first()
+        get() = if (values.size < 2 || endsDiffer) null else values.last() - values.first()
 
     /**
      * With its weights as [unit] shows them, in [shownAmount], so that the value,
@@ -60,7 +62,11 @@ private fun liftTrend(sets: List<LiftSet>): LiftTrend {
             sessions.map { session ->
                 session.maxOf { if (countsReps) it.reps.toLong() else it.weightGrams }
             },
-        addedToBodyWeight = sessions.last().maxBy { it.weightGrams }.sharePercent > 0
+        addedToBodyWeight = sessions.last().maxBy { it.weightGrams }.sharePercent > 0,
+        endsDiffer = !countsReps &&
+            (sessions.first() + sessions.last()).any {
+                !sameWeightMeaning(it.sharePercent, sessions.last().first().sharePercent)
+            }
     )
 }
 

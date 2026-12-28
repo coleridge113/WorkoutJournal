@@ -4,6 +4,7 @@ import com.luna.workoutjournal.data.cloud.CloudItem
 import com.luna.workoutjournal.data.cloud.DocumentReader
 import com.luna.workoutjournal.data.cloud.Parsed
 import com.luna.workoutjournal.data.cloud.parse
+import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
@@ -34,7 +35,7 @@ private fun missed(
     date: LocalDate = DAY,
     bodyWeightGrams: Long? = 70_000,
     exercises: List<MissedExercise> =
-        listOf(MissedExercise("bench", Plan(3, 8, 40_000), sets(55_000L to 10))),
+        listOf(MissedExercise("bench", Plan(3, 8, 40_000), sets(55_000L to 10), 0)),
     shares: Map<String, Int> = emptyMap()
 ) = MissedWorkout(id, playlistId, date, bodyWeightGrams, exercises, shares)
 
@@ -81,9 +82,10 @@ class AddPastWorkoutTest : WorkoutRepositoryFixture() {
                         MissedExercise(
                             "pullup",
                             Plan(4, 6, null, 120),
-                            sets(0L to 10, 5_000L to 8)
+                            sets(0L to 10, 5_000L to 8),
+                            100
                         ),
-                        MissedExercise("bench", Plan(3, 8, 40_000), sets(62_500L to 5))
+                        MissedExercise("bench", Plan(3, 8, 40_000), sets(62_500L to 5), 0)
                     )
             )
 
@@ -126,7 +128,7 @@ class AddPastWorkoutTest : WorkoutRepositoryFixture() {
                     missed(
                         exercises =
                             listOf(
-                                MissedExercise("row", Plan(), sets(10_000L to 5, 10_000L to 5))
+                                MissedExercise("row", Plan(), sets(10_000L to 5, 10_000L to 5), 60)
                             ),
                         shares = mapOf("row" to 60)
                     )
@@ -171,7 +173,7 @@ class AddPastWorkoutTest : WorkoutRepositoryFixture() {
         past.add(
             missed(
                 exercises =
-                    listOf(MissedExercise("bench", Plan(), sets(58_000L to 10)))
+                    listOf(MissedExercise("bench", Plan(), sets(58_000L to 10), 0))
             )
         )
 
@@ -270,7 +272,7 @@ class AddPastWorkoutTest : WorkoutRepositoryFixture() {
             missed(
                 shares = mapOf("row" to 60),
                 exercises = listOf(
-                    MissedExercise("row", Plan(3, 8), sets(10_000L to 5))
+                    MissedExercise("row", Plan(3, 8), sets(10_000L to 5), 60)
                 )
             )
         )
@@ -328,9 +330,9 @@ class AddPastWorkoutTest : WorkoutRepositoryFixture() {
                 bodyWeightGrams = 65_000,
                 exercises =
                     listOf(
-                        MissedExercise("bench", Plan(), sets(40_000L to 10)),
-                        MissedExercise("pullup", Plan(), sets(5_000L to 8)),
-                        MissedExercise("row", Plan(), sets(0L to 10))
+                        MissedExercise("bench", Plan(), sets(40_000L to 10), 0),
+                        MissedExercise("pullup", Plan(), sets(5_000L to 8), 100),
+                        MissedExercise("row", Plan(), sets(0L to 10), 60)
                     ),
                 shares = mapOf("row" to 60)
             )
@@ -354,19 +356,21 @@ class AddPastWorkoutTest : WorkoutRepositoryFixture() {
 
     @Test
     fun `what can't be counted is refused`() = test {
-        val bench = MissedExercise("bench", Plan(), sets(40_000L to 10))
-        val pullup = MissedExercise("pullup", Plan(), sets(0L to 10))
+        val bench = MissedExercise("bench", Plan(), sets(40_000L to 10), 0)
+        val pullup = MissedExercise("pullup", Plan(), sets(0L to 10), 100)
         val cases =
             listOf(
                 missed(date = LocalDate.of(2026, 12, 26)),
                 missed(date = LocalDate.of(2026, 12, 27)),
                 missed(exercises = emptyList()),
-                missed(exercises = listOf(bench, MissedExercise("pullup", Plan(), emptyList()))),
+                missed(
+                    exercises = listOf(bench, MissedExercise("pullup", Plan(), emptyList(), 100))
+                ),
                 missed(bodyWeightGrams = null, exercises = listOf(bench, pullup)),
                 missed(bodyWeightGrams = 0, exercises = listOf(pullup)),
-                missed(exercises = listOf(MissedExercise("row", Plan(), sets(1L to 10)))),
-                missed(exercises = listOf(MissedExercise("bench", Plan(), sets(1L to 0)))),
-                missed(exercises = listOf(MissedExercise("bench", Plan(), sets(-1L to 1))))
+                missed(exercises = listOf(MissedExercise("row", Plan(), sets(1L to 10), 60))),
+                missed(exercises = listOf(MissedExercise("bench", Plan(), sets(1L to 0), 0))),
+                missed(exercises = listOf(MissedExercise("bench", Plan(), sets(-1L to 1), 0)))
             )
 
         cases.forEach { workout -> assertNothingChanged { past.add(workout) } }
@@ -391,5 +395,50 @@ class AddPastWorkoutTest : WorkoutRepositoryFixture() {
         past.add(missed())
 
         assertNotNull(workouts.get("added"))
+    }
+
+    @Test
+    fun `a draft that holds a deleted exercise still saves`() = test {
+        database.exerciseDao().insert(
+            ExerciseEntity("curl", "Curl", "biceps", "other", 40, isCustom = true, hiddenAt = 1)
+        )
+
+        past.add(
+            missed(
+                exercises = listOf(MissedExercise("curl", Plan(), sets(20_000L to 10), 40))
+            )
+        )
+
+        assertEquals(listOf("curl"), list("added"))
+        assertEquals(listOf(40), workouts.sets("added").map { it.sharePercent })
+    }
+
+    @Test
+    fun `what the page showed is saved, whatever the share is by then`() = test {
+        database.exerciseDao().setShare("bench", 50)
+
+        past.add(
+            missed(exercises = listOf(MissedExercise("bench", Plan(), sets(40_000L to 10), 0)))
+        )
+
+        assertEquals(listOf(0), workouts.sets("added").map { it.sharePercent })
+        assertEquals(400_000L, rating().first)
+
+        database.exerciseDao().setShare("bench", 0)
+        past.add(
+            missed(
+                id = "other",
+                exercises = listOf(MissedExercise("bench", Plan(), sets(10_000L to 10), 50))
+            )
+        )
+
+        assertEquals(listOf(50), workouts.sets("other").map { it.sharePercent })
+    }
+
+    @Test
+    fun `body weight is needed for the share the page showed`() = test {
+        val bench = MissedExercise("bench", Plan(), sets(10_000L to 10), 50)
+
+        assertRefused { past.add(missed(bodyWeightGrams = null, exercises = listOf(bench))) }
     }
 }

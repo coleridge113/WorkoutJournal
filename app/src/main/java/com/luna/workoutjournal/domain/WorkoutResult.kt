@@ -85,6 +85,8 @@ sealed interface ExerciseChange {
 }
 
 /**
+ * Weights that used body weight otherwise aren't compared.
+ *
  * The change in the heaviest set or, with the same weight as [unit] shows it, in
  * the total reps. Null when neither differs, or the exercise is missing on one side.
  */
@@ -95,9 +97,15 @@ fun exerciseChange(
 ): ExerciseChange? {
     if (today.isEmpty() || lastTime.isEmpty()) return null
 
-    val weight =
+    val comparable = (today + lastTime).all {
+        sameWeightMeaning(it.sharePercent, today.first().sharePercent)
+    }
+    val weight = if (!comparable) {
+        0L
+    } else {
         shownAmount(today.maxOf { it.weightGrams }, unit) -
             shownAmount(lastTime.maxOf { it.weightGrams }, unit)
+    }
     if (weight != 0L) return ExerciseChange.Weight(weight)
     val reps = today.sumOf { it.reps } - lastTime.sumOf { it.reps }
     return if (reps == 0) null else ExerciseChange.Reps(reps)

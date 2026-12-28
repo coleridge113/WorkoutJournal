@@ -4,6 +4,7 @@ Finished features, newest first.
 
 | ID | Feature | Done | Spec | Plan | Merge |
 |---|---|---|---|---|---|
+| F14 | Edit or delete your own exercises | 2026-12-29 | [spec](../docs/specs/2026-12-28-own-exercise-edit-design.md) | [plan](../docs/plans/2026-12-28-own-exercise-edit.md) | [PR #27](https://github.com/coleridge113/WorkoutJournal/pull/27) |
 | F17 | "Time to go heavier" hint | 2026-12-28 | [spec](../docs/specs/2026-12-28-heavier-hint-design.md) | [plan](../docs/plans/2026-12-28-heavier-hint.md) | [PR #23](https://github.com/coleridge113/WorkoutJournal/pull/23) merged 2026-12-28 (`05ac6eb`) |
 | F18 | Weekly sets per muscle | 2026-12-28 | [spec](../docs/specs/2026-12-28-weekly-sets-design.md) | [plan](../docs/plans/2026-12-28-weekly-sets.md) | [PR #22](https://github.com/coleridge113/WorkoutJournal/pull/22) merged 2026-12-28 (`6affbab`) |
 | F16 | Lift page | 2026-12-28 | [spec](../docs/specs/2026-12-28-lift-page-design.md) | [plan](../docs/plans/2026-12-28-lift-page.md) | [PR #21](https://github.com/coleridge113/WorkoutJournal/pull/21) merged 2026-12-28 (`e5fb264`) |

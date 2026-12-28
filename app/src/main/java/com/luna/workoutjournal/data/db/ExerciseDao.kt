@@ -40,6 +40,25 @@ interface ExerciseDao {
     @Query("SELECT name FROM exercise WHERE hiddenAt IS NULL")
     suspend fun visibleNames(): List<String>
 
+    /** The names [visibleNames] gives, without that of the exercise [id]. */
+    @Query("SELECT name FROM exercise WHERE hiddenAt IS NULL AND id != :id")
+    suspend fun visibleNamesBut(id: String): List<String>
+
+    /** Changes the name, muscle and share of one of your own that isn't deleted. */
+    @Query(
+        "UPDATE exercise SET name = :name, muscle = :muscle, " +
+            "bodyWeightSharePercent = :percent " +
+            "WHERE id = :id AND isCustom = 1 AND hiddenAt IS NULL"
+    )
+    suspend fun edit(id: String, name: String, muscle: String, percent: Int)
+
+    /** Deletes one of your own, keeping the row. A deleted one keeps its time. */
+    @Query(
+        "UPDATE exercise SET hiddenAt = :hiddenAt " +
+            "WHERE id = :id AND isCustom = 1 AND hiddenAt IS NULL"
+    )
+    suspend fun hide(id: String, hiddenAt: Long)
+
     /** Changes the share only. */
     @Query("UPDATE exercise SET bodyWeightSharePercent = :percent WHERE id = :id")
     suspend fun setShare(id: String, percent: Int)

@@ -79,8 +79,8 @@ interface WorkoutRepository {
 
     /**
      * Saves the answered [shares] and adds [exerciseIds] to the end of today's
-     * list in that order, skipping any already there. False, changing nothing,
-     * if a share would still be unknown.
+     * list in that order, skipping any already there and any deleted. False,
+     * changing nothing, if a share would still be unknown.
      */
     suspend fun addExercises(
         workoutId: String,
@@ -93,7 +93,7 @@ interface WorkoutRepository {
      * either kind stays, planned for the working sets done, and the new one follows
      * it with the sets left.
      * False, changing nothing, if [oldId] isn't there or has no sets left, [newId]
-     * is already there, or its share would be unknown.
+     * is already there or deleted, or its share would be unknown.
      */
     suspend fun swapExercise(
         workoutId: String,
@@ -380,7 +380,10 @@ class RoomWorkoutRepository(
         unfinished(workoutId)
         val entries = workouts.exercises(workoutId)
         val old = entries.firstOrNull { it.exerciseId == oldId }
-        if (old == null || entries.any { it.exerciseId == newId }) {
+        if (old == null ||
+            entries.any { it.exerciseId == newId } ||
+            database.exerciseDao().isDeleted(newId)
+        ) {
             return@withWriteTransaction false
         }
         val logged = workouts.sets(workoutId, oldId)
@@ -521,7 +524,7 @@ internal fun List<LoggedSetEntity>.volumeGrams() = filterNot { it.isWarmUp }.sum
     setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
 }
 
-private fun LoggedSetEntity.toValues() = SetValues(setNumber, weightGrams, reps)
+private fun LoggedSetEntity.toValues() = SetValues(setNumber, weightGrams, reps, sharePercent)
 
 internal fun LoggedSetEntity.toWorkoutSet() = WorkoutSet(
     id = id,

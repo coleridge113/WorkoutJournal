@@ -52,7 +52,8 @@ interface PastWorkoutRepository {
     suspend fun correctSet(setId: String, weightGrams: Long, reps: Int, warmUp: Boolean): Boolean
 
     /**
-     * Adds a missed working set. False, saving nothing, unless [setNumber] is the
+     * Adds a missed working set, with [sharePercent] if the exercise has no set in
+     * the workout to take it from. False, saving nothing, unless [setNumber] is the
      * exercise's next one. The exercise must be in the workout's list, and the
      * set must be one that can be counted.
      */
@@ -61,7 +62,8 @@ interface PastWorkoutRepository {
         exerciseId: String,
         setNumber: Int,
         weightGrams: Long,
-        reps: Int
+        reps: Int,
+        sharePercent: Int
     ): Boolean
 
     /**
@@ -98,8 +100,9 @@ class RoomPastWorkoutRepository(
         database.withWriteTransaction {
             if (workouts.get(workout.id) != null) return@withWriteTransaction
             requireWhole(workout)
-            val shares = saveShares(workout)
-            require(shares.values.all { it == 0 } || workout.bodyWeightGrams != null) {
+            saveShares(workout)
+            val onBody = workout.exercises.any { it.sharePercent > 0 }
+            require(!onBody || workout.bodyWeightGrams != null) {
                 "Body weight missing"
             }
 
@@ -113,7 +116,7 @@ class RoomPastWorkoutRepository(
                     finishedAt = start
                 )
             workouts.insert(saved)
-            insertExercises(saved, workout, shares)
+            insertExercises(saved, workout)
             rate(saved)
             if (!workouts.anyFinishedAfter(start, saved.id)) {
                 database.moveRotationOn(saved.playlistId, now)
@@ -126,13 +129,14 @@ class RoomPastWorkoutRepository(
         require(workout.exercises.isNotEmpty()) { "No exercises" }
         require(workout.exercises.all { it.sets.isNotEmpty() }) { "An exercise without sets" }
         workout.exercises.flatMap { it.sets }.forEach { requireSetValues(it.weightGrams, it.reps) }
+        require(workout.exercises.all { it.sharePercent in 0..100 }) { "A share is 0 to 100" }
         workout.bodyWeightGrams?.let {
             require(it in BODY_WEIGHT_GRAMS) { "A body weight is 20 to 300 kg" }
         }
     }
 
-    /** Each exercise's share, once the answered ones are saved. Only inside a transaction. */
-    private suspend fun saveShares(workout: MissedWorkout): Map<String, Int> {
+    /** Saves the answered ones; every exercise must then have one. Only inside a transaction. */
+    private suspend fun saveShares(workout: MissedWorkout) {
         val exercises = database.exerciseDao()
         val ids = workout.exercises.map { it.exerciseId }
         val known =
@@ -140,15 +144,10 @@ class RoomPastWorkoutRepository(
                 sync.markNow(SyncKind.EXERCISE, it, now)
             }
         require(known) { "Body-weight share unknown" }
-        return ids.associateWith { checkNotNull(exercises.get(it)?.bodyWeightSharePercent) }
     }
 
     /** The list and the sets, numbered in the order given. Only inside a transaction. */
-    private suspend fun insertExercises(
-        saved: WorkoutEntity,
-        workout: MissedWorkout,
-        shares: Map<String, Int>
-    ) {
+    private suspend fun insertExercises(saved: WorkoutEntity, workout: MissedWorkout) {
         var sequence = 0
         workout.exercises.forEachIndexed { position, exercise ->
             workouts.insert(
@@ -173,7 +172,7 @@ class RoomPastWorkoutRepository(
                         weightGrams = set.weightGrams,
                         reps = set.reps,
                         bodyWeightGrams = workout.bodyWeightGrams ?: 0,
-                        sharePercent = shares.getValue(exercise.exerciseId),
+                        sharePercent = exercise.sharePercent,
                         loggedAt = saved.startedAt,
                         sequence = ++sequence
                     )
@@ -234,7 +233,8 @@ class RoomPastWorkoutRepository(
         exerciseId: String,
         setNumber: Int,
         weightGrams: Long,
-        reps: Int
+        reps: Int,
+        sharePercent: Int
     ): Boolean {
         requireSetValues(weightGrams, reps)
         return database.withWriteTransaction {
@@ -253,7 +253,8 @@ class RoomPastWorkoutRepository(
                         setBasis(
                             own.map { it.toWorkoutSet() },
                             logged.map { it.toWorkoutSet() },
-                            exercise.bodyWeightSharePercent,
+                            // The page's, as it may have changed; still none if unknown.
+                            exercise.bodyWeightSharePercent?.let { sharePercent },
                             database.settingsDao().get()?.bodyWeightGrams
                         )
                     ) { "The set can't be counted" }

@@ -48,6 +48,14 @@ interface PlaylistDao {
     )
     fun usedExerciseIds(): Flow<List<String>>
 
+    /** The playlists not deleted that hold the exercise, A to Z. */
+    @Query(
+        "SELECT * FROM playlist WHERE hiddenAt IS NULL AND id IN " +
+            "(SELECT playlistId FROM playlist_exercise WHERE exerciseId = :exerciseId) " +
+            "ORDER BY name COLLATE NOCASE"
+    )
+    suspend fun holding(exerciseId: String): List<PlaylistEntity>
+
     /** The playlists not deleted: by first place in the rotation, then the others A to Z. */
     @Query(
         "SELECT playlist.id, playlist.name, " +
@@ -106,6 +114,13 @@ interface PlaylistDao {
             "WHERE playlistId = :playlistId AND exerciseId = :exerciseId"
     )
     suspend fun removeExercise(playlistId: String, exerciseId: String)
+
+    /** Takes the deleted exercises out of the playlist, and says how many it held. */
+    @Query(
+        "DELETE FROM playlist_exercise WHERE playlistId = :playlistId AND exerciseId IN " +
+            "(SELECT id FROM exercise WHERE hiddenAt IS NOT NULL)"
+    )
+    suspend fun removeDeletedExercises(playlistId: String): Int
 
     @Delete
     suspend fun delete(playlist: PlaylistEntity)

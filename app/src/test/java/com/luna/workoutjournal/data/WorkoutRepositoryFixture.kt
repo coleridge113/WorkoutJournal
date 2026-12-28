@@ -118,8 +118,11 @@ abstract class WorkoutRepositoryFixture {
         return preFill(
             setNumber = (entry.sets.maxOfOrNull { it.setNumber } ?: 0) + 1,
             lastTimeSets = entry.lastTimeSets,
-            todaySets = entry.sets.map { SetValues(it.setNumber, it.weightGrams, it.reps) },
-            planned = PreFill(entry.plan.weightGrams, entry.plan.reps)
+            todaySets = entry.sets.map {
+                SetValues(it.setNumber, it.weightGrams, it.reps, it.sharePercent)
+            },
+            planned = PreFill(entry.plan.weightGrams, entry.plan.reps),
+            sharePercent = entry.sharePercent
         )
     }
 

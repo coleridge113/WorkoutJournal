@@ -349,4 +349,245 @@ class ExerciseRepositoryTest {
 
         collecting.cancel()
     }
+
+    private suspend fun own(id: String, name: String = "Cabel Curl", hiddenAt: Long? = null) =
+        dao.insert(
+            ExerciseEntity(id, name, "biceps", "other", 0, isCustom = true, hiddenAt = hiddenAt)
+        )
+
+    private suspend fun edit(
+        id: String,
+        name: String = "Cable Curl",
+        muscle: String = "forearms",
+        share: Int = 50
+    ) = repository.editOwn(id, name, muscle, share)
+
+    /** Fails [call] with [T] and checks that no row changed. */
+    private suspend inline fun <reified T : Throwable> refused(call: () -> Unit) {
+        val rows = database.rows()
+        val failure = runCatching { call() }.exceptionOrNull()
+        assertTrue("$failure", failure is T)
+        assertEquals(rows, database.rows())
+    }
+
+    @Test
+    fun `an edit saves the name, muscle and share and nothing else`() = runTest {
+        own("a")
+        repository.setNote("a", "Seat 4")
+        val id = playlist()
+        playlists.addExercises(id, listOf("a"), emptyMap())
+        val before = dao.get("a")!!
+        val entries = database.playlistDao().exercises(id)
+
+        assertEquals(NameCheck.Ok("Cable Curl"), edit("a", " Cable Curl "))
+
+        assertEquals(
+            before.copy(name = "Cable Curl", muscle = "forearms", bodyWeightSharePercent = 50),
+            dao.get("a")
+        )
+        assertEquals(entries, database.playlistDao().exercises(id))
+    }
+
+    @Test
+    fun `an edit can change only the capitals of its own name`() = runTest {
+        own("a", "cable curl")
+
+        assertEquals(NameCheck.Ok("Cable Curl"), edit("a"))
+
+        assertEquals("Cable Curl", dao.get("a")!!.name)
+    }
+
+    @Test
+    fun `an edit refuses a name that is taken, blank or too long`() = runTest {
+        own("a")
+        own("b", "Cable Curl")
+        val rows = database.rows()
+
+        assertEquals(NameCheck.Taken("Cable Curl"), edit("a", "cable CURL"))
+        assertEquals(NameCheck.Blank, edit("a", " "))
+        assertEquals(NameCheck.TooLong, edit("a", "x".repeat(41)))
+        assertEquals(rows, database.rows())
+    }
+
+    @Test
+    fun `an unchanged name is accepted even if another exercise has it`() = runTest {
+        own("a", "Cable Curl")
+        own("b", "Cable Curl")
+
+        assertEquals(NameCheck.Ok("Cable Curl"), edit("a"))
+
+        assertEquals("forearms", dao.get("a")!!.muscle)
+    }
+
+    @Test
+    fun `an edit can take a deleted exercise's name`() = runTest {
+        own("a")
+        own("b", "Cable Curl", hiddenAt = 1)
+
+        assertEquals(NameCheck.Ok("Cable Curl"), edit("a"))
+    }
+
+    @Test
+    fun `an edit with a share outside 0 to 100 is refused`() = runTest {
+        own("a")
+
+        refused<IllegalArgumentException> { edit("a", share = -1) }
+        refused<IllegalArgumentException> { edit("a", share = 101) }
+    }
+
+    @Test
+    fun `editing a deleted or missing exercise changes nothing`() = runTest {
+        own("a", hiddenAt = 1)
+        val rows = database.rows()
+
+        assertNull(edit("a"))
+        assertNull(edit("none"))
+        assertEquals(rows, database.rows())
+    }
+
+    @Test
+    fun `a built-in exercise can't be edited`() = runTest {
+        exercise("a")
+
+        refused<IllegalArgumentException> { edit("a") }
+    }
+
+    @Test
+    fun `the update itself leaves built-in and deleted exercises as they are`() = runTest {
+        exercise("a")
+        own("b", hiddenAt = 1)
+        val rows = database.rows()
+
+        dao.edit("a", "Cable Curl", "forearms", 50)
+        dao.edit("b", "Cable Curl", "forearms", 50)
+
+        assertEquals(rows, database.rows())
+    }
+
+    @Test
+    fun `an edit whose update fails leaves every row as it was`() = runTest {
+        own("a")
+        database.failWhen("UPDATE OF name ON exercise")
+
+        refused<SQLiteException> { edit("a") }
+    }
+
+    @Test
+    fun `an edit whose mark fails leaves every row as it was`() = runTest {
+        own("a")
+        database.failWhen("INSERT ON sync_item")
+
+        refused<SQLiteException> { edit("a") }
+    }
+
+    @Test
+    fun `deleting hides it and takes it out of every playlist that isn't deleted`() = runTest {
+        own("a")
+        exercise("b")
+        val arms = playlist()
+        val back = playlist("Back")
+        val gone = playlist("Gone")
+        listOf(arms, back, gone).forEach {
+            playlists.addExercises(it, listOf("a", "b"), emptyMap())
+        }
+        playlists.delete(gone)
+        val before = dao.get("a")!!
+
+        repository.deleteOwn("a")
+
+        assertEquals(before.copy(hiddenAt = 1_000), dao.get("a"))
+        assertEquals(listOf("b"), order(arms))
+        assertEquals(listOf("b"), order(back))
+        assertEquals(listOf("a", "b"), database.playlistDao().exercises(gone).map { it.exerciseId })
+    }
+
+    @Test
+    fun `deleting a deleted or missing exercise changes nothing`() = runTest {
+        own("a", hiddenAt = 1)
+        val rows = database.rows()
+
+        repository.deleteOwn("a")
+        repository.deleteOwn("none")
+
+        assertEquals(rows, database.rows())
+    }
+
+    @Test
+    fun `a built-in exercise can't be deleted`() = runTest {
+        exercise("a")
+        playlists.addExercises(playlist(), listOf("a"), emptyMap())
+
+        refused<IllegalArgumentException> { repository.deleteOwn("a") }
+    }
+
+    @Test
+    fun `the hiding itself leaves built-in and deleted exercises as they are`() = runTest {
+        exercise("a")
+        own("b", hiddenAt = 1)
+        val rows = database.rows()
+
+        dao.hide("a", 5)
+        dao.hide("b", 5)
+
+        assertEquals(rows, database.rows())
+    }
+
+    private suspend fun inTwoPlaylists() {
+        own("a")
+        playlists.addExercises(playlist(), listOf("a"), emptyMap())
+        playlists.addExercises(playlist("Back"), listOf("a"), emptyMap())
+    }
+
+    @Test
+    fun `a delete whose playlist removal fails leaves every row as it was`() = runTest {
+        inTwoPlaylists()
+        database.failWhen("DELETE ON playlist_exercise")
+
+        refused<SQLiteException> { repository.deleteOwn("a") }
+    }
+
+    @Test
+    fun `a delete whose mark fails leaves every row as it was`() = runTest {
+        inTwoPlaylists()
+        database.failWhen("INSERT ON sync_item", "NEW.kind = 'PLAYLIST'")
+
+        refused<SQLiteException> { repository.deleteOwn("a") }
+    }
+
+    @Test
+    fun `the playlists with an exercise are named A to Z, deleted ones left out`() = runTest {
+        own("a")
+        listOf("pull day", "Arms", "Gone", "Legs").forEach {
+            val id = playlist(it)
+            if (it != "Legs") playlists.addExercises(id, listOf("a"), emptyMap())
+            if (it == "Gone") playlists.delete(id)
+        }
+
+        assertEquals(listOf("Arms", "pull day"), repository.playlistsWith("a"))
+        assertEquals(emptyList<String>(), repository.playlistsWith("none"))
+    }
+
+    @Test
+    fun `one exercise can be read, deleted or not`() = runTest {
+        own("a", hiddenAt = 1)
+
+        assertEquals(
+            Exercise("a", "Cabel Curl", "biceps", 0, isCustom = true),
+            repository.exercise("a")
+        )
+        assertNull(repository.exercise("none"))
+    }
+
+    @Test
+    fun `adding to a playlist skips a deleted exercise and its answer`() = runTest {
+        exercise("a")
+        exercise("b", share = null, hiddenAt = 1)
+        exercise("c", share = null, hiddenAt = 1)
+        val id = playlist()
+
+        assertTrue(playlists.addExercises(id, listOf("b", "a", "c"), mapOf("b" to 50)))
+
+        assertEquals(listOf("a"), order(id))
+        assertNull(share("b"))
+    }
 }

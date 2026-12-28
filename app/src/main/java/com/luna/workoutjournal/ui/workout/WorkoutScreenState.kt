@@ -4,7 +4,12 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.playlists.PlanField
 
 /** Numbers changed for one set and not yet logged. A null value is blank. */
-internal data class Draft(val setNumber: Int, val changed: Map<PlanField, Long?>)
+internal data class Draft(
+    val setNumber: Int,
+    val changed: Map<PlanField, Long?>,
+    /** The exercise's when they were changed, which the weight was meant for. */
+    val sharePercent: Int?
+)
 
 /** A number being typed. [text] is null until the field reports it. */
 internal data class Typing(
@@ -12,6 +17,7 @@ internal data class Typing(
     val field: PlanField,
     /** What a typed weight is read in; null for reps. */
     val unit: WeightUnit?,
+    val sharePercent: Int?,
     val text: String? = null
 )
 

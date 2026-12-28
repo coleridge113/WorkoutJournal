@@ -200,7 +200,8 @@ class FillInTest : WorkoutRepositoryFixture() {
                     MissedExercise(
                         exercise.exerciseId,
                         exercise.plan,
-                        exercise.sets.map { MissedSet(it.weightGrams!!, it.reps) }
+                        exercise.sets.map { MissedSet(it.weightGrams!!, it.reps) },
+                        exercise.sharePercent!!
                     )
                 }
             )

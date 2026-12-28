@@ -424,7 +424,8 @@ class FillInViewModel(
                 MissedExercise(
                     exercise.exerciseId,
                     exercise.plan,
-                    exercise.sets.map { MissedSet(checkNotNull(it.weightGrams), it.reps) }
+                    exercise.sets.map { MissedSet(checkNotNull(it.weightGrams), it.reps) },
+                    checkNotNull(exercise.sharePercent)
                 )
             },
         shares =

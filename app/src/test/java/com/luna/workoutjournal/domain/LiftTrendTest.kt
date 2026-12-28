@@ -142,4 +142,27 @@ class LiftTrendTest {
         val reps = lift(8, 10, countsReps = true)
         assertEquals(reps, reps.shownIn(WeightUnit.LBS))
     }
+
+    @Test
+    fun `ends that used body weight otherwise give no weight change`() {
+        val crossed = trend(set(1, 10_000, sharePercent = 100), set(2, 40_000))
+
+        assertNull(crossed.change)
+        assertNull(crossed.shownIn(WeightUnit.KG).change)
+        assertEquals(listOf(10_000L, 40_000L), crossed.values)
+        assertEquals(
+            2_500L,
+            trend(set(1, 10_000, sharePercent = 100), set(2, 12_500, sharePercent = 50)).change
+        )
+        // Only the ends are compared.
+        assertEquals(
+            5_000L,
+            trend(set(1, 40_000), set(2, 0, sharePercent = 100), set(3, 45_000)).change
+        )
+    }
+
+    @Test
+    fun `reps are compared whatever used body weight`() {
+        assertEquals(2L, trend(set(1, 0, 8, sharePercent = 100), set(2, 0, 10)).change)
+    }
 }

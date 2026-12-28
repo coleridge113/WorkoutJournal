@@ -65,7 +65,14 @@ data class PastDraft(
         edit(exerciseId) { exercise ->
             val old = exercise.sets[index]
             val kept = old.weightGrams.takeUnless { exercise.countsBodyWeight }
-            val new = exercise.set(weightGrams ?: kept, reps)
+            // A weight left as it was is still the one logged.
+            val new = exercise.set(weightGrams ?: kept, reps).let {
+                if (it.weightGrams == old.weightGrams) {
+                    it.copy(loggedShare = old.loggedShare)
+                } else {
+                    it
+                }
+            }
             if (new == old) {
                 exercise
             } else {
@@ -76,7 +83,7 @@ data class PastDraft(
                             place == index -> new
 
                             place > index && set.weightGrams == null ->
-                                set.copy(weightGrams = entered)
+                                set.copy(weightGrams = entered, loggedShare = null)
 
                             else -> set
                         }
@@ -86,7 +93,10 @@ data class PastDraft(
         }
 
     fun addSet(exerciseId: String, weightGrams: Long?, reps: Int): PastDraft = edit(exerciseId) {
-        it.copy(sets = it.sets + it.set(weightGrams, reps), ticked = false)
+        val last = it.sets.lastOrNull()
+        val copied = last?.loggedShare.takeIf { _ -> weightGrams == last?.weightGrams }
+        val added = it.set(weightGrams, reps).copy(loggedShare = copied)
+        it.copy(sets = it.sets + added, ticked = false)
     }
 
     /** The only set takes the exercise with it. One already gone changes nothing. */
@@ -135,14 +145,25 @@ data class PastDraft(
         )
     }
 
-    /** A body-weight exercise has no blanks: nothing added is 0. */
+    /**
+     * A body-weight exercise has no blanks: nothing added is 0. A weight logged
+     * under the other kind of body weight use goes.
+     */
     fun answerShare(exerciseId: String, percent: Int): PastDraft = edit(exerciseId) { exercise ->
         if (exercise.sharePercent == percent) {
             exercise
         } else {
             val answered =
                 exercise.copy(sharePercent = percent, ticked = false, shareAnswered = true)
-            answered.copy(sets = answered.sets.map { answered.set(it.weightGrams, it.reps) })
+            answered.copy(
+                sets = answered.sets.map { set ->
+                    val logged = set.loggedShare
+                    val kept = set.weightGrams.takeIf {
+                        logged == null || sameWeightMeaning(logged, percent)
+                    }
+                    answered.set(kept, set.reps)
+                }
+            )
         }
     }
 
@@ -180,9 +201,12 @@ data class DraftExercise(
     }
 }
 
-/** A null weight is blank. */
+/**
+ * A null weight is blank. [loggedShare] is what the weight was logged under,
+ * kept only while the exercise's share is unknown.
+ */
 @Serializable
-data class DraftSet(val weightGrams: Long?, val reps: Int)
+data class DraftSet(val weightGrams: Long?, val reps: Int, val loggedShare: Int? = null)
 
 /** What the save bar says. */
 sealed interface SaveState {

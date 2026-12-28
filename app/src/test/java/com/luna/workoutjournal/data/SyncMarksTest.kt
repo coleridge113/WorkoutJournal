@@ -62,7 +62,7 @@ private class Phone {
             """{"id":"$id","name":"$name","muscle":"lats","equipment":"other","share":$share}"""
         }
     val seeder = ExerciseSeeder(database) { list }
-    private val reader = DocumentReader(database, seeder)
+    val reader = DocumentReader(database, seeder)
 
     val playlists = RoomPlaylistRepository(database, seeder, now)
     val exercises = RoomExerciseRepository(database, seeder, now)
@@ -254,6 +254,60 @@ private fun otherWrites(): List<Write> {
         Write("$e.createOwn", "a taken name", emptySet()) {
             exercises.createOwn("Mine", "biceps", 0)
         },
+        Write("$e.editOwn", "everything", setOf(exercise("mine"))) {
+            exercises.editOwn("mine", "Curl", "biceps", 50)
+        },
+        Write("$e.editOwn", "the share only", setOf(exercise("mine"))) {
+            exercises.editOwn("mine", "Mine", "lats", 50)
+        },
+        Write("$e.editOwn", "the muscle only", setOf(exercise("mine"))) {
+            exercises.editOwn("mine", "Mine", "biceps", 40)
+        },
+        Write("$e.editOwn", "as it was", emptySet()) {
+            exercises.editOwn("mine", "Mine", "lats", 40)
+        },
+        Write("$e.editOwn", "a taken name", emptySet()) {
+            exercises.editOwn("mine", "Bench", "lats", 40)
+        },
+        Write(
+            "$e.editOwn",
+            "a deleted one",
+            emptySet(),
+            before = {
+                database.exerciseDao().update(
+                    ExerciseEntity("mine", "Mine", "lats", "other", 40, true, hiddenAt = 1)
+                )
+            }
+        ) { exercises.editOwn("mine", "Curl", "biceps", 50) },
+        Write("$e.editOwn", "a missing one", emptySet()) {
+            exercises.editOwn("none", "Curl", "biceps", 50)
+        },
+        Write(
+            "$e.deleteOwn",
+            "in two playlists and a deleted one",
+            setOf(exercise("mine"), playlist("pull"), playlist("push")),
+            before = {
+                val lists = database.playlistDao()
+                lists.insert(PlaylistExerciseEntity("push-mine", "push", "mine", 1, 3, 8, null))
+                lists.insert(PlaylistExerciseEntity("spare-mine", "spare", "mine", 0, 3, 8, null))
+                lists.hide("spare", 1)
+            }
+        ) { exercises.deleteOwn("mine") },
+        Write(
+            "$e.deleteOwn",
+            "in no playlist",
+            setOf(exercise("mine")),
+            before = { playlists.removeExercise("pull", "mine") }
+        ) { exercises.deleteOwn("mine") },
+        Write(
+            "$e.deleteOwn",
+            "a deleted one",
+            emptySet(),
+            before = { exercises.deleteOwn("mine") }
+        ) { exercises.deleteOwn("mine") },
+        Write("$e.deleteOwn", "a missing one", emptySet()) { exercises.deleteOwn("none") },
+        Write("$e.playlistsWith", "reading", emptySet()) { exercises.playlistsWith("mine") },
+        Write("$e.exercise", "reading", emptySet()) { exercises.exercise("mine") },
         Write("$e.setShare", "a built-in one", setOf(exercise("pullup"))) {
             exercises.setShare("pullup", 90)
         },
@@ -368,7 +422,7 @@ private fun missed(
     playlistId,
     LocalDate.of(2026, 12, 20),
     70_000,
-    listOf(MissedExercise(exerciseId, Plan(), listOf(MissedSet(40_000, 8)))),
+    listOf(MissedExercise(exerciseId, Plan(), listOf(MissedSet(40_000, 8)), 0)),
     shares
 )
 
@@ -407,9 +461,9 @@ private fun pastWrites(): List<Write> {
             emptySet(),
             before = { past.removeSet("done-2") }
         ) { past.correctSet("done-1", 40_000, 10, true) },
-        Write("$r.addSet", "the next set", done) { past.addSet("done", "bench", 3, 40_000, 10) },
+        Write("$r.addSet", "the next set", done) { past.addSet("done", "bench", 3, 40_000, 10, 0) },
         Write("$r.addSet", "not the next", emptySet()) {
-            past.addSet("done", "bench", 5, 40_000, 10)
+            past.addSet("done", "bench", 5, 40_000, 10, 0)
         },
         Write("$r.removeSet", "one of two", done) { past.removeSet("done-1") },
         Write(
@@ -479,7 +533,7 @@ class SyncMarksTest {
             WorkoutRepository::class.java,
             PastWorkoutRepository::class.java
         )
-        // Every write suspends, and nothing that only reads does.
+        // Every write suspends. The reads that do too are listed as changing nothing.
         val methods = repositories.flatMap { repository ->
             repository.declaredMethods
                 .filter { it.parameterTypes.lastOrNull() == Continuation::class.java }
@@ -559,5 +613,36 @@ class SyncMarksTest {
 
         assertEquals(true, marks()[workout("done")]?.deleted)
         assertEquals(true, documents()[workout("done")]?.get("deleted"))
+    }
+
+    @Test
+    fun `a deleted exercise and the workouts with it are still copied`() = runTest {
+        val phone = Phone()
+        try {
+            phone.fill()
+            phone.database.exerciseDao().insert(
+                ExerciseEntity("curl", "Curl", "biceps", "other", 0, isCustom = true)
+            )
+            phone.database.workoutDao().insert(
+                WorkoutExerciseEntity("done-curl", "done", "curl", 1, 3, 8)
+            )
+            phone.database.workoutDao().insert(
+                LoggedSetEntity("done-curl-1", "done", "curl", 1, 20_000, 10, 0, 0, 150, 3)
+            )
+            val before = phone.documents()
+            val alone = phone.reader.read(SyncKind.WORKOUT, "done")
+
+            phone.exercises.deleteOwn("curl")
+
+            val after = phone.documents()
+            assertEquals(before[workout("done")], after[workout("done")])
+            assertEquals(alone, phone.reader.read(SyncKind.WORKOUT, "done"))
+            assertEquals(
+                before.getValue(exercise("curl")).keys,
+                after[exercise("curl")]?.keys
+            )
+        } finally {
+            phone.database.close()
+        }
     }
 }

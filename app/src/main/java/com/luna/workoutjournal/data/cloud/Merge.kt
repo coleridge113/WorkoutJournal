@@ -65,6 +65,7 @@ internal class Merge(
             it !is CloudItem.Settings && it.key !in inCloud
         }.forEach { markToUpload(it) }
 
+        removeDeletedExercises()
         numberPlaylists()
         numberExercises()
         settings(
@@ -201,6 +202,16 @@ internal class Merge(
         } else {
             check(saved.isCustom) { "Not an own exercise" }
             exercises.update(exercise)
+        }
+    }
+
+    /**
+     * A newer copy of a playlist, or one the cloud never had, may still hold an
+     * exercise that was deleted. Deleted playlists are left as they are.
+     */
+    private suspend fun removeDeletedExercises() {
+        playlists.visible().forEach {
+            if (playlists.removeDeletedExercises(it.id) > 0) mark(SyncKind.PLAYLIST, it.id)
         }
     }
 

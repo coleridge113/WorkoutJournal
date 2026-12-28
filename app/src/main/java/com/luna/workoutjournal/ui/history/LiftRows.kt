@@ -40,7 +40,9 @@ private fun valueText(lift: LiftTrend): String {
 /** The latest session against the oldest shown. */
 @Composable
 private fun changeText(lift: LiftTrend): String {
-    val change = lift.change ?: return stringResource(R.string.lift_first_session)
+    if (lift.values.size < 2) return stringResource(R.string.lift_first_session)
+    // Weights that used body weight otherwise say nothing about each other.
+    val change = lift.change ?: return ""
     val size = abs(change)
     return when {
         change == 0L -> stringResource(R.string.lift_no_change)
@@ -77,7 +79,9 @@ internal fun LiftRow(trend: LiftTrend, onClick: () -> Unit, modifier: Modifier =
                 sessions
             )
         }
-    val spoken = listOf(lift.name, value, spokenChange).joinToString(", ")
+    val spoken = listOf(lift.name, value, spokenChange)
+        .filter { it.isNotEmpty() }
+        .joinToString(", ")
 
     // The click is set outside, so the one sentence below doesn't swallow it.
     DrawnRow(

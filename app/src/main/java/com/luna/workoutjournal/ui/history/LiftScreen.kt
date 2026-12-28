@@ -254,7 +254,7 @@ private fun Progress(
     Column {
         SectionStart()
         SectionTitle(change ?: stringResource(R.string.lift_progress))
-        if (change == null) {
+        if (lift.sessions.size < 2) {
             ChartNote(stringResource(R.string.lift_chart_starts), picked = false)
         } else {
             val plotted = remember(lift) { plotted(lift) }
