@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F13 build | All 5 tasks done, 1209 tests, all checks and `assembleRelease` pass. Walk on `Workout_Test`: trial and failure cases passed. Local, not pushed. `Workout_Test` is now at database version 5. Not tested: a docked keyboard, a kill inside the migration, a second phone, a real phone. |
 | 2026-12-28 | F13 plan | Planned in an autopilot run with the user's kickoff answers. Two low-confidence decisions: an exercise note can also be written during a workout, and text not saved yet is lost if Android closes the app. `firestore.rules` doesn't change: the pasted rule only compares format numbers. 5 tasks, main session; tasks 1 and 2 get their own review. Once F13 is installed on `Workout_Test`, F15 and F19 builds can't open its data. Nothing built. |
 | 2026-12-28 | F19 final review | Autopilot review: no blockers; two should-fix fixed at eae2352 (the page could be left with Save and back dead; back could drop a saved draft without asking). One last small fix, 00a6d91, checked by the conductor. 1152 tests. P98 to P101 filed. Neither fix commit was retried on the emulator. |
 | 2026-12-28 | F19 build | All 7 tasks built, 1149 tests, on `feat/past-workout`, not pushed. Reviews after tasks 2 and 4 found no blockers; their should-fixes are in. Every named risk broke a test (table in the plan). Walked on `Workout_Test`, failure cases included; what it left unchecked is in the plan's top block. Not tried by the user. |
