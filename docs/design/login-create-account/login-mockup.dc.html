@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+body{margin:0}
+a{color:#fff;text-decoration:none}a:hover{color:#d6d6d6}
+button{font:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+input:focus{outline:2px solid #fff;outline-offset:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #000; color: #fff; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; padding: 60px 20px 24px; display: flex; flex-direction: column">
+<svg role="img" aria-label="Workout Journal" width="126" height="68" viewBox="16 20 248 142" fill="none" style="flex-shrink: 0; align-self: center">
+<polygon points="148,52 190,32.8 190,130.8 148,150" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+    <line x1="156" y1="75.3" x2="182" y2="63.4" stroke="#000" stroke-width="6" stroke-linecap="round"/>
+    <line x1="156" y1="99.3" x2="182" y2="87.4" stroke="#000" stroke-width="6" stroke-linecap="round"/>
+    <line x1="156" y1="123.3" x2="182" y2="111.4" stroke="#000" stroke-width="6" stroke-linecap="round"/>
+    <polygon points="132,52 90,32.8 90,130.8 132,150" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>
+    <line x1="124" y1="75.3" x2="98" y2="63.4" stroke="#000" stroke-width="6" stroke-linecap="round"/>
+    <line x1="124" y1="99.3" x2="98" y2="87.4" stroke="#000" stroke-width="6" stroke-linecap="round"/>
+    <line x1="124" y1="123.3" x2="98" y2="111.4" stroke="#000" stroke-width="6" stroke-linecap="round"/>
+    <polygon points="208,38.5 226,30.3 226,100.3 208,108.5" fill="#ff8a4c" stroke="#ff8a4c" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="72,38.5 54,30.3 54,100.3 72,108.5" fill="#ff8a4c" stroke="#ff8a4c" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="244,48 258,41.6 258,59.6 244,66" fill="#d94a14" stroke="#d94a14" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="36,48 22,41.6 22,59.6 36,66" fill="#d94a14" stroke="#d94a14" stroke-width="8" stroke-linejoin="round"/>
+</svg>
+<h1 style="margin: 24px 0 0; font-size: 40px; line-height: 44px; font-weight: 850; font-stretch: 115%; letter-spacing: -0.035em; white-space: nowrap; text-align: center">Log in</h1>
+
+<form novalidate="{{ true }}" onSubmit="{{ submit }}" style="margin: 24px 0 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="email" style="font-size: 15px; line-height: 20px; font-weight: 600">Email</label>
+<input id="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" value="{{ email }}" onChange="{{ setEmail }}" aria-invalid="{{ emailBad }}" aria-describedby="email-error" style="height: 56px; width: 100%; box-sizing: border-box; border-radius: 16px; background: #111; color: #fff; font-family: inherit; font-size: 17px; padding: 0 16px; border: 1.5px solid {{ emailLine }}">
+<sc-if value="{{ emailErr }}" hint-placeholder-val="{{ false }}"><div id="email-error" role="alert" style="display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; color: #ffb3bd"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>{{ emailErr }}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="password" style="font-size: 15px; line-height: 20px; font-weight: 600">Password</label>
+<div style="position: relative">
+<input id="password" type="{{ passType }}" autocomplete="current-password" value="{{ pass }}" onChange="{{ setPass }}" aria-invalid="{{ passBad }}" aria-describedby="pass-error" style="height: 56px; width: 100%; box-sizing: border-box; border-radius: 16px; background: #111; color: #fff; font-family: inherit; font-size: 17px; padding: 0 76px 0 16px; border: 1.5px solid {{ passLine }}">
+<button type="button" onClick="{{ toggle }}" aria-label="{{ toggleLabel }}" style="position: absolute; right: 6px; top: 6px; height: 44px; min-width: 60px; padding: 0 10px; border: 0; background: transparent; font-size: 15px; font-weight: 600">{{ toggleText }}</button>
+</div>
+<sc-if value="{{ passErr }}" hint-placeholder-val="{{ false }}"><div id="pass-error" role="alert" style="display: flex; align-items: center; gap: 6px; font-size: 14px; line-height: 20px; color: #ffb3bd"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>{{ passErr }}</div></sc-if>
+
+</div>
+<a href="#" style="align-self: flex-end; font-size: 15px; line-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px">Forgot password?</a>
+<button type="submit" style="height: 60px; border: 0; border-radius: 30px; background: #fff; color: #000; font-size: 18px; font-weight: 750">Log in</button>
+</form>
+<a href="Main.dc.html" ref="{{ homeRef }}" tabindex="-1" aria-hidden="true" style="position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0">Home</a>
+
+<div style="margin-top: 22px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 14px; line-height: 20px; color: #a3a3a3; text-align: center; padding-bottom: 2px">or</div>
+<a href="Main.dc.html" style="height: 52px; box-sizing: border-box; border-radius: 26px; border: 1.5px solid #4a4a4a; font-size: 16px; font-weight: 650; display: flex; align-items: center; justify-content: center">Continue with Google</a>
+<a href="Main.dc.html" style="height: 52px; box-sizing: border-box; border-radius: 26px; border: 1.5px solid #4a4a4a; font-size: 16px; font-weight: 650; display: flex; align-items: center; justify-content: center">Continue with Apple</a>
+</div>
+
+<div style="margin-top: auto; display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 16px; line-height: 44px; color: #a3a3a3">New here?<a href="Signup.dc.html" style="font-weight: 700; text-decoration: underline; text-underline-offset: 4px">Create account</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { email: '', pass: '', show: false, emailErr: '', passErr: '' };
+this.homeRef = (el) => { this.home = el; };
+}
+renderVals() {
+const s = this.state;
+return {
+email: s.email, pass: s.pass, emailErr: s.emailErr, passErr: s.passErr,
+emailBad: !!s.emailErr, passBad: !!s.passErr, showHint: !s.passErr,
+emailLine: s.emailErr ? '#ffb3bd' : '#6b6b6b', passLine: s.passErr ? '#ffb3bd' : '#6b6b6b',
+passType: s.show ? 'text' : 'password', toggleText: s.show ? 'Hide' : 'Show', toggleLabel: s.show ? 'Hide password' : 'Show password',
+toggle: () => this.setState({ show: !s.show }),
+setEmail: (e) => this.setState({ email: e.target.value, emailErr: '' }),
+setPass: (e) => this.setState({ pass: e.target.value, passErr: '' }),
+homeRef: this.homeRef,
+submit: (e) => {
+e.preventDefault();
+const emailErr = !s.email.trim() ? 'Enter your email' : !/^\S+@\S+\.\S+$/.test(s.email.trim()) ? 'Check your email, like name@example.com' : '';
+const passErr = !s.pass ? 'Enter your password' : '';
+this.setState({ emailErr, passErr });
+if (!emailErr && !passErr && this.home) this.home.click();
+}
+};
+}
+}
+</script>
+</body>
+</html>

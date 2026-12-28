@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F10 plan | Spec and plan approved, for one phone at a time. The user took every recommendation, including that signing out keeps the phone's data. Live sync between phones was left out. Nothing built. |
 | 2026-12-27 | F11 review & ship | PR #14, 747 tests. User tried it: all good. Retargeted to `main` after #13 merged. Not checked: a failed save or load on screen, TalkBack, a release build. |
 | 2026-12-27 | F09 review & ship | PR #13, 658 tests. User tried it: all good. The two review fixes were reviewed: no blockers or should-fix. Not tried: a real failed save or load, TalkBack, six-week month. `MainActivity`'s fallback to the last unit has no test. |
 | 2026-12-27 | F11 review & close | Final review: no blockers; fixed a failed change that could be out of view, a failed month with no way back, and a month kept after a very fast open and back. 747 tests. Draft PR #14 open against `feat/settings`. Built on autopilot, not tried by the user. The fixes were not reviewed again, and the failure states were not seen on a screen. Nits are P63 to P67. |

@@ -4,9 +4,4 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F10 | Sign-in and cloud sync | Idea | – | – | `/freya:plan-feature F10` after F11 is merged |
-
-### F10 seed notes
-- Signing in with local data must upload or merge it, never delete it. Decide merge rules here.
-- Never await a Firestore write: it hangs offline (budget app gotcha).
-- Touches auth and sync, so it gets its own review.
+| F10 | Sign-in and cloud sync | Planned | [spec](../docs/specs/2026-12-28-cloud-sync-design.md) | [plan](../docs/plans/2026-12-28-cloud-sync.md) | Build on Sonnet: `/freya:build-plan` |
