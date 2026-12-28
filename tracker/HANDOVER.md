@@ -3,7 +3,7 @@
 Start with: `/freya:autopilot resume`
 
 ## Next step
-Autopilot is running: F16 (`feat/lift-page`), then F18, then F17. P102 gets its own branch after the run. F19 and F13 reached `main` through #20 (merged 2026-12-28).
+Autopilot is running. F16 is done (draft [#21](https://github.com/coleridge113/WorkoutJournal/pull/21), `feat/lift-page`). F18 is on `feat/weekly-sets`, stacked on it, then F17. P102 gets its own branch after the run. F19 and F13 reached `main` through #20 (merged 2026-12-28).
 
 Autopilot kickoff: the user said "go" to every recommendation on 2026-12-28.
 - Base: `main`.

@@ -4,6 +4,7 @@ Rows moved out of Progress.md, newest first.
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-26 | F03 build | All 7 tasks and P10 done; all four checks pass, 208 tests. Task review found answered shares saved for exercises not being added; the device pass found the keyboard hiding Cancel on the share question. Both fixed. Local only, not pushed. On `Workout_Test`: trial checklist, largest text, 320 dp, back, app killed, install over `main`. Not tested: a real phone, TalkBack by ear, scrolling smoothness. |
 | 2026-12-26 | F04 plan | Spec and plan approved, 12 tasks. Swap or add for today only, so one schema update (v1 to v2) with a new `workout_exercise` table; playlist edits during a workout apply from the next one. Assumed, not confirmed: the rest timer only vibrates; P07 and P08 go in a separate fix before real logging. Files uncommitted until the F04 branch exists. |
 | 2026-12-26 | F03 plan | Spec approved; plan written, 7 tasks, waiting for approval. The Push/Pull/Legs shortcut asks before filling playlists, and removing an exercise asks first (user chose this over Undo). No schema change; one new library approved, `koin-compose-viewmodel`. Nothing built. |
 | 2026-12-26 | P05 | All four checks pass, 71 tests, 4 lint warnings. Comments only, so no new test and not run on a device. |
