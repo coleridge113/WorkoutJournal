@@ -1212,7 +1212,11 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
         assertTrue(repository.logSet(workout, "bench", 1, both, 10))
         val id = workouts.sets(workout).single().id
         database.failWhen("INSERT ON logged_set", "NEW.lbPartGrams IS NOT NULL", "no_insert")
-        database.failWhen("UPDATE OF lbPartGrams ON logged_set", name = "no_update")
+        database.failWhen(
+            "UPDATE OF lbPartGrams ON logged_set",
+            "NEW.lbPartGrams IS NOT NULL",
+            "no_update"
+        )
         val rows = database.rows()
 
         assertTrue(runCatching { repository.logSet(workout, "bench", 2, both, 10) }.isFailure)

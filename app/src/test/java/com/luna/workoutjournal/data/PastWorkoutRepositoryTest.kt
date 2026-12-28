@@ -1100,7 +1100,11 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         val workout = finishedWith(both)
         val id = setsOf(workout).single().id
         database.failWhen("INSERT ON logged_set", "NEW.lbPartGrams IS NOT NULL", "no_insert")
-        database.failWhen("UPDATE OF lbPartGrams ON logged_set", name = "no_update")
+        database.failWhen(
+            "UPDATE OF lbPartGrams ON logged_set",
+            "NEW.lbPartGrams IS NOT NULL",
+            "no_update"
+        )
         val rows = database.rows()
 
         assertTrue(runCatching { past.correctSet(id, Weight(50_000, 0), 8, false) }.isFailure)
