@@ -1,7 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
-Branch: `feat/cloud-sync`, cut from `main` after F11 merged. Not pushed.
-State: plan approved, nothing built.
-NEXT: task 1, add the Firebase and Google sign-in libraries.
+Branch: `feat/cloud-sync`. Not pushed.
+State: task 1 done, checks and `assembleRelease` green (747 tests). Release APK +1.0 MB.
+Notes: `ui/account/GoogleSignIn.kt` already holds `googleWebClientId` (task 8 extends it). `kotlinx-coroutines-play-services` is not approved: tasks 5 and 7 use `suspendCancellableCoroutine`.
+NEXT: task 2, the sync table (reviewed).
 
 # Cloud sync plan
 Spec: [cloud sync design](../specs/2026-12-28-cloud-sync-design.md). Execution: subagent-driven, 9 tasks in order; the session commits. Read the spec first: rules, copy and risk numbers (R1 to R10) are there and not repeated here.
