@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -159,6 +158,9 @@ class AccountRepository(
 
     private val asking = MutableStateFlow<Account?>(null)
 
+    /** Counted because putting the merged account back is otherwise unseen. */
+    private val failedSignIns = MutableStateFlow(0)
+
     override val account: Flow<Account?> = service.account
 
     /**
@@ -170,7 +172,9 @@ class AccountRepository(
     override val waitingCount: Flow<Int> = database.syncDao().pendingCount()
 
     override val loginExpired: Flow<Boolean> =
-        service.account.map { it == null && memory.mergedAccount != null }.distinctUntilChanged()
+        combine(service.account, failedSignIns) { account, _ ->
+            account == null && memory.mergedAccount != null
+        }.distinctUntilChanged()
 
     override val syncStatus: Flow<SyncStatus?> =
         combine(service.account, merging, waitingCount, uploader.refused) {
@@ -287,10 +291,14 @@ class AccountRepository(
                 // Every sign-in merges first, one after an expired login too: the
                 // cloud may have moved on since. Forgotten before the sign-in, so
                 // that nothing uploads to it even if the app is killed in between.
+                // Killed there, an expired login then reads as a guest.
                 val merged = memory.mergedAccount
                 memory.mergedAccount = null
                 val error = attempt(signIn)
-                if (error != null) memory.mergedAccount = merged
+                if (error != null) {
+                    memory.mergedAccount = merged
+                    failedSignIns.value++
+                }
                 val account = service.current()
                 when {
                     error != null -> AccountResult.Failed(message(error))

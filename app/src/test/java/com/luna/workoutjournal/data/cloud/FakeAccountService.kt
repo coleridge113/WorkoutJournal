@@ -23,6 +23,9 @@ class FakeAccountService : AccountService {
 
     fun has(email: String) = email in logins
 
+    /** Run while [signIn] waits for its answer. */
+    var beforeSignIn: suspend () -> Unit = {}
+
     /** Run once signed in, before [signIn] returns. */
     var afterSignIn: suspend () -> Unit = {}
 
@@ -45,6 +48,7 @@ class FakeAccountService : AccountService {
     private fun refuse(error: AccountError): Nothing = throw AccountException(error)
 
     override suspend fun signIn(email: String, password: String) {
+        beforeSignIn()
         fail("signIn")
         if (logins[email]?.password != password) refuse(AccountError.WRONG_CREDENTIALS)
         enter(email)

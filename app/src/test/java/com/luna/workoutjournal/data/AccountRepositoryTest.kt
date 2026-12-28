@@ -604,6 +604,28 @@ class AccountRepositoryTest {
         assertTrue(accounts.loginExpired.first())
     }
 
+    // Settings can be opened while a sign-in is still waiting for its answer.
+    @Test
+    fun `a login is still expired to a screen opened during a sign in that fails`() = test {
+        signIn()
+        service.expire()
+        val answer = CompletableDeferred<Unit>()
+        service.beforeSignIn = { answer.await() }
+        backgroundScope.launch { accounts.signIn(ANA, "wrong") }
+        testScheduler.runCurrent()
+        // The sign-in is waiting, with the merged account forgotten for now.
+        assertNull(memory.mergedAccount)
+        var expired: Boolean? = null
+        backgroundScope.launch { accounts.loginExpired.collect { expired = it } }
+        testScheduler.runCurrent()
+
+        answer.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        testScheduler.runCurrent()
+
+        assertEquals(true, expired)
+    }
+
     @Test
     fun `a sign in that needs no question drops one left showing`() = test {
         afterAna()
