@@ -1,12 +1,15 @@
-# Handover — 2026-12-28, autopilot run finished (F15, F19, F13)
+# Handover — 2026-12-28, autopilot run tried, ready to ship
 
-Start with: the user's trial on `feat/notes`, then `/freya:review-ship F15`
+Start with: `/freya:review-ship F15` (Sonnet, on `feat/notes`)
 
 ## Next step
-F15, F19 and F13 are built and reviewed, not tried by the user. Draft PRs, stacked: [#17](https://github.com/coleridge113/WorkoutJournal/pull/17) `feat/warm-up-sets`, [#18](https://github.com/coleridge113/WorkoutJournal/pull/18) `feat/past-workout`, [#19](https://github.com/coleridge113/WorkoutJournal/pull/19) `feat/notes`. Try all three on `feat/notes`, using the trial checklist in each spec. Then `/freya:review-ship` for F15, F19, F13 in that order, and merge with merge commits (squashing breaks the stack).
+Ship F15, then F19, then F13. The user reported "tests seem good" on 2026-12-28. Draft PRs, stacked: [#17](https://github.com/coleridge113/WorkoutJournal/pull/17) `feat/warm-up-sets`, [#18](https://github.com/coleridge113/WorkoutJournal/pull/18) `feat/past-workout`, [#19](https://github.com/coleridge113/WorkoutJournal/pull/19) `feat/notes`. The user marks them ready and merges in that order with merge commits (squashing breaks the stack). The tracker is newest on `feat/notes`, not `main`.
+
+All three were reviewed in the run, so review-ship mostly sorts the inboxes and checks the PR claims. After them: P102 (muscle filter, with the swap search) and F20 (mixed kg and lb) are filed.
+
+Playbook lessons to take to Freya: require "nothing changed" tests to prove they reach the code; review screen lifecycle (restore after a kill); start a fresh build agent every few tasks (they passed 400k tokens).
 
 ## Waiting on the user
-- Try F15, F19 and F13. Installing upgrades the phone's database; older builds can't open it after that.
 - Paste `firestore.rules` into the production Firebase project before a release build syncs.
 - Merging F13 changes the privacy policy the app links to.
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
