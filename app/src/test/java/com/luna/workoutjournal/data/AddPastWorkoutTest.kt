@@ -4,6 +4,7 @@ import com.luna.workoutjournal.data.cloud.CloudItem
 import com.luna.workoutjournal.data.cloud.DocumentReader
 import com.luna.workoutjournal.data.cloud.Parsed
 import com.luna.workoutjournal.data.cloud.parse
+import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
@@ -391,5 +392,21 @@ class AddPastWorkoutTest : WorkoutRepositoryFixture() {
         past.add(missed())
 
         assertNotNull(workouts.get("added"))
+    }
+
+    @Test
+    fun `a draft that holds a deleted exercise still saves`() = test {
+        database.exerciseDao().insert(
+            ExerciseEntity("curl", "Curl", "biceps", "other", 40, isCustom = true, hiddenAt = 1)
+        )
+
+        past.add(
+            missed(
+                exercises = listOf(MissedExercise("curl", Plan(), sets(20_000L to 10)))
+            )
+        )
+
+        assertEquals(listOf("curl"), list("added"))
+        assertEquals(listOf(40), workouts.sets("added").map { it.sharePercent })
     }
 }

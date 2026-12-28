@@ -1,7 +1,9 @@
 package com.luna.workoutjournal.data
 
 import androidx.sqlite.SQLiteException
+import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
+import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.ui.workout.replacement
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
@@ -223,5 +225,32 @@ class TodaysListTest : WorkoutRepositoryFixture() {
         assertEquals(listOf(3, 1, 2, 3), workouts.exercises(workout).map { it.plannedSets })
         assertFalse(repository.removeExercise(workout, "pullup"))
         everySetIsListed(workout)
+    }
+
+    @Test
+    fun `a deleted exercise is not added to today's list`() = test {
+        exercise("curl", share = null)
+        database.exerciseDao().update(
+            ExerciseEntity("curl", "curl", "biceps", "cable", null, hiddenAt = 1)
+        )
+        val workout = started()
+
+        assertTrue(repository.addExercises(workout, listOf("curl", "pullup"), emptyMap()))
+
+        assertEquals(listOf("bench", "pullup"), list(workout))
+    }
+
+    @Test
+    fun `a deleted exercise is not swapped in, and nothing changes`() = test {
+        database.exerciseDao().insert(
+            ExerciseEntity("curl", "curl", "biceps", "cable", null, hiddenAt = 1)
+        )
+        val workout = started()
+        log(workout, "bench", 40_000, 10)
+        val rows = database.rows()
+
+        assertFalse(repository.swapExercise(workout, "bench", "curl", mapOf("curl" to 50)))
+
+        assertEquals(rows, database.rows())
     }
 }

@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/own-exercise-edit`, not pushed.
-State: task 1 done, all four checks green.
-NEXT: review of task 1, then task 2.
+State: tasks 1 and 2 done, all four checks green.
+NEXT: review of task 2, then task 3.
 
 # Own exercise edit plan
 Spec: [own exercise edit design](../specs/2026-12-28-own-exercise-edit-design.md). Execution: main session, 6 tasks in order. Read the spec first; decisions and risks (R1 to R10) are there and not repeated here.

@@ -282,6 +282,32 @@ private fun otherWrites(): List<Write> {
         Write("$e.editOwn", "a missing one", emptySet()) {
             exercises.editOwn("none", "Curl", "biceps", 50)
         },
+        Write(
+            "$e.deleteOwn",
+            "in two playlists and a deleted one",
+            setOf(exercise("mine"), playlist("pull"), playlist("push")),
+            before = {
+                val lists = database.playlistDao()
+                lists.insert(PlaylistExerciseEntity("push-mine", "push", "mine", 1, 3, 8, null))
+                lists.insert(PlaylistExerciseEntity("spare-mine", "spare", "mine", 0, 3, 8, null))
+                lists.hide("spare", 1)
+            }
+        ) { exercises.deleteOwn("mine") },
+        Write(
+            "$e.deleteOwn",
+            "in no playlist",
+            setOf(exercise("mine")),
+            before = { playlists.removeExercise("pull", "mine") }
+        ) { exercises.deleteOwn("mine") },
+        Write(
+            "$e.deleteOwn",
+            "a deleted one",
+            emptySet(),
+            before = { exercises.deleteOwn("mine") }
+        ) { exercises.deleteOwn("mine") },
+        Write("$e.deleteOwn", "a missing one", emptySet()) { exercises.deleteOwn("none") },
+        Write("$e.playlistsWith", "reading", emptySet()) { exercises.playlistsWith("mine") },
+        Write("$e.exercise", "reading", emptySet()) { exercises.exercise("mine") },
         Write("$e.setShare", "a built-in one", setOf(exercise("pullup"))) {
             exercises.setShare("pullup", 90)
         },
@@ -507,7 +533,7 @@ class SyncMarksTest {
             WorkoutRepository::class.java,
             PastWorkoutRepository::class.java
         )
-        // Every write suspends, and nothing that only reads does.
+        // Every write suspends. The reads that do too are listed as changing nothing.
         val methods = repositories.flatMap { repository ->
             repository.declaredMethods
                 .filter { it.parameterTypes.lastOrNull() == Continuation::class.java }
@@ -587,5 +613,31 @@ class SyncMarksTest {
 
         assertEquals(true, marks()[workout("done")]?.deleted)
         assertEquals(true, documents()[workout("done")]?.get("deleted"))
+    }
+
+    @Test
+    fun `a deleted exercise and the workouts with it are still copied`() = runTest {
+        val phone = Phone()
+        try {
+            phone.fill()
+            phone.database.exerciseDao().insert(
+                ExerciseEntity("curl", "Curl", "biceps", "other", 0, isCustom = true)
+            )
+            phone.database.workoutDao().insert(
+                WorkoutExerciseEntity("done-curl", "done", "curl", 1, 3, 8)
+            )
+            val before = phone.documents()
+
+            phone.exercises.deleteOwn("curl")
+
+            val after = phone.documents()
+            assertEquals(before[workout("done")], after[workout("done")])
+            assertEquals(
+                before.getValue(exercise("curl")).keys,
+                after[exercise("curl")]?.keys
+            )
+        } finally {
+            phone.database.close()
+        }
     }
 }

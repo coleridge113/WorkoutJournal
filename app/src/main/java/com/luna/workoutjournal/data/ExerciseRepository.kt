@@ -32,6 +32,19 @@ interface ExerciseRepository {
      */
     suspend fun editOwn(id: String, name: String, muscle: String, sharePercent: Int): NameCheck?
 
+    /**
+     * Deletes one of your own exercises and takes it out of every playlist that
+     * isn't deleted. Workouts keep it. Does nothing if it is deleted already or
+     * missing. Refused: a built-in one.
+     */
+    suspend fun deleteOwn(id: String)
+
+    /** The names of the playlists, not deleted, that hold the exercise: A to Z. */
+    suspend fun playlistsWith(id: String): List<String>
+
+    /** A deleted one too. Null if there is none. */
+    suspend fun exercise(id: String): Exercise?
+
     /** [percent] is 0 to 100. Sets already logged keep their share. */
     suspend fun setShare(exerciseId: String, percent: Int)
 
@@ -109,6 +122,31 @@ class RoomExerciseRepository(
             check
         }
     }
+
+    override suspend fun deleteOwn(id: String) {
+        database.withWriteTransaction {
+            val saved = dao.get(id)?.takeIf { it.hiddenAt == null }
+                ?: return@withWriteTransaction
+            require(saved.isCustom) { "A built-in exercise can't be deleted" }
+            dao.hide(id, now().toEpochMilli())
+            sync.markNow(SyncKind.EXERCISE, id, now)
+            playlistDao.holding(id).forEach { playlist ->
+                sync.markingChange(
+                    SyncKind.PLAYLIST,
+                    playlist.id,
+                    now,
+                    read = { playlistDao.exercises(playlist.id) }
+                ) {
+                    playlistDao.removeExercise(playlist.id, id)
+                }
+            }
+        }
+    }
+
+    override suspend fun playlistsWith(id: String): List<String> =
+        playlistDao.holding(id).map { it.name }
+
+    override suspend fun exercise(id: String): Exercise? = dao.get(id)?.toExercise()
 
     override suspend fun setShare(exerciseId: String, percent: Int) {
         database.withWriteTransaction {

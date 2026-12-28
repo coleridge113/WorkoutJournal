@@ -380,7 +380,10 @@ class RoomWorkoutRepository(
         unfinished(workoutId)
         val entries = workouts.exercises(workoutId)
         val old = entries.firstOrNull { it.exerciseId == oldId }
-        if (old == null || entries.any { it.exerciseId == newId }) {
+        if (old == null ||
+            entries.any { it.exerciseId == newId } ||
+            database.exerciseDao().isDeleted(newId)
+        ) {
             return@withWriteTransaction false
         }
         val logged = workouts.sets(workoutId, oldId)

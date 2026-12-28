@@ -27,6 +27,14 @@ class FakeExerciseRepository : ExerciseRepository {
     /** Every call to [editOwn] that saved. */
     val edits = mutableListOf<Exercise>()
 
+    /** Every call to [deleteOwn] that deleted. */
+    val deletes = mutableListOf<String>()
+
+    /** What [playlistsWith] gives, by exercise id. */
+    var playlists = emptyMap<String, List<String>>()
+
+    private val deleted = mutableMapOf<String, Exercise>()
+
     var loads = 0
 
     /** What [loadBuiltIn] saves. */
@@ -89,6 +97,25 @@ class FakeExerciseRepository : ExerciseRepository {
             show(*current.map { if (it.id == id) exercise else it }.toTypedArray())
         }
         return check
+    }
+
+    override suspend fun deleteOwn(id: String) {
+        save()
+        val old = current.find { it.id == id } ?: return
+        require(old.isCustom)
+        deletes += id
+        deleted[id] = old
+        show(*current.filter { it.id != id }.toTypedArray())
+    }
+
+    override suspend fun playlistsWith(id: String): List<String> {
+        check(!failing) { "The disk is full" }
+        return playlists[id].orEmpty()
+    }
+
+    override suspend fun exercise(id: String): Exercise? {
+        check(!failing) { "The disk is full" }
+        return current.find { it.id == id } ?: deleted[id]
     }
 
     private suspend fun save() {

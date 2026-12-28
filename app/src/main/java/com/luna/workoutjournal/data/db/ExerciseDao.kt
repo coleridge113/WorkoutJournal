@@ -52,6 +52,13 @@ interface ExerciseDao {
     )
     suspend fun edit(id: String, name: String, muscle: String, percent: Int)
 
+    /** Deletes one of your own, keeping the row. A deleted one keeps its time. */
+    @Query(
+        "UPDATE exercise SET hiddenAt = :hiddenAt " +
+            "WHERE id = :id AND isCustom = 1 AND hiddenAt IS NULL"
+    )
+    suspend fun hide(id: String, hiddenAt: Long)
+
     /** Changes the share only. */
     @Query("UPDATE exercise SET bodyWeightSharePercent = :percent WHERE id = :id")
     suspend fun setShare(id: String, percent: Int)

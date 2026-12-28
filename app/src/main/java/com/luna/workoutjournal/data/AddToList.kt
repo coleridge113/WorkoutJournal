@@ -6,7 +6,7 @@ import com.luna.workoutjournal.data.db.ExerciseDao
 internal data class ListEntry(val exerciseId: String, val position: Int)
 
 /**
- * Adds the [exerciseIds] not yet in a list to its end. [entries] are what it
+ * Adds the [exerciseIds] not yet in a list, and not deleted, to its end. [entries] are what it
  * holds, in order, and [insert] saves the new ones from a position. False,
  * changing nothing, if a share would still be unknown. [shareChanged] is as for
  * [saveAnsweredShares]. Only inside a write transaction.
@@ -19,12 +19,15 @@ internal suspend fun ExerciseDao.appendNew(
     insert: suspend (added: List<String>, start: Int) -> Unit
 ): Boolean {
     val there = entries.map { it.exerciseId }.toSet()
-    val added = exerciseIds.distinct().filterNot { it in there }
+    // One picked may have been deleted since.
+    val added = exerciseIds.distinct().filterNot { it in there || isDeleted(it) }
     val known = saveAnsweredShares(added, shares, shareChanged)
     // A removal leaves a gap, so the count isn't the next position.
     if (known) insert(added, (entries.lastOrNull()?.position ?: -1) + 1)
     return known
 }
+
+internal suspend fun ExerciseDao.isDeleted(exerciseId: String) = get(exerciseId)?.hiddenAt != null
 
 /**
  * For exercises about to be added to a list: saves their answered [shares]. False,
