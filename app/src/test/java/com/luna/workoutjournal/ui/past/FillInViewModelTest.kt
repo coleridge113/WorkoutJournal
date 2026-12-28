@@ -25,6 +25,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -352,6 +354,50 @@ class FillInViewModelTest {
 
         assertTrue(viewModel.state.goHome)
         assertTrue(past.changes.isEmpty())
+    }
+
+    @Test
+    fun `back asks about entries the page hasn't shown again yet`() = test {
+        opened().tick("bench")
+
+        // Still reading, after Android closed the app.
+        past.laterReads = flow { awaitCancellation() }
+        val loading = opened(saved.restored())
+        assertNull(loading.state.page)
+        assertTrue(loading.back())
+        assertTrue(loading.state.askingLeave)
+
+        past.laterReads = null
+        results.failing = true
+        val failed = opened(saved.restored())
+        assertTrue(failed.state.failed)
+        assertTrue(failed.back())
+        assertTrue(failed.state.askingLeave)
+        failed.leave()
+
+        assertTrue(failed.state.goHome)
+    }
+
+    @Test
+    fun `once it is leaving, the page takes nothing more`() = test {
+        val viewModel = opened()
+        viewModel.tick("bench")
+        viewModel.back()
+        viewModel.leave()
+        viewModel.wentHome()
+        val draft = viewModel.draft
+
+        viewModel.tick("bench")
+        viewModel.removeExercise("bench")
+        viewModel.openSet("bench", 0)
+        viewModel.openBodyWeight()
+
+        assertTrue("back does nothing", viewModel.back())
+        assertFalse(viewModel.state.askingLeave)
+        assertTrue(viewModel.state.saving)
+        assertEquals(draft, viewModel.draft)
+        assertNull(viewModel.state.panel)
+        assertNull(viewModel.state.bodyWeightPanel)
     }
 
     @Test

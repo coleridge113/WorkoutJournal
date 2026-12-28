@@ -48,6 +48,7 @@ data class FillInUiState(
     /** The exercise whose share is being asked for. */
     val askingShareFor: String? = null,
     val askingLeave: Boolean = false,
+    /** Saving or leaving: the page takes nothing more. */
     val saving: Boolean = false,
     val saveFailed: Boolean = false,
     /** Go to Home, then call [FillInViewModel.wentHome]. */
@@ -100,7 +101,10 @@ private data class FillScreen(
     val saveFailed: Boolean = false,
     val leaving: Boolean = false,
     val left: Boolean = false
-)
+) {
+    /** Saving or on its way out, when nothing more is taken. */
+    val closing: Boolean get() = saving || leaving
+}
 
 /**
  * The page that fills in a workout for a past day. Nothing is stored until
@@ -117,7 +121,9 @@ class FillInViewModel(
     private val saved: SavedStateHandle
 ) : ViewModel() {
     private val date = LocalDate.ofEpochDay(key.epochDay)
-    private val screen = MutableStateFlow(FillScreen())
+
+    // There from the start, so back knows of entries while the page is still loading.
+    private val screen = MutableStateFlow(FillScreen(draft = savedDraft()))
     private var loading = false
 
     val uiState: StateFlow<FillInUiState> =
@@ -134,6 +140,9 @@ class FillInViewModel(
         }
     }
 
+    private fun savedDraft(): PastDraft? =
+        saved.get<String>(DRAFT)?.let { Json.decodeFromString(PastDraft.serializer(), it) }
+
     private fun load() {
         if (loading) return
         loading = true
@@ -149,10 +158,8 @@ class FillInViewModel(
                     checkNotNull(results.fillIn(key.playlistId, date, key.workoutId)) {
                         "No playlist"
                     }
-                val kept =
-                    saved.get<String>(DRAFT)
-                        ?.let { Json.decodeFromString(PastDraft.serializer(), it) }
-                val draft = kept ?: PastDraft(filled.exercises, filled.bodyWeightGrams)
+                val draft =
+                    savedDraft() ?: PastDraft(filled.exercises, filled.bodyWeightGrams)
                 screen.update { it.copy(filled = filled, draft = draft) }
             } catch (e: CancellationException) {
                 throw e
@@ -191,14 +198,14 @@ class FillInViewModel(
             bodyWeightPanel = screen.bodyWeightPanel,
             askingShareFor = screen.askingShareFor,
             askingLeave = screen.askingLeave,
-            saving = screen.saving,
+            saving = screen.closing,
             saveFailed = screen.saveFailed,
             goHome = screen.leaving && !screen.left
         )
     }
 
-    /** The draft, unless it is loading or being saved, when nothing changes it. */
-    private val editable: PastDraft? get() = screen.value.takeUnless { it.saving }?.draft
+    /** The draft, unless there is none or the page is closing, when nothing changes it. */
+    private val editable: PastDraft? get() = screen.value.takeUnless { it.closing }?.draft
 
     private fun edit(change: (PastDraft) -> PastDraft) {
         val draft = editable ?: return
@@ -354,11 +361,11 @@ class FillInViewModel(
 
     /**
      * False if the page can simply close. True if it stays: after a change it asks
-     * first, and while saving back does nothing.
+     * first, and while saving or leaving back does nothing.
      */
     fun back(): Boolean {
         val now = screen.value
-        if (now.saving) return true
+        if (now.closing) return true
         if (now.draft?.changed != true) return false
         screen.update { it.copy(askingLeave = true) }
         return true

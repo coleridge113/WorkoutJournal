@@ -4,6 +4,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private data object DetailKey : NavKey
@@ -289,7 +291,7 @@ class NavigatorTest {
         navigator.navigate(PlaylistKey("pull"))
         navigator.navigate(DetailKey)
 
-        navigator.goHomeFrom(DetailKey)
+        assertTrue(navigator.goHomeFrom(DetailKey))
 
         assertEquals(HomeKey, state.currentTab)
         assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
@@ -300,7 +302,7 @@ class NavigatorTest {
         navigator.navigate(DetailKey)
         navigator.navigate(PlaylistKey("pull"))
 
-        navigator.goHomeFrom(DetailKey)
+        assertFalse(navigator.goHomeFrom(DetailKey))
         assertEquals(listOf(HomeKey, DetailKey, PlaylistKey("pull")), stack(HomeKey))
 
         navigator.goBack()

@@ -98,7 +98,8 @@ private const val TILES_ACROSS = 3
 fun FillInScreen(
     viewModel: FillInViewModel,
     onBack: () -> Unit,
-    onHome: () -> Unit,
+    /** False if the page couldn't be left yet. */
+    onHome: () -> Boolean,
     onAddExercise: (added: Set<String>) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -106,10 +107,8 @@ fun FillInScreen(
     val page = state.page
 
     LaunchedEffect(state.goHome) {
-        if (state.goHome) {
-            viewModel.wentHome()
-            onHome()
-        }
+        // Asked again when the page is next shown, if something was over it.
+        if (state.goHome && onHome()) viewModel.wentHome()
     }
 
     Column(
@@ -134,7 +133,7 @@ fun FillInScreen(
                 page.draft.exercises.forEach {
                     Exercise(it, page.draft.bodyWeightGrams, viewModel)
                 }
-                AddExerciseRow {
+                AddExerciseRow(enabled = !state.saving) {
                     onAddExercise(page.draft.exercises.map { it.exerciseId }.toSet())
                 }
             }
@@ -142,25 +141,29 @@ fun FillInScreen(
         SaveBar(page.draft.left, state.saving, state.saveFailed, viewModel::save)
     }
 
-    if (page == null) return
-    state.panel?.let { Panel(it, viewModel) }
-    state.bodyWeightPanel?.let { BodyWeightPanel(it, viewModel) }
-    if (state.askingShareFor != null) {
-        ShareQuestion(onAnswer = viewModel::answerShare, onCancel = viewModel::cancelShare)
-    }
     if (state.askingLeave) {
         Confirmation(
             question = stringResource(R.string.past_leave_question),
-            message = stringResource(
-                R.string.past_leave_message,
-                page.playlistName,
-                workoutDate(page.date, page.today)
-            ),
+            // With the page still unread, there is no name to give.
+            message = page?.let {
+                stringResource(
+                    R.string.past_leave_message,
+                    it.playlistName,
+                    workoutDate(it.date, it.today)
+                )
+            },
             confirmLabel = stringResource(R.string.past_leave),
             cancelLabel = stringResource(R.string.past_keep_editing),
             onConfirm = viewModel::leave,
             onCancel = viewModel::keepEditing
         )
+    }
+
+    if (page == null) return
+    state.panel?.let { Panel(it, viewModel) }
+    state.bodyWeightPanel?.let { BodyWeightPanel(it, viewModel) }
+    if (state.askingShareFor != null) {
+        ShareQuestion(onAnswer = viewModel::answerShare, onCancel = viewModel::cancelShare)
     }
 }
 
@@ -445,11 +448,11 @@ private fun BodyWeightRow(grams: Long?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AddExerciseRow(onClick: () -> Unit) {
+private fun AddExerciseRow(enabled: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically

@@ -8,8 +8,6 @@ Walked on `Workout_Test`: trial steps 1 to 8 and every failure case; a six-week 
 
 Not checked: TalkBack; back by swipe (the back key only); the share question; no body weight in Settings; "Create a playlist first."; long names and four or more sets; an exercise created in the picker.
 
-The 5,585.5 below is a typo for 5,586.
-
 # Past workout plan
 Spec: [past workout design](../specs/2026-12-28-past-workout-design.md). Execution: main session, 7 tasks in order. Read the spec first: decisions, copy and risks (R1 to R12) are there and not repeated here. Sizes and colors: `PAST_WORKOUT.md` in `docs/design/past-workout-handoff.zip` (unzip it outside the repo) and its screenshots.
 
@@ -32,7 +30,7 @@ Do:
 - `pastStart(day, zone, latestThatDay: Long?): Long` (decision 1).
 - Body-weight steps of 0.5 kg and 1 lb beside `heavier` and `lighter`, sharing their rounding, kept in `BODY_WEIGHT_GRAMS`; up from blank gives the lowest.
 
-Tests, first: the handover's worked example (5,585.5; 5,599.5 with 70.5 kg; 4,413.5 without bench); R9, R11 (rules part), R7 (start time part); removing the only set; every save bar state; JSON there and back.
+Tests, first: the handover's worked example (5,586; 5,599.5 with 70.5 kg; 4,413.5 without bench); R9, R11 (rules part), R7 (start time part); removing the only set; every save bar state; JSON there and back.
 Breaks: R7, R9, R11 where they apply here.
 Done when: checks pass. Review: no
 
