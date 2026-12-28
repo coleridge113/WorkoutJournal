@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F16 ship | The lift page, to PR #21. 1269 tests, all four checks and `assembleRelease` pass. The user reported "i tested the app, seems all good"; which steps or device were not said. |
 | 2026-12-28 | F18 final review | Autopilot review at 0ca69d7: no code changed; P113 to P118 filed. 1294 tests, all four checks pass. Not checked: scrolling the Muscles list, a week change on screen, nothing in eight weeks, loading and failure, TalkBack, a 320 dp screen, a real phone. Not tried by the user. |
 | 2026-12-28 | F18 build | All 4 tasks done, 1294 tests, all four checks and `assembleRelease` pass. Local on `feat/weekly-sets`, not pushed, not tried by the user. Trial steps 1 to 5 walked on `Workout_Test`. Not checked: scrolling the Muscles list, a week change on screen, the empty and failure states, TalkBack, a real phone. |
 | 2026-12-28 | F18 plan | Autopilot: 10 auto-decisions in the spec, none seen by the user yet. Low confidence: naming muscles without sets in one closing line, and ordering by the eight-week total. |
@@ -53,4 +54,3 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 | 2026-12-27 | F05 plan | Spec approved; plan written, 6 tasks, main session. User took all six recommendations; the playlist numbers left out of F03 are included. No schema change or new library. Nothing built. |
 | 2026-12-27 | P07–P09, P13–P15, P18–P20 | Shipped in PR #7 and merged, 424 tests. Review caught the first version resetting 0% answers on 10 moves to "not set" (the list on `main` never had 0 there, so no correction ships). The load changes made after that were not reviewed again. On `Workout_Test`: installed over, data kept; no screens tapped through. |
 | 2026-12-27 | F04 review & ship | PR #6 open, 416 tests. User tried a release build. Review: no blockers; the double tap that could finish a workout is fixed, not tried on a screen. Rest ending with the phone locked was not tried. Tickets P17 to P22. |
-| 2026-12-26 | F04 build | All 12 tasks done; all four checks pass, 414 tests. Local only, not pushed. On `Workout_Test`: each screen's happy path, and installing over a `main` build kept the filled playlists. At the user's request, not checked: the full trial list, TalkBack, clock changes, rest in deep sleep or with the app swiped away, refused notifications, "Don't keep activities", cold start against `main`. No real phone. |
