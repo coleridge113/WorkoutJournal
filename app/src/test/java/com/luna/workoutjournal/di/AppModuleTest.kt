@@ -25,6 +25,7 @@ import com.luna.workoutjournal.ui.history.HistoryViewModel
 import com.luna.workoutjournal.ui.home.HomeViewModel
 import com.luna.workoutjournal.ui.navigation.FillInKey
 import com.luna.workoutjournal.ui.navigation.PickerTarget
+import com.luna.workoutjournal.ui.past.ChoosePlaylistViewModel
 import com.luna.workoutjournal.ui.past.FillInViewModel
 import com.luna.workoutjournal.ui.past.PastWorkoutViewModel
 import com.luna.workoutjournal.ui.playlists.PickerViewModel
@@ -97,6 +98,7 @@ class AppModuleTest {
                 koin.get<PastWorkoutViewModel> { parametersOf("workout") },
                 koin.get<PlaylistViewModel> { parametersOf("playlist") },
                 koin.get<PickerViewModel> { parametersOf(PickerTarget.Playlist("playlist")) },
+                koin.get<ChoosePlaylistViewModel> { parametersOf(0L) },
                 koin.get<FillInViewModel> {
                     parametersOf(FillInKey("playlist", 0, "workout"), SavedStateHandle())
                 },

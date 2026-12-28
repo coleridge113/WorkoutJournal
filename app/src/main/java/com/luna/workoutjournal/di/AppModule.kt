@@ -37,6 +37,7 @@ import com.luna.workoutjournal.ui.home.HomeSource
 import com.luna.workoutjournal.ui.home.HomeViewModel
 import com.luna.workoutjournal.ui.navigation.FillInKey
 import com.luna.workoutjournal.ui.navigation.PickerTarget
+import com.luna.workoutjournal.ui.past.ChoosePlaylistViewModel
 import com.luna.workoutjournal.ui.past.FillInViewModel
 import com.luna.workoutjournal.ui.past.PastWorkoutViewModel
 import com.luna.workoutjournal.ui.past.PickedExercises
@@ -145,6 +146,7 @@ fun appModule(
         PickerViewModel(target, get(), get(), get(), get(), get(), get(), get())
     }
     single { PickedExercises() }
+    viewModel { (epochDay: Long) -> ChoosePlaylistViewModel(epochDay, get(), get(), get()) }
     viewModel { (key: FillInKey) ->
         FillInViewModel(key, get(), get(), get(), get(), get(), get())
     }

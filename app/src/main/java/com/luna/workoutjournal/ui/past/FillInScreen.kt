@@ -54,7 +54,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,7 +69,6 @@ import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.domain.heavierBody
 import com.luna.workoutjournal.domain.lighterBody
 import com.luna.workoutjournal.ui.components.AppSheet
-import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.Confirmation
 import com.luna.workoutjournal.ui.components.LoadFailed
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
@@ -162,22 +160,6 @@ fun FillInScreen(
             cancelLabel = stringResource(R.string.past_keep_editing),
             onConfirm = viewModel::leave,
             onCancel = viewModel::keepEditing
-        )
-    }
-}
-
-@Composable
-private fun TopBar(onBack: () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 10.dp)
-    ) {
-        BackButton(onBack, Modifier.align(Alignment.CenterStart))
-        Text(
-            text = stringResource(R.string.past_add_title),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.align(Alignment.Center)
         )
     }
 }
@@ -454,7 +436,10 @@ private fun BodyWeightRow(grams: Long?, onClick: () -> Unit) {
         )
         Text(
             text = grams?.let { weightWithUnit(it) } ?: stringResource(R.string.not_set),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 14.sp,
+                lineHeight = 20.sp
+            )
         )
     }
 }

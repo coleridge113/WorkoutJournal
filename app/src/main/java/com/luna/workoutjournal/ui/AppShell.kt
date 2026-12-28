@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import com.luna.workoutjournal.data.newId
 import com.luna.workoutjournal.ui.account.AccountScreen
 import com.luna.workoutjournal.ui.components.TabBar
 import com.luna.workoutjournal.ui.components.TabBarMargin
@@ -35,6 +36,7 @@ import com.luna.workoutjournal.ui.finish.FinishScreen
 import com.luna.workoutjournal.ui.history.HistoryScreen
 import com.luna.workoutjournal.ui.home.HomeScreen
 import com.luna.workoutjournal.ui.navigation.AccountKey
+import com.luna.workoutjournal.ui.navigation.ChoosePlaylistKey
 import com.luna.workoutjournal.ui.navigation.FillInKey
 import com.luna.workoutjournal.ui.navigation.FinishKey
 import com.luna.workoutjournal.ui.navigation.HistoryKey
@@ -50,6 +52,7 @@ import com.luna.workoutjournal.ui.navigation.SettingsKey
 import com.luna.workoutjournal.ui.navigation.TopTab
 import com.luna.workoutjournal.ui.navigation.WorkoutKey
 import com.luna.workoutjournal.ui.navigation.rememberNavigationState
+import com.luna.workoutjournal.ui.past.ChoosePlaylistScreen
 import com.luna.workoutjournal.ui.past.FillInScreen
 import com.luna.workoutjournal.ui.past.FillInViewModel
 import com.luna.workoutjournal.ui.past.PastWorkoutScreen
@@ -96,6 +99,10 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                                     onOpenWorkout = navigator::openWorkout,
                                     onOpenPastWorkout = {
                                         navigator.navigateFrom(HomeKey, PastWorkoutKey(it))
+                                    },
+                                    onAddWorkout = {
+                                        val choose = ChoosePlaylistKey(it.toEpochDay())
+                                        navigator.navigateFrom(HomeKey, choose)
                                     },
                                     onEditRotation = {
                                         navigator.showOn(PlaylistsKey, RotationKey)
@@ -164,6 +171,24 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                             PastWorkoutScreen(
                                 workoutId = key.workoutId,
                                 onBack = { navigator.goBackFrom(key) }
+                            )
+                        }
+                    }
+                    entry<ChoosePlaylistKey>(metadata = slideOutOnBack) { key ->
+                        PushedPage(state.currentStack.lastOrNull() == key, navigator) {
+                            ChoosePlaylistScreen(
+                                epochDay = key.epochDay,
+                                onBack = { navigator.goBackFrom(key) },
+                                onChoose = {
+                                    // The workout's id lasts as long as the page's key.
+                                    val page = FillInKey(it, key.epochDay, newId())
+                                    navigator.navigateFrom(key, page)
+                                },
+                                onShowPlaylists = {
+                                    // Home's stack is left at its first screen.
+                                    navigator.goHomeFrom(key)
+                                    navigator.showFirst(PlaylistsKey)
+                                }
                             )
                         }
                     }

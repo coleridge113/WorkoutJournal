@@ -369,6 +369,12 @@
     <string name="past_add_title">Add a workout</string>
     <string name="past_filled_from">Filled in from %1$s. Tick each exercise when its numbers are right.</string>
     <string name="past_never_done">You haven\'t done this playlist before. Fill in the weights, then tick each exercise.</string>
+    <string name="past_add_another">Add another workout on %1$s</string>
+    <string name="past_choose_title">Which playlist?</string>
+    <string name="past_last_done">Last done %1$s</string>
+    <string name="past_not_done">Not done yet</string>
+    <string name="past_no_playlists">Create a playlist first.</string>
+    <string name="past_go_to_playlists">Go to Playlists</string>
     <string name="past_body_weight">Body weight that day</string>
     <string name="past_body_weight_kg">Body weight (kg)</string>
     <string name="past_body_weight_lb">Body weight (lb)</string>
