@@ -46,6 +46,7 @@ import com.luna.workoutjournal.domain.isMixed
 import com.luna.workoutjournal.domain.lighterBar
 import com.luna.workoutjournal.domain.other
 import com.luna.workoutjournal.domain.readWeight
+import com.luna.workoutjournal.ui.theme.archivo
 
 // The pieces for typing a weight per side, on the workout screen and in the set panel.
 
@@ -145,9 +146,17 @@ internal fun LoadLine(weight: Weight, barGrams: Long, unit: WeightUnit) {
     val parts = sum.bar?.let {
         stringResource(R.string.load_sum, stringResource(R.string.load_bar, it), plates)
     } ?: plates
+    val strong = MaterialTheme.colorScheme.onSurface
     Text(
         text = buildAnnotatedString {
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(total) }
+            // The style's family holds one weight, so bold needs its own.
+            withStyle(
+                SpanStyle(
+                    fontFamily = archivo(weight = 700, width = 100f),
+                    fontWeight = FontWeight.Bold,
+                    color = strong
+                )
+            ) { append(total) }
             append("  ")
             append(parts)
         },
