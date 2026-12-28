@@ -1,7 +1,9 @@
 package com.luna.workoutjournal.ui.workout
 
 import androidx.lifecycle.ViewModelStore
+import com.luna.workoutjournal.data.FakeExerciseRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
+import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.Goal
 import com.luna.workoutjournal.domain.Plan
@@ -42,6 +44,7 @@ class WorkoutViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private var clock = 0L
     private val workouts = FakeWorkoutRepository()
+    private val exercises = FakeExerciseRepository()
     private val queue = WorkoutQueue(CoroutineScope(dispatcher))
     private val alarm = FakeRestAlarm()
 
@@ -96,7 +99,7 @@ class WorkoutViewModelTest {
         workouts.detail.emit(detail(*exercises, bodyWeight = bodyWeight))
 
     private fun TestScope.opened(): WorkoutViewModel {
-        val viewModel = WorkoutViewModel("workout", workouts, queue, rest) { clock }
+        val viewModel = WorkoutViewModel("workout", workouts, exercises, queue, rest) { clock }
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -1177,7 +1180,9 @@ class WorkoutViewModelTest {
         opened().skipRest()
 
         // A new run has a new timer, which only the memory reaches.
-        val reopened = WorkoutViewModel("workout", workouts, queue, newRest()) { clock }
+        val reopened = WorkoutViewModel("workout", workouts, exercises, queue, newRest()) {
+            clock
+        }
         backgroundScope.launch(dispatcher) { reopened.uiState.collect {} }
 
         assertNull(reopened.restLeft)
@@ -1688,5 +1693,107 @@ class WorkoutViewModelTest {
         assertEquals(20_000L, correction.weightGrams)
         viewModel.saveCorrection()
         assertEquals("correctSet warm1 20000 10", workouts.writes.single())
+    }
+
+    @Test
+    fun `the shown exercise's note is on the page, and the dialog starts with it`() = test {
+        show(bench.copy(note = "Seat 4"), fly)
+        val viewModel = opened()
+        assertEquals("Seat 4", viewModel.shown.note)
+
+        viewModel.editNote()
+
+        val form = viewModel.state.note!!
+        assertEquals("bench", form.id)
+        assertEquals("bench", form.name)
+        assertEquals("Seat 4", form.text)
+        assertEquals(EXERCISE_NOTE_LENGTH, form.limit)
+    }
+
+    @Test
+    fun `a note is saved to the exercise it was opened for`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.editNote()
+        viewModel.typedNote("Seat 4")
+
+        viewModel.select("fly")
+        viewModel.saveNote()
+
+        assertEquals(listOf("bench" to "Seat 4"), exercises.notes)
+        assertNull(viewModel.state.note)
+    }
+
+    @Test
+    fun `saving a note keeps the next set, the exercise, the switch and the rest`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.log()
+        viewModel.select("fly")
+        viewModel.setWarmUp(true)
+        viewModel.startTyping(PlanField.Weight, KG)
+        viewModel.typed("17.5")
+        viewModel.editNote()
+        viewModel.typedNote("Seat 4")
+        val before = viewModel.shown
+        val left = viewModel.restLeft
+        assertEquals(17_500L, before.weightGrams)
+
+        viewModel.saveNote()
+        show(bench, fly.copy(note = "Seat 4"))
+
+        assertEquals(before.copy(note = "Seat 4"), viewModel.shown)
+        assertEquals(left, viewModel.restLeft)
+    }
+
+    @Test
+    fun `an exercise swapped in shows its own note`() = test {
+        show(bench.copy(note = "Seat 4"), fly)
+        val viewModel = opened()
+
+        show(dip.copy(note = "Pin 7"), fly, bodyWeight = 70_000)
+
+        assertEquals("Pin 7", viewModel.shown.note)
+    }
+
+    @Test
+    fun `a question goes over the note, which keeps its text`() = test {
+        show(bench.logged(set(1, 1, 1)))
+        val viewModel = opened()
+        viewModel.editNote()
+        viewModel.typedNote("Seat 4")
+
+        clock = 13 * HOUR
+        viewModel.checkStale()
+        assertNull(viewModel.state.note)
+        assertTrue(viewModel.state.question is WorkoutQuestion.Stale)
+
+        viewModel.keepGoing()
+        assertEquals("Seat 4", viewModel.state.note?.text)
+    }
+
+    @Test
+    fun `a failed note save keeps the dialog and its text`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.editNote()
+        viewModel.typedNote("Seat 4")
+        exercises.failing = true
+
+        viewModel.saveNote()
+
+        assertEquals("Seat 4", viewModel.state.note?.text)
+        assertEquals(true, viewModel.state.note?.failed)
+    }
+
+    @Test
+    fun `no note is written once the workout is being left`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.leave()
+
+        viewModel.editNote()
+
+        assertNull(viewModel.state.note)
     }
 }

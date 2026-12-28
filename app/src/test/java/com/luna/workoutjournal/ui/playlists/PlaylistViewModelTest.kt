@@ -10,6 +10,7 @@ import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
+import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.StartResult
@@ -677,5 +678,44 @@ class PlaylistViewModelTest {
         val other = openedWeighing(63_503)
         other.lighter(KG)
         assertEquals(61_000L, other.draft.weightGrams)
+    }
+
+    @Test
+    fun `the panel's note is written to its exercise, and the plan being edited stays`() = test {
+        val viewModel = opened()
+        viewModel.openPanel("face-pull")
+        viewModel.startTyping(PlanField.Weight, KG)
+        viewModel.typed("20")
+
+        viewModel.editNote()
+        val form = viewModel.state.note!!
+        assertEquals("face-pull" to "Face Pull", form.id to form.name)
+        assertEquals("", form.text)
+        assertEquals(EXERCISE_NOTE_LENGTH, form.limit)
+        val plan = viewModel.draft
+        assertEquals(20_000L, plan.weightGrams)
+        viewModel.typedNote("Rope")
+        viewModel.saveNote()
+
+        assertEquals(listOf("face-pull" to "Rope"), exercises.notes)
+        assertNull(viewModel.state.note)
+        assertEquals(plan, viewModel.draft)
+    }
+
+    @Test
+    fun `the panel's note starts as saved, and a failed save keeps the dialog`() = test {
+        val viewModel = opened()
+        playlists.showPage(page.copy(exercises = listOf(pullUp.copy(note = "Wide"), facePull)))
+        viewModel.openPanel("pull-up")
+        viewModel.editNote()
+        assertEquals("Wide", viewModel.state.note?.text)
+        viewModel.typedNote("Narrow")
+        exercises.failing = true
+
+        viewModel.saveNote()
+
+        assertEquals("Narrow", viewModel.state.note?.text)
+        assertEquals(true, viewModel.state.note?.failed)
+        assertEquals("Wide", viewModel.state.panel?.note)
     }
 }

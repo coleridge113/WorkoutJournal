@@ -73,6 +73,8 @@ import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
+import com.luna.workoutjournal.ui.components.NoteDialog
+import com.luna.workoutjournal.ui.components.NoteText
 import com.luna.workoutjournal.ui.components.NumberField
 import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
@@ -156,6 +158,7 @@ fun WorkoutScreen(
                 onSwap = focus.tap { onSwap(page.exercise.id) },
                 onRemove = focus.tap(viewModel::removeExercise),
                 onDiscard = focus.tap(viewModel::askDiscard),
+                onNote = focus.tap(viewModel::editNote),
                 modifier = Modifier.padding(top = 22.dp, bottom = 12.dp)
             )
             page.exercise.warmUps.forEach { set ->
@@ -219,6 +222,14 @@ fun WorkoutScreen(
     }
 
     state.question?.let { WorkoutDialog(it, viewModel) }
+    state.note?.let {
+        NoteDialog(
+            form = it,
+            onType = viewModel::typedNote,
+            onSave = viewModel::saveNote,
+            onDismiss = viewModel::closeNote
+        )
+    }
     state.bodyWeight?.let {
         BodyWeightDialog(
             it,
@@ -390,6 +401,7 @@ private fun ExerciseTitle(
     onSwap: () -> Unit,
     onRemove: () -> Unit,
     onDiscard: () -> Unit,
+    onNote: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(modifier.fillMaxWidth()) {
@@ -417,8 +429,12 @@ private fun ExerciseTitle(
                         .wrapContentHeight(Alignment.Top)
                 }
             )
+            // Another exercise's note starts cut.
+            exercise.note?.let { key(exercise.id) { NoteText(it) } }
         }
         WorkoutMenu(
+            noteLabel = if (exercise.note == null) R.string.note_add else R.string.note_edit,
+            onNote = onNote,
             onSwap = onSwap.takeIf { exercise.canSwap },
             onRemove = onRemove.takeIf { exercise.canRemove },
             onDiscard = onDiscard
@@ -427,7 +443,13 @@ private fun ExerciseTitle(
 }
 
 @Composable
-private fun WorkoutMenu(onSwap: (() -> Unit)?, onRemove: (() -> Unit)?, onDiscard: () -> Unit) {
+private fun WorkoutMenu(
+    noteLabel: Int,
+    onNote: () -> Unit,
+    onSwap: (() -> Unit)?,
+    onRemove: (() -> Unit)?,
+    onDiscard: () -> Unit
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.offset(x = 12.dp)) {
         IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
@@ -449,6 +471,7 @@ private fun WorkoutMenu(onSwap: (() -> Unit)?, onRemove: (() -> Unit)?, onDiscar
                     }
                 )
             }
+            item(noteLabel, onNote)
             item(R.string.swap_for_today, onSwap)
             item(R.string.remove_for_today, onRemove)
             item(R.string.discard_workout, onDiscard)

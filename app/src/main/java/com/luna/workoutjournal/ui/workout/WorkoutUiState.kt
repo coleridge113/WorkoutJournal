@@ -5,6 +5,7 @@ import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.VolumeGoal
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.playlists.PlanField
 import java.time.LocalDate
 
@@ -22,6 +23,8 @@ data class WorkoutUiState(
     val bodyWeight: BodyWeightQuestion? = null,
     /** Set while a logged set is being corrected. */
     val correction: Correction? = null,
+    /** Set while the shown exercise's note is being written. */
+    val note: NoteForm? = null,
     /** Whole seconds of rest left; null when not resting. */
     val restLeft: Int? = null
 )
@@ -147,7 +150,8 @@ data class ShownExercise(
     /** Today's warm-ups, shown above the sets. */
     val warmUps: List<WorkoutSet> = emptyList(),
     /** The switch: the set logged next is a warm-up. */
-    val warmUp: Boolean = false
+    val warmUp: Boolean = false,
+    val note: String? = null
 )
 
 data class SetRow(
