@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F18 build | All 4 tasks done, 1294 tests, all four checks and `assembleRelease` pass. Local on `feat/weekly-sets`, not pushed, not tried by the user. Trial steps 1 to 5 walked on `Workout_Test`. Not checked: scrolling the Muscles list, a week change on screen, the empty and failure states, TalkBack, a real phone. |
 | 2026-12-28 | F18 plan | Autopilot: 10 auto-decisions in the spec, none seen by the user yet. Low confidence: naming muscles without sets in one closing line, and ordering by the eight-week total. |
 | 2026-12-28 | F16 final review | Autopilot review at e81cdf7: one guide-line fix (lb); P108 to P112 filed. 1269 tests, all four checks pass. Seen on `Workout_Test`: states A and D with 6 sessions, date labels, "Show all". Not seen: month labels, grouped points, 200 sessions, equal values, lbs, TalkBack, back swipe. Not tried by the user. |
 | 2026-12-28 | F16 build | 1268 tests, all four checks and `assembleRelease` pass. Local on `feat/lift-page`, not pushed. Not tested on a screen: 2, 28, 200 sessions, equal values, long name, month labels, "Show all", TalkBack. |

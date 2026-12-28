@@ -58,7 +58,7 @@ The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout
 - Set volume = weight in kg × reps.
 - Body-weight exercises: set volume = (body weight × the exercise's body-weight share + added weight) × reps. The share is 100% for pull-ups and dips and 65% for push-ups, and can be edited per exercise.
 - Workout volume = the sum of all logged sets except warm-ups.
-- A warm-up is saved and shown, but counts in no figure: volume, usual, best, pre-fill, Lifts or "since last". Sets planned and set numbers leave it out; "Set 1" is the first set that counts ([warm-up sets design](../specs/2026-12-28-warm-up-sets-design.md)).
+- A warm-up is saved and shown, but counts in no figure: volume, usual, best, pre-fill, Lifts, Muscles or "since last". Sets planned and set numbers leave it out; "Set 1" is the first set that counts ([warm-up sets design](../specs/2026-12-28-warm-up-sets-design.md)).
 - **[Proposed]** Save the body weight and share used with each set, so changing them later doesn't alter past workouts.
 - Weights show in kg or lbs, set by the user. Switching units changes only what is shown and typed, never saved history.
 - A weight shows at most two decimals in kg and one in lbs (1 lb = 453.59237 g), rounded half up. Volumes are whole kg or lb.
@@ -239,11 +239,12 @@ The [edit rotation design](../specs/2026-12-27-edit-rotation-design.md) has the 
 ### History
 Details: [history design](../specs/2026-12-27-history-design.md).
 
-- A switch between **Workouts** and **Lifts**; the tab opens on Workouts.
+- A switch between **Workouts**, **Lifts** and **Muscles**; the tab opens on Workouts.
 - **Workouts:** newest first, each with its heat square, volume and comparison. A scrolling filter row ("All", then playlists A to Z) shows once workouts come from two playlists. A deleted playlist's workouts stay under "All".
 - A workout with a note has a small note icon after its date ([notes design](../specs/2026-12-28-notes-design.md)).
 - **Lifts:** the heaviest set per exercise over its last five sessions, as a small line, the most recently trained first. An exercise with no weight in any of them shows the most reps in one set.
 - **Lift page:** a tap on a row in Lifts shows that exercise over time: best set, estimated one-rep max, a chart of every session, the most reps at each weight and every session, each opening its workout ([lift page design](../specs/2026-12-28-lift-page-design.md)).
+- **Muscles:** sets per main muscle this week (from Sunday) and in the seven weeks before, as small grey bars on one scale, the muscle with the most first. The muscles with none are named at the end. Only finished workouts count, and there is no target ([weekly sets design](../specs/2026-12-28-weekly-sets-design.md)).
 
 A note anywhere shows two lines; a tap on a longer one shows all of it. It is written in a dialog with **Save** and **Cancel**, and tapping outside doesn't close it.
 

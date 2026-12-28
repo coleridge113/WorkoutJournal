@@ -1,7 +1,10 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/weekly-sets`, stacked on `feat/lift-page` (F16, not merged). Not pushed.
-State: tasks 1 to 3 of 4 done, all four checks green. The Muscles view opens on `Workout_Test` (debug build installed) and matches Lifts. Auto-decisions still not approved by the user.
-NEXT: task 4, docs, `assembleRelease` and the walk.
+State: all tasks done, checks green (1294 tests, `assembleRelease` passes). Auto-decisions still not approved by the user. NEXT: user trial.
+Try it: History → Muscles, trial checklist in the spec.
+Walked on `Workout_Test` (date 28 Dec): trial 1 to 5. Week of 27 Dec and last week match Workout detail; 27 Dec (a Sunday) counts as this week. Trial 6: the Workouts scroll position survives a visit to Lifts.
+Not checked: scrolling the Muscles list (four rows fit the screen), the Saturday to Sunday move with the app open, nothing in eight weeks, loading and failure, TalkBack, a real phone.
+The walk added an "Arms" workout on 28 Dec (two Pull-up sets) to the emulator; "Big" is next.
 
 # Weekly sets plan
 Spec: [weekly sets design](../specs/2026-12-28-weekly-sets-design.md). Execution: main session, 4 tasks in order. Read the spec first: wording, sizes, colors and risks (R1 to R6) are there and not repeated here.
