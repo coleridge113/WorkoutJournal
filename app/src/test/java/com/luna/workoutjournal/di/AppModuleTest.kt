@@ -22,6 +22,7 @@ import com.luna.workoutjournal.ui.account.AccountViewModel
 import com.luna.workoutjournal.ui.account.SwitchQuestionViewModel
 import com.luna.workoutjournal.ui.finish.FinishViewModel
 import com.luna.workoutjournal.ui.history.HistoryViewModel
+import com.luna.workoutjournal.ui.history.LiftViewModel
 import com.luna.workoutjournal.ui.home.HomeViewModel
 import com.luna.workoutjournal.ui.navigation.FillInKey
 import com.luna.workoutjournal.ui.navigation.PickerTarget
@@ -92,6 +93,7 @@ class AppModuleTest {
                 koin.get<SwitchQuestionViewModel>(),
                 koin.get<HomeViewModel>(),
                 koin.get<HistoryViewModel>(),
+                koin.get<LiftViewModel> { parametersOf("exercise") },
                 koin.get<PlaylistsViewModel>(),
                 koin.get<RotationViewModel>(),
                 koin.get<SettingsViewModel>(),

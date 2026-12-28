@@ -42,7 +42,7 @@ fun setText(weightGrams: Long, reps: Int, sharePercent: Int?): String = setText(
     ResourceSetWords(LocalResources.current)
 )
 
-private class ResourceSetWords(private val resources: Resources) : SetWords {
+internal class ResourceSetWords(private val resources: Resources) : SetWords {
     override fun weighted(weight: String, reps: Int) =
         resources.getString(R.string.set_weighted, weight, reps)
 

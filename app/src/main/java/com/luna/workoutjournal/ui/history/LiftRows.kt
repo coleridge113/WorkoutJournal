@@ -1,6 +1,7 @@
 package com.luna.workoutjournal.ui.history
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -73,7 +75,7 @@ private fun changeText(lift: LiftTrend): String {
 
 /** One exercise, read out as one sentence. */
 @Composable
-internal fun LiftRow(trend: LiftTrend, modifier: Modifier = Modifier) {
+internal fun LiftRow(trend: LiftTrend, onClick: () -> Unit, modifier: Modifier = Modifier) {
     // As shown, so the value, the change and the line agree.
     val lift = trend.shownIn(LocalWeightUnit.current)
     val value = valueText(lift)
@@ -92,7 +94,12 @@ internal fun LiftRow(trend: LiftTrend, modifier: Modifier = Modifier) {
         }
     val spoken = listOf(lift.name, value, spokenChange).joinToString(", ")
 
-    Column(modifier.clearAndSetSemantics { contentDescription = spoken }) {
+    // The click is set outside, so the one sentence below doesn't swallow it.
+    Column(
+        modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = spoken }
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
