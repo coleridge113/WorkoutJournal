@@ -361,6 +361,27 @@ private fun otherWrites(): List<Write> {
             before = { exercises.setUnit("pullup", WeightUnit.LBS) }
         ) { exercises.setUnit("pullup", WeightUnit.LBS) },
         Write("$e.setUnit", "none over none", emptySet()) { exercises.setUnit("pullup", null) },
+        Write("$e.setLoading", "per side on a built-in one", setOf(exercise("pullup"))) {
+            exercises.setLoading("pullup", true, null)
+        },
+        Write("$e.setLoading", "a bar on an own one", setOf(exercise("mine"))) {
+            exercises.setLoading("mine", false, 15_000)
+        },
+        Write(
+            "$e.setLoading",
+            "off again",
+            setOf(exercise("pullup")),
+            before = { exercises.setLoading("pullup", true, null) }
+        ) { exercises.setLoading("pullup", false, null) },
+        Write(
+            "$e.setLoading",
+            "the same",
+            emptySet(),
+            before = { exercises.setLoading("pullup", true, 0) }
+        ) { exercises.setLoading("pullup", true, 0) },
+        Write("$e.setLoading", "off over off", emptySet()) {
+            exercises.setLoading("pullup", false, null)
+        },
         Write("$s.setUnit", "the other", setOf(SETTINGS)) { settings.setUnit(WeightUnit.LBS) },
         Write("$s.setUnit", "the same", emptySet()) { settings.setUnit(WeightUnit.KG) },
         Write("$s.setDefaultRest", "another", setOf(SETTINGS)) { settings.setDefaultRest(60) },

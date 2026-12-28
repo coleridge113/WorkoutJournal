@@ -1,8 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-29) <<<
 Branch: `feat/per-side-weight`, from `main` at ec1e52a.
-State: task 1 done, all four checks pass, 1596 tests. Nothing on screen has changed. Not installed.
-NEXT: task 2, database version 7 and cloud format 5 (gets its own review).
-Noted: `stepUp` now takes the main box; the lb bars are constants.
+State: tasks 1 and 2 done, all four checks pass, 1608 tests. Schema 7 is in, schemas 1 to 6 unchanged. Not installed.
+NEXT: task 2's review, then task 3, every reader gives the loading.
+Noted: `stepUp` now takes the main box; the lb bars are constants. `setLoading` takes the same mutex as `setUnit`.
 
 # Per-side weight plan
 Spec: [per-side weight design](../specs/2026-12-29-per-side-weight-design.md). Execution: main session, 7 tasks in order. Read the spec first; its decisions, tables and risks (R1 to R13) are not repeated here.
@@ -100,3 +100,7 @@ R3: task 1. R1, R2, R8, R9, R10: task 2 (R9's rule: 7). R13: task 3. R4, R5, R7,
 
 ## Breaks made
 - R3 (task 1): a per-side weight rebuilt from the typed side every time fails `WeightTest`. Undone.
+- R1, R2 (task 2): bar filled with 0, open workouts deleted in the migration, second statement's error caught: `MigrationTest` fails. Undone.
+- R8 (task 2): each field left out of writing, reading and the built-in's merge: the data tests fail. Undone.
+- R9 (task 2): either field required; format 4 sent: parser and cloud tests fail. Undone.
+- R10 (task 2): mark dropped; a share correction wiping the loading: `SyncMarksTest`, `ExerciseSeederTest` fail. Undone.

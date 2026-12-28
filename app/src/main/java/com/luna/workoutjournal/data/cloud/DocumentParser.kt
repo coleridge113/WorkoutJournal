@@ -8,6 +8,7 @@ import com.luna.workoutjournal.data.db.RotationItemEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
+import com.luna.workoutjournal.domain.BAR_GRAMS
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.weightOf
@@ -124,7 +125,9 @@ private fun Fields.exercise(id: String, changedAt: Long): CloudItem = if (boolea
             isCustom = true,
             hiddenAt = longOrNull("hiddenAt"),
             note = stringOrNone("note"),
-            weightUnit = enumOrNone<WeightUnit>("weightUnit")
+            weightUnit = enumOrNone<WeightUnit>("weightUnit"),
+            perSide = booleanOrNone("perSide"),
+            barGrams = bar()
         ),
         changedAt
     )
@@ -134,9 +137,14 @@ private fun Fields.exercise(id: String, changedAt: Long): CloudItem = if (boolea
         intOrNull("sharePercent"),
         stringOrNone("note"),
         enumOrNone<WeightUnit>("weightUnit"),
-        changedAt
+        changedAt,
+        perSide = booleanOrNone("perSide"),
+        barGrams = bar()
     )
 }
+
+/** One no bar can be is dropped, so the rest of the exercise still arrives. */
+private fun Fields.bar(): Long? = longOrNone("barGrams")?.takeIf { it in BAR_GRAMS }
 
 private fun Fields.settings(changedAt: Long) = CloudItem.Settings(
     bodyWeightGrams = longOrNull("bodyWeightGrams"),
@@ -188,6 +196,10 @@ private class Fields(private val map: Map<*, *>, private val path: String = "") 
     /** For a field added later: absent is [default], and anything but true or false is bad. */
     fun booleanOr(name: String, default: Boolean): Boolean =
         if (map.containsKey(name)) boolean(name) else default
+
+    /** As [stringOrNone], for a mark that is off where there is none. */
+    fun booleanOrNone(name: String): Boolean =
+        map.containsKey(name) && valueOrNull<Boolean>(name) == true
 
     fun date(name: String): LocalDate = try {
         LocalDate.parse(string(name))

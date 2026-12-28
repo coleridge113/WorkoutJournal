@@ -4,6 +4,7 @@ import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.SyncKind
+import com.luna.workoutjournal.domain.BAR_GRAMS
 import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
@@ -62,6 +63,12 @@ interface ExerciseRepository {
      * and plans stay as they are. Refused: a missing exercise.
      */
     suspend fun setUnit(exerciseId: String, unit: WeightUnit?)
+
+    /**
+     * Whether it is typed per side, and on what bar; a null bar is none picked.
+     * Refused: a bar outside [BAR_GRAMS], and a missing exercise.
+     */
+    suspend fun setLoading(exerciseId: String, perSide: Boolean, barGrams: Long?)
 }
 
 class RoomExerciseRepository(
@@ -74,10 +81,10 @@ class RoomExerciseRepository(
     private val sync = database.syncDao()
 
     /**
-     * Room moves a write to another thread before it queues, so two units chosen
+     * Room moves a write to another thread before it queues, so two choices made
      * close together could land reversed. This is taken first, and is fair.
      */
-    private val choosingUnit = Mutex()
+    private val choosing = Mutex()
 
     override val exercises: Flow<List<Exercise>>
         get() = dao.visible().map { entities -> entities.map { it.toExercise() } }
@@ -185,7 +192,7 @@ class RoomExerciseRepository(
     }
 
     override suspend fun setUnit(exerciseId: String, unit: WeightUnit?) {
-        choosingUnit.withLock {
+        choosing.withLock {
             database.withWriteTransaction {
                 requireNotNull(dao.get(exerciseId)) { "No exercise" }
                 sync.markingChange(
@@ -195,6 +202,23 @@ class RoomExerciseRepository(
                     read = { dao.get(exerciseId)?.weightUnit }
                 ) {
                     dao.setUnit(exerciseId, unit)
+                }
+            }
+        }
+    }
+
+    override suspend fun setLoading(exerciseId: String, perSide: Boolean, barGrams: Long?) {
+        require(barGrams == null || barGrams in BAR_GRAMS) { "A bar is 0 to 100,000 g" }
+        choosing.withLock {
+            database.withWriteTransaction {
+                requireNotNull(dao.get(exerciseId)) { "No exercise" }
+                sync.markingChange(
+                    SyncKind.EXERCISE,
+                    exerciseId,
+                    now,
+                    read = { dao.get(exerciseId)?.let { it.perSide to it.barGrams } }
+                ) {
+                    dao.setLoading(exerciseId, perSide, barGrams)
                 }
             }
         }

@@ -101,7 +101,7 @@ class DocumentParserTest {
     fun `documents hold only what the cloud gives back as it was`() {
         items.map { it.toDocument() }.forEach {
             assertTrue(it.toString(), allowed(it.fields))
-            assertEquals(4L, it.fields["format"])
+            assertEquals(5L, it.fields["format"])
         }
     }
 
@@ -125,7 +125,7 @@ class DocumentParserTest {
     @Test
     fun `a higher format is newer, whatever else it holds`() {
         items.forEach {
-            val document = CloudDocument(it.toDocument().kind, it.id, mapOf("format" to 5L))
+            val document = CloudDocument(it.toDocument().kind, it.id, mapOf("format" to 6L))
 
             assertEquals(Parsed.Newer, parse(document))
         }
@@ -134,8 +134,8 @@ class DocumentParserTest {
     @Test
     fun `any missing field is named`() {
         items.map { it.toDocument() }.forEach { document ->
-            // A note and a unit came later, so a document without them is read.
-            (document.fields.keys - "note" - "weightUnit").forEach {
+            // Notes, units and the bar came later, so a document without them is read.
+            (document.fields.keys - "note" - "weightUnit" - "perSide" - "barGrams").forEach {
                 assertEquals(Parsed.Failed(it), parse(document.without(it)))
             }
         }
@@ -354,6 +354,86 @@ class DocumentParserTest {
                     parse(item.toDocument().with("weightUnit", it))
                 )
             }
+        }
+    }
+
+    /** An own and a built-in exercise, each per side on a bar. */
+    private val perSide =
+        listOf(
+            CloudItem.OwnExercise(
+                ExerciseEntity(
+                    "x",
+                    "X",
+                    "lats",
+                    "other",
+                    0,
+                    isCustom = true,
+                    perSide = true,
+                    barGrams = 15_000
+                ),
+                4_000
+            ),
+            CloudItem.BuiltInExercise("y", 0, null, null, 5_000, perSide = true, barGrams = 0)
+        )
+
+    private fun CloudItem.loaded(perSide: Boolean, barGrams: Long?): CloudItem = when (this) {
+        is CloudItem.OwnExercise ->
+            copy(exercise = exercise.copy(perSide = perSide, barGrams = barGrams))
+
+        is CloudItem.BuiltInExercise -> copy(perSide = perSide, barGrams = barGrams)
+
+        else -> this
+    }
+
+    @Test
+    fun `an exercise per side or with a bar comes back`() {
+        perSide.forEach { assertEquals(Parsed.Item(it), parse(it.toDocument())) }
+    }
+
+    @Test
+    fun `an exercise from before per side reads as off with no bar picked`() {
+        perSide.forEach { item ->
+            val none = Parsed.Item(item.loaded(false, null))
+            listOf(1L, 2L, 3L, 4L).forEach {
+                val older = item.toDocument().without("perSide").without("barGrams")
+                assertEquals(none, parse(older.with("format", it)))
+            }
+            assertEquals(
+                none,
+                parse(item.toDocument().with("perSide", null).with("barGrams", null))
+            )
+        }
+    }
+
+    @Test
+    fun `a bar outside 0 to 100 kg is dropped`() {
+        perSide.forEach { item ->
+            listOf(-1L, 100_001L, Long.MAX_VALUE).forEach {
+                assertEquals(
+                    Parsed.Item(item.loaded(true, null)),
+                    parse(item.toDocument().with("barGrams", it))
+                )
+            }
+            listOf(0L, 100_000L).forEach {
+                assertEquals(
+                    Parsed.Item(item.loaded(true, it)),
+                    parse(item.toDocument().with("barGrams", it))
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `a per-side mark or a bar of another type is named`() {
+        perSide.forEach { item ->
+            assertEquals(
+                Parsed.Failed("perSide"),
+                parse(item.toDocument().with("perSide", "true"))
+            )
+            assertEquals(
+                Parsed.Failed("barGrams"),
+                parse(item.toDocument().with("barGrams", "20000"))
+            )
         }
     }
 

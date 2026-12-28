@@ -16,8 +16,8 @@ import com.luna.workoutjournal.data.db.current
 
 /**
  * The phone's data as cloud documents. Unfinished workouts are left out. A
- * built-in exercise is in once it has a note or a unit of its own, its share
- * differs from the bundled one, or it has a mark: a share or unit put back still
+ * built-in exercise is in once it has a note, a unit or a loading of its own, its
+ * share differs from the bundled one, or it has a mark: what is put back still
  * has to reach the cloud.
  */
 class DocumentReader(private val database: AppDatabase, private val seeder: ExerciseSeeder) {
@@ -111,14 +111,17 @@ class DocumentReader(private val database: AppDatabase, private val seeder: Exer
             exercise.id in bundled &&
                 (
                     mark != null || share != bundled[exercise.id] ||
-                        exercise.note != null || exercise.weightUnit != null
+                        exercise.note != null || exercise.weightUnit != null ||
+                        exercise.perSide || exercise.barGrams != null
                     ) ->
                 CloudItem.BuiltInExercise(
                     exercise.id,
                     share,
                     exercise.note,
                     exercise.weightUnit,
-                    mark.changedAt()
+                    mark.changedAt(),
+                    exercise.perSide,
+                    exercise.barGrams
                 )
 
             else -> null

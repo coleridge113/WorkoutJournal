@@ -385,6 +385,33 @@ class ExerciseRepositoryTest {
     }
 
     @Test
+    fun `per side and the bar are saved together, and nothing else`() = runTest {
+        exercise("a", share = 40, hiddenAt = 5)
+        val before = dao.get("a")!!
+
+        repository.setLoading("a", true, 15_000)
+        assertEquals(before.copy(perSide = true, barGrams = 15_000), dao.get("a"))
+
+        repository.setLoading("a", false, null)
+        assertEquals(before, dao.get("a"))
+    }
+
+    @Test
+    fun `a bar outside its limits and a missing exercise are refused`() = runTest {
+        exercise("a")
+        val before = dao.get("a")
+
+        listOf(-1L, 100_001L).forEach {
+            val failure = runCatching { repository.setLoading("a", true, it) }.exceptionOrNull()
+            assertEquals(IllegalArgumentException::class.java, failure?.javaClass)
+        }
+        val missing = runCatching { repository.setLoading("none", true, null) }.exceptionOrNull()
+
+        assertEquals(IllegalArgumentException::class.java, missing?.javaClass)
+        assertEquals(before, dao.get("a"))
+    }
+
+    @Test
     fun `a unit on a missing exercise is refused`() = runTest {
         val failure = runCatching { repository.setUnit("none", WeightUnit.KG) }.exceptionOrNull()
 
@@ -430,11 +457,12 @@ class ExerciseRepositoryTest {
     }
 
     @Test
-    fun `an edit, a share, a note and deleting leave the exercise's unit`() = runTest {
+    fun `an edit, a share, a note and deleting leave the unit and loading`() = runTest {
         own("a")
         exercise("b")
         listOf("a", "b").forEach {
             dao.update(dao.get(it)!!.copy(weightUnit = WeightUnit.LBS))
+            repository.setLoading(it, true, 15_000)
         }
 
         edit("a")
@@ -447,6 +475,10 @@ class ExerciseRepositoryTest {
         assertEquals(
             listOf(WeightUnit.LBS, WeightUnit.LBS),
             listOf("a", "b").map { dao.get(it)!!.weightUnit }
+        )
+        assertEquals(
+            listOf(true to 15_000L, true to 15_000L),
+            listOf("a", "b").map { id -> dao.get(id)!!.let { it.perSide to it.barGrams } }
         )
     }
 

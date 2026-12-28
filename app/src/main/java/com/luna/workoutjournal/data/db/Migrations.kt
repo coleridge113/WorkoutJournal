@@ -100,6 +100,27 @@ val MIGRATION_5_6 =
         }
     }
 
+/**
+ * Adds how an exercise is loaded: off, with no bar picked. As for notes, no
+ * table is rebuilt.
+ */
+val MIGRATION_6_7 =
+    object : Migration(6, 7) {
+        override suspend fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                "ALTER TABLE `exercise` ADD COLUMN `perSide` INTEGER NOT NULL DEFAULT 0"
+            )
+            connection.execSQL("ALTER TABLE `exercise` ADD COLUMN `barGrams` INTEGER")
+        }
+    }
+
 /** Every step from an older version, for the app and its tests. */
 val MIGRATIONS =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    arrayOf(
+        MIGRATION_1_2,
+        MIGRATION_2_3,
+        MIGRATION_3_4,
+        MIGRATION_4_5,
+        MIGRATION_5_6,
+        MIGRATION_6_7
+    )

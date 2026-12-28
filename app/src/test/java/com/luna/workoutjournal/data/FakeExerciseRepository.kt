@@ -25,6 +25,9 @@ class FakeExerciseRepository : ExerciseRepository {
     /** The units saved. */
     val units = mutableListOf<Pair<String, WeightUnit?>>()
 
+    /** The loadings saved, as per side and bar. */
+    val loadings = mutableListOf<Triple<String, Boolean, Long?>>()
+
     /** Every call to [createOwn]. */
     val creates = mutableListOf<Exercise>()
 
@@ -69,6 +72,11 @@ class FakeExerciseRepository : ExerciseRepository {
     override suspend fun setUnit(exerciseId: String, unit: WeightUnit?) {
         save()
         units += exerciseId to unit
+    }
+
+    override suspend fun setLoading(exerciseId: String, perSide: Boolean, barGrams: Long?) {
+        save()
+        loadings += Triple(exerciseId, perSide, barGrams)
     }
 
     override suspend fun loadBuiltIn() {

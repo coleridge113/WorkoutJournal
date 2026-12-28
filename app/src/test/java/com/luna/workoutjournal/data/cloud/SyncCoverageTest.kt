@@ -90,7 +90,9 @@ class SyncCoverageTest {
                 isCustom = true,
                 hiddenAt = 2,
                 note = "Seat 4",
-                weightUnit = WeightUnit.KG
+                weightUnit = WeightUnit.KG,
+                perSide = true,
+                barGrams = 15_000
             ),
             ExerciseEntity(
                 "b",
@@ -101,7 +103,9 @@ class SyncCoverageTest {
                 isCustom = false,
                 hiddenAt = 4,
                 note = "Seat 5",
-                weightUnit = WeightUnit.LBS
+                weightUnit = WeightUnit.LBS,
+                perSide = false,
+                barGrams = 0
             )
         )
     private val rotation =
@@ -188,7 +192,9 @@ class SyncCoverageTest {
             65,
             "Seat 4",
             WeightUnit.LBS,
-            1
+            1,
+            perSide = true,
+            barGrams = 15_000
         ).toDocument().fields.keys
         val leftOut = setOf("name", "muscle", "equipment", "hiddenAt")
 
@@ -201,19 +207,29 @@ class SyncCoverageTest {
                 "isCustom",
                 "sharePercent",
                 "note",
-                "weightUnit"
+                "weightUnit",
+                "perSide",
+                "barGrams"
             ),
             sent
         )
         assertEquals(
             leftOut +
-                setOf("id", "bodyWeightSharePercent", "isCustom", "note", "weightUnit"),
+                setOf(
+                    "id",
+                    "bodyWeightSharePercent",
+                    "isCustom",
+                    "note",
+                    "weightUnit",
+                    "perSide",
+                    "barGrams"
+                ),
             exercises.first().columns().keys
         )
     }
 
     @Test
-    fun `a built-in exercise's share, note and unit come back from the cloud`() {
+    fun `a built-in exercise's share, note, unit and loading come back from the cloud`() {
         exercises.forEach {
             assertRoundTrips(
                 CloudItem.BuiltInExercise(
@@ -221,7 +237,9 @@ class SyncCoverageTest {
                     it.bodyWeightSharePercent,
                     it.note,
                     it.weightUnit,
-                    1
+                    1,
+                    it.perSide,
+                    it.barGrams
                 )
             )
         }
