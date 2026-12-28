@@ -231,6 +231,8 @@
     <string name="log_set">Log set %1$d</string>
     <string name="next_exercise">Next: %1$s</string>
     <string name="add_set">Add a set</string>
+    <string name="add_set_to">Add a set to %1$s</string>
+    <string name="open_settings">Open Settings</string>
     <string name="heavier_hint">You hit every set last time. Try %1$s</string>
     <string name="heavier_hint_body">You hit every set last time. Try body weight + %1$s</string>
     <string name="correct_set">Correct</string>

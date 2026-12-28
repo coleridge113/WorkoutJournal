@@ -175,7 +175,8 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                         PushedPage(state.currentStack.lastOrNull() == key, navigator) {
                             PastWorkoutScreen(
                                 workoutId = key.workoutId,
-                                onBack = { navigator.goBackFrom(key) }
+                                onBack = { navigator.goBackFrom(key) },
+                                onOpenSettings = { navigator.navigateFrom(key, SettingsKey) }
                             )
                         }
                     }

@@ -83,7 +83,7 @@ data class Search(val query: String = "", val muscles: Set<String>? = null)
 
 /** What a swap's list is divided by. */
 sealed interface PickerHeading {
-    /** The movement's exercises from muscles that aren't chosen. */
+    /** The movement's exercises from the other muscles of a chosen one's group. */
     data class Others(val movement: Movement) : PickerHeading
 
     /** The rest; [muscle] is the one chosen, or null with none or several. */
@@ -166,9 +166,13 @@ class PickerViewModel(
         val list =
             swapList(all, search.query, muscles, yours, StarterPlaylists.common, movement)
         val headings = buildMap {
-            val others = list.others.firstOrNull() ?: return@buildMap
-            put(others.id, PickerHeading.Others(checkNotNull(movement)))
-            list.rest.firstOrNull()?.let { put(it.id, PickerHeading.Rest(muscles.singleOrNull())) }
+            val others = list.others.firstOrNull()
+            others?.let { put(it.id, PickerHeading.Others(checkNotNull(movement))) }
+            // The rest is set apart from the others, or from a chosen muscle's movement.
+            if (others != null || (muscles.isNotEmpty() && list.same.isNotEmpty())) {
+                list.rest.firstOrNull()
+                    ?.let { put(it.id, PickerHeading.Rest(muscles.singleOrNull())) }
+            }
         }
         return Found(all, list.same + list.others + list.rest, muscles, headings, search)
     }

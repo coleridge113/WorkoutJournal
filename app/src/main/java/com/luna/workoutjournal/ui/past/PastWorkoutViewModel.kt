@@ -41,6 +41,10 @@ data class PastWorkoutUiState(
     val goBack: Boolean = false,
     /** Set while a set is being corrected or added. */
     val panel: Correction? = null,
+    /** The name of the exercise the panel's set belongs to. */
+    val panelExercise: String? = null,
+    /** A set was asked for that can't be counted until the body weight is known. */
+    val needsBodyWeight: MissedSet? = null,
     /** The panel's set is the workout's only working one. */
     val onlyWorkingSet: Boolean = false,
     /** What has to be answered before going on. */
@@ -52,6 +56,8 @@ data class PastWorkoutUiState(
     /** Null while loading. */
     val today: LocalDate? = null
 )
+
+data class MissedSet(val exerciseName: String, val setNumber: Int)
 
 sealed interface PastQuestion {
     data class RemoveSet(val setId: String, val setNumber: Int, val warmUp: Boolean = false) :
@@ -78,6 +84,8 @@ private data class Panel(val exerciseId: String, val correction: Correction)
 
 private data class Screen(
     val panel: Panel? = null,
+    /** The exercise a set was asked for, if it may need the body weight. */
+    val blocked: String? = null,
     val question: PastQuestion? = null,
     val saveFailed: Boolean = false,
     val wentBack: Boolean = false
@@ -134,6 +142,12 @@ class PastWorkoutViewModel(
             failed = read == Read.Failed,
             goBack = gone && !screen.wentBack,
             panel = screen.panel?.correction.takeUnless { gone },
+            panelExercise = screen.panel?.let { exercise(it.exerciseId)?.name },
+            // Gone by itself once the body weight is known.
+            needsBodyWeight = screen.blocked
+                ?.let { exercise(it) }
+                ?.takeIf { it.basis == null && !gone }
+                ?.let { MissedSet(it.name, it.sets.nextNumber()) },
             onlyWorkingSet = screen.panel?.correction?.let(::isOnlyWorkingSet) == true,
             question = screen.question.takeUnless { gone },
             saveFailed = screen.saveFailed,
@@ -156,7 +170,12 @@ class PastWorkoutViewModel(
     fun addSet(exerciseId: String) {
         if (writing) return
         val exercise = exercise(exerciseId) ?: return
-        val basis = exercise.basis ?: return
+        val basis = exercise.basis
+        if (basis == null) {
+            // With an unknown share nothing can be counted, whatever the body weight.
+            if (exercise.sharePercent != null) screen.update { it.copy(blocked = exerciseId) }
+            return
+        }
         val previous = exercise.sets.maxByOrNull { it.setNumber }
         val weight = if (previous == null) exercise.plan.weightGrams else previous.weightGrams
         open(
@@ -174,12 +193,16 @@ class PastWorkoutViewModel(
 
     private fun open(exercise: PastExercise, correction: Correction) {
         screen.update {
-            it.copy(panel = Panel(exercise.exerciseId, correction), saveFailed = false)
+            it.copy(
+                panel = Panel(exercise.exerciseId, correction),
+                blocked = null,
+                saveFailed = false
+            )
         }
     }
 
     fun closePanel() {
-        screen.update { it.copy(panel = null, question = null) }
+        screen.update { it.copy(panel = null, blocked = null, question = null) }
     }
 
     fun adjust(change: SetChange) = edit { it.changed(change) }

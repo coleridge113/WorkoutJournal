@@ -42,6 +42,21 @@ class SwapListTest {
     }
 
     @Test
+    fun `only muscles of the same group are offered as others`() {
+        val list =
+            swapList(
+                all + exercise("Upright Row", "shoulders"),
+                "",
+                setOf("middle back"),
+                emptySet(),
+                emptySet(),
+                Movement.Row
+            )
+
+        assertEquals(listOf("Cable Rows"), list.others.names)
+    }
+
+    @Test
     fun `the search narrows every part`() {
         val list = list("cable", setOf("middle back"), Movement.Row)
 

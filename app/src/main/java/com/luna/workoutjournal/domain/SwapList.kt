@@ -20,7 +20,7 @@ fun movementOf(name: String): Movement? = Movement.entries.firstOrNull { it.isIn
 data class SwapList(
     /** The chosen muscles' exercises with the movement. */
     val same: List<Exercise>,
-    /** Those with the movement filed under a muscle that isn't chosen. */
+    /** Those with the movement under an unchosen muscle of a chosen one's [MuscleGroup]. */
     val others: List<Exercise>,
     /** The chosen muscles' other exercises. */
     val rest: List<Exercise>
@@ -37,12 +37,17 @@ fun swapList(
     fun moves(exercise: Exercise) = movement?.isIn(exercise.name) == true
 
     val (same, rest) = searchExercises(all, query, muscles, yours, common).partition(::moves)
+    // Further off, a movement is another exercise: a leg press and a shoulder press.
+    val near = MuscleGroup.entries
+        .filter { group -> group.muscles.any { it in muscles } }
+        .flatMap { it.muscles }
+        .toSet() - muscles
     // With no muscle chosen, every muscle is already in [same].
-    val others = if (muscles.isEmpty()) {
+    val others = if (near.isEmpty()) {
         emptyList()
     } else {
         searchExercises(all, query, emptySet(), yours, common)
-            .filter { it.muscle !in muscles && moves(it) }
+            .filter { it.muscle in near && moves(it) }
     }
     return SwapList(same, others, rest)
 }

@@ -129,3 +129,5 @@
 | P132 | Leftover copies from the last six features | Fixed | Copies removed. |
 | P133 | The lift chart may lay its text out again on every drag step | Fixed | Text cache of 16. Effect not measured. |
 | P134 | Each character typed in a note rebuilds the whole page | Fixed | The note is added after the page is built. |
+| P70 | Replace the "Add a set" rows on Workout detail with a grey + beside each exercise name | Fixed | The grey + replaces the rows; the panel names the exercise and says a missing body weight. |
+| P102 | Finding a muscle in the exercise picker means scrolling a long row of pills | Fixed | Filter button and grouped sheet; swaps list the same movement first, others from the same group only. |

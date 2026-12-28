@@ -991,4 +991,45 @@ class PastWorkoutViewModelTest {
         assertNull(viewModel.state.note)
         assertTrue(viewModel.state.goBack)
     }
+
+    private val dip = exercise("dip", set("d1", 1, 0, 8), share = 100, basis = null)
+
+    @Test
+    fun `the panel names its exercise, adding or correcting`() = test {
+        val viewModel = opened()
+
+        viewModel.addSet("squat")
+        assertEquals("squat", viewModel.state.panelExercise)
+
+        viewModel.closePanel()
+        viewModel.openSet("b1")
+        assertEquals("bench", viewModel.state.panelExercise)
+
+        viewModel.closePanel()
+        assertNull(viewModel.state.panelExercise)
+    }
+
+    @Test
+    fun `a set that needs a body weight says so once asked for, and can be closed`() = test {
+        val viewModel = opened(workout(bench, dip))
+        assertNull(viewModel.state.needsBodyWeight)
+
+        viewModel.addSet("dip")
+
+        assertNull(viewModel.state.panel)
+        assertEquals(MissedSet("dip", 2), viewModel.state.needsBodyWeight)
+
+        viewModel.closePanel()
+        assertNull(viewModel.state.needsBodyWeight)
+    }
+
+    @Test
+    fun `an exercise with an unknown share asks for nothing`() = test {
+        val viewModel = opened()
+
+        viewModel.addSet("row")
+
+        assertNull(viewModel.state.panel)
+        assertNull(viewModel.state.needsBodyWeight)
+    }
 }
