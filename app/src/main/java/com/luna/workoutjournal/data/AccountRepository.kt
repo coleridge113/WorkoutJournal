@@ -89,7 +89,9 @@ class AccountRepository(
     private val merger: SyncMerger,
     private val uploader: Uploader,
     private val memory: SyncMemory,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    /** For when a merge ends the open workout: its rest has nothing to lead to. */
+    private val stopRest: () -> Unit
 ) {
     /** One change of account, or look at it, at a time. */
     private val operations = Mutex()
@@ -338,10 +340,22 @@ class AccountRepository(
         merging.value = Merging.Running
         mergeJob =
             scope.launch {
+                val open = openWorkoutId()
                 val result = merger.merge(uid)
+                if (result == MergeResult.Done && open != null && openWorkoutId() != open) {
+                    stopRest()
+                }
                 if (number == merges) merging.value = Merging.Ended(result)
                 if (result == MergeResult.Done) uploader.uploadPending()
             }
+    }
+
+    /** Null if none is open, or if that can't be read: it only decides about the rest. */
+    private suspend fun openWorkoutId(): String? = try {
+        database.workoutDao().open()?.id
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
+        null
     }
 
     /** A change of account stops what a running merge would save. */

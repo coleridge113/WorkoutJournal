@@ -14,10 +14,15 @@ class SyncMergeTest {
 
     @Test
     fun `a deleted workout wins whatever the times`() {
-        assertEquals(Side.CLOUD, workoutSide(false, true, 9, 1))
-        assertEquals(Side.PHONE, workoutSide(true, false, 1, 9))
-        assertEquals(Side.SAME, workoutSide(true, true, 1, 1))
-        assertEquals(Side.CLOUD, workoutSide(false, false, 1, 9))
+        assertEquals(Side.CLOUD, workoutSide(false, true, false, 9, 1))
+        assertEquals(Side.PHONE, workoutSide(true, false, false, 1, 9))
+        assertEquals(Side.SAME, workoutSide(true, true, false, 1, 1))
+        assertEquals(Side.CLOUD, workoutSide(false, false, false, 1, 9))
+    }
+
+    @Test
+    fun `the cloud's copy of a workout finished twice wins however old`() {
+        assertEquals(Side.CLOUD, workoutSide(false, false, true, 9, 1))
     }
 
     @Test

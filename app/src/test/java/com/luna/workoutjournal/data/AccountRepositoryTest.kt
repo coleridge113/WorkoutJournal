@@ -4,6 +4,7 @@ import com.luna.workoutjournal.data.cloud.Account
 import com.luna.workoutjournal.data.cloud.AccountError
 import com.luna.workoutjournal.data.cloud.AccountException
 import com.luna.workoutjournal.data.cloud.CloudDocument
+import com.luna.workoutjournal.data.cloud.CloudItem
 import com.luna.workoutjournal.data.cloud.CloudStore
 import com.luna.workoutjournal.data.cloud.CloudUnreachableException
 import com.luna.workoutjournal.data.cloud.DocumentReader
@@ -13,12 +14,14 @@ import com.luna.workoutjournal.data.cloud.FakeSyncMemory
 import com.luna.workoutjournal.data.cloud.Proof
 import com.luna.workoutjournal.data.cloud.SyncMerger
 import com.luna.workoutjournal.data.cloud.Uploader
+import com.luna.workoutjournal.data.cloud.toDocument
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.data.db.testDatabase
+import com.luna.workoutjournal.domain.HeatLevel
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
@@ -85,6 +88,43 @@ class AccountRepositoryTest {
 
     private val scopes = mutableListOf<CoroutineScope>()
 
+    private var restStops = 0
+
+    @Test
+    fun `a merge that ends the open workout stops its rest`() = test {
+        openWorkout()
+        val ended = WorkoutEntity(
+            "open",
+            "pull",
+            LocalDate.of(2026, 12, 1),
+            startedAt = 1,
+            finishedAt = 2,
+            volumeGrams = 0,
+            level = HeatLevel.ONE
+        )
+        cloud.put("ana", CloudItem.Workout(ended, emptyList(), emptyList(), 100).toDocument())
+
+        signIn()
+
+        assertEquals(1, restStops)
+    }
+
+    @Test
+    fun `a merge leaves the rest of a workout still open`() = test {
+        openWorkout()
+
+        signIn()
+
+        assertEquals(0, restStops)
+    }
+
+    private suspend fun openWorkout() {
+        playlists.insert(PlaylistEntity("pull", "pull"))
+        database.workoutDao().insert(
+            WorkoutEntity("open", "pull", LocalDate.of(2026, 12, 1), startedAt = 1)
+        )
+    }
+
     /** One run of the app: what is saved outlives it. */
     private inner class App {
         val scope = CoroutineScope(SupervisorJob() + dispatcher).also(scopes::add)
@@ -102,7 +142,8 @@ class AccountRepositoryTest {
                 merger,
                 uploader,
                 memory,
-                scope
+                scope,
+                stopRest = { restStops++ }
             )
 
         init {

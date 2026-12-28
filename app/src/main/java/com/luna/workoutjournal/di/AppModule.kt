@@ -68,7 +68,20 @@ fun appModule(
     single<SyncMemory> { createSyncMemory() }
     single<AccountService> { createAccountService() }
     single<SignedInAccount> { get<AccountService>() }
-    single { AccountRepository(get(), get(), get(), get(), get(), get(), get(), get()) }
+    single {
+        val rest: RestTimer = get()
+        AccountRepository(
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            stopRest = rest::stop
+        )
+    }
     single { DocumentReader(get(), get()) }
     single { Uploader(get<AppDatabase>().syncDao(), get(), get(), get(), get(), get()) }
     single { SyncMerger(get(), get(), get(), get(), get(), get(), now = Instant::now) }

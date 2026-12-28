@@ -628,6 +628,25 @@ class SyncMergerTest {
         assertEquals(false, isPending(SyncKind.WORKOUT, "open"))
     }
 
+    // The stale workout was finished on the restored phone before it signed in, so
+    // it looks newer. Two finish times show it isn't an edit of the cloud's.
+    @Test
+    fun `a workout finished a second time gives way to the cloud's`() = runTest {
+        val theirs = workout("done", changedAt = 100)
+        val stale = theirs.copy(
+            workout = theirs.workout.copy(finishedAt = theirs.workout.finishedAt!! - 1),
+            sets = emptyList(),
+            changedAt = 900
+        )
+        onPhone(playlist("pull"), stale)
+        inCloud(playlist("pull"), theirs)
+
+        merged()
+
+        assertEquals(theirs, phoneWorkout("done"))
+        assertEquals(false, isPending(SyncKind.WORKOUT, "done"))
+    }
+
     @Test
     fun `a cloud deletion of the open workout removes it`() = runTest {
         onPhone(playlist("pull"))

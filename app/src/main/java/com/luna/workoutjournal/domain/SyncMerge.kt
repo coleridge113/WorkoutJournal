@@ -23,13 +23,19 @@ fun newerSide(phoneChangedAt: Long?, cloudChangedAt: Long): Side = when {
     else -> Side.SAME
 }
 
-/** As [newerSide], but a deletion wins over any change. */
+/**
+ * As [newerSide], but a deletion wins over any change. So does the cloud's copy
+ * of a workout [finishedTwice]: the phone's was restored from a backup made while
+ * it was open, and finished again. Editing a workout never moves its finish.
+ */
 fun workoutSide(
     phoneDeleted: Boolean,
     cloudDeleted: Boolean,
+    finishedTwice: Boolean,
     phoneChangedAt: Long?,
     cloudChangedAt: Long
 ): Side = when {
+    finishedTwice -> Side.CLOUD
     phoneDeleted == cloudDeleted -> newerSide(phoneChangedAt, cloudChangedAt)
     cloudDeleted -> Side.CLOUD
     else -> Side.PHONE

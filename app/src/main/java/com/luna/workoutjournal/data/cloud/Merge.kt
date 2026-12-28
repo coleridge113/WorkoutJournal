@@ -112,6 +112,8 @@ internal class Merge(
                     workoutSide(
                         mine is CloudItem.DeletedWorkout,
                         theirs is CloudItem.DeletedWorkout,
+                        mine is CloudItem.Workout && theirs is CloudItem.Workout &&
+                            mine.workout.finishedAt != theirs.workout.finishedAt,
                         mark?.changedAt,
                         theirs.changedAt
                     )
