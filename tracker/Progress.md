@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F15 plan | Planned in an autopilot run, with the user's kickoff answers. Three auto-decisions have low confidence: a warm-up starts the rest timer, warm-up 2 doesn't start from warm-up 1's weight, and a set can't be marked while the workout is running. 8 tasks, subagent-driven; tasks 1 to 5 and 7 get their own review. Nothing built; the rules check needs Firebase's local emulator, which isn't downloaded yet. |
 | 2026-12-28 | Polish run review & ship | 975 tests. The user tried it and reported all good. Review: no blockers; fixed that "Couldn't save" stayed after a body weight retry that worked (not tried on a device). Not tried: parallel cloud reads with real data or offline, merge time with many workouts. P88 to P92 filed. |
 | 2026-12-28 | Polish run | 37 tickets fixed by parallel task runners in two waves with separate files; checks run once per wave, 975 tests. Not tried on a device, not reviewed. P59 narrowed; P70 left for its own branch; P72, P76, P77 go with F15. |
 | 2026-12-28 | Simplify pass | Over F10 and the playlist and rotation code, report only, no code changed. Filed P76 to P87 and added to P51, P71, P74 and the F13 and F14 notes. Left out: making `hasData` use SQL checks (rare path). |
@@ -53,4 +54,3 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 | 2026-12-26 | F12 plan | Spec and plan approved. The launcher icon was added to the feature; it uses the full logo, over a bigger version without the small plates. Waiting for data moved to F06, opening an unfinished workout to F04. Nothing built. |
 | 2026-12-26 | F01 review and ship | No blockers. The tab pill now animates like the budget app's, and the page fade dropped from 700 to 250 ms to match. 10 tests pass. The animation was checked after the merge on the new `Workout_Test` emulator, including quick taps. Not tested: TalkBack. |
 | 2026-12-26 | F01 build | All 6 tasks done; format, lint, build pass, 10 tests. `compileSdk` 37.1 (Compose BOM needs it). Checked on the API 36 emulator only. Phone trial passed; TalkBack not tried. Splash screen filed as F12. |
-| 2026-12-26 | F01 plan | Spec and plan approved. AGP 9.4.1 chosen over 9.5.3 because Kotlin 2.5.0 supports up to 9.4.1. Unused libraries wait for the feature that needs them; Room 3 is only tried with a throwaway database. Nothing built. |
