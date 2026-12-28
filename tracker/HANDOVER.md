@@ -1,10 +1,10 @@
-# Handover — 2026-12-28, autopilot run on F14 and F20
+# Handover — 2026-12-29, autopilot run on F14 and F20 finished
 
-Start with: `/freya:autopilot resume`
+Start with: the user's trial on `feat/mixed-units`, then `/freya:review-ship F14`
 
 ## The run
 1. F14, edit or delete your own exercises. Base: `main`. **Done**: draft PR #27, reviewed at 264b337, tickets P145 to P153.
-2. F20, mixed kg and lb weights. Base: `feat/own-exercise-edit`. **Next**: planning.
+2. F20, mixed kg and lb weights. Base: `feat/own-exercise-edit`. **Done**: draft PR #28, stacked on #27, reviewed at 2523bf3, tickets P154 to P158.
 
 Pushing the two feature branches and opening draft PRs is allowed (user said "go" on 2026-12-28). Never merge.
 
@@ -29,6 +29,9 @@ Run:
 
 F14 decision made during the run (also binds F20): a past set is read and saved with its own body weight share; a weight is not carried or compared across sets that differ on share > 0 (F14 spec, decision 11, risk R11).
 
+## Next
+The user tries both on `feat/mixed-units` (the trial checklists in the two 2026-12-28 specs: own-exercise-edit and mixed-units), then `/freya:review-ship` for F14 and then F20. Merge #27 then #28 with merge commits. Nothing is merged or tried by the user.
+
 ## Test environment
 `Workout_Test` (serial from `adb devices`, was `emulator-5554`), its dev test account, and Firebase's local emulator. The user's phone is on adb: never touch it. Stop and ask before anything else that can't be undone.
 
@@ -43,7 +46,7 @@ F14 decision made during the run (also binds F20): a past set is read and saved 
 
 ## Context the next chat would otherwise rediscover
 - For P70 and P102 the user said "ship it", for F15, F19, F13 "tests seem good", for F16, F18, F17 "i tested the app, seems all good"; steps and device not said.
-- `Workout_Test` holds made-up workouts and playlists, is at database version 5, signed into a dev test account with the new rules pasted in the dev project. Body weight 80.01 kg; kg with a 1:30 rest.
+- `Workout_Test` holds made-up workouts and playlists, is now at database version 6 (the version 5 copy was only in the run's scratchpad), signed into a dev test account with the new rules pasted in the dev project. Body weight 80.01 kg; kg with a 1:30 rest.
 - The user tunes animation speeds in `ui/AppShell.kt` themselves; reread it before editing.
 - `Preset_Test` shows offline in adb; use `Workout_Test`.
 - kotlinsense is on as a trial. If its errors disagree with Gradle, turn it off in `.claude/settings.local.json`.
