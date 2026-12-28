@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/weekly-sets`, stacked on `feat/lift-page` (F16, not merged). Not pushed.
-State: planned in autopilot (no user approval of the auto-decisions yet), nothing built.
-NEXT: task 1, write `WeeklySetsTest.kt`.
+State: task 1 of 4 done, all four checks green. Auto-decisions still not approved by the user.
+NEXT: task 2, reading the counts.
 
 # Weekly sets plan
 Spec: [weekly sets design](../specs/2026-12-28-weekly-sets-design.md). Execution: main session, 4 tasks in order. Read the spec first: wording, sizes, colors and risks (R1 to R6) are there and not repeated here.
