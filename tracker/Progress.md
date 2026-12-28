@@ -4,7 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
-| 2026-12-28 | F14 build | All 6 tasks done, 1430 tests, all checks and `assembleRelease` pass. Trial steps 1 to 8 and the six failure cases passed on `Workout_Test`. Local, not pushed. Not tried: merge cases and unreadable playlists on a device, TalkBack. |
+| 2026-12-28 | F14 build | All 6 tasks done, review fixes in, 1446 tests, all checks and `assembleRelease` pass. Trial steps 1 to 8 and the six failure cases passed on `Workout_Test`. Local, not pushed. Not tried: merge cases and unreadable playlists on a device, TalkBack. |
 | 2026-12-28 | F14 plan | Autopilot: 10 auto-decisions, not approved one by one. 6 tasks, main session; tasks 1 to 3 (saved data, merge) get their own review. No schema, cloud format or library change needed. Found: a merge can leave a deleted exercise in a playlist, so task 3 cleans that up. |
 | 2026-12-28 | P70, P102 | Muscle filter (PR #25, merged) and the quiet + on Workout detail (`feat/add-set-plus`). 1364 tests, all four checks pass. Review fixed: a swap with no "Other" group had lost the heading over the rest. The user said "ship it"; which steps or device were tried were not said. |
 | 2026-12-28 | Polish run 2 | 42 tickets by parallel task runners in two waves, on `fix/polish-run-2`, pushed for a pull request. Review: no blockers; fixed that one failed read ended the rest timer's watch, and that a page that couldn't be re-read stayed usable. 1349 tests, all four checks pass. P135 to P140 filed. Left open: P70, P94, P102, P104, P112, P118, P122. |

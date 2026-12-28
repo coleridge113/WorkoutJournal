@@ -1,6 +1,6 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/own-exercise-edit`, not pushed.
-State: all tasks done, checks and `assembleRelease` green, 1430 tests.
+State: all tasks done, checks and `assembleRelease` green, 1446 tests.
 NEXT: user trial.
 
 **Try it:** `./gradlew installRelease` with `ANDROID_SERIAL` set to the phone, then the spec's trial checklist. No database or cloud format change.
@@ -8,7 +8,8 @@ NEXT: user trial.
 **Walked on `Workout_Test`:** trial steps 1 to 8 and all six failure cases passed. Closing right after Delete or Save gave the whole change each time, so a stop before the write landed was not seen. The walk's exercises, playlists and workouts were deleted afterwards; no trigger is left.
 **Not checked:** the merge cases on a device, playlists that can't be read on a device, TalkBack, a swap or a past workout in the picker.
 **Off the spec:** with one playlist the question says "taken out of it".
-**Seen, not changed:** after body weight use goes from No to Yes, "Last" in a workout reads "Body + 20 × 10" for sets logged without it.
+**After the final review:** a past set is read with its own share (spec decision 11, R11). Trial step 9 passed on `Workout_Test`. `assembleRelease` passes.
+**Still across body weight use:** the lift page's chart, best set and estimate; a playlist's planned weight.
 
 # Own exercise edit plan
 Spec: [own exercise edit design](../specs/2026-12-28-own-exercise-edit-design.md). Execution: main session, 6 tasks in order. Read the spec first; decisions and risks (R1 to R10) are there and not repeated here.
