@@ -12,6 +12,9 @@ private const val GRAMS_PER_HUNDREDTH_KG = 10L
 /** 5 lb, in the tenths that pounds are shown in. */
 private const val LB_STEP_TENTHS = 50L
 
+private const val BODY_KG_STEP_GRAMS = 500L
+private const val BODY_LB_STEP_TENTHS = 10L
+
 private val typedNumber = Regex("""\d+([.,]\d*)?|[.,]\d+""")
 
 /** Decimal places between the unit and its [shownAmount]. */
@@ -70,27 +73,43 @@ fun readWeight(text: String, unit: WeightUnit, vararg replaced: Long?): Long? {
 }
 
 /** One step up from the weight shown; blank counts as 0. The upper limit is the caller's. */
-fun heavier(grams: Long?, unit: WeightUnit): Long = when (unit) {
-    WeightUnit.KG -> shownGrams(grams ?: 0) + KG_STEP_GRAMS
+fun heavier(grams: Long?, unit: WeightUnit): Long =
+    stepUp(grams ?: 0, unit, KG_STEP_GRAMS, LB_STEP_TENTHS)
+
+/** One step down, not below 0. A blank weight stays blank. */
+fun lighter(grams: Long?, unit: WeightUnit): Long? =
+    grams?.let { stepDown(it, unit, KG_STEP_GRAMS, LB_STEP_TENTHS) }
+
+/** As [heavier], in body-weight steps and limits. Up from blank gives the lowest. */
+fun heavierBody(grams: Long?, unit: WeightUnit): Long = grams
+    ?.let { stepUp(it, unit, BODY_KG_STEP_GRAMS, BODY_LB_STEP_TENTHS) }
+    ?.coerceIn(BODY_WEIGHT_GRAMS)
+    ?: BODY_WEIGHT_GRAMS.first
+
+/** As [lighter], in body-weight steps and limits. */
+fun lighterBody(grams: Long?, unit: WeightUnit): Long? = grams?.let {
+    stepDown(it, unit, BODY_KG_STEP_GRAMS, BODY_LB_STEP_TENTHS).coerceIn(BODY_WEIGHT_GRAMS)
+}
+
+private fun stepUp(grams: Long, unit: WeightUnit, kgStep: Long, lbStep: Long): Long = when (unit) {
+    WeightUnit.KG -> shownGrams(grams) + kgStep
 
     WeightUnit.LBS -> {
-        val steps = shownAmount(grams ?: 0, unit) / LB_STEP_TENTHS
-        gramsOfTenths((steps + 1) * LB_STEP_TENTHS)
+        val steps = shownAmount(grams, unit) / lbStep
+        gramsOfTenths((steps + 1) * lbStep)
     }
 }
 
-/** One step down, not below 0. A blank weight stays blank. */
-fun lighter(grams: Long?, unit: WeightUnit): Long? = grams?.let {
+private fun stepDown(grams: Long, unit: WeightUnit, kgStep: Long, lbStep: Long): Long =
     when (unit) {
-        WeightUnit.KG -> (shownGrams(it) - KG_STEP_GRAMS).coerceAtLeast(0)
+        WeightUnit.KG -> (shownGrams(grams) - kgStep).coerceAtLeast(0)
 
         WeightUnit.LBS -> {
             // Rounded up to a step first, so that a weight between two goes to the lower one.
-            val steps = (shownAmount(it, unit) + LB_STEP_TENTHS - 1) / LB_STEP_TENTHS
-            gramsOfTenths((steps - 1).coerceAtLeast(0) * LB_STEP_TENTHS)
+            val steps = (shownAmount(grams, unit) + lbStep - 1) / lbStep
+            gramsOfTenths((steps - 1).coerceAtLeast(0) * lbStep)
         }
     }
-}
 
 /** The grams of the number shown in kg. */
 private fun shownGrams(grams: Long): Long =
