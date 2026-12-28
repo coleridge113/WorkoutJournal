@@ -192,17 +192,19 @@ internal fun WorkoutExercise.numbers(screen: Screen, appUnit: WeightUnit): PreFi
     )
     val changed = changedNumbers(screen)
     val draft = draft(screen)?.numbers
+    val bar = barOn(screen, appUnit)
+    fun PreFill.held() = copy(weight = weight?.holdingBar(bar, shownUnit(appUnit)))
+    // Held before anything typed goes on, as it is when the text is committed.
     val numbers = PreFill(
         weight = if (PlanField.Weight in changed) draft?.weight else filled.weight,
         reps = if (PlanField.Reps in changed) draft?.reps else filled.reps
-    )
+    ).held()
     // What is in a box being typed counts already, so the log button follows it.
     val typing = screen.typing?.takeIf { it.exerciseId == exerciseId && !outdated(it) }
     val typed = typing?.text?.let {
         numbers.typed(typing.field, it, typing.box, logged = earnedBeforeFirstSet())
     } ?: numbers
-    val bar = barOn(screen, appUnit)
-    return typed.copy(weight = typed.weight?.holdingBar(bar, shownUnit(appUnit)))
+    return typed.held()
 }
 
 /** Last time's weight if it has earned a heavier one, before the first set only. */

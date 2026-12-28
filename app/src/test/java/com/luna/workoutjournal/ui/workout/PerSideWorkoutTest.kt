@@ -153,6 +153,37 @@ class PerSideWorkoutTest {
     }
 
     @Test
+    fun `a mixed weight below the bar is logged as shown while a box is typed in`() = test {
+        // 40 kg in all, 30 of them typed in pounds, so the main part is below the bar.
+        val below = bench(grams = 40_000, lbPartGrams = 30_000)
+        listOf(true to "5", true to "", false to "7").forEach { (inMain, text) ->
+            workouts.writes.clear()
+            val viewModel = opened(below)
+
+            viewModel.type(if (inMain) viewModel.main else viewModel.other, text)
+            val shown = viewModel.shown.weight!!
+            viewModel.log()
+
+            val written = "${shown.grams} lb ${shown.lbPartGrams}"
+            assertEquals("$inMain '$text'", logged(written), workouts.writes)
+        }
+    }
+
+    @Test
+    fun `leaving or finishing with the bar sheet open still saves the bar`() = test {
+        listOf<WorkoutViewModel.() -> Unit>({ leave() }, { finish() }).forEach { close ->
+            exercises.loadings.clear()
+            val viewModel = opened(bench())
+            viewModel.openBar()
+            viewModel.changeBar(15_000)
+
+            viewModel.close()
+
+            assertEquals(listOf(Triple("bench", true, 15_000L)), exercises.loadings)
+        }
+    }
+
+    @Test
     fun `another bar is logged with the same plates`() = test {
         val viewModel = opened(bench())
 

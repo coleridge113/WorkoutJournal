@@ -614,6 +614,7 @@ class WorkoutViewModel(
     /** Finishes or discards, and leaves once that is saved. */
     private fun end(write: suspend () -> Any) {
         if (screen.value.ending || screen.value.left) return
+        closeBar()
         screen.update { it.copy(ending = true, asked = null, saveFailed = false) }
         // The rest timer stops by itself once the workout is no longer open.
         val ended: Deferred<Result<Any>> = queue.submit(write)
@@ -639,6 +640,7 @@ class WorkoutViewModel(
     /** Leaves the workout open, unless nothing was logged. */
     fun leave() {
         if (screen.value.left) return
+        closeBar()
         screen.update { it.copy(left = true) }
         queue.submit { workouts.discardIfEmpty(workoutId) }
     }
