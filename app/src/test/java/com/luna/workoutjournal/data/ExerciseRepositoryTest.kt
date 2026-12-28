@@ -15,7 +15,9 @@ import com.luna.workoutjournal.domain.WeightUnit
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -349,6 +351,25 @@ class ExerciseRepositoryTest {
         assertEquals("Seat 4", seen.receive())
 
         collecting.cancel()
+    }
+
+    @Test
+    fun `units chosen on top of each other land in the order they were made`() = runTest {
+        exercise("a")
+        val units = listOf(WeightUnit.LBS, WeightUnit.KG, null)
+
+        repeat(100) { round ->
+            // Started in turn from one thread, as two quick taps are.
+            coroutineScope {
+                repeat(3) { tap ->
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        repository.setUnit("a", units[(round + tap) % 3])
+                    }
+                }
+            }
+
+            assertEquals(units[(round + 2) % 3], dao.get("a")!!.weightUnit)
+        }
     }
 
     @Test

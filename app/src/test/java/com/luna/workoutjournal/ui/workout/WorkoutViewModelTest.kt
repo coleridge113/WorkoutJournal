@@ -2552,6 +2552,26 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun `text in the other box keeps its unit, after a merge makes it the main one`() = test {
+        // The weight has no parts, so it belongs to the box that was the main one.
+        listOf(
+            Triple(WeightBox(LBS, KG), "45", Weight(20_000)),
+            Triple(WeightBox(KG, LBS), "20", Weight(20_412))
+        ).forEach { (box, text, lifted) ->
+            val bench = exercise("bench", lastTime = listOf(SetValues(1, lifted, 10, 0)))
+            show(bench.copy(unit = box.shown))
+            val viewModel = opened()
+            viewModel.typeIn(box, text)
+
+            show(bench.copy(unit = box.unit))
+            viewModel.log()
+
+            assertEquals(Weight(40_412, 20_412), viewModel.shown.weight)
+        }
+        assertEquals(List(2) { "logSet workout bench 1 40412 lb 20412 10" }, workouts.writes)
+    }
+
+    @Test
     fun `a weight dropped when body weight use changes logs nothing in that tap`() = test {
         listOf(kgBox, lbBox).forEach { box ->
             show(bench)

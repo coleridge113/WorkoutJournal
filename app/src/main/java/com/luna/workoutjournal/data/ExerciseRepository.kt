@@ -13,6 +13,8 @@ import com.luna.workoutjournal.domain.cleanNote
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 interface ExerciseRepository {
     /** The exercises not hidden, in no particular order. */
@@ -70,6 +72,12 @@ class RoomExerciseRepository(
     private val dao = database.exerciseDao()
     private val playlistDao = database.playlistDao()
     private val sync = database.syncDao()
+
+    /**
+     * Room moves a write to another thread before it queues, so two units chosen
+     * close together could land reversed. This is taken first, and is fair.
+     */
+    private val choosingUnit = Mutex()
 
     override val exercises: Flow<List<Exercise>>
         get() = dao.visible().map { entities -> entities.map { it.toExercise() } }
@@ -177,15 +185,17 @@ class RoomExerciseRepository(
     }
 
     override suspend fun setUnit(exerciseId: String, unit: WeightUnit?) {
-        database.withWriteTransaction {
-            requireNotNull(dao.get(exerciseId)) { "No exercise" }
-            sync.markingChange(
-                SyncKind.EXERCISE,
-                exerciseId,
-                now,
-                read = { dao.get(exerciseId)?.weightUnit }
-            ) {
-                dao.setUnit(exerciseId, unit)
+        choosingUnit.withLock {
+            database.withWriteTransaction {
+                requireNotNull(dao.get(exerciseId)) { "No exercise" }
+                sync.markingChange(
+                    SyncKind.EXERCISE,
+                    exerciseId,
+                    now,
+                    read = { dao.get(exerciseId)?.weightUnit }
+                ) {
+                    dao.setUnit(exerciseId, unit)
+                }
             }
         }
     }

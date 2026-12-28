@@ -66,7 +66,7 @@ A set lifted with kg and lb plates together is entered as it was loaded, 20 kg a
 | Plan, for an exercise never logged | One unit, no parts |
 | "Last" column | Total with mark, by that set's own share |
 | Heavier hint and its tap | Decision 16. Shows only while the boxes hold last time's weight, both parts |
-| A step or typed text that reads as last time's earned weight | Gives that exact weight only if both boxes then read the same as it |
+| A step or typed text that reads as last time's earned weight | Typed text that reads as that box's part of it gives the part's exact grams, whatever the other box holds. A step gives the exact weight only if both boxes then read the same as it |
 | A weight changed for the next set, not logged yet | Whole; dropped whole if body weight use changes |
 | A box being typed: another exercise tapped, Log, a step, leaving | Committed to its own part first. If body weight use changed since, the text is dropped and that tap on Log saves nothing |
 | Log, warm-up or not | What the boxes show, whole |
