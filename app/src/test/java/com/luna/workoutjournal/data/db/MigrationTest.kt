@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -57,6 +58,12 @@ private val VERSION_2_ROWS =
         "INSERT INTO workout_exercise VALUES ('extra', 'open', 'row', 1, 4, NULL, NULL, NULL)"
     )
 
+/** What version 3 added room for, on top of [VERSION_2_ROWS]. */
+private val VERSION_3_ROWS =
+    listOf("INSERT INTO sync_item VALUES ('WORKOUT', 'done', 2000, 0, 1)")
+
+private const val NEW_INDEX = "index_logged_set_workoutId_exerciseId_isWarmUp_setNumber"
+
 private fun set(id: String, workout: String, exercise: String, number: Int, loggedAt: Int) =
     "INSERT INTO logged_set (id, workoutId, exerciseId, setNumber, weightGrams, reps, " +
         "bodyWeightGrams, sharePercent, loggedAt) VALUES " +
@@ -101,6 +108,7 @@ class MigrationTest {
         assertEquals(emptyList<SyncItemEntity>(), marks)
         connect(path) {
             assertEquals(before, rows(schema))
+            assertNoWarmUps()
             assertEquals(emptyList<List<String?>>(), query("SELECT * FROM workout_exercise"))
             assertEquals(
                 emptyList<List<String?>>(),
@@ -128,13 +136,76 @@ class MigrationTest {
         database.close()
 
         assertEquals(emptyList<SyncItemEntity>(), marks)
-        connect(path) { assertEquals(before, rows(schema)) }
+        connect(path) {
+            assertEquals(before, rows(schema))
+            assertNoWarmUps()
+        }
     }
+
+    @Test
+    fun `a version 3 database opens with every set a working set`() = runTest {
+        val path = folder.root.resolve("workout.db").path
+        val schema = Schema(3)
+        val before = version3(path, schema)
+
+        val database = open(path)
+        database.workoutDao().sets("done")
+        database.close()
+
+        connect(path) {
+            assertEquals(before, rows(schema))
+            assertNoWarmUps()
+            // Set 1 is taken, so only a warm-up can have that number too.
+            execSQL(insert("warm", warmUp = 1))
+            assertTrue(runCatching { execSQL(insert("again", warmUp = 0)) }.isFailure)
+            assertTrue(runCatching { execSQL(insert("warm again", warmUp = 1)) }.isFailure)
+        }
+    }
+
+    @Test
+    fun `an upgrade that fails halfway leaves the database as it was`() = runTest {
+        val path = folder.root.resolve("workout.db").path
+        val schema = Schema(3)
+        val before = version3(path, schema)
+        // The last statement of the migration can't make an index with a name that is taken.
+        connect(path) { execSQL("CREATE INDEX $NEW_INDEX ON logged_set (reps)") }
+
+        val database = open(path)
+        assertTrue(runCatching { database.workoutDao().sets("done") }.isFailure)
+        database.close()
+
+        connect(path) {
+            assertEquals(listOf(listOf<String?>("3")), query("PRAGMA user_version"))
+            assertEquals(before, rows(schema))
+            execSQL("DROP INDEX $NEW_INDEX")
+        }
+        val again = open(path)
+        val done = again.workoutDao().sets("done")
+        again.close()
+
+        assertEquals(listOf("a", "c", "e"), done.map { it.id })
+    }
+
+    private fun version3(path: String, schema: Schema) = connect(path) {
+        create(schema)
+        (ROWS + VERSION_2_ROWS + VERSION_3_ROWS).forEach { execSQL(it) }
+        rows(schema)
+    }
+
+    private fun insert(id: String, warmUp: Int) =
+        "INSERT INTO logged_set (id, workoutId, exerciseId, setNumber, weightGrams, reps, " +
+            "bodyWeightGrams, sharePercent, loggedAt, sequence, isWarmUp) VALUES " +
+            "('$id', 'done', 'bench', 1, 20000, 10, 70000, 0, 1, 9, $warmUp)"
+
+    private fun SQLiteConnection.assertNoWarmUps() = assertEquals(
+        listOf(listOf<String?>("0")),
+        query("SELECT DISTINCT isWarmUp FROM logged_set")
+    )
 
     private fun open(path: String) = Room
         .databaseBuilder<AppDatabase>(path)
         .setDriver(BundledSQLiteDriver())
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
         .build()
 
     private fun <T> connect(path: String, block: SQLiteConnection.() -> T): T {

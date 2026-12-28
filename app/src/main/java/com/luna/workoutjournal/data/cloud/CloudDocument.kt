@@ -12,7 +12,7 @@ import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.domain.WeightUnit
 
 /** The newest shape of document this app writes and understands. */
-const val DOCUMENT_FORMAT = 1L
+const val DOCUMENT_FORMAT = 2L
 
 /**
  * One item as the cloud holds it. [id] is the item's `sync_item.itemId`. [fields]
@@ -187,7 +187,8 @@ private fun LoggedSetEntity.toFields() = mapOf(
     "bodyWeightGrams" to bodyWeightGrams,
     "sharePercent" to sharePercent.toLong(),
     "loggedAt" to loggedAt,
-    "sequence" to sequence.toLong()
+    "sequence" to sequence.toLong(),
+    "isWarmUp" to isWarmUp
 )
 
 private fun RotationItemEntity.toFields() =

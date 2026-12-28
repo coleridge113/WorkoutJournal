@@ -18,9 +18,8 @@ import java.time.format.DateTimeParseException
  * as optional, because documents already in the cloud don't have it.
  *
  * An older app that edits an item replaces its whole document, so the new field
- * is lost. Raising [DOCUMENT_FORMAT] only stops an older app at its next merge:
- * one already merged still writes over newer documents, as nothing checks the
- * cloud's format before a send.
+ * would be lost. Raising [DOCUMENT_FORMAT] stops it: at its next merge, and for
+ * one already merged, at its send, as the cloud's rules refuse a lower format.
  */
 fun parse(document: CloudDocument): Parsed = try {
     val fields = Fields(document.fields)
@@ -105,7 +104,8 @@ private fun Fields.workout(id: String, changedAt: Long) = CloudItem.Workout(
             bodyWeightGrams = it.long("bodyWeightGrams"),
             sharePercent = it.int("sharePercent"),
             loggedAt = it.long("loggedAt"),
-            sequence = it.int("sequence")
+            sequence = it.int("sequence"),
+            isWarmUp = it.booleanOr("isWarmUp", false)
         )
     },
     changedAt
@@ -173,6 +173,10 @@ private class Fields(private val map: Map<*, *>, private val path: String = "") 
     }
 
     fun boolean(name: String): Boolean = required(name, valueOrNull<Boolean>(name))
+
+    /** For a field added later: absent is [default], and anything but true or false is bad. */
+    fun booleanOr(name: String, default: Boolean): Boolean =
+        if (map.containsKey(name)) boolean(name) else default
 
     fun date(name: String): LocalDate = try {
         LocalDate.parse(string(name))

@@ -442,7 +442,7 @@ class AccountRepositoryTest {
             CloudDocument(
                 SyncKind.PLAYLIST,
                 "new",
-                mapOf("format" to 2L, "changedAt" to 1L, "deleted" to false)
+                mapOf("format" to 3L, "changedAt" to 1L, "deleted" to false)
             )
         )
 
