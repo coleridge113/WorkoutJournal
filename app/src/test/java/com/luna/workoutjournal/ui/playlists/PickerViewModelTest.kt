@@ -460,6 +460,17 @@ class PickerViewModelTest {
     }
 
     @Test
+    fun `the rest is still headed with no others to offer`() = test {
+        val viewModel = openedFor(swapRow, listOf(barbellRow, shrug, curl))
+
+        assertEquals(listOf("Barbell Row", "Back Shrug"), viewModel.names)
+        assertEquals(
+            mapOf("shrug" to PickerHeading.Rest("middle back")),
+            viewModel.state.headings
+        )
+    }
+
+    @Test
     fun `a swap's muscle can be taken off and more added`() = test {
         val viewModel = openedFor(swapRow, rows)
 
