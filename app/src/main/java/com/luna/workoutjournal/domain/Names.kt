@@ -23,7 +23,10 @@ fun checkName(typed: String, taken: List<String>): NameCheck {
     if (name.isEmpty()) return NameCheck.Blank
     if (name.length > NAME_MAX_LENGTH) return NameCheck.TooLong
 
-    val wanted = name.lowercase(Locale.ROOT)
-    val existing = taken.firstOrNull { it.lowercase(Locale.ROOT) == wanted }
+    val wanted = name.nameKey()
+    val existing = taken.firstOrNull { it.nameKey() == wanted }
     return if (existing == null) NameCheck.Ok(name) else NameCheck.Taken(existing)
 }
+
+/** Names alike by this are the same name. */
+internal fun String.nameKey() = trim().lowercase(Locale.ROOT)

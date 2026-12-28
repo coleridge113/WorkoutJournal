@@ -17,10 +17,6 @@ interface SettingsDao {
     @Query("SELECT * FROM settings WHERE id = '$SETTINGS_ID'")
     fun row(): Flow<SettingsEntity?>
 
-    /** Null until a setting is saved. */
-    @Query("SELECT defaultRestSeconds FROM settings WHERE id = '$SETTINGS_ID'")
-    fun defaultRest(): Flow<Int?>
-
     /** Changes the marker only, so it can't undo another settings change. */
     @Transaction
     suspend fun moveMarker(itemId: String?) {
@@ -85,3 +81,6 @@ interface SettingsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(settings: SettingsEntity)
 }
+
+/** What is saved: the defaults until something is. */
+suspend fun SettingsDao.current(): SettingsEntity = get() ?: SettingsEntity()

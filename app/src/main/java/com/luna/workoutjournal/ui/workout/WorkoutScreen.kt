@@ -73,6 +73,7 @@ import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NumberField
+import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepButton
 import com.luna.workoutjournal.ui.components.addedWeightLabel
@@ -517,8 +518,7 @@ private fun Dials(
     val numbers = PreFill(weight, reps)
     val unit = LocalWeightUnit.current
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        // A new box for another unit, so text typed in one is never read in the other.
-        key(unit) {
+        PerUnit(unit) {
             Dial(
                 label = stringResource(
                     if ((exercise.sharePercent ?: 0) > 0) {

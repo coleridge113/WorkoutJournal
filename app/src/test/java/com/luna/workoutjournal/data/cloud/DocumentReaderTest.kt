@@ -234,6 +234,29 @@ class DocumentReaderTest {
     }
 
     @Test
+    fun `each of several keeps its own rows, in order`() = runTest {
+        fill()
+        val push = PlaylistEntity("push", "Push")
+        playlists.insert(push)
+        playlists.insert(PlaylistExerciseEntity("entry-3", "push", "dips", 1, 3))
+        playlists.insert(PlaylistExerciseEntity("entry-4", "push", "mine", 0, 3))
+        workouts.insert(finished.copy(id = "older", playlistId = "push"))
+        workouts.insert(WorkoutExerciseEntity("today-2", "older", "dips", 1, 3))
+        workouts.insert(WorkoutExerciseEntity("today-3", "older", "mine", 0, 3))
+        workouts.insert(
+            LoggedSetEntity("set-2", "older", "dips", 2, 0, 8, 80_000, 100, 150, sequence = 2)
+        )
+        workouts.insert(
+            LoggedSetEntity("set-3", "older", "dips", 1, 0, 8, 80_000, 100, 150, sequence = 1)
+        )
+
+        val all = reader.readAll()
+
+        assertEquals(6, all.size)
+        all.forEach { assertEquals(reader.read(it.kind, it.id), it) }
+    }
+
+    @Test
     fun `a missing item has no document`() = runTest {
         assertNull(reader.read(SyncKind.PLAYLIST, "none"))
         assertNull(reader.read(SyncKind.WORKOUT, "none"))

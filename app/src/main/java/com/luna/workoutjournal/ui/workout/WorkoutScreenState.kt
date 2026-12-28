@@ -29,11 +29,5 @@ internal data class Screen(
     val saveFailed: Boolean = false,
     val asked: WorkoutQuestion? = null,
     val stale: Boolean = false,
-    /** The body weight was asked for by a tap. */
-    val bodyWeightOpen: Boolean = false,
-    /** Given or cancelled once, so it isn't asked again unprompted. */
-    val bodyWeightAnswered: Boolean = false,
-    val bodyWeightSaving: Boolean = false,
-    val bodyWeightFailed: Boolean = false,
     val correction: Correction? = null
 )

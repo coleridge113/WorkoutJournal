@@ -9,13 +9,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -37,6 +33,7 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.domain.longerRest
 import com.luna.workoutjournal.domain.shorterRest
+import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.LoadFailed
 import com.luna.workoutjournal.ui.components.PillSwitch
@@ -88,17 +85,7 @@ fun SettingsScreen(
 private fun Header(onBack: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // The arrow lines up with the edge of the text below.
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier
-                .offset(x = (-12).dp)
-                .size(48.dp)
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_back),
-                contentDescription = stringResource(R.string.back)
-            )
-        }
+        BackButton(onBack, Modifier.offset(x = (-12).dp))
         Text(
             text = stringResource(R.string.settings),
             style = MaterialTheme.typography.displaySmall,

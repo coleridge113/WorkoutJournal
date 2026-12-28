@@ -10,27 +10,36 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
+import com.luna.workoutjournal.ui.components.privacyPolicyOpener
 
+/** Log in or Create account, whichever [AccountUiState.page] says. */
 @Composable
-internal fun LoginScreen(
+internal fun CredentialsScreen(
     state: AccountUiState,
     fields: AccountFields,
     viewModel: AccountViewModel,
     onGoogle: () -> Unit,
     onBack: (() -> Unit)?
 ) {
+    val creating = state.page == AccountPage.CREATE_ACCOUNT
     val idle = state.busy == null
     val submit = { viewModel.submit(fields.typedEmail, fields.typedPassword) }
+    val title = if (creating) R.string.create_account else R.string.log_in
+    val openPolicy = privacyPolicyOpener()
 
     AccountLayout(
-        heading = stringResource(R.string.log_in),
+        heading = stringResource(title),
         onBack = onBack,
         bottomLine = {
             OtherPageLine(
-                question = stringResource(R.string.new_here),
-                link = stringResource(R.string.create_account),
+                question = stringResource(
+                    if (creating) R.string.have_account else R.string.new_here
+                ),
+                link = stringResource(
+                    if (creating) R.string.log_in else R.string.create_account
+                ),
                 enabled = idle,
-                onClick = viewModel::showCreateAccount
+                onClick = if (creating) viewModel::showLogIn else viewModel::showCreateAccount
             )
         }
     ) {
@@ -40,47 +49,64 @@ internal fun LoginScreen(
             enabled = idle,
             focus = fields.emailFocus,
             imeAction = ImeAction.Next,
-            onImeAction = { fields.passwordFocus.requestFocus() }
+            onImeAction = { fields.passwordFocus.requestFocus() },
+            onLogIn = if (creating) viewModel::showLogIn else null
         )
         Spacer(Modifier.height(14.dp))
         PasswordField(
             field = fields.password,
             shown = state.passwordShown,
-            newPassword = false,
+            newPassword = creating,
             error = state.passwordError,
             enabled = idle,
             focus = fields.passwordFocus,
             onToggle = viewModel::togglePassword,
-            onDone = submit
+            onDone = submit,
+            hint = if (creating) stringResource(R.string.password_hint) else null
         )
-        LinkText(
-            label = stringResource(R.string.forgot_password),
-            enabled = idle,
-            onClick = viewModel::openReset,
-            modifier = Modifier
-                .align(Alignment.End)
-                .padding(vertical = 14.dp)
-        )
+        if (creating) {
+            Spacer(Modifier.height(18.dp))
+        } else {
+            LinkText(
+                label = stringResource(R.string.forgot_password),
+                enabled = idle,
+                onClick = viewModel::openReset,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(vertical = 14.dp)
+            )
+        }
         state.formError?.let {
             MistakeLine(stringResource(formMessage(it)), Modifier.padding(bottom = 8.dp))
         }
         MainButton(
             label = stringResource(
                 when (state.busy) {
-                    Busy.SENDING -> R.string.logging_in
+                    Busy.SENDING ->
+                        if (creating) R.string.creating_account else R.string.logging_in
+
                     Busy.GETTING_DATA -> R.string.getting_data
-                    Busy.GOOGLE, null -> R.string.log_in
+
+                    Busy.GOOGLE, null -> title
                 }
             ),
             enabled = idle,
             onClick = submit
         )
+        if (creating) {
+            LinkText(
+                label = stringResource(R.string.privacy_policy),
+                enabled = true,
+                onClick = openPolicy,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+        }
         OtherWays(
             enabled = idle,
             onGoogle = onGoogle,
             // Opened from Settings, the back arrow is the way to stay a guest.
             onGuest = viewModel::continueAsGuest.takeIf { onBack == null },
-            modifier = Modifier.padding(top = 22.dp)
+            modifier = Modifier.padding(top = if (creating) 4.dp else 22.dp)
         )
     }
 }

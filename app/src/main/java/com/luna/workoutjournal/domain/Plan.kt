@@ -10,7 +10,8 @@ private val WEIGHT_GRAMS = 0L..1_000_000L
 
 /**
  * What an exercise in a playlist plans for the first time it is done. A null
- * weight is blank and a null rest is the default one. Change one with the functions here, which keep to the limits.
+ * weight is blank and a null rest is the default one. Change one with the
+ * functions here, which keep to the limits.
  */
 data class Plan(
     val sets: Int = 3,

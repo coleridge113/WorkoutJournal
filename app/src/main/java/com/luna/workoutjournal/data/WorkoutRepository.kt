@@ -6,16 +6,16 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
-import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
+import com.luna.workoutjournal.data.db.current
+import com.luna.workoutjournal.data.db.getVisible
 import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.Rating
-import com.luna.workoutjournal.domain.RotationItem
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.WorkoutDetail
@@ -178,8 +178,7 @@ class RoomWorkoutRepository(
 
     /** What a workout of this playlist would hold: nothing once it is deleted. */
     private suspend fun startable(playlistId: String): List<PlaylistExerciseEntity> {
-        val playlist = database.playlistDao().get(playlistId)
-        if (playlist == null || playlist.hiddenAt != null) return emptyList()
+        if (database.playlistDao().getVisible(playlistId) == null) return emptyList()
         return database.playlistDao().exercises(playlistId)
     }
 
@@ -222,7 +221,7 @@ class RoomWorkoutRepository(
     /** Only inside a transaction. */
     private suspend fun detail(workoutId: String): WorkoutDetail? {
         val workout = openWorkoutWith(workoutId) ?: return null
-        val saved = settings.get() ?: SettingsEntity()
+        val saved = settings.current()
         val logged = workouts.sets(workoutId)
         val sets = logged.groupBy { it.exerciseId }
         val exercises =
@@ -311,7 +310,7 @@ class RoomWorkoutRepository(
             workouts.exercises(workoutId).map { ListEntry(it.exerciseId, it.position) },
             exerciseIds,
             shares,
-            { mark(SyncKind.EXERCISE, it) }
+            { sync.markNow(SyncKind.EXERCISE, it, now) }
         ) { added, start ->
             val plan = Plan()
             added.forEachIndexed { index, exerciseId ->
@@ -346,7 +345,7 @@ class RoomWorkoutRepository(
         // The shares are asked last, so that a refused swap saves none.
         if (split.given == 0 ||
             !database.exerciseDao().saveAnsweredShares(listOf(newId), shares) {
-                mark(SyncKind.EXERCISE, it)
+                sync.markNow(SyncKind.EXERCISE, it, now)
             }
         ) {
             return@withWriteTransaction false
@@ -389,10 +388,15 @@ class RoomWorkoutRepository(
     override suspend fun setBodyWeight(grams: Long) {
         require(grams in BODY_WEIGHT_GRAMS) { "A body weight is 20 to 300 kg" }
         database.withWriteTransaction {
-            val before = settings.get()?.bodyWeightGrams
-            settings.updateBodyWeight(grams)
-            workouts.setOpenBodyWeight(grams)
-            if (before != grams) mark(SyncKind.SETTINGS, SETTINGS_SYNC_ID)
+            sync.markingChange(
+                SyncKind.SETTINGS,
+                SETTINGS_SYNC_ID,
+                now,
+                read = { settings.get()?.bodyWeightGrams }
+            ) {
+                settings.updateBodyWeight(grams)
+                workouts.setOpenBodyWeight(grams)
+            }
         }
     }
 
@@ -432,24 +436,18 @@ class RoomWorkoutRepository(
                 level = rating.level
             )
         )
-        mark(SyncKind.WORKOUT, workout.id)
+        sync.markNow(SyncKind.WORKOUT, workout.id, now)
         moveRotationOn(workout.playlistId)
         return FinishResult.Finished(volume, rating)
     }
 
     private suspend fun moveRotationOn(finishedPlaylistId: String) {
-        val items = database.rotationDao().items().map { RotationItem(it.id, it.playlistId) }
-        val nextId = settings.get()?.nextRotationItemId
-        val movedTo = nextAfterFinish(items, nextId, finishedPlaylistId)
-        if (movedTo != nextId) {
-            settings.moveMarker(movedTo)
-            mark(SyncKind.SETTINGS, SETTINGS_SYNC_ID)
-        }
+        val moved =
+            database.moveNext({ items, next ->
+                nextAfterFinish(items, next, finishedPlaylistId)
+            })
+        if (moved) sync.markNow(SyncKind.SETTINGS, SETTINGS_SYNC_ID, now)
     }
-
-    /** Only inside a write transaction. */
-    private suspend fun mark(kind: SyncKind, itemId: String) =
-        sync.mark(kind, itemId, now().toEpochMilli())
 
     private suspend fun openWorkoutWith(workoutId: String) =
         workouts.get(workoutId)?.takeIf { it.finishedAt == null }

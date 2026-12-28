@@ -4,8 +4,6 @@ import com.luna.workoutjournal.data.cloud.Account
 import com.luna.workoutjournal.data.cloud.AccountError
 import com.luna.workoutjournal.data.cloud.AccountException
 import com.luna.workoutjournal.data.cloud.CloudDocument
-import com.luna.workoutjournal.data.cloud.CloudItem
-import com.luna.workoutjournal.data.cloud.CloudStore
 import com.luna.workoutjournal.data.cloud.CloudUnreachableException
 import com.luna.workoutjournal.data.cloud.DocumentReader
 import com.luna.workoutjournal.data.cloud.FakeAccountService
@@ -14,14 +12,12 @@ import com.luna.workoutjournal.data.cloud.FakeSyncMemory
 import com.luna.workoutjournal.data.cloud.Proof
 import com.luna.workoutjournal.data.cloud.SyncMerger
 import com.luna.workoutjournal.data.cloud.Uploader
-import com.luna.workoutjournal.data.cloud.toDocument
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.data.db.testDatabase
-import com.luna.workoutjournal.domain.HeatLevel
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
@@ -60,91 +56,34 @@ class AccountRepositoryTest {
         add("ben")
     }
 
-    /** What was asked of the cloud, in order. */
-    private val calls = mutableListOf<String>()
-
-    /** Run before the server answers a read or a delete. */
-    private var onRead: suspend (String) -> Unit = {}
-    private var onDelete: suspend (String) -> Unit = {}
-
-    private val store =
-        object : CloudStore by cloud {
-            override fun send(uid: String, document: CloudDocument, onResult: (Boolean) -> Unit) {
-                calls += "send $uid"
-                cloud.send(uid, document, onResult)
-            }
-
-            override suspend fun readAll(uid: String): List<CloudDocument> {
-                calls += "read $uid"
-                onRead(uid)
-                return cloud.readAll(uid)
-            }
-
-            override suspend fun deleteAll(uid: String) {
-                calls += "delete $uid"
-                onDelete(uid)
-                cloud.deleteAll(uid)
-            }
-        }
+    private val calls = cloud.calls
+    private var onRead by cloud::onRead
+    private var onDelete by cloud::onDelete
 
     private val scopes = mutableListOf<CoroutineScope>()
 
-    private var restStops = 0
-
-    @Test
-    fun `a merge that ends the open workout stops its rest`() = test {
-        openWorkout()
-        val ended = WorkoutEntity(
-            "open",
-            "pull",
-            LocalDate.of(2026, 12, 1),
-            startedAt = 1,
-            finishedAt = 2,
-            volumeGrams = 0,
-            level = HeatLevel.ONE
-        )
-        cloud.put("ana", CloudItem.Workout(ended, emptyList(), emptyList(), 100).toDocument())
-
-        signIn()
-
-        assertEquals(1, restStops)
-    }
-
-    @Test
-    fun `a merge leaves the rest of a workout still open`() = test {
-        openWorkout()
-
-        signIn()
-
-        assertEquals(0, restStops)
-    }
-
-    private suspend fun openWorkout() {
-        playlists.insert(PlaylistEntity("pull", "pull"))
-        database.workoutDao().insert(
-            WorkoutEntity("open", "pull", LocalDate.of(2026, 12, 1), startedAt = 1)
-        )
-    }
+    /** The time the repository goes by, moved only by a test. */
+    private var elapsed = 0L
 
     /** One run of the app: what is saved outlives it. */
     private inner class App {
         val scope = CoroutineScope(SupervisorJob() + dispatcher).also(scopes::add)
         val merger =
-            SyncMerger(database, reader, seeder, store, service, memory) {
+            SyncMerger(database, reader, seeder, cloud, service, memory, work = dispatcher) {
                 Instant.ofEpochMilli(10_000)
             }
-        val uploader = Uploader(sync, reader, store, service, memory, scope)
+        val uploader = Uploader(sync, reader, cloud, service, memory, scope)
         val accounts =
             AccountRepository(
                 service,
                 database,
                 reader,
-                store,
+                cloud,
                 merger,
                 uploader,
                 memory,
                 scope,
-                stopRest = { restStops++ }
+                elapsed = { elapsed }
             )
 
         init {
@@ -441,14 +380,46 @@ class AccountRepositoryTest {
     }
 
     @Test
-    fun `a merge that failed runs again when the app returns to view`() = test {
+    fun `a merge that failed runs again only after a wait`() = test {
         cloud.failure = IllegalStateException("Permission denied")
         signIn()
         assertEquals(SyncStatus.CouldntSync, status())
         cloud.failure = null
+        calls.clear()
+
+        elapsed += RETRY_FAILED_AFTER_MILLIS - 1
+        accounts.resume().join()
+        settle()
+
+        assertEquals(emptyList<String>(), calls)
+        assertEquals(SyncStatus.CouldntSync, status())
+
+        elapsed += 1
+        accounts.resume().join()
+        settle()
+
+        assertEquals("ana", memory.mergedAccount)
+    }
+
+    @Test
+    fun `a merge that found no server runs again at once`() = test {
+        cloud.failure = CloudUnreachableException()
+        signIn()
+        cloud.failure = null
 
         accounts.resume().join()
         settle()
+
+        assertEquals("ana", memory.mergedAccount)
+    }
+
+    @Test
+    fun `a failed merge doesn't make a new sign in wait`() = test {
+        cloud.failure = IllegalStateException("Permission denied")
+        signIn()
+        cloud.failure = null
+
+        signIn()
 
         assertEquals("ana", memory.mergedAccount)
     }
@@ -479,6 +450,14 @@ class AccountRepositoryTest {
 
         assertEquals(SyncStatus.NeedsUpdate, status())
         assertNull(memory.mergedAccount)
+        calls.clear()
+
+        elapsed += RETRY_FAILED_AFTER_MILLIS
+        accounts.resume().join()
+        settle()
+
+        assertEquals(emptyList<String>(), calls)
+        assertEquals(SyncStatus.NeedsUpdate, status())
     }
 
     @Test
@@ -560,22 +539,6 @@ class AccountRepositoryTest {
         settle()
 
         assertEquals("ben", service.current()?.uid)
-    }
-
-    @Test
-    fun `a workout started while the merge ran keeps its rest`() = test {
-        openWorkout()
-        onRead = {
-            val workouts = database.workoutDao()
-            workouts.delete(checkNotNull(workouts.open()))
-            workouts.insert(
-                WorkoutEntity("next", "pull", LocalDate.of(2026, 12, 2), startedAt = 3)
-            )
-        }
-
-        signIn()
-
-        assertEquals(0, restStops)
     }
 
     @Test

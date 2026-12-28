@@ -6,11 +6,15 @@ import com.luna.workoutjournal.data.db.SyncKind
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+
+/** The rest after a pass, in which every request for another becomes one. */
+private const val PASS_GAP_MILLIS = 500L
 
 /** Who is signed in. */
 fun interface SignedInAccount {
@@ -53,7 +57,11 @@ class Uploader(
     /** Call once. From then on every change is sent as it is saved. */
     fun start() {
         scope.launch {
-            for (request in wanted) sendPending()
+            for (request in wanted) {
+                sendPending()
+                // Each confirmation writes to the table, and so asks for a pass.
+                delay(PASS_GAP_MILLIS)
+            }
         }
         scope.launch {
             // Every write to the table, not only one that changes the count: an item

@@ -47,14 +47,15 @@ import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.comparison
+import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.Confirmation
 import com.luna.workoutjournal.ui.components.LoadFailed
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.usualText
 import com.luna.workoutjournal.ui.components.volumeWithUnit
-import com.luna.workoutjournal.ui.components.weekdayAndDate
-import com.luna.workoutjournal.ui.components.weekdayDateAndYear
+import com.luna.workoutjournal.ui.components.withNewBest
+import com.luna.workoutjournal.ui.components.workoutDate
 import com.luna.workoutjournal.ui.theme.heatColor
 import com.luna.workoutjournal.ui.workout.SetPanel
 import com.luna.workoutjournal.ui.workout.setText
@@ -82,8 +83,15 @@ fun PastWorkoutScreen(
 
     // The failure is said near the top, which may be scrolled away.
     val scroll = rememberScrollState()
+    // Saved, so that turning the phone doesn't scroll there again.
+    var scrolledToFailure by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.saveFailed) {
-        if (state.saveFailed) scroll.animateScrollTo(0)
+        if (!state.saveFailed) {
+            scrolledToFailure = false
+        } else if (!scrolledToFailure) {
+            scrolledToFailure = true
+            scroll.animateScrollTo(0)
+        }
     }
 
     Column(
@@ -96,17 +104,7 @@ fun PastWorkoutScreen(
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             // The arrow and the dots line up with the edges of the text below.
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier
-                    .offset(x = (-12).dp)
-                    .size(48.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_back),
-                    contentDescription = stringResource(R.string.back)
-                )
-            }
+            BackButton(onBack, Modifier.offset(x = (-12).dp))
             // Nothing unseen is offered for deleting.
             if (workout != null) WorkoutMenu(onDelete = viewModel::askDelete)
         }
@@ -194,15 +192,9 @@ private fun WorkoutMenu(onDelete: () -> Unit) {
 /** The playlist, the date, and the total as it compares with the usual saved with it. */
 @Composable
 private fun Summary(workout: DayWorkout, today: LocalDate) {
-    val date =
-        (if (workout.date.year == today.year) weekdayAndDate else weekdayDateAndYear)
-            .format(workout.date)
+    val date = workoutDate(workout.date, today)
     val compared = usualText(workout.comparison)?.let {
-        if (workout.level == HeatLevel.NEW_BEST) {
-            stringResource(R.string.day_new_best, it)
-        } else {
-            it
-        }
+        withNewBest(it, workout.level == HeatLevel.NEW_BEST)
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

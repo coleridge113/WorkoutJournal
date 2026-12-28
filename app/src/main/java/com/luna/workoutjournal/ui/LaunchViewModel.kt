@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -27,8 +28,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** How long the splash can be held for the saved data, counted from the launch. */
 private const val LIMIT_MILLIS = SPLASH_MINIMUM_MILLIS + 2_000
 
-/** How long after a failed read of the unit it is read again. */
+/** How long after a failed read of the unit it is read again, doubling each time. */
 private const val RETRY_MILLIS = 1_000L
+
+/** How many failed reads in a row are tried again. */
+private const val RETRIES = 5
 
 sealed interface LaunchUiState {
     data object Loading : LaunchUiState
@@ -44,6 +48,10 @@ sealed interface LaunchUiState {
         val askSignIn: Boolean = false
     ) : LaunchUiState
 }
+
+/** The unit to show: [lastUnit] until one has been read. */
+fun LaunchUiState.unitOr(lastUnit: WeightUnit): WeightUnit =
+    (this as? LaunchUiState.Ready)?.unit ?: lastUnit
 
 /** An answer from reading the unit; a null one is a read that failed. */
 private data class UnitRead(val unit: WeightUnit?)
@@ -73,16 +81,23 @@ class LaunchViewModel(
         val homeRead = viewModelScope.async { home.data.first { it.settled } }
         // Followed for as long as the app is open. Null until the read answers or fails.
         var readOnce = false
+        var failures = 0
         val unit: StateFlow<UnitRead?> =
             settings.settings
                 .map { UnitRead(it.unit) }
-                .onEach { readOnce = true }
+                .onEach {
+                    readOnce = true
+                    failures = 0
+                }
                 // A failed read is tried again, keeping the unit last read.
                 .retryWhen { _, _ ->
                     if (!readOnce) emit(UnitRead(null))
-                    delay(RETRY_MILLIS)
+                    if (failures == RETRIES) return@retryWhen false
+                    delay(RETRY_MILLIS shl failures++)
                     true
                 }
+                // Given up until the next launch.
+                .catch {}
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
         viewModelScope.launch {
             var id: String? = null

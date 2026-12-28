@@ -46,7 +46,7 @@ All under `users/{uid}/`. Every document has `format` (1), `changedAt` and `dele
 2. In one transaction, reread the phone's data and merge. Any failure changes nothing.
 3. Save the account as merged, then upload.
 
-The merged account is saved in preferences, outside the backup, so a restored phone merges again. Until the merge succeeds nothing uploads, and it is tried again at each start or return to view.
+The merged account is saved in preferences, outside the backup, so a restored phone merges again. Until the merge succeeds nothing uploads. A failed merge is retried at a return to view only after 10 minutes, "needs update" is not retried until restart or account change, and offline retries at once.
 
 - On one side only: kept, and uploaded if it was the phone's. A phone item never marked before counts as older than any cloud one.
 - On both sides: the newer `changedAt` wins, whole. For workouts, a deletion always wins.

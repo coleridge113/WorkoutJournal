@@ -5,6 +5,7 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.SyncKind
+import com.luna.workoutjournal.data.db.current
 import com.luna.workoutjournal.domain.REST_SECONDS
 import com.luna.workoutjournal.domain.WeightUnit
 import java.time.Instant
@@ -60,13 +61,14 @@ class RoomSettingsRepository(private val database: AppDatabase, private val now:
     /** Saves a change and, if it changed anything, its upload mark. */
     private suspend fun edit(change: suspend () -> Unit) {
         database.withWriteTransaction {
-            // With no row yet, what is saved is the defaults.
-            val before = dao.get() ?: SettingsEntity()
-            change()
-            if (dao.get() != before) {
-                database.syncDao()
-                    .mark(SyncKind.SETTINGS, SETTINGS_SYNC_ID, now().toEpochMilli())
-            }
+            database.syncDao().markingChange(
+                SyncKind.SETTINGS,
+                SETTINGS_SYNC_ID,
+                now,
+                // With no row yet, what is saved is the defaults.
+                read = { dao.current() },
+                edit = change
+            )
         }
     }
 }

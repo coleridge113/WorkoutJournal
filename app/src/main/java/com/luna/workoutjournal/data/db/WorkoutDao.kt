@@ -117,6 +117,22 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout WHERE finishedAt IS NOT NULL")
     suspend fun finished(): List<WorkoutEntity>
 
+    /** The lists of every finished workout, each in its own order. */
+    @Query(
+        "SELECT workout_exercise.* FROM workout_exercise " +
+            "JOIN workout ON workout.id = workout_exercise.workoutId " +
+            "WHERE workout.finishedAt IS NOT NULL ORDER BY workout_exercise.position"
+    )
+    suspend fun finishedExercises(): List<WorkoutExerciseEntity>
+
+    /** The sets of every finished workout, each workout's in the order logged. */
+    @Query(
+        "SELECT logged_set.* FROM logged_set " +
+            "JOIN workout ON workout.id = logged_set.workoutId " +
+            "WHERE workout.finishedAt IS NOT NULL ORDER BY logged_set.sequence"
+    )
+    suspend fun finishedSets(): List<LoggedSetEntity>
+
     /** The last activity is the last set's time, by the order logged, or the start. */
     @Query(
         "SELECT workout.id, playlist.name AS playlistName, workout.date, " +
@@ -166,7 +182,7 @@ interface WorkoutDao {
             "WHERE workout.finishedAt IS NOT NULL " +
             "ORDER BY workout.startedAt DESC, workout.id DESC"
     )
-    fun finishedByPlaylist(): Flow<List<PlaylistWorkoutRow>>
+    fun finishedNewestFirst(): Flow<List<PlaylistWorkoutRow>>
 
     /** The sets of each exercise's last five finished workouts, in no set order. */
     @Query(

@@ -7,10 +7,12 @@ import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.PastWorkout
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.WeightUnit
-import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.ui.playlists.PlanField
 import com.luna.workoutjournal.ui.workout.Correction
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
+import com.luna.workoutjournal.ui.workout.nextNumber
+import com.luna.workoutjournal.ui.workout.setCount
+import com.luna.workoutjournal.ui.workout.toCorrection
 import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -121,17 +123,7 @@ class PastWorkoutViewModel(
         if (writing) return
         saved?.exercises?.forEach { exercise ->
             val set = exercise.sets.firstOrNull { it.id == setId } ?: return@forEach
-            open(
-                exercise,
-                Correction(
-                    set.id,
-                    set.setNumber,
-                    set.sharePercent,
-                    set.weightGrams,
-                    set.reps,
-                    loggedWeightGrams = set.weightGrams
-                )
-            )
+            open(exercise, set.toCorrection())
         }
     }
 
@@ -146,7 +138,7 @@ class PastWorkoutViewModel(
             exercise,
             Correction(
                 setId = null,
-                setNumber = exercise.nextNumber(),
+                setNumber = exercise.sets.nextNumber(),
                 sharePercent = basis.sharePercent,
                 weightGrams = weight,
                 reps = previous?.reps ?: exercise.plan.reps,
@@ -209,7 +201,7 @@ class PastWorkoutViewModel(
             } else {
                 // Refused for its number: the next try takes the one that is free now.
                 val number =
-                    if (taken == false) exercise(panel.exerciseId)?.nextNumber() else null
+                    if (taken == false) exercise(panel.exerciseId)?.sets?.nextNumber() else null
                 edit {
                     it.copy(setNumber = number ?: it.setNumber, saving = false, failed = true)
                 }
@@ -271,7 +263,7 @@ class PastWorkoutViewModel(
         if (question !is PastQuestion.DeleteWorkout && question != PastQuestion.OnlySet) return
         closeQuestion()
         screen.update { it.copy(saveFailed = false) }
-        edit { it.copy(saving = true) }
+        edit { it.copy(saving = true, failed = false) }
         write({ past.delete(workoutId) }) { result ->
             screen.update { it.copy(panel = null, saveFailed = result.isFailure) }
         }
@@ -320,7 +312,5 @@ class PastWorkoutViewModel(
 
     private fun exercise(id: String) = saved?.exercises?.firstOrNull { it.exerciseId == id }
 
-    private fun setCount() = saved?.exercises?.sumOf { it.sets.size } ?: 0
-
-    private fun PastExercise.nextNumber() = nextSetNumber(sets.map { it.setNumber })
+    private fun setCount(): Int = saved?.exercises.orEmpty().map { it.sets }.setCount()
 }

@@ -1,12 +1,15 @@
 package com.luna.workoutjournal.ui.playlists
 
 import androidx.lifecycle.ViewModelStore
+import com.luna.workoutjournal.data.AppSettings
 import com.luna.workoutjournal.data.FakeExerciseRepository
 import com.luna.workoutjournal.data.FakePlaylistRepository
 import com.luna.workoutjournal.data.FakeResultRepository
+import com.luna.workoutjournal.data.FakeSettingsRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
+import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.StartResult
@@ -40,6 +43,8 @@ import org.junit.Test
 class PlaylistViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val playlists = FakePlaylistRepository()
+    private val defaults = AppSettings(KG, DEFAULT_REST_SECONDS, null)
+    private val settings = FakeSettingsRepository().apply { saved.tryEmit(defaults) }
     private val exercises = FakeExerciseRepository()
     private val appScope = CoroutineScope(dispatcher)
     private val saver = PlanSaver(playlists, appScope)
@@ -62,6 +67,7 @@ class PlaylistViewModelTest {
     private fun viewModel() = PlaylistViewModel(
         "pull",
         playlists,
+        settings,
         exercises,
         saver,
         appScope,
@@ -161,7 +167,7 @@ class PlaylistViewModelTest {
 
     @Test
     fun `rest steps from the saved default`() = test {
-        playlists.defaultRestSeconds.value = 120
+        settings.saved.tryEmit(defaults.copy(defaultRestSeconds = 120))
         val viewModel = opened()
         viewModel.openPanel("face-pull")
 

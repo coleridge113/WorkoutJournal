@@ -11,6 +11,7 @@ import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.StarterPlaylists
 import com.luna.workoutjournal.domain.searchExercises
 import com.luna.workoutjournal.ui.navigation.PickerTarget
+import com.luna.workoutjournal.ui.save
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,7 +41,10 @@ data class OwnForm(
     val sharePercent: Int? = null,
     val problem: NameCheck? = null,
     val failed: Boolean = false
-)
+) {
+    /** Body weight is used, but not yet how much of it. */
+    val askingShare: Boolean get() = usesBodyWeight == true && sharePercent == null
+}
 
 data class PickerUiState(
     val loading: Boolean = true,
@@ -48,19 +52,22 @@ data class PickerUiState(
     val muscles: List<String> = emptyList(),
     val muscle: String? = null,
     val listEmpty: Boolean = false,
-    val canCreate: Boolean = false,
     val loadFailed: Boolean = false,
     val added: Set<String> = emptySet(),
     val ticked: List<String> = emptyList(),
     val askingShareFor: String? = null,
     val own: OwnForm? = null,
-    val askingOwnShare: Boolean = false,
     val saving: Boolean = false,
     val saveFailed: Boolean = false,
     val goBack: Boolean = false,
     /** What [results] were searched for, which can be behind what is typed. */
     val searched: Search = Search()
-)
+) {
+    /** With no list, a built-in exercise's name would look free. */
+    val canCreate: Boolean get() = !loading && !listEmpty
+
+    val askingOwnShare: Boolean get() = own?.askingShare == true
+}
 
 data class Search(val query: String = "", val muscle: String? = null)
 
@@ -80,7 +87,6 @@ private data class Picking(
     val shares: Map<String, Int> = emptyMap(),
     val askingShareFor: String? = null,
     val own: OwnForm? = null,
-    val askingOwnShare: Boolean = false,
     val saving: Boolean = false,
     val saveFailed: Boolean = false,
     val loadingList: Boolean = false,
@@ -152,14 +158,11 @@ class PickerViewModel(
         muscles = found.muscles,
         muscle = picking.search.muscle,
         listEmpty = found.all.isEmpty(),
-        // With no list, a built-in exercise's name would look free.
-        canCreate = found.all.isNotEmpty(),
         loadFailed = picking.loadFailed,
         added = added,
         ticked = picking.ticked,
         askingShareFor = picking.askingShareFor,
         own = picking.own,
-        askingOwnShare = picking.askingOwnShare,
         saving = picking.saving,
         saveFailed = picking.saveFailed,
         goBack = picking.added && !picking.wentBack,
@@ -202,10 +205,8 @@ class PickerViewModel(
         picking.update { state ->
             val id = state.askingShareFor
             when {
-                state.askingOwnShare -> state.copy(
-                    own = state.own?.copy(sharePercent = percent),
-                    askingOwnShare = false
-                )
+                state.own?.askingShare == true ->
+                    state.copy(own = state.own.copy(sharePercent = percent))
 
                 id != null -> state.copy(
                     shares = state.shares + (id to percent),
@@ -219,8 +220,8 @@ class PickerViewModel(
 
     fun cancelShare() {
         picking.update {
-            if (it.askingOwnShare) {
-                it.copy(own = it.own?.copy(usesBodyWeight = null), askingOwnShare = false)
+            if (it.own?.askingShare == true) {
+                it.copy(own = it.own.copy(usesBodyWeight = null))
             } else {
                 it.copy(askingShareFor = null)
             }
@@ -297,7 +298,6 @@ class PickerViewModel(
 
     fun ownUsesBodyWeight(uses: Boolean) {
         changeOwn { it.copy(usesBodyWeight = uses, sharePercent = if (uses) null else 0) }
-        picking.update { it.copy(askingOwnShare = uses && it.own != null) }
     }
 
     private fun changeOwn(change: (OwnForm) -> OwnForm) {
@@ -305,7 +305,7 @@ class PickerViewModel(
     }
 
     fun closeOwn() {
-        picking.update { it.copy(own = null, askingOwnShare = false) }
+        picking.update { it.copy(own = null) }
     }
 
     fun saveOwn(name: String) {

@@ -129,6 +129,18 @@ class PlaylistsViewModelTest {
     }
 
     @Test
+    fun `an empty rotation still shows the playlists`() = test {
+        val (viewModel, _) = watched()
+
+        repository.show("Push day")
+        repository.showRotation()
+
+        val content = viewModel.state.content as PlaylistsContent.Playlists
+        assertEquals(listOf("Push day"), viewModel.names)
+        assertTrue(content.rotation.isEmpty())
+    }
+
+    @Test
     fun `none after the last playlist is deleted`() = test {
         val (viewModel, _) = watched()
         repository.show("Push day")

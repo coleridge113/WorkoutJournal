@@ -7,6 +7,7 @@ import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
 import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
@@ -77,13 +78,6 @@ class PlaylistRepositoryTest {
         repository.playlist(playlistId).first()!!.exercises
 
     private suspend fun order(playlistId: String) = entries(playlistId).map { it.exerciseId }
-
-    private suspend fun failWhen(event: String, condition: String) = database.useWriterConnection {
-        it.usePrepared(
-            "CREATE TRIGGER fail BEFORE $event WHEN $condition " +
-                "BEGIN SELECT RAISE(ABORT, 'no'); END"
-        ) { statement -> statement.step() }
-    }
 
     @Test
     fun `a new playlist is empty, listed and in the rotation`() = runTest {
@@ -246,7 +240,7 @@ class PlaylistRepositoryTest {
     fun `a delete that fails partway changes nothing`() = runTest {
         val arms = create("Arms")
         create("Back")
-        failWhen("UPDATE ON settings", "1")
+        database.failWhen("UPDATE ON settings")
 
         val failure = runCatching { repository.delete(arms) }.exceptionOrNull()
 
@@ -321,7 +315,10 @@ class PlaylistRepositoryTest {
 
     @Test
     fun `starters that fail partway leave nothing`() = runTest {
-        failWhen("INSERT ON playlist_exercise", "(SELECT COUNT(*) FROM playlist_exercise) = 7")
+        database.failWhen(
+            "INSERT ON playlist_exercise",
+            "(SELECT COUNT(*) FROM playlist_exercise) = 7"
+        )
 
         val failure = runCatching { repository.createStarters(filled = true) }.exceptionOrNull()
 
@@ -393,7 +390,7 @@ class PlaylistRepositoryTest {
     @Test
     fun `a reorder that fails partway changes nothing`() = runTest {
         val id = filled()
-        failWhen("UPDATE ON playlist_exercise", "NEW.exerciseId = 'b'")
+        database.failWhen("UPDATE ON playlist_exercise", "NEW.exerciseId = 'b'")
 
         val failure = runCatching { repository.reorder(id, listOf("c", "a", "b")) }
             .exceptionOrNull()
@@ -496,7 +493,7 @@ class PlaylistRepositoryTest {
     fun `a delete that fails keeps the empty workout too`() = runTest {
         val id = filled()
         openWorkout(id, sets = 0)
-        failWhen("UPDATE ON settings", "1")
+        database.failWhen("UPDATE ON settings")
 
         val failure = runCatching { repository.delete(id) }.exceptionOrNull()
 
@@ -530,13 +527,14 @@ class PlaylistRepositoryTest {
     }
 
     @Test
-    fun `adding after a removal in the middle still goes last`() = runTest {
+    fun `adding after removals still goes last`() = runTest {
         val (push) = three()
-        repository.removeFromRotation(places()[1])
+        // Two, so that the count of places falls behind the last position.
+        places().take(2).forEach { repository.removeFromRotation(it) }
 
         repository.addToRotation(push)
 
-        assertEquals(listOf("Push*", "Legs", "Push"), rotation())
+        assertEquals(listOf("Legs*", "Push"), rotation())
     }
 
     @Test
@@ -681,7 +679,7 @@ class PlaylistRepositoryTest {
     @Test
     fun `a remove that fails partway changes nothing`() = runTest {
         three()
-        failWhen("UPDATE ON settings", "1")
+        database.failWhen("UPDATE ON settings")
 
         val failure = runCatching { repository.removeFromRotation(places()[0]) }
             .exceptionOrNull()

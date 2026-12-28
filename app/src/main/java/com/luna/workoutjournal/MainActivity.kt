@@ -30,6 +30,7 @@ import com.luna.workoutjournal.ui.account.SwitchQuestion
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.splash.SplashHost
 import com.luna.workoutjournal.ui.theme.WorkoutJournalTheme
+import com.luna.workoutjournal.ui.unitOr
 import org.koin.android.ext.android.inject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -69,7 +70,7 @@ class MainActivity : ComponentActivity() {
                     val ready = state as? LaunchUiState.Ready
                     // Kept for an app Android restores, which is built before the read ends.
                     var lastUnit by rememberSaveable { mutableStateOf(WeightUnit.KG) }
-                    val unit = ready?.unit ?: lastUnit
+                    val unit = state.unitOr(lastUnit)
                     SideEffect { lastUnit = unit }
                     // Kept too, so a restored Log in doesn't flash the app first.
                     var lastAsk by rememberSaveable { mutableStateOf(false) }

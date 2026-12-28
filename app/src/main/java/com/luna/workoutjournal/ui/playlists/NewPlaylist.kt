@@ -2,7 +2,7 @@ package com.luna.workoutjournal.ui.playlists
 
 import com.luna.workoutjournal.data.CreateResult
 import com.luna.workoutjournal.data.PlaylistRepository
-import kotlin.coroutines.cancellation.CancellationException
+import com.luna.workoutjournal.ui.attempt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,25 +40,16 @@ class NewPlaylist(private val repository: PlaylistRepository, private val scope:
         current.update { if (it.saving) it else it.copy(nameForm = null) }
     }
 
-    fun create(name: String) {
-        if (current.value.saving) return
-        current.update { it.copy(saving = true, nameForm = NameForm(name)) }
-        scope.launch {
-            try {
-                when (val result = repository.create(name)) {
-                    is CreateResult.Created ->
-                        current.update { it.copy(nameForm = null, openPlaylistId = result.id) }
+    fun create(name: String) = write(
+        starting = { it.copy(nameForm = NameForm(name)) },
+        failed = { it.copy(nameForm = NameForm(name, failed = true)) }
+    ) {
+        when (val result = repository.create(name)) {
+            is CreateResult.Created ->
+                current.update { it.copy(nameForm = null, openPlaylistId = result.id) }
 
-                    is CreateResult.Refused ->
-                        current.update { it.copy(nameForm = NameForm(name, result.problem)) }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                current.update { it.copy(nameForm = NameForm(name, failed = true)) }
-            } finally {
-                current.update { it.copy(saving = false) }
-            }
+            is CreateResult.Refused ->
+                current.update { it.copy(nameForm = NameForm(name, result.problem)) }
         }
     }
 
@@ -76,25 +67,33 @@ class NewPlaylist(private val repository: PlaylistRepository, private val scope:
         current.update { it.copy(askingAboutStarters = false) }
     }
 
-    fun createStarters(filled: Boolean) {
-        if (current.value.saving) return
-        current.update { it.copy(saving = true, askingAboutStarters = false) }
-        scope.launch {
-            try {
-                if (repository.createStarters(filled)) {
-                    current.update { it.copy(showPlaylistsTab = true) }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                current.update { it.copy(startersFailed = true) }
-            } finally {
-                current.update { it.copy(saving = false) }
-            }
+    fun createStarters(filled: Boolean) = write(
+        starting = { it.copy(askingAboutStarters = false) },
+        failed = { it.copy(startersFailed = true) }
+    ) {
+        if (repository.createStarters(filled)) {
+            current.update { it.copy(showPlaylistsTab = true) }
         }
     }
 
     fun playlistsTabShown() {
         current.update { it.copy(showPlaylistsTab = false) }
+    }
+
+    /** One save at a time; [NewPlaylistState.saving] is set until it ends. */
+    private fun write(
+        starting: (NewPlaylistState) -> NewPlaylistState,
+        failed: (NewPlaylistState) -> NewPlaylistState,
+        save: suspend () -> Unit
+    ) {
+        if (current.value.saving) return
+        current.update { starting(it).copy(saving = true) }
+        scope.launch {
+            try {
+                attempt(save).onFailure { current.update(failed) }
+            } finally {
+                current.update { it.copy(saving = false) }
+            }
+        }
     }
 }

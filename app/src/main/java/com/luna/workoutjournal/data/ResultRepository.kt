@@ -48,7 +48,7 @@ class RoomResultRepository(private val database: AppDatabase) : ResultRepository
 
     override val records: Flow<Map<String, PlaylistRecord>>
         get() =
-            workouts.finishedByPlaylist()
+            workouts.finishedNewestFirst()
                 .map { rows ->
                     rows.groupBy({ it.playlistId }, { it.workout })
                         .mapValues { playlistRecord(it.value) }
@@ -93,7 +93,7 @@ class RoomResultRepository(private val database: AppDatabase) : ResultRepository
 
     override val history: Flow<List<PlaylistWorkout>>
         get() =
-            workouts.finishedByPlaylist()
+            workouts.finishedNewestFirst()
                 .map { rows -> rows.map { PlaylistWorkout(it.playlistId, it.workout) } }
                 .distinctUntilChanged()
 

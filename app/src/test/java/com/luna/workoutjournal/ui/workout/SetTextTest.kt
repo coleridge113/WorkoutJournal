@@ -6,11 +6,11 @@ import org.junit.Test
 
 class SetTextTest {
     private val words = object : SetWords {
-        override fun weighted(kg: String, reps: Int) = "$kg × $reps"
+        override fun weighted(weight: String, reps: Int) = "$weight × $reps"
 
         override fun body(reps: Int) = "Body × $reps"
 
-        override fun bodyAdded(kg: String, reps: Int) = "Body + $kg × $reps"
+        override fun bodyAdded(weight: String, reps: Int) = "Body + $weight × $reps"
     }
 
     private fun text(grams: Long, reps: Int, share: Int?, unit: WeightUnit = WeightUnit.KG) =

@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,6 +40,8 @@ import com.luna.workoutjournal.ui.components.PillSwitch
 import com.luna.workoutjournal.ui.components.ScreenColumn
 import com.luna.workoutjournal.ui.components.ScreenTitle
 import com.luna.workoutjournal.ui.components.TabBarClearance
+import com.luna.workoutjournal.ui.components.tabInsets
+import com.luna.workoutjournal.ui.components.tabPadding
 import com.luna.workoutjournal.ui.theme.Outline
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -98,10 +97,8 @@ private fun Page(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-            )
-            .padding(start = 20.dp, top = 10.dp, end = 20.dp),
+            .windowInsetsPadding(tabInsets)
+            .tabPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ScreenTitle(stringResource(R.string.tab_history))

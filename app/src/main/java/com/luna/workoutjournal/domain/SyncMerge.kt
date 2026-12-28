@@ -1,7 +1,5 @@
 package com.luna.workoutjournal.domain
 
-import java.util.Locale
-
 /*
  * The rules for merging this phone's data with its cloud copy. Items are compared
  * whole, by when they last changed.
@@ -116,9 +114,9 @@ fun renames(
     fromCloud: List<Named>,
     fromPhone: List<Named>
 ): Map<String, String> {
-    val fixed = builtIn.map { it.key() }.toSet()
+    val fixed = builtIn.map { it.nameKey() }.toSet()
     // A new name must also miss those that haven't had their turn yet.
-    val every = fixed + (fromCloud + fromPhone).map { it.name.key() }
+    val every = fixed + (fromCloud + fromPhone).map { it.name.nameKey() }
     val given = mutableSetOf<String>()
     val claimed = fixed.toMutableSet()
     val renamed = mutableMapOf<String, String>()
@@ -127,19 +125,20 @@ fun renames(
         val name =
             generateSequence(2) { it + 1 }
                 .map { numbered(item.name, it) }
-                .first { it.key() !in every && it.key() !in given }
-        given += name.key()
-        claimed += name.key()
+                .first { it.nameKey() !in every && it.nameKey() !in given }
+        given += name.nameKey()
+        claimed += name.nameKey()
         renamed[item.id] = name
     }
 
-    fromCloud.forEach { if (it.name.key() in fixed) rename(it) else claimed += it.name.key() }
-    fromPhone.forEach { if (it.name.key() in claimed) rename(it) else claimed += it.name.key() }
+    fromCloud.forEach {
+        if (it.name.nameKey() in fixed) rename(it) else claimed += it.name.nameKey()
+    }
+    fromPhone.forEach {
+        if (it.name.nameKey() in claimed) rename(it) else claimed += it.name.nameKey()
+    }
     return renamed
 }
-
-/** Names alike by this are the same name, as in [checkName]. */
-private fun String.key() = trim().lowercase(Locale.ROOT)
 
 /** "[name] (2)", with the name cut short if the whole would be too long. */
 private fun numbered(name: String, number: Int): String {

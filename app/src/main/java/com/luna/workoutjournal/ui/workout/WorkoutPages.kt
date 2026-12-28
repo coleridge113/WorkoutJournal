@@ -7,6 +7,7 @@ import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
+import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.nextUnfinished
 import com.luna.workoutjournal.domain.preFill
@@ -25,15 +26,16 @@ internal fun question(detail: WorkoutDetail, screen: Screen): WorkoutQuestion? =
 internal fun bodyWeight(
     exercise: ShownExercise,
     screen: Screen,
+    weight: BodyWeightAsk,
     current: Long?
 ): BodyWeightQuestion? {
-    val unprompted = !screen.bodyWeightAnswered &&
+    val unprompted = !weight.answered &&
         current == null &&
         (exercise.sharePercent ?: 0) > 0 &&
         !screen.stale &&
         screen.asked == null
-    if (!screen.bodyWeightOpen && !unprompted) return null
-    return BodyWeightQuestion(current, screen.bodyWeightSaving, screen.bodyWeightFailed)
+    if (!weight.open && !unprompted) return null
+    return weight.question(current)
 }
 
 /** The exercise [after] has put in place of [shownId], for all or the rest of its sets. */
@@ -79,11 +81,17 @@ internal fun WorkoutDetail.newestSetExercise(): WorkoutExercise? = exercises
 internal fun WorkoutDetail.progress() =
     exercises.map { ExerciseProgress(it.exerciseId, it.plan.sets, it.sets.size) }
 
-internal fun WorkoutDetail.setCount() = exercises.sumOf { it.sets.size }
+internal fun WorkoutDetail.setCount() = exercises.map { it.sets }.setCount()
+
+/** The sets in all of these exercises' lists. */
+internal fun List<List<WorkoutSet>>.setCount() = sumOf { it.size }
 
 internal fun WorkoutDetail.lists(exerciseId: String) = exercises.any { it.exerciseId == exerciseId }
 
-internal fun WorkoutExercise.nextNumber() = nextSetNumber(sets.map { it.setNumber })
+internal fun WorkoutExercise.nextNumber() = sets.nextNumber()
+
+/** The number an exercise's next set takes, after these. */
+internal fun List<WorkoutSet>.nextNumber() = nextSetNumber(map { it.setNumber })
 
 internal fun WorkoutExercise.plannedDone() = sets.size >= plan.sets
 

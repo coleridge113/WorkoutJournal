@@ -116,18 +116,9 @@ interface AccountSettings {
     suspend fun deleteAccount(proof: Proof): DeleteResult
 }
 
-/** How far the merge with the account signed in has got. */
-private sealed interface Merging {
-    data object NotStarted : Merging
-
-    data object Running : Merging
-
-    data class Ended(val result: MergeResult) : Merging
-}
-
 /**
- * Signing in and out, deleting the account, and when the phone's data is merged
- * with an account's.
+ * Signing in and out, deleting the account, and whether the phone's data may be
+ * merged with an account's.
  *
  * The sign-in service signs a person in before anything is asked about the
  * phone's data, so being signed in allows nothing: a merge starts only from
@@ -145,16 +136,14 @@ class AccountRepository(
     private val uploader: Uploader,
     private val memory: SyncMemory,
     private val scope: CoroutineScope,
-    /** For when a merge ends the open workout: its rest has nothing to lead to. */
-    private val stopRest: () -> Unit
+    /** Milliseconds, unmoved by changing the clock. */
+    elapsed: () -> Long
 ) : AccountSignIn,
     AccountSettings {
     /** One change of account, or look at it, at a time. */
     private val operations = Mutex()
 
-    private val merging = MutableStateFlow<Merging>(Merging.NotStarted)
-    private var mergeJob: Job? = null
-    private var merges = 0
+    private val merges = MergeScheduler(merger, uploader, scope, elapsed)
 
     private val asking = MutableStateFlow<Account?>(null)
 
@@ -177,7 +166,7 @@ class AccountRepository(
         }.distinctUntilChanged()
 
     override val syncStatus: Flow<SyncStatus?> =
-        combine(service.account, merging, waitingCount, uploader.refused) {
+        combine(service.account, merges.state, waitingCount, uploader.refused) {
                 account,
                 merge,
                 waiting,
@@ -249,7 +238,7 @@ class AccountRepository(
             is DeleteResult.NotStarted -> mergeIfNeeded()
 
             // Left until the next start or return to view.
-            is DeleteResult.Stopped -> merging.value = Merging.Ended(MergeResult.Failed)
+            is DeleteResult.Stopped -> merges.deletionStopped()
 
             DeleteResult.Done -> Unit
         }
@@ -258,7 +247,7 @@ class AccountRepository(
 
     /**
      * For when the app starts or returns to view: merges if that hasn't worked
-     * yet, and uploads.
+     * yet and can be tried again, and uploads.
      */
     fun resume(): Job = scope.launch {
         // A change under way does this itself. Waiting for it would upload the
@@ -274,9 +263,7 @@ class AccountRepository(
 
     override suspend fun awaitChange() = operations.withLock {}
 
-    override suspend fun awaitMerge() {
-        mergeJob?.join()
-    }
+    override suspend fun awaitMerge() = merges.await()
 
     private suspend fun <T> inScope(block: suspend () -> T): T =
         scope.async { operations.withLock { block() } }.await()
@@ -287,7 +274,7 @@ class AccountRepository(
     ): AccountResult = inScope {
         val result =
             merger.changeAccount {
-                forgetMerge()
+                merges.forget()
                 // Every sign-in merges first, one after an expired login too: the
                 // cloud may have moved on since. Forgotten before the sign-in, so
                 // that nothing uploads to it even if the app is killed in between.
@@ -325,7 +312,7 @@ class AccountRepository(
     }
 
     private suspend fun leave() = merger.changeAccount {
-        forgetMerge()
+        merges.forget()
         // Before signing out, so a login that is gone never looks expired.
         memory.mergedAccount = null
         memory.approvedAccount = null
@@ -335,7 +322,7 @@ class AccountRepository(
 
     /** Only inside [SyncMerger.changeAccount]. */
     private suspend fun delete(uid: String, proof: Proof): DeleteResult {
-        forgetMerge()
+        merges.forget()
         attempt { service.reauthenticate(proof) }?.let {
             val error = if (proof is Proof.Google) asGoogle(it) else it
             return DeleteResult.NotStarted(error)
@@ -397,39 +384,7 @@ class AccountRepository(
         val uid = service.uid() ?: return
         when {
             memory.mergedAccount == uid -> uploader.uploadPending()
-            asking.value?.uid != uid && !needsAnswer(uid) -> merge(uid)
+            asking.value?.uid != uid && !needsAnswer(uid) -> merges.start(uid)
         }
-    }
-
-    private fun merge(uid: String) {
-        if (mergeJob?.isActive == true) return
-        val number = ++merges
-        merging.value = Merging.Running
-        mergeJob =
-            scope.launch {
-                val open = openWorkoutId()
-                val result = merger.merge(uid)
-                // Not if another is open by now: its rest is the one running.
-                if (result == MergeResult.Done && open != null && openWorkoutId() == null) {
-                    stopRest()
-                }
-                if (number == merges) merging.value = Merging.Ended(result)
-                if (result == MergeResult.Done) uploader.uploadPending()
-            }
-    }
-
-    /** Null if none is open, or if that can't be read: it only decides about the rest. */
-    private suspend fun openWorkoutId(): String? = try {
-        database.workoutDao().open()?.id
-    } catch (e: Exception) {
-        currentCoroutineContext().ensureActive()
-        null
-    }
-
-    /** A change of account stops what a running merge would save. */
-    private fun forgetMerge() {
-        merges++
-        mergeJob = null
-        merging.value = Merging.NotStarted
     }
 }

@@ -166,6 +166,31 @@ class UploaderTest {
     }
 
     @Test
+    fun `confirmations close together are read for once`() = test {
+        var reads = 0
+        val counting =
+            object : SyncDao by sync {
+                override suspend fun pending() = sync.pending().also { reads++ }
+            }
+        val scope = CoroutineScope(dispatcher).also(scopes::add)
+        Uploader(counting, reader, cloud, account, memory, scope).start()
+        change("pull")
+        change("push")
+        change("legs")
+        reads = 0
+
+        // One pass for the first, and one for the two that come just after it.
+        cloud.sent.toList().forEach {
+            it.accept()
+            testScheduler.advanceTimeBy(100)
+        }
+        settle()
+
+        assertEquals(2, reads)
+        assertEquals(3, cloud.sent.size)
+    }
+
+    @Test
     fun `a refused write stays pending and isn't sent in a loop`() = test {
         val uploader = started()
         change("pull")

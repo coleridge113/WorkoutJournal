@@ -1,6 +1,5 @@
 package com.luna.workoutjournal.data
 
-import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
 import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.PlaylistEntity
@@ -138,12 +137,7 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
     fun `a finish that fails partway changes nothing`() = test {
         val workout = started()
         log(workout, "bench", 60_000, 10)
-        database.useWriterConnection {
-            it.usePrepared(
-                "CREATE TRIGGER fail BEFORE UPDATE ON settings " +
-                    "BEGIN SELECT RAISE(ABORT, 'no'); END"
-            ) { statement -> statement.step() }
-        }
+        fail("UPDATE ON settings")
 
         val failure = runCatching { repository.finish(workout) }.exceptionOrNull()
 

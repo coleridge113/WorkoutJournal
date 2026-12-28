@@ -7,12 +7,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.ui.components.KeyboardSafeDialog
+import com.luna.workoutjournal.ui.components.reportText
 
 /** Takes an email and has a reset link sent to it. */
 @Composable
@@ -25,7 +25,7 @@ internal fun ResetPassword(
     val email = rememberTextFieldState(reset.email)
     val focus = remember { FocusRequester() }
     LaunchedEffect(email) {
-        snapshotFlow { email.text.toString() }.collect(onEmailChange)
+        email.reportText(onEmailChange)
     }
     val send = { onSend(email.text.toString()) }
 

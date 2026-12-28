@@ -1,10 +1,10 @@
 package com.luna.workoutjournal.data
 
-import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteException
 import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
@@ -154,12 +154,7 @@ class ExerciseRepositoryTest {
         val id = playlist()
         exercise("a", share = null)
         exercise("b")
-        database.useWriterConnection {
-            it.usePrepared(
-                "CREATE TRIGGER fail BEFORE INSERT ON playlist_exercise " +
-                    "WHEN NEW.exerciseId = 'b' BEGIN SELECT RAISE(ABORT, 'no'); END"
-            ) { statement -> statement.step() }
-        }
+        database.failWhen("INSERT ON playlist_exercise", "NEW.exerciseId = 'b'")
 
         val failure = runCatching {
             playlists.addExercises(id, listOf("a", "b"), mapOf("a" to 50))

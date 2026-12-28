@@ -704,6 +704,46 @@ class PastWorkoutViewModelTest {
     }
 
     @Test
+    fun `a failed removal then a failed re-read keeps the panel for after`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b2")
+        viewModel.askRemove()
+        past.failing = true
+        past.readFailing = true
+
+        viewModel.remove()
+
+        assertTrue(viewModel.state.failed)
+        assertFalse(viewModel.state.saveFailed)
+
+        past.readFailing = false
+        viewModel.retry()
+
+        assertFalse(viewModel.state.failed)
+        assertEquals("b2", viewModel.panel.setId)
+        assertTrue(viewModel.panel.failed)
+        assertFalse(viewModel.panel.saving)
+        assertEquals(emptyList<String>(), past.changes)
+    }
+
+    @Test
+    fun `deleting from the panel clears its old failure`() = test {
+        val viewModel = opened(workout(squat, pullUp))
+        viewModel.openSet("s1")
+        past.failing = true
+        viewModel.save()
+        assertTrue(viewModel.panel.failed)
+
+        past.failing = false
+        past.gate = CompletableDeferred()
+        viewModel.askRemove()
+        viewModel.delete()
+
+        assertFalse(viewModel.panel.failed)
+        past.gate!!.complete(Unit)
+    }
+
+    @Test
     fun `a removal that fails after the panel closed is shown on the page`() = test {
         val viewModel = opened()
         viewModel.openSet("b2")

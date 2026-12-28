@@ -232,6 +232,22 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `a body weight that fails after Cancel is still said`() = test {
+        val viewModel = opened()
+        viewModel.askBodyWeight()
+        workouts.gate = CompletableDeferred()
+        workouts.failing = true
+
+        viewModel.saveBodyWeight(72_000)
+        viewModel.cancelBodyWeight()
+        assertFalse(viewModel.page.saveFailed)
+        workouts.gate?.complete(Unit)
+
+        assertNull(viewModel.page.bodyWeight)
+        assertTrue(viewModel.page.saveFailed)
+    }
+
+    @Test
     fun `a body weight out of range is refused`() = test {
         val viewModel = opened()
         viewModel.askBodyWeight()

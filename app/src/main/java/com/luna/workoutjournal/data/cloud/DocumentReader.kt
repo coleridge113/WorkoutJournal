@@ -6,10 +6,10 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
-import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.SyncItemEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.current
 
 /**
  * The phone's data as cloud documents. Unfinished workouts are left out. A
@@ -44,10 +44,7 @@ class DocumentReader(private val database: AppDatabase, private val seeder: Exer
         }
     }
 
-    /** Every document there is, as [read] gives each. */
-    suspend fun readAll(): List<CloudDocument> = items().map { it.toDocument() }
-
-    /** The items [readAll] makes documents of. */
+    /** Every item there is, as [read] gives each, in as few queries as there are tables. */
     suspend fun items(): List<CloudItem> {
         val bundled = seeder.bundledShares()
         return database.withReadTransaction {
@@ -59,9 +56,22 @@ class DocumentReader(private val database: AppDatabase, private val seeder: Exer
                 exercises.all().forEach {
                     add(item(it, marks[SyncKind.EXERCISE to it.id], bundled))
                 }
-                playlists.all().forEach { add(item(it, marks[SyncKind.PLAYLIST to it.id])) }
+                val entries = playlists.allExercises().groupBy { it.playlistId }
+                playlists.all().forEach {
+                    val changedAt = marks[SyncKind.PLAYLIST to it.id].changedAt()
+                    add(CloudItem.Playlist(it, entries[it.id].orEmpty(), changedAt))
+                }
+                val lists = workouts.finishedExercises().groupBy { it.workoutId }
+                val sets = workouts.finishedSets().groupBy { it.workoutId }
                 workouts.finished().filterNot { it.id in gone }.forEach {
-                    add(item(it, marks[SyncKind.WORKOUT to it.id]))
+                    add(
+                        CloudItem.Workout(
+                            it,
+                            lists[it.id].orEmpty(),
+                            sets[it.id].orEmpty(),
+                            marks[SyncKind.WORKOUT to it.id].changedAt()
+                        )
+                    )
                 }
                 deleted.forEach { add(CloudItem.DeletedWorkout(it.itemId, it.changedAt)) }
                 add(settingsItem(marks[SyncKind.SETTINGS to SETTINGS_SYNC_ID]))
@@ -98,7 +108,7 @@ class DocumentReader(private val database: AppDatabase, private val seeder: Exer
 
     /** There are settings to copy even before any is saved: the defaults. */
     private suspend fun settingsItem(mark: SyncItemEntity?): CloudItem {
-        val saved = database.settingsDao().get() ?: SettingsEntity()
+        val saved = database.settingsDao().current()
         return CloudItem.Settings(
             bodyWeightGrams = saved.bodyWeightGrams,
             defaultRestSeconds = saved.defaultRestSeconds,

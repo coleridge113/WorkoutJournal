@@ -39,13 +39,25 @@ internal suspend fun ExerciseDao.saveAnsweredShares(
     val known = added.all { it in shares || checkNotNull(get(it)).bodyWeightSharePercent != null }
     if (known) {
         shares.filterKeys { it in added }.forEach { (id, percent) ->
-            requireShare(percent)
-            val before = get(id)?.bodyWeightSharePercent
-            setShare(id, percent)
-            if (before != percent) shareChanged(id)
+            changeShare(id, percent, shareChanged)
         }
     }
     return known
+}
+
+/**
+ * Saves an exercise's share. [shareChanged] hears of it if it is now another one.
+ * Only inside a write transaction.
+ */
+internal suspend fun ExerciseDao.changeShare(
+    exerciseId: String,
+    percent: Int,
+    shareChanged: suspend (exerciseId: String) -> Unit
+) {
+    requireShare(percent)
+    val before = get(exerciseId) ?: return
+    setShare(exerciseId, percent)
+    if (before.bodyWeightSharePercent != percent) shareChanged(exerciseId)
 }
 
 internal fun requireShare(percent: Int) =

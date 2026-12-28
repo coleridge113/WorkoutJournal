@@ -1,6 +1,5 @@
 package com.luna.workoutjournal.ui.playlists
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,11 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
@@ -55,9 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.PlaylistEntry
+import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.Confirmation
+import com.luna.workoutjournal.ui.components.DragHandle
 import com.luna.workoutjournal.ui.components.RecentTotals
 import com.luna.workoutjournal.ui.components.SaveFailed
+import com.luna.workoutjournal.ui.components.liftElevation
+import com.luna.workoutjournal.ui.components.moveActions
 import com.luna.workoutjournal.ui.workout.StartWorkoutHost
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -95,7 +95,6 @@ fun PlaylistScreen(
 
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listState = rememberLazyListState()
-    val haptic = LocalHapticFeedback.current
     val reorderState = rememberReorderableLazyListState(
         lazyListState = listState,
         // Scrolling starts above the navigation bar, which the list runs under.
@@ -136,17 +135,7 @@ fun PlaylistScreen(
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         // The arrow and the dots line up with the edges of the text below.
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier
-                                .offset(x = (-12).dp)
-                                .size(48.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_back),
-                                contentDescription = stringResource(R.string.back)
-                            )
-                        }
+                        BackButton(onBack, Modifier.offset(x = (-12).dp))
                         if (playlist != null) {
                             PlaylistMenu(
                                 onRename = viewModel::askRename,
@@ -190,9 +179,6 @@ fun PlaylistScreen(
                             isFirst = index == 0,
                             isLast = index == playlist.exercises.lastIndex,
                             isDragging = isDragging,
-                            onDragStarted = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            },
                             onDragStopped = viewModel::saveOrder,
                             onOpen = { viewModel.openPanel(exercise.exerciseId) },
                             onMove = { up -> viewModel.move(exercise.exerciseId, up) }
@@ -312,14 +298,12 @@ private fun ReorderableCollectionItemScope.ExerciseRow(
     isFirst: Boolean,
     isLast: Boolean,
     isDragging: Boolean,
-    onDragStarted: () -> Unit,
     onDragStopped: () -> Unit,
     onOpen: () -> Unit,
     onMove: (up: Boolean) -> Unit
 ) {
-    val elevation by animateDpAsState(if (isDragging) 6.dp else 0.dp, label = "lift")
-    val up = stringResource(R.string.move_up, exercise.name)
-    val down = stringResource(R.string.move_down, exercise.name)
+    val elevation by liftElevation(isDragging)
+    val actions = moveActions(exercise.name, isFirst, isLast, onMove)
     Surface(
         color = if (isDragging) {
             MaterialTheme.colorScheme.surfaceContainerHigh
@@ -342,16 +326,7 @@ private fun ReorderableCollectionItemScope.ExerciseRow(
                         .weight(1f)
                         .clickable(onClick = onOpen)
                         .semantics {
-                            customActions = listOfNotNull(
-                                CustomAccessibilityAction(up) {
-                                    onMove(true)
-                                    true
-                                }.takeUnless { isFirst },
-                                CustomAccessibilityAction(down) {
-                                    onMove(false)
-                                    true
-                                }.takeUnless { isLast }
-                            )
+                            customActions = actions
                         }
                         .padding(vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(1.dp)
@@ -363,21 +338,7 @@ private fun ReorderableCollectionItemScope.ExerciseRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .draggableHandle(
-                            onDragStarted = { onDragStarted() },
-                            onDragStopped = onDragStopped
-                        )
-                        .size(48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    // Screen readers move rows with the actions above instead.
-                    Icon(
-                        painter = painterResource(R.drawable.ic_drag),
-                        contentDescription = null
-                    )
-                }
+                DragHandle(onDragStopped)
             }
         }
     }

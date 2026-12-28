@@ -7,7 +7,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -20,6 +19,7 @@ import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NumberRow
+import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.addedWeightLabel
 import com.luna.workoutjournal.ui.components.tap
@@ -54,8 +54,7 @@ fun SetPanel(
         // The sheet is its own window, so it has its own focus.
         val focus = LocalFocusManager.current
 
-        // A new box for another unit, so text typed in one is never read in the other.
-        key(unit) {
+        PerUnit(unit) {
             NumberRow(
                 label = stringResource(
                     if (correction.sharePercent > 0) {
