@@ -25,13 +25,13 @@ The app keeps working offline and as a guest. Signing in keeps a cloud copy of y
 ## Behaviour
 
 ### What syncs
-All under `users/{uid}/`. Every document has `format` (2 since [warm-up sets](2026-12-28-warm-up-sets-design.md); 1 before), `changedAt` and `deleted`. The rules refuse to replace a document with one of a lower format, so an older app can't drop the fields it doesn't know.
+All under `users/{uid}/`. Every document has `format` (3 since [notes](2026-12-28-notes-design.md); 2 since [warm-up sets](2026-12-28-warm-up-sets-design.md); 1 before), `changedAt` and `deleted`. The rules refuse to replace a document with one of a lower format, so an older app can't drop the fields it doesn't know.
 
 | Collection | Holds |
 |---|---|
 | `playlists` | Name, `hiddenAt`, its exercises in order with their plans. A deleted playlist is hidden, not removed, because history needs it |
-| `workouts` | A finished workout, its own exercise list, its sets and saved results. Deleted ones keep only the three common fields |
-| `exercises` | Own exercises in full; for a built-in one, only a share that differs from the bundled list |
+| `workouts` | A finished workout, its own exercise list, its sets, saved results and note. Deleted ones keep only the three common fields |
+| `exercises` | Own exercises in full, note included; for a built-in one, only its note and its share, once there is a note or the share differs from the bundled list |
 | `settings` (one document, `main`) | Body weight, default rest, unit, rotation order, what is next. Not the exercise list version |
 
 ### Uploading
