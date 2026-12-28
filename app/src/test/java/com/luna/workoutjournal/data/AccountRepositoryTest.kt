@@ -518,6 +518,49 @@ class AccountRepositoryTest {
         assertFalse(accounts.loginExpired.first())
     }
 
+    // What another phone saved meanwhile arrives at sign-in, before anything here
+    // can be written over it.
+    @Test
+    fun `signing in again after a login expired merges before it uploads`() = test {
+        signIn()
+        acceptAll()
+        service.expire()
+        playlist("push")
+        calls.clear()
+
+        signIn()
+
+        assertEquals("read ana", calls.first())
+    }
+
+    @Test
+    fun `an old yes doesn't stand once another account has signed in`() = test {
+        afterAna()
+        onRead = { if (it == "ben") throw CloudUnreachableException() }
+        signIn(BEN)
+        accounts.answerSwitch(add = true)
+        settle()
+        service.expire()
+        signIn(ANA)
+        service.expire()
+
+        assertEquals(AccountResult.AskToAdd(BEN), signIn(BEN))
+    }
+
+    @Test
+    fun `a sign in that needed no question isn't undone later`() = test {
+        signIn()
+        accounts.signOut()
+        onRead = { if (it == "ben") throw CloudUnreachableException() }
+        assertEquals(AccountResult.Done, signIn(BEN))
+        playlist("push")
+
+        accounts.resume().join()
+        settle()
+
+        assertEquals("ben", service.current()?.uid)
+    }
+
     @Test
     fun `each refusal to sign in has its message`() = test {
         assertEquals(

@@ -244,12 +244,20 @@ class AccountRepository(
 
                     account == null -> AccountResult.Failed(AccountError.OTHER)
 
-                    needsAnswer(account.uid) -> {
-                        asking.value = account
-                        AccountResult.AskToAdd(account.email)
+                    else -> {
+                        // Every sign-in merges first, one after an expired login
+                        // too: the cloud may have moved on since.
+                        memory.mergedAccount = null
+                        if (needsAnswer(account.uid)) {
+                            asking.value = account
+                            AccountResult.AskToAdd(account.email)
+                        } else {
+                            // No question stays no question, and this replaces
+                            // the yes of any account before.
+                            memory.approvedAccount = account.uid
+                            AccountResult.Done
+                        }
                     }
-
-                    else -> AccountResult.Done
                 }
             }
         // Outside the change, which a merge would wait for.
