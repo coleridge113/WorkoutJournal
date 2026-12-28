@@ -44,7 +44,7 @@ interface ResultRepository {
     /**
      * The exercises to add to such a workout, in the order asked: each with its
      * working sets from the last time it was done before [before] in any
-     * playlist, else three blank sets of 10. Their shares must exist.
+     * playlist, else three blank sets of 10. The exercises must exist.
      */
     suspend fun lastSets(exerciseIds: List<String>, before: LocalDate): List<DraftExercise>
 

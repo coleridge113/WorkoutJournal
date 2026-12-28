@@ -5,14 +5,18 @@ import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.CreateResult
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.PlaylistRepository
+import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.StarterPlaylists
 import com.luna.workoutjournal.domain.searchExercises
 import com.luna.workoutjournal.ui.navigation.PickerTarget
+import com.luna.workoutjournal.ui.past.PickedExercises
+import com.luna.workoutjournal.ui.past.Picks
 import com.luna.workoutjournal.ui.save
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
+import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +30,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
@@ -106,6 +111,8 @@ class PickerViewModel(
     private val workouts: WorkoutRepository,
     private val queue: WorkoutQueue,
     private val appScope: CoroutineScope,
+    private val results: ResultRepository,
+    private val picked: PickedExercises,
     private val searchDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
     private val picking = MutableStateFlow(Picking())
@@ -146,6 +153,8 @@ class PickerViewModel(
         is PickerTarget.Today -> workouts.exerciseIds(target.workoutId)
 
         is PickerTarget.Swap -> workouts.exerciseIds(target.workoutId)
+
+        is PickerTarget.Past -> flowOf(target.added)
     }
 
     val uiState: StateFlow<PickerUiState> =
@@ -257,6 +266,13 @@ class PickerViewModel(
             is PickerTarget.Swap -> queue.submit {
                 workouts.swapExercise(target.workoutId, target.exerciseId, ids.single(), shares)
             }.await().getOrThrow()
+
+            // Nothing is saved: the page that asked takes them and their shares.
+            is PickerTarget.Past -> {
+                val day = LocalDate.ofEpochDay(target.epochDay)
+                picked.put(target.workoutId, Picks(results.lastSets(ids, day), shares))
+                true
+            }
         }
 
     fun wentBack() {

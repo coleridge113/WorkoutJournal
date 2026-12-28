@@ -140,7 +140,8 @@ data class PastDraft(
         if (exercise.sharePercent == percent) {
             exercise
         } else {
-            val answered = exercise.copy(sharePercent = percent, ticked = false)
+            val answered =
+                exercise.copy(sharePercent = percent, ticked = false, shareAnswered = true)
             answered.copy(sets = answered.sets.map { answered.set(it.weightGrams, it.reps) })
         }
     }
@@ -163,7 +164,9 @@ data class DraftExercise(
     val sharePercent: Int?,
     val plan: Plan,
     val sets: List<DraftSet>,
-    val ticked: Boolean = false
+    val ticked: Boolean = false,
+    /** The share was answered on the way here, so saving keeps it. */
+    val shareAnswered: Boolean = false
 ) {
     val countsBodyWeight: Boolean get() = (sharePercent ?: 0) > 0
 
