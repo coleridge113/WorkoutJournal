@@ -22,7 +22,7 @@ class ExerciseSearchTest {
         yours: Set<String> = emptySet(),
         common: Set<String> = emptySet(),
         list: List<Exercise> = all
-    ) = searchExercises(list, query, muscle, yours, common).map { it.name }
+    ) = searchExercises(list, query, setOfNotNull(muscle), yours, common).map { it.name }
 
     @Test
     fun `pull up and pullup find Pull-up`() {
@@ -50,6 +50,15 @@ class ExerciseSearchTest {
     fun `a muscle filter keeps only that muscle`() {
         assertEquals(listOf("cable Crossover", "Dumbbell Bench Press"), search(muscle = "chest"))
         assertEquals(listOf("Arnold Press"), search("press", muscle = "shoulders"))
+    }
+
+    @Test
+    fun `several muscles keep the exercises of any of them`() {
+        assertEquals(
+            listOf("Barbell Curl", "Pull-up"),
+            searchExercises(all, "", setOf("lats", "biceps"), emptySet(), emptySet())
+                .map { it.name }
+        )
     }
 
     @Test

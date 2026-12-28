@@ -26,7 +26,8 @@ fun SaveFailed(modifier: Modifier = Modifier) {
 @Composable
 internal fun chipColors() = FilterChipDefaults.filterChipColors(
     selectedContainerColor = MaterialTheme.colorScheme.primary,
-    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimary
 )
 
 /** Why a name wasn't saved, or null. [taken] is the message for a name already in use. */

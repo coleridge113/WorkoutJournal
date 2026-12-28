@@ -140,6 +140,31 @@
         <item quantity="other">Add %1$d exercises</item>
     </plurals>
     <string name="no_match">No exercise matches</string>
+    <string name="filter_by_muscle">Filter by muscle</string>
+    <plurals name="filter_by_muscle_chosen">
+        <item quantity="one">Filter by muscle, %1$d chosen</item>
+        <item quantity="other">Filter by muscle, %1$d chosen</item>
+    </plurals>
+    <string name="remove_muscle">Remove %1$s</string>
+    <string name="clear_filter">Clear</string>
+    <string name="show_all_exercises">Show all exercises</string>
+    <plurals name="show_exercises">
+        <item quantity="one">Show %1$d exercise</item>
+        <item quantity="other">Show %1$d exercises</item>
+    </plurals>
+    <string name="muscle_group_arms">Arms</string>
+    <string name="muscle_group_chest_shoulders">Chest and shoulders</string>
+    <string name="muscle_group_back_neck">Back and neck</string>
+    <string name="muscle_group_core">Core</string>
+    <string name="muscle_group_legs">Legs</string>
+    <string name="other_rows">Other rows</string>
+    <string name="other_presses">Other presses</string>
+    <string name="other_curls">Other curls</string>
+    <string name="other_raises">Other raises</string>
+    <string name="other_pulldowns">Other pulldowns</string>
+    <string name="other_flyes">Other flyes</string>
+    <string name="other_muscle_exercises">Other %1$s exercises</string>
+    <string name="other_exercises">Other exercises</string>
     <string name="list_missing">The exercise list isn\'t here yet.</string>
     <string name="list_load_failed">Couldn\'t load the exercises.</string>
     <string name="try_again">Try again</string>

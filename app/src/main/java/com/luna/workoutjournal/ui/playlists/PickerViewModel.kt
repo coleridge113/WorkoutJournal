@@ -8,9 +8,11 @@ import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.Exercise
+import com.luna.workoutjournal.domain.Movement
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.StarterPlaylists
-import com.luna.workoutjournal.domain.searchExercises
+import com.luna.workoutjournal.domain.movementOf
+import com.luna.workoutjournal.domain.swapList
 import com.luna.workoutjournal.ui.navigation.PickerTarget
 import com.luna.workoutjournal.ui.past.PickedExercises
 import com.luna.workoutjournal.ui.past.Picks
@@ -54,8 +56,10 @@ data class OwnForm(
 data class PickerUiState(
     val loading: Boolean = true,
     val results: List<Exercise> = emptyList(),
-    val muscles: List<String> = emptyList(),
-    val muscle: String? = null,
+    /** The muscles filtered on; empty shows every muscle. */
+    val muscles: Set<String> = emptySet(),
+    /** By the id of the row each one goes above. */
+    val headings: Map<String, PickerHeading> = emptyMap(),
     val listEmpty: Boolean = false,
     val loadFailed: Boolean = false,
     val added: Set<String> = emptySet(),
@@ -74,13 +78,24 @@ data class PickerUiState(
     val askingOwnShare: Boolean get() = own?.askingShare == true
 }
 
-data class Search(val query: String = "", val muscle: String? = null)
+/** [muscles] is null until one is tapped, which leaves the picker's own choice. */
+data class Search(val query: String = "", val muscles: Set<String>? = null)
+
+/** What a swap's list is divided by. */
+sealed interface PickerHeading {
+    /** The movement's exercises from muscles that aren't chosen. */
+    data class Others(val movement: Movement) : PickerHeading
+
+    /** The rest; [muscle] is the one chosen, or null with none or several. */
+    data class Rest(val muscle: String?) : PickerHeading
+}
 
 /** One search's answer, with the whole list it came from. */
 private data class Found(
     val all: List<Exercise>,
     val results: List<Exercise>,
-    val muscles: List<String>,
+    val muscles: Set<String>,
+    val headings: Map<String, PickerHeading>,
     val search: Search
 )
 
@@ -120,30 +135,43 @@ class PickerViewModel(
     /** The last answer shown. */
     private var found: Found? = null
 
+    /** The exercise being swapped out, which the list starts from. */
+    private val swapped: Flow<Exercise?> = flow {
+        emit(
+            (target as? PickerTarget.Swap)?.let { swap ->
+                exercises.exercises.first().firstOrNull { it.id == swap.exerciseId }
+            }
+        )
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private val searches = combine(
         exercises.exercises,
         // Read once, so rows don't move while the picker is open.
         flow { emit(exercises.usedIds.first()) },
-        picking.map { it.search }.distinctUntilChanged()
-    ) { all, yours, search -> Triple(all, yours, search) }
-        .mapLatest { (all, yours, search) ->
-            withContext(searchDispatcher) {
-                Found(
-                    all = all,
-                    results = searchExercises(
-                        all,
-                        search.query,
-                        search.muscle,
-                        yours,
-                        StarterPlaylists.common
-                    ),
-                    muscles = all.map { it.muscle }.distinct().sorted(),
-                    search = search
-                )
-            }
-        }
+        picking.map { it.search }.distinctUntilChanged(),
+        swapped
+    ) { all, yours, search, swapped -> { found(all, yours, search, swapped) } }
+        .mapLatest { find -> withContext(searchDispatcher) { find() } }
         .onEach { found = it }
+
+    private fun found(
+        all: List<Exercise>,
+        yours: Set<String>,
+        search: Search,
+        swapped: Exercise?
+    ): Found {
+        val muscles = search.muscles ?: setOfNotNull(swapped?.muscle)
+        val movement = swapped?.let { movementOf(it.name) }
+        val list =
+            swapList(all, search.query, muscles, yours, StarterPlaylists.common, movement)
+        val headings = buildMap {
+            val others = list.others.firstOrNull() ?: return@buildMap
+            put(others.id, PickerHeading.Others(checkNotNull(movement)))
+            list.rest.firstOrNull()?.let { put(it.id, PickerHeading.Rest(muscles.singleOrNull())) }
+        }
+        return Found(all, list.same + list.others + list.rest, muscles, headings, search)
+    }
 
     /** The exercises already in the list. */
     private val added: Flow<Set<String>> = when (target) {
@@ -164,8 +192,8 @@ class PickerViewModel(
     private fun toUiState(picking: Picking, found: Found, added: Set<String>) = PickerUiState(
         loading = false,
         results = found.results,
-        muscles = found.muscles,
-        muscle = picking.search.muscle,
+        muscles = picking.search.muscles ?: found.muscles,
+        headings = found.headings,
         listEmpty = found.all.isEmpty(),
         loadFailed = picking.loadFailed,
         added = added,
@@ -182,8 +210,15 @@ class PickerViewModel(
         picking.update { it.copy(search = it.search.copy(query = query)) }
     }
 
-    fun filter(muscle: String?) {
-        picking.update { it.copy(search = it.search.copy(muscle = muscle)) }
+    fun toggleMuscle(muscle: String) {
+        val now = uiState.value.muscles
+        filter(if (muscle in now) now - muscle else now + muscle)
+    }
+
+    fun clearMuscles() = filter(emptySet())
+
+    private fun filter(muscles: Set<String>) {
+        picking.update { it.copy(search = it.search.copy(muscles = muscles)) }
     }
 
     fun toggle(id: String) {
@@ -345,14 +380,15 @@ class PickerViewModel(
                 }
             }
         ) { result ->
+            val shownMuscles = picking.value.search.muscles ?: found?.muscles.orEmpty()
             picking.update {
                 when (result) {
                     is CreateResult.Created -> it.copy(
                         saving = false,
                         own = null,
-                        // A filter for another muscle would hide the new one.
+                        // A filter without its muscle would hide the new one.
                         search = it.search.copy(
-                            muscle = it.search.muscle?.takeIf { shown -> shown == muscle }
+                            muscles = shownMuscles.takeIf { muscle in it }.orEmpty()
                         )
                     ).ticking(result.id)
 

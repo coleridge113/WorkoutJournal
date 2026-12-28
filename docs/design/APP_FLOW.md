@@ -132,7 +132,9 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 - **Note:** optional text of up to 200 characters, the exercise's own, so the same in every playlist ([notes design](../specs/2026-12-28-notes-design.md)).
 
 **Exercise picker**
-- Search, one muscle filter at a time, tick several, then add them together at the end of the playlist.
+- Search, filter by muscle, tick several, then add them together at the end of the playlist.
+- **Filter by muscle:** the button beside the search box opens a sheet of every muscle, grouped: Arms (triceps, biceps, forearms), Chest and shoulders (chest, shoulders), Back and neck (lats, middle back, lower back, traps, neck), Core (abdominals), Legs (quadriceps, hamstrings, glutes, calves, adductors, abductors). Choose any number; the list follows each tap, so closing the sheet any way keeps the choice. The chosen muscles show as pills under the search box, and tapping one removes it. The button is lit while a filter is on. **Create an exercise** uses the same groups, for one main muscle.
+- **Swapping** starts filtered on the swapped exercise's muscle. If its name has a movement (row, press, curl, raise, pulldown, fly), those come first, then the same movement from other muscles ("Other rows"), then the rest.
 - Order: yours, then 40 common ones, then the rest A to Z. Exercises already in the playlist can't be ticked.
 - Ticking an exercise with an unknown body-weight share asks for it. Cancelling leaves it unticked.
 - **Create an exercise** asks name, main muscle and whether it uses your body weight. It is saved at once and comes back ticked. It can't be renamed or deleted yet.
