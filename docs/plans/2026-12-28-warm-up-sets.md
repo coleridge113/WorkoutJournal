@@ -89,7 +89,7 @@ Files: modify `data/PastWorkoutRepository.kt`, `data/db/WorkoutDao.kt`, `FakePas
 
 Do:
 - `correctSet(setId, weightGrams, reps, warmUp: Boolean): Boolean`, one transaction. Nothing changed: true, nothing written. It would leave no working set: false, nothing written. Otherwise write, renumber if the kind changed, then `rate`.
-- Renumber that exercise's sets in that workout: first give every one a number that can't clash (its negative), then number both kinds from 1 by `sequence`. SQLite checks the unique index row by row.
+- Renumber that exercise's sets in that workout: first give every one a number that can't clash (minus its place in the order logged; minus the number would clash, as warm-up 1 and set 1 both become -1), then number both kinds from 1 by `sequence`. SQLite checks the unique index row by row.
 - `addSet`: next number among working sets; always a working set.
 - `removeSet`: later sets of the same kind move down. A warm-up can always go; the only working set gives false.
 

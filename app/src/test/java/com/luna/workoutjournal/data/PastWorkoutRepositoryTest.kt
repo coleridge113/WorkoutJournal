@@ -731,6 +731,22 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
     }
 
     @Test
+    fun `an exercise's only working set can be marked while another has one`() = test {
+        later()
+        val target = started()
+        include(target, "pullup")
+        log(target, "bench", 40_000, 10)
+        log(target, "pullup", 0, 5)
+        repository.finish(target)
+
+        assertTrue(mark(target, 0))
+
+        assertEquals("W1", shape(target))
+        assertEquals("S1", shape(target, "pullup"))
+        assertEquals(350_000L, workouts.get(target)!!.volumeGrams)
+    }
+
+    @Test
     fun `removing moves down the later sets of the same kind only`() = test {
         val target = benchSets(4)
         assertTrue(mark(target, 0))
