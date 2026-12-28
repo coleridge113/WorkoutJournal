@@ -7,6 +7,7 @@ import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.domain.Exercise
+import com.luna.workoutjournal.domain.Movement
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.WorkoutDetail
@@ -119,10 +120,18 @@ class PickerViewModelTest {
     }
 
     @Test
-    fun `the muscles are those in the list`() = test {
+    fun `muscles are added to the filter and tapped again to leave it`() = test {
         val viewModel = opened()
 
-        assertEquals(listOf("abdominals", "biceps", "chest", "shoulders"), viewModel.state.muscles)
+        viewModel.toggleMuscle("chest")
+        viewModel.toggleMuscle("biceps")
+        assertEquals(listOf("Barbell Curl", "Bench Press"), viewModel.names)
+
+        viewModel.toggleMuscle("chest")
+        assertEquals(setOf("biceps"), viewModel.state.muscles)
+
+        viewModel.clearMuscles()
+        assertEquals(4, viewModel.names.size)
     }
 
     @Test
@@ -132,13 +141,13 @@ class PickerViewModelTest {
         viewModel.toggle("curl")
         viewModel.toggle("bench")
         viewModel.search("bench")
-        viewModel.filter("chest")
+        viewModel.toggleMuscle("chest")
 
         assertEquals(listOf("Bench Press"), viewModel.names)
         assertEquals(listOf("curl", "bench"), viewModel.state.ticked)
 
         viewModel.search("")
-        viewModel.filter(null)
+        viewModel.clearMuscles()
 
         assertEquals(4, viewModel.names.size)
         assertEquals(listOf("curl", "bench"), viewModel.state.ticked)
@@ -292,7 +301,7 @@ class PickerViewModelTest {
     fun `an own exercise starts from the search and comes back ticked`() = test {
         val viewModel = opened()
         viewModel.toggle("bench")
-        viewModel.filter("chest")
+        viewModel.toggleMuscle("chest")
         viewModel.search(" Sled push ")
 
         viewModel.newExercise()
@@ -307,7 +316,7 @@ class PickerViewModelTest {
         assertNull(viewModel.state.own)
         assertEquals(listOf("bench", created.id), viewModel.state.ticked)
         // The chest filter would have hidden it.
-        assertNull(viewModel.state.muscle)
+        assertTrue(viewModel.state.muscles.isEmpty())
         assertEquals(listOf("Sled push"), viewModel.names)
     }
 
@@ -369,7 +378,10 @@ class PickerViewModelTest {
         assertEquals(1, exercises.creates.size)
     }
 
-    private suspend fun TestScope.openedFor(target: PickerTarget): PickerViewModel {
+    private suspend fun TestScope.openedFor(
+        target: PickerTarget,
+        list: List<Exercise> = listOf(bench, curl, crunches, facePull)
+    ): PickerViewModel {
         workouts.detail.emit(
             WorkoutDetail(
                 "workout",
@@ -391,7 +403,7 @@ class PickerViewModelTest {
                 )
             )
         )
-        exercises.show(bench, curl, crunches, facePull)
+        exercises.show(*list.toTypedArray())
         val viewModel =
             PickerViewModel(
                 target,
@@ -424,6 +436,49 @@ class PickerViewModelTest {
         assertEquals(listOf("addExercises workout [curl, bench] {}"), workouts.writes)
         assertTrue(playlists.adds.isEmpty())
         assertTrue(viewModel.state.goBack)
+    }
+
+    private val barbellRow = exercise("row", "Barbell Row", "middle back")
+    private val cableRow = exercise("cable-row", "Cable Rows", "lats")
+    private val shrug = exercise("shrug", "Back Shrug", "middle back")
+    private val rows = listOf(barbellRow, cableRow, shrug, curl)
+    private val swapRow = PickerTarget.Swap("workout", "row")
+
+    @Test
+    fun `a swap starts on the muscle, the same movement first, then from others`() = test {
+        val viewModel = openedFor(swapRow, rows)
+
+        assertEquals(setOf("middle back"), viewModel.state.muscles)
+        assertEquals(listOf("Barbell Row", "Cable Rows", "Back Shrug"), viewModel.names)
+        assertEquals(
+            mapOf(
+                "cable-row" to PickerHeading.Others(Movement.Row),
+                "shrug" to PickerHeading.Rest("middle back")
+            ),
+            viewModel.state.headings
+        )
+    }
+
+    @Test
+    fun `a swap's muscle can be taken off and more added`() = test {
+        val viewModel = openedFor(swapRow, rows)
+
+        viewModel.toggleMuscle("middle back")
+
+        assertTrue(viewModel.state.muscles.isEmpty())
+        assertEquals(
+            listOf("Barbell Row", "Cable Rows", "Back Shrug", "Barbell Curl"),
+            viewModel.names
+        )
+        assertTrue(viewModel.state.headings.isEmpty())
+    }
+
+    @Test
+    fun `adding has no filter or headings`() = test {
+        val viewModel = openedFor(today, rows)
+
+        assertTrue(viewModel.state.muscles.isEmpty())
+        assertTrue(viewModel.state.headings.isEmpty())
     }
 
     @Test

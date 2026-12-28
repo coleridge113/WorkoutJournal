@@ -2,7 +2,6 @@ package com.luna.workoutjournal.ui.playlists
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,7 +19,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +28,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -46,9 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Exercise
+import com.luna.workoutjournal.domain.Movement
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.SaveFailed
-import com.luna.workoutjournal.ui.components.chipColors
 import com.luna.workoutjournal.ui.components.muscleLabel
 import com.luna.workoutjournal.ui.components.reportText
 import com.luna.workoutjournal.ui.navigation.PickerTarget
@@ -68,6 +67,7 @@ fun PickerScreen(
     val focus = LocalFocusManager.current
     val list = rememberLazyListState()
     val swapping = target is PickerTarget.Swap
+    var filtering by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(query) {
         query.reportText(viewModel::search)
@@ -101,20 +101,28 @@ fun PickerScreen(
                 modifier = Modifier.semantics { heading() }
             )
         }
-        OutlinedTextField(
-            state = query,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            placeholder = { Text(stringResource(R.string.search_exercises)) },
-            leadingIcon = {
-                Icon(painter = painterResource(R.drawable.ic_search), contentDescription = null)
-            },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            onKeyboardAction = { focus.clearFocus() }
-        )
-        MuscleFilter(state.muscles, state.muscle, viewModel::filter)
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                state = query,
+                modifier = Modifier.weight(1f),
+                placeholder = { Text(stringResource(R.string.search_exercises)) },
+                leadingIcon = {
+                    Icon(painter = painterResource(R.drawable.ic_search), contentDescription = null)
+                },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                onKeyboardAction = { focus.clearFocus() }
+            )
+            FilterButton(state.muscles.size) {
+                focus.clearFocus()
+                filtering = true
+            }
+        }
+        if (state.muscles.isNotEmpty()) ChosenMuscles(state.muscles, viewModel::toggleMuscle)
 
         LazyColumn(
             state = list,
@@ -136,13 +144,18 @@ fun PickerScreen(
                     if (state.canCreate) {
                         item(key = "create") { CreateRow(viewModel::newExercise) }
                     }
-                    items(state.results, key = { it.id }) { exercise ->
-                        PickerRow(
-                            exercise = exercise,
-                            added = exercise.id in state.added,
-                            ticked = exercise.id in state.ticked,
-                            onToggle = { viewModel.toggle(exercise.id) }
-                        )
+                    state.results.forEach { exercise ->
+                        state.headings[exercise.id]?.let { heading ->
+                            item(key = "above ${exercise.id}") { ListHeading(heading) }
+                        }
+                        item(key = exercise.id) {
+                            PickerRow(
+                                exercise = exercise,
+                                added = exercise.id in state.added,
+                                ticked = exercise.id in state.ticked,
+                                onToggle = { viewModel.toggle(exercise.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -170,41 +183,48 @@ fun PickerScreen(
         }
     }
 
-    state.own?.let { OwnExerciseSheet(it, state.muscles, state.saving, viewModel) }
+    if (filtering) {
+        MuscleFilterSheet(
+            chosen = state.muscles,
+            shown = state.results.size,
+            onToggle = viewModel::toggleMuscle,
+            onClear = viewModel::clearMuscles,
+            onDismiss = { filtering = false }
+        )
+    }
+    state.own?.let { OwnExerciseSheet(it, state.saving, viewModel) }
     if (state.askingShareFor != null || state.askingOwnShare) {
         ShareQuestion(onAnswer = viewModel::answerShare, onCancel = viewModel::cancelShare)
     }
 }
 
-/** One at a time; tapping the chosen one again shows every muscle. */
 @Composable
-private fun MuscleFilter(muscles: List<String>, chosen: String?, onChoose: (String?) -> Unit) {
-    LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 20.dp)
-    ) {
-        items(muscles, key = { it }) { muscle ->
-            MuscleChip(muscle, muscle == chosen) {
-                onChoose(if (muscle == chosen) null else muscle)
+private fun ListHeading(divider: PickerHeading) {
+    val text = when (divider) {
+        is PickerHeading.Others -> stringResource(
+            when (divider.movement) {
+                Movement.Row -> R.string.other_rows
+                Movement.Press -> R.string.other_presses
+                Movement.Curl -> R.string.other_curls
+                Movement.Raise -> R.string.other_raises
+                Movement.Pulldown -> R.string.other_pulldowns
+                Movement.Fly -> R.string.other_flyes
             }
-        }
-    }
-}
+        )
 
-@Composable
-fun MuscleChip(
-    muscle: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(muscleLabel(muscle)) },
-        modifier = modifier.heightIn(min = 40.dp),
-        colors = chipColors()
+        is PickerHeading.Rest ->
+            divider.muscle
+                ?.let { stringResource(R.string.other_muscle_exercises, it) }
+                ?: stringResource(R.string.other_exercises)
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)
+            .semantics { heading() }
     )
 }
 

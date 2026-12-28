@@ -20,12 +20,13 @@ private fun String.forMatching() = lowercase(Locale.ROOT).replace(ignored, "")
 
 /**
  * [yours] first, then [common], then the rest, each A to Z. An exercise you
- * created is always yours. Every word of [query] must be in the name.
+ * created is always yours. Every word of [query] must be in the name, and the
+ * muscle one of [muscles], unless that is empty.
  */
 fun searchExercises(
     all: List<Exercise>,
     query: String,
-    muscle: String?,
+    muscles: Set<String>,
     yours: Set<String>,
     common: Set<String>
 ): List<Exercise> {
@@ -38,7 +39,7 @@ fun searchExercises(
     }
 
     return all
-        .filter { muscle == null || it.muscle == muscle }
+        .filter { muscles.isEmpty() || it.muscle in muscles }
         .filter { exercise ->
             val name = exercise.name.forMatching()
             words.all { it in name }

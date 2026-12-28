@@ -1,7 +1,6 @@
 package com.luna.workoutjournal.ui.playlists
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -32,12 +31,7 @@ import com.luna.workoutjournal.ui.components.reportText
 
 /** Your own exercise: name, main muscle, and whether it uses your body weight. */
 @Composable
-fun OwnExerciseSheet(
-    form: OwnForm,
-    muscles: List<String>,
-    saving: Boolean,
-    viewModel: PickerViewModel
-) {
+fun OwnExerciseSheet(form: OwnForm, saving: Boolean, viewModel: PickerViewModel) {
     AppSheet(title = stringResource(R.string.create_exercise), onDismiss = viewModel::closeOwn) {
         // The sheet is its own window, so it has its own focus.
         val focus = LocalFocusManager.current
@@ -66,13 +60,9 @@ fun OwnExerciseSheet(
             onKeyboardAction = { focus.clearFocus() }
         )
         Caption(stringResource(R.string.main_muscle))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            muscles.forEach { muscle ->
-                MuscleChip(muscle, muscle == form.muscle) {
-                    focus.clearFocus()
-                    viewModel.ownMuscle(muscle)
-                }
-            }
+        MuscleGroups(selected = { it == form.muscle }) { muscle ->
+            focus.clearFocus()
+            viewModel.ownMuscle(muscle)
         }
         Caption(stringResource(R.string.uses_body_weight))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
