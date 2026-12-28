@@ -60,7 +60,7 @@ class RoomExerciseRepository(
                             isCustom = true
                         )
                     )
-                    mark(id)
+                    sync.markNow(SyncKind.EXERCISE, id, now)
                     CreateResult.Created(id)
                 }
 
@@ -70,17 +70,10 @@ class RoomExerciseRepository(
     }
 
     override suspend fun setShare(exerciseId: String, percent: Int) {
-        requireShare(percent)
         database.withWriteTransaction {
-            val before = dao.get(exerciseId)
-            dao.setShare(exerciseId, percent)
-            if (before != null && before.bodyWeightSharePercent != percent) mark(exerciseId)
+            dao.changeShare(exerciseId, percent) { sync.markNow(SyncKind.EXERCISE, it, now) }
         }
     }
-
-    /** Only inside a write transaction. */
-    private suspend fun mark(exerciseId: String) =
-        sync.mark(SyncKind.EXERCISE, exerciseId, now().toEpochMilli())
 }
 
 private fun ExerciseEntity.toExercise() =

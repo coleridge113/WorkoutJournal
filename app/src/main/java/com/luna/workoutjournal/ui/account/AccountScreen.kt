@@ -10,10 +10,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.luna.workoutjournal.ui.components.reportText
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -57,10 +57,10 @@ fun AccountScreen(
                 AccountFields(email, password, FocusRequester(), FocusRequester())
             }
         LaunchedEffect(fields) {
-            snapshotFlow { fields.typedEmail }.collect(viewModel::onEmail)
+            fields.email.reportText(viewModel::onEmail)
         }
         LaunchedEffect(fields) {
-            snapshotFlow { fields.typedPassword }.collect(viewModel::onPassword)
+            fields.password.reportText(viewModel::onPassword)
         }
         LaunchedEffect(state.failedChecks) {
             if (state.failedChecks == 0) return@LaunchedEffect
@@ -70,12 +70,7 @@ fun AccountScreen(
                 fields.passwordFocus.requestFocus()
             }
         }
-        when (state.page) {
-            AccountPage.LOG_IN -> LoginScreen(state, fields, viewModel, google, onBack)
-
-            AccountPage.CREATE_ACCOUNT ->
-                CreateAccountScreen(state, fields, viewModel, google, onBack)
-        }
+        CredentialsScreen(state, fields, viewModel, google, onBack)
     }
     state.reset?.let {
         ResetPassword(it, viewModel::onResetEmail, viewModel::sendReset, viewModel::closeReset)

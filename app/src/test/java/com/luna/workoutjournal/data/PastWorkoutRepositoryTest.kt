@@ -34,6 +34,75 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
     private fun set(number: Int, bodyWeightGrams: Long, sharePercent: Int, sequence: Int = number) =
         WorkoutSet("set $sequence", number, 0, 10, bodyWeightGrams, sharePercent, 0, sequence)
 
+    private val results = RoomResultRepository(database)
+    private val december = YearMonth.of(2026, 12)
+
+    private suspend fun setsOf(workout: String, exercise: String = "bench") =
+        workouts.sets(workout, exercise).sortedBy { it.setNumber }
+
+    private suspend fun rating(workout: String) =
+        workouts.get(workout)!!.let { Triple(it.volumeGrams, it.usualGrams, it.level) }
+
+    /** Three finished pull days of 400, 500 and 600 kg, so a usual of 500. */
+    private suspend fun threeBefore(): List<String> = listOf(40_000L, 50_000L, 60_000L).map {
+        finished(it)
+    }
+
+    /** As [bench], giving the workout's id. */
+    private suspend fun finished(weightGrams: Long, playlistId: String = "pull") =
+        benched(weightGrams, playlistId).also { repository.finish(it) }
+
+    private suspend fun correct(workout: String, weightGrams: Long, reps: Int = 10) =
+        past.correctSet(setsOf(workout).first().id, weightGrams, reps)
+
+    /** Every row of every table, by table and id. */
+    private suspend fun rows(): Map<String, Map<String, String?>> =
+        database.useReaderConnection { connection ->
+            val tables =
+                listOf(
+                    "exercise",
+                    "playlist",
+                    "playlist_exercise",
+                    "rotation_item",
+                    "settings",
+                    "workout",
+                    "workout_exercise",
+                    "logged_set"
+                )
+            buildMap {
+                tables.forEach { table ->
+                    connection.usePrepared("SELECT * FROM $table") { statement ->
+                        while (statement.step()) {
+                            val row =
+                                (0 until statement.getColumnCount()).associate {
+                                    statement.getColumnName(it) to
+                                        if (statement.isNull(it)) null else statement.getText(it)
+                                }
+                            put("$table ${row["id"]}", row)
+                        }
+                    }
+                }
+            }
+        }
+
+    /** The rows that differ, each with its changed columns, or "new" or "gone". */
+    private suspend fun changesDuring(block: suspend () -> Unit): Map<String, Set<String>> {
+        val before = rows()
+        block()
+        val after = rows()
+        return (before.keys + after.keys)
+            .associateWith { key ->
+                val old = before[key]
+                val new = after[key]
+                when {
+                    old == null -> setOf("new")
+                    new == null -> setOf("gone")
+                    else -> old.keys.filter { old[it] != new[it] }.toSet()
+                }
+            }
+            .filterValues { it.isNotEmpty() }
+    }
+
     @Test
     fun `a missed set counts what the exercise's last set counted`() {
         val sets = listOf(set(2, 68_000, 90), set(1, 66_000, 80))
@@ -136,80 +205,6 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
 
         workouts.delete(workouts.get(id)!!)
         assertNull(workout.first())
-    }
-
-    private val results = RoomResultRepository(database)
-    private val december = YearMonth.of(2026, 12)
-
-    private suspend fun setsOf(workout: String, exercise: String = "bench") =
-        workouts.sets(workout, exercise).sortedBy { it.setNumber }
-
-    private suspend fun rating(workout: String) =
-        workouts.get(workout)!!.let { Triple(it.volumeGrams, it.usualGrams, it.level) }
-
-    /** Three finished pull days of 400, 500 and 600 kg, so a usual of 500. */
-    private suspend fun threeBefore(): List<String> = listOf(40_000L, 50_000L, 60_000L).map {
-        finished(it)
-    }
-
-    /** A finished workout with one bench set of 10, a day after the one before. */
-    private suspend fun finished(weightGrams: Long, playlistId: String = "pull"): String {
-        later()
-        val id = started(playlistId)
-        log(id, "bench", weightGrams, 10)
-        repository.finish(id)
-        return id
-    }
-
-    private suspend fun correct(workout: String, weightGrams: Long, reps: Int = 10) =
-        past.correctSet(setsOf(workout).first().id, weightGrams, reps)
-
-    /** Every row of every table, by table and id. */
-    private suspend fun rows(): Map<String, Map<String, String?>> =
-        database.useReaderConnection { connection ->
-            val tables =
-                listOf(
-                    "exercise",
-                    "playlist",
-                    "playlist_exercise",
-                    "rotation_item",
-                    "settings",
-                    "workout",
-                    "workout_exercise",
-                    "logged_set"
-                )
-            buildMap {
-                tables.forEach { table ->
-                    connection.usePrepared("SELECT * FROM $table") { statement ->
-                        while (statement.step()) {
-                            val row =
-                                (0 until statement.getColumnCount()).associate {
-                                    statement.getColumnName(it) to
-                                        if (statement.isNull(it)) null else statement.getText(it)
-                                }
-                            put("$table ${row["id"]}", row)
-                        }
-                    }
-                }
-            }
-        }
-
-    /** The rows that differ, each with its changed columns, or "new" or "gone". */
-    private suspend fun changesDuring(block: suspend () -> Unit): Map<String, Set<String>> {
-        val before = rows()
-        block()
-        val after = rows()
-        return (before.keys + after.keys)
-            .associateWith { key ->
-                val old = before[key]
-                val new = after[key]
-                when {
-                    old == null -> setOf("new")
-                    new == null -> setOf("gone")
-                    else -> old.keys.filter { old[it] != new[it] }.toSet()
-                }
-            }
-            .filterValues { it.isNotEmpty() }
     }
 
     @Test

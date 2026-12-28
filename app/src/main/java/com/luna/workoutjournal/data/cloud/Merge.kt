@@ -4,10 +4,10 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
 import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
-import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.SyncItemEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.current
 import com.luna.workoutjournal.domain.Named
 import com.luna.workoutjournal.domain.RotationPlace
 import com.luna.workoutjournal.domain.Side
@@ -280,7 +280,7 @@ internal class Merge(
     )
 
     private suspend fun save(merged: SyncedSettings) {
-        val saved = database.settingsDao().get() ?: SettingsEntity()
+        val saved = database.settingsDao().current()
         database.settingsDao().save(
             saved.copy(
                 bodyWeightGrams = merged.bodyWeightGrams,

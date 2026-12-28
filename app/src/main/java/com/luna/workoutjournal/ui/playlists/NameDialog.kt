@@ -14,7 +14,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -25,6 +24,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.ui.components.nameError
+import com.luna.workoutjournal.ui.components.reportText
 
 /** Asks for a name, and says why it couldn't be saved. */
 @Composable
@@ -40,7 +40,7 @@ fun NameDialog(
     val field = rememberTextFieldState(form.name)
     val focus = remember { FocusRequester() }
     LaunchedEffect(field) {
-        snapshotFlow { field.text.toString() }.collect(onNameChange)
+        field.reportText(onNameChange)
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
 

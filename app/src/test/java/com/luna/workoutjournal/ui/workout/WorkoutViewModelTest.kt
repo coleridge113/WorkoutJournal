@@ -714,6 +714,27 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun `a body weight that fails after Cancel is still said`() = test {
+        show(dip)
+        val viewModel = opened()
+        workouts.gate = CompletableDeferred()
+        workouts.failing = true
+
+        viewModel.saveBodyWeight(70_000)
+        viewModel.cancelBodyWeight()
+        assertFalse(viewModel.state.saveFailed)
+        workouts.gate?.complete(Unit)
+
+        assertNull(viewModel.state.bodyWeight)
+        assertTrue(viewModel.state.saveFailed)
+
+        workouts.failing = false
+        viewModel.saveBodyWeight(70_000)
+
+        assertFalse(viewModel.state.saveFailed)
+    }
+
+    @Test
     fun `finishing with sets left asks first`() = test {
         show(bench.logged(set(1, 1, 1)), fly)
         val viewModel = opened()

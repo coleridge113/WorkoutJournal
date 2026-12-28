@@ -80,7 +80,8 @@ class HistoryViewModel(
 
     val uiState: StateFlow<HistoryUiState> =
         combine(attempt.flatMapLatest { read() }, choice, today.date, ::state)
-            .stateIn(viewModelScope, SharingStarted.Lazily, HistoryUiState.Loading)
+            // Stops reading once the tab is left, and keeps the last page for the return.
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryUiState.Loading)
 
     fun show(view: HistoryView) = choice.update { it.copy(view = view) }
 

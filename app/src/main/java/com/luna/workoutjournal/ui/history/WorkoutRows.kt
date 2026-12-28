@@ -29,8 +29,7 @@ import com.luna.workoutjournal.domain.ResultLine
 import com.luna.workoutjournal.domain.comparison
 import com.luna.workoutjournal.ui.components.usualText
 import com.luna.workoutjournal.ui.components.volumeWithUnit
-import com.luna.workoutjournal.ui.components.weekdayAndDate
-import com.luna.workoutjournal.ui.components.weekdayDateAndYear
+import com.luna.workoutjournal.ui.components.workoutDate
 import com.luna.workoutjournal.ui.theme.Control
 import com.luna.workoutjournal.ui.theme.heatColor
 import java.time.LocalDate
@@ -66,9 +65,7 @@ internal fun WorkoutRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val date =
-        (if (workout.date.year == today.year) weekdayAndDate else weekdayDateAndYear)
-            .format(workout.date)
+    val date = workoutDate(workout.date, today)
     val volume = volumeWithUnit(workout.volumeGrams)
     val compared = compared(workout)
     val spoken =

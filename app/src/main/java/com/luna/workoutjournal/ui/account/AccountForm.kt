@@ -48,7 +48,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -89,6 +88,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.luna.workoutjournal.R
+import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.splash.InnerPlateLit
 import com.luna.workoutjournal.ui.splash.OuterPlateLit
 import com.luna.workoutjournal.ui.theme.Background
@@ -191,18 +191,12 @@ internal fun AccountLayout(
                 }
             }
             if (onBack != null) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
+                BackButton(
+                    onBack,
+                    Modifier
                         .statusBarsPadding()
                         .padding(start = 8.dp, top = 10.dp)
-                        .size(48.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_back),
-                        contentDescription = stringResource(R.string.back)
-                    )
-                }
+                )
             }
         }
     }

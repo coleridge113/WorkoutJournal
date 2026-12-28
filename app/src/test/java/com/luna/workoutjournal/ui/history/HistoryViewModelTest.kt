@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -166,6 +167,27 @@ class HistoryViewModelTest {
         finished(done("a", "Push day"))
 
         assertEquals(listOf("a"), viewModel.shown())
+    }
+
+    @Test
+    fun `reading stops a while after the screen goes, and starts again with it`() = test {
+        val viewModel = HistoryViewModel(playlists, results, Today { date })
+        val screen = launch { viewModel.uiState.collect {} }
+        playlists.show("Push day")
+        finished(done("a", "Push day"))
+
+        screen.cancel()
+        advanceTimeBy(4_999)
+        assertEquals(1, results.liftTrends.subscriptionCount.value)
+
+        advanceTimeBy(2)
+        assertEquals(0, results.liftTrends.subscriptionCount.value)
+        assertEquals(listOf("a"), viewModel.shown())
+
+        finished(done("b", "Push day"), done("a", "Push day"))
+        backgroundScope.launch { viewModel.uiState.collect {} }
+
+        assertEquals(listOf("b", "a"), viewModel.shown())
     }
 
     @Test

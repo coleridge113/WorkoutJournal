@@ -1,6 +1,5 @@
 package com.luna.workoutjournal.data
 
-import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistSummary
@@ -8,10 +7,10 @@ import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.RotationItem
 import com.luna.workoutjournal.domain.checkName
 import com.luna.workoutjournal.domain.nextAfterRemoving
+import com.luna.workoutjournal.domain.nextAfterRemovingPlaylist
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 
 /** Emits nothing until [show] or a change, like a database still loading. */
@@ -25,7 +24,6 @@ class FakePlaylistRepository : PlaylistRepository {
     override val playlists: Flow<List<PlaylistSummary>>
         get() =
             if (failingToRead) flow { throw IllegalStateException("The disk is full") } else saved
-    override val defaultRestSeconds = MutableStateFlow(DEFAULT_REST_SECONDS)
     override val rotation = MutableSharedFlow<List<RotationEntry>>(replay = 1)
 
     /** Every name passed to [create] and every answer passed to [createStarters]. */
@@ -122,8 +120,13 @@ class FakePlaylistRepository : PlaylistRepository {
         save()
         val check = checkName(name, current.map { it.name })
         if (check !is NameCheck.Ok) return CreateResult.Refused(check)
-        show(*(current.map { it.name } + check.name).toTypedArray())
-        return CreateResult.Created("id of ${check.name}")
+        val id = "id of ${check.name}"
+        current = current + PlaylistSummary(id, check.name, 0, inRotation = true)
+        saved.tryEmit(current)
+        // Added to the rotation as it is, which may repeat a playlist.
+        places += RotationEntry("item ${placeCount++}", check.name, places.isEmpty(), id, 0)
+        rotation.tryEmit(places)
+        return CreateResult.Created(id)
     }
 
     override suspend fun createStarters(filled: Boolean): Boolean {
@@ -141,7 +144,13 @@ class FakePlaylistRepository : PlaylistRepository {
         save()
         if (workoutOpen) return false
         showPage(null)
-        show(*current.filter { it.id != id }.map { it.name }.toTypedArray())
+        current = current.filter { it.id != id }
+        saved.tryEmit(current)
+        val items = places.map { RotationItem(it.itemId, it.playlistId) }
+        val nextId = places.find { it.isNext }?.itemId
+        val movedTo = nextAfterRemovingPlaylist(items, nextId, id)
+        places = places.filter { it.playlistId != id }.nextAt(movedTo)
+        rotation.tryEmit(places)
         return true
     }
 

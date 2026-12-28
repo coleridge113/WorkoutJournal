@@ -1,13 +1,13 @@
 package com.luna.workoutjournal.data
 
 import androidx.room3.useReaderConnection
-import androidx.room3.useWriterConnection
 import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
+import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.PreFill
@@ -101,11 +101,15 @@ abstract class WorkoutRepositoryFixture {
         (repository.start(playlistId) as StartResult.Started).workoutId
 
     /** A finished workout with one bench set, a day after the one before. */
-    protected suspend fun bench(weightGrams: Long, playlistId: String = "pull"): FinishResult {
+    protected suspend fun bench(weightGrams: Long, playlistId: String = "pull"): FinishResult =
+        repository.finish(benched(weightGrams, playlistId))
+
+    /** The id of an unfinished one with that set, a day after the one before. */
+    protected suspend fun benched(weightGrams: Long, playlistId: String = "pull"): String {
         later()
         val workout = started(playlistId)
         log(workout, "bench", weightGrams, 10)
-        return repository.finish(workout)
+        return workout
     }
 
     protected suspend fun savedUsuals(): List<Long?> = database.useReaderConnection { connection ->
@@ -130,13 +134,7 @@ abstract class WorkoutRepositoryFixture {
         }
     }
 
-    protected suspend fun fail(event: String) = database.useWriterConnection {
-        it.usePrepared(
-            "CREATE TRIGGER fail BEFORE $event BEGIN SELECT RAISE(ABORT, 'no'); END"
-        ) { statement ->
-            statement.step()
-        }
-    }
+    protected suspend fun fail(event: String) = database.failWhen(event)
 
     protected suspend fun detail(workout: String) = repository.workout(workout).first()
 

@@ -54,6 +54,8 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -75,7 +77,8 @@ fun appModule(
     single<AccountService> { createAccountService() }
     single<SignedInAccount> { get<AccountService>() }
     single {
-        val rest: RestTimer = get()
+        // Made first, so it is watching before a merge can end the open workout.
+        get<RestTimer>()
         AccountRepository(
             get(),
             get(),
@@ -85,7 +88,7 @@ fun appModule(
             get(),
             get(),
             get(),
-            stopRest = rest::stop
+            elapsed = SystemClock::elapsedRealtime
         )
     }
     single { DocumentReader(get(), get()) }
@@ -114,11 +117,17 @@ fun appModule(
     }
     single<RestAlarm> { createRestAlarm() }
     single<RestMemory> { createRestMemory() }
-    single { RestTimer(get(), get(), elapsed = SystemClock::elapsedRealtime) }
+    single {
+        RestTimer(get(), get(), elapsed = SystemClock::elapsedRealtime).also { timer ->
+            val open = get<AppDatabase>().workoutDao().openSummary()
+            timer.watch(open.map { it?.id }.distinctUntilChanged(), get())
+        }
+    }
     viewModel { PlaylistsViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { (playlistId: String) ->
         PlaylistViewModel(
             playlistId,
+            get(),
             get(),
             get(),
             get(),

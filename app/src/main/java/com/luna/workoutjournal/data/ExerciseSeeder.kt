@@ -3,6 +3,8 @@ package com.luna.workoutjournal.data
 import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.ExerciseEntity
+import com.luna.workoutjournal.data.db.SyncKind
+import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -27,11 +29,13 @@ const val EXERCISE_LIST_VERSION = 1
 class ExerciseSeeder(
     private val database: AppDatabase,
     private val version: Int = EXERCISE_LIST_VERSION,
+    private val now: () -> Instant = { Instant.now() },
     /** Returns the text of `assets/exercises.json`. */
     private val readList: () -> String
 ) {
     private val dao = database.exerciseDao()
     private val settings = database.settingsDao()
+    private val sync = database.syncDao()
 
     @Volatile
     private var shares: Map<String, Int?>? = null
@@ -50,11 +54,24 @@ class ExerciseSeeder(
             dao.insertMissing(list.map { it.toEntity() })
             list.forEach { entry ->
                 entry.was.filter { loaded < it.before }.forEach {
-                    dao.correctShare(entry.id, it.share, entry.share)
+                    correct(entry.id, it.share, entry.share)
                 }
             }
             settings.updateExerciseListVersion(version)
         }
+    }
+
+    /**
+     * Corrects a share still at [from]. An exercise with an upload mark has a copy
+     * in the cloud, or will have, so a change marks it again: otherwise that copy
+     * keeps the old share and gives it to the next phone. Only inside a write
+     * transaction.
+     */
+    private suspend fun correct(id: String, from: Int?, to: Int?) {
+        val marked = sync.get(SyncKind.EXERCISE, id) != null
+        val before = dao.get(id)
+        dao.correctShare(id, from, to)
+        if (marked && dao.get(id) != before) sync.markNow(SyncKind.EXERCISE, id, now)
     }
 }
 

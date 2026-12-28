@@ -145,14 +145,10 @@ class RoomPastWorkoutRepository(private val database: AppDatabase, private val n
         database.withWriteTransaction {
             if (workouts.get(workoutId) != null) {
                 workouts.delete(finished(workoutId))
-                mark(workoutId, deleted = true)
+                sync.markNow(SyncKind.WORKOUT, workoutId, now, deleted = true)
             }
         }
     }
-
-    /** Only inside a write transaction. */
-    private suspend fun mark(workoutId: String, deleted: Boolean = false) =
-        sync.mark(SyncKind.WORKOUT, workoutId, now().toEpochMilli(), deleted)
 
     /** Only inside a transaction. */
     private suspend fun finished(workoutId: String): WorkoutEntity =
@@ -172,7 +168,7 @@ class RoomPastWorkoutRepository(private val database: AppDatabase, private val n
                 workouts.volumesBefore(workout.playlistId, workout.startedAt, workout.id)
             )
         workouts.updateResults(workout.id, volume, rating.usualGrams, rating.level)
-        mark(workout.id)
+        sync.markNow(SyncKind.WORKOUT, workout.id, now)
     }
 
     /** Only inside a transaction. */

@@ -13,7 +13,7 @@ import com.luna.workoutjournal.data.db.SyncItemEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
-import com.luna.workoutjournal.data.db.failInserts
+import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
@@ -113,13 +113,9 @@ class SyncMergerTest {
     private var uid: String? = "ana"
 
     /** Run after the server has answered and before the merge hears of it. */
-    private var during: suspend () -> Unit = {}
-    private val store =
-        object : CloudStore by cloud {
-            override suspend fun readAll(uid: String) = cloud.readAll(uid).also { during() }
-        }
+    private var during by cloud::afterRead
     private val merger =
-        SyncMerger(database, reader, seeder, store, { uid }, memory, logged::add) {
+        SyncMerger(database, reader, seeder, cloud, { uid }, memory, logged::add) {
             Instant.ofEpochMilli(NOW)
         }
 
@@ -746,7 +742,7 @@ class SyncMergerTest {
     fun `a failure halfway leaves every table as it was`() = runTest {
         somethingToMerge()
         // Exercises and playlists are in by the time the first set is written.
-        database.failInserts("logged_set")
+        database.failWhen("INSERT ON logged_set")
 
         stops(MergeResult.Failed)
     }
@@ -849,7 +845,7 @@ class SyncMergerTest {
                     }
             }
 
-        SyncMerger(database, reader, seeder, store, { uid }, recording) {
+        SyncMerger(database, reader, seeder, cloud, { uid }, recording) {
             Instant.ofEpochMilli(NOW)
         }.merge("ana")
 

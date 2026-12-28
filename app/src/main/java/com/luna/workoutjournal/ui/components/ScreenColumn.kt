@@ -36,16 +36,23 @@ fun ScreenColumn(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-            )
+            .windowInsetsPadding(tabInsets)
             .verticalScroll(rememberScrollState())
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-            .padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = TabBarClearance),
+            .tabPadding(bottom = TabBarClearance),
         verticalArrangement = Arrangement.spacedBy(spacing),
         content = content
     )
 }
+
+/** What a tab keeps clear of: the status bar and anything at the sides. */
+val tabInsets: WindowInsets
+    @Composable get() =
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+
+/** The space around a tab's content, so titles line up from tab to tab. */
+fun Modifier.tabPadding(bottom: Dp = 0.dp): Modifier =
+    padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = bottom)
 
 /** A tab's title, as tall with a button beside it as without, so it stays put. */
 @Composable

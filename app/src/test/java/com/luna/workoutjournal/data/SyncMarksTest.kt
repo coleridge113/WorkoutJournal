@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data
 
 import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.cloud.DocumentReader
+import com.luna.workoutjournal.data.cloud.readAll
 import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.PlaylistEntity
@@ -12,7 +13,7 @@ import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
-import com.luna.workoutjournal.data.db.failInserts
+import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
@@ -130,7 +131,8 @@ private class Phone {
 
     suspend fun rows() = database.rows()
 
-    suspend fun failMarks(condition: String = "1") = database.failInserts("sync_item", condition)
+    suspend fun failMarks(condition: String = "1") =
+        database.failWhen("INSERT ON sync_item", condition)
 }
 
 /** One call of a repository's [method], and the documents it changes. */

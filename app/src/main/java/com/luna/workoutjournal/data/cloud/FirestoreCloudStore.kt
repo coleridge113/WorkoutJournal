@@ -8,6 +8,9 @@ import com.google.firebase.firestore.MemoryCacheSettings
 import com.google.firebase.firestore.Source
 import com.luna.workoutjournal.data.db.SyncKind
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
@@ -48,12 +51,18 @@ class FirestoreCloudStore : CloudStore {
             .addOnCompleteListener { onResult(it.isSuccessful) }
     }
 
-    override suspend fun readAll(uid: String): List<CloudDocument> =
-        SyncKind.entries.flatMap { kind ->
-            fromServer(collection(uid, kind).get(Source.SERVER)).documents.map {
-                CloudDocument(kind, it.id, it.data.orEmpty())
-            }
-        }
+    /** The collections are fetched together. One that fails fails the whole read. */
+    override suspend fun readAll(uid: String): List<CloudDocument> = coroutineScope {
+        SyncKind.entries
+            .map { kind ->
+                async {
+                    fromServer(collection(uid, kind).get(Source.SERVER)).documents.map {
+                        CloudDocument(kind, it.id, it.data.orEmpty())
+                    }
+                }
+            }.awaitAll()
+            .flatten()
+    }
 
     /**
      * A batch holds [BATCH_LIMIT] deletes, so a collection with more takes several,

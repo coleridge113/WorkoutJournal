@@ -7,12 +7,11 @@ import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
 import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
 import com.luna.workoutjournal.data.db.SyncKind
-import com.luna.workoutjournal.domain.DEFAULT_REST_SECONDS
+import com.luna.workoutjournal.data.db.getVisible
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistSummary
 import com.luna.workoutjournal.domain.RotationEntry
-import com.luna.workoutjournal.domain.RotationItem
 import com.luna.workoutjournal.domain.StarterPlaylists
 import com.luna.workoutjournal.domain.checkName
 import com.luna.workoutjournal.domain.nextAfterRemoving
@@ -53,9 +52,6 @@ interface PlaylistRepository {
 
     /** Does nothing if the place is gone. */
     suspend fun makeNext(itemId: String)
-
-    /** The rest of an exercise that plans none of its own. */
-    val defaultRestSeconds: Flow<Int>
 
     /** Null once the playlist is deleted. */
     fun playlist(id: String): Flow<PlaylistDetail?>
@@ -117,9 +113,6 @@ class RoomPlaylistRepository(
 
     override val rotation: Flow<List<RotationEntry>> get() = rotationDao.entries()
 
-    override val defaultRestSeconds: Flow<Int>
-        get() = settings.defaultRest().map { it ?: DEFAULT_REST_SECONDS }
-
     override fun playlist(id: String): Flow<PlaylistDetail?> = dao.detail(id).map { rows ->
         rows.firstOrNull()?.let { first ->
             PlaylistDetail(id, first.playlistName, rows.mapNotNull { it.toEntry() })
@@ -130,25 +123,21 @@ class RoomPlaylistRepository(
     private val rotating = Mutex()
 
     override suspend fun addToRotation(playlistId: String) = editRotation {
-        val playlist = dao.get(playlistId)
-        if (playlist != null && playlist.hiddenAt == null) append(playlistId)
+        if (dao.getVisible(playlistId) != null) append(playlistId)
     }
 
     override suspend fun removeFromRotation(itemId: String) = editRotation {
-        val items = rotationDao.items().map { RotationItem(it.id, it.playlistId) }
-        val nextId = settings.get()?.nextRotationItemId
-        val movedTo = nextAfterRemoving(items, nextId, itemId)
-
-        rotationDao.remove(itemId)
-        if (movedTo != nextId) settings.moveMarker(movedTo)
+        database.moveNext({ items, next -> nextAfterRemoving(items, next, itemId) }) {
+            rotationDao.remove(itemId)
+        }
     }
 
     override suspend fun reorderRotation(itemIds: List<String>) = editRotation {
-        rotationDao.items()
-            .inOrder(itemIds) { it.id }
-            .forEachIndexed { position, item ->
-                if (item.position != position) rotationDao.setPosition(item.id, position)
-            }
+        rotationDao.items().saveOrder(
+            itemIds,
+            id = { it.id },
+            position = { it.position }
+        ) { item, position -> rotationDao.setPosition(item.id, position) }
     }
 
     override suspend fun makeNext(itemId: String) = editRotation {
@@ -163,29 +152,26 @@ class RoomPlaylistRepository(
      * Marks the settings if [edit] changed the rotation or what is next. Only inside
      * a write transaction.
      */
-    private suspend fun <T> markingRotation(edit: suspend () -> T): T {
-        val before = rotationDao.items() to settings.get()?.nextRotationItemId
-        val result = edit()
-        if (rotationDao.items() to settings.get()?.nextRotationItemId != before) {
-            mark(SyncKind.SETTINGS, SETTINGS_SYNC_ID)
-        }
-        return result
-    }
+    private suspend fun <T> markingRotation(edit: suspend () -> T): T = sync.markingChange(
+        SyncKind.SETTINGS,
+        SETTINGS_SYNC_ID,
+        now,
+        read = { rotationDao.items() to settings.get()?.nextRotationItemId },
+        edit = edit
+    )
 
     /**
      * Marks the playlist if [edit] changed the exercises it holds. Only inside a
      * write transaction.
      */
-    private suspend fun <T> markingExercises(playlistId: String, edit: suspend () -> T): T {
-        val before = dao.exercises(playlistId)
-        val result = edit()
-        if (dao.exercises(playlistId) != before) mark(SyncKind.PLAYLIST, playlistId)
-        return result
-    }
-
-    /** Only inside a write transaction. */
-    private suspend fun mark(kind: SyncKind, itemId: String) =
-        sync.mark(kind, itemId, now().toEpochMilli())
+    private suspend fun <T> markingExercises(playlistId: String, edit: suspend () -> T): T =
+        sync.markingChange(
+            SyncKind.PLAYLIST,
+            playlistId,
+            now,
+            read = { dao.exercises(playlistId) },
+            edit = edit
+        )
 
     override suspend fun create(name: String): CreateResult = database.withWriteTransaction {
         when (val check = checkName(name, dao.visible().map { it.name })) {
@@ -199,9 +185,9 @@ class RoomPlaylistRepository(
             val others = dao.visible().filter { it.id != id }.map { it.name }
             val check = checkName(name, others)
             if (check is NameCheck.Ok) {
-                val before = dao.get(id)
-                dao.rename(id, check.name)
-                if (before != null && before.name != check.name) mark(SyncKind.PLAYLIST, id)
+                sync.markingChange(SyncKind.PLAYLIST, id, now, read = { dao.get(id) }) {
+                    dao.rename(id, check.name)
+                }
             }
             check
         }
@@ -222,24 +208,21 @@ class RoomPlaylistRepository(
     }
 
     override suspend fun delete(id: String): Boolean = database.withWriteTransaction {
-        val playlist = dao.get(id)
+        val playlist = dao.getVisible(id)
         val open = workouts.open()?.takeIf { it.playlistId == id }
-        if (playlist == null || playlist.hiddenAt != null) {
+        if (playlist == null) {
             true
         } else if (open != null && workouts.hasSets(open.id)) {
             false
         } else {
             open?.let { workouts.delete(it) }
 
-            val items = rotationDao.items().map { RotationItem(it.id, it.playlistId) }
-            val nextId = settings.get()?.nextRotationItemId
-            val movedTo = nextAfterRemovingPlaylist(items, nextId, id)
-
             dao.hide(id, now().toEpochMilli())
-            mark(SyncKind.PLAYLIST, id)
+            sync.markNow(SyncKind.PLAYLIST, id, now)
             markingRotation {
-                rotationDao.removePlaylist(id)
-                if (movedTo != nextId) settings.moveMarker(movedTo)
+                database.moveNext({ items, next -> nextAfterRemovingPlaylist(items, next, id) }) {
+                    rotationDao.removePlaylist(id)
+                }
             }
             true
         }
@@ -256,7 +239,7 @@ class RoomPlaylistRepository(
                 entries,
                 exerciseIds,
                 shares,
-                { mark(SyncKind.EXERCISE, it) }
+                { sync.markNow(SyncKind.EXERCISE, it, now) }
             ) { added, start ->
                 dao.addExercises(playlistId, added, start)
             }
@@ -267,11 +250,11 @@ class RoomPlaylistRepository(
         ordering.withLock {
             database.withWriteTransaction {
                 markingExercises(playlistId) {
-                    dao.exercises(playlistId)
-                        .inOrder(exerciseIds) { it.exerciseId }
-                        .forEachIndexed { position, entry ->
-                            if (entry.position != position) dao.setPosition(entry.id, position)
-                        }
+                    dao.exercises(playlistId).saveOrder(
+                        exerciseIds,
+                        id = { it.exerciseId },
+                        position = { it.position }
+                    ) { entry, position -> dao.setPosition(entry.id, position) }
                 }
             }
         }
@@ -302,7 +285,7 @@ class RoomPlaylistRepository(
     private suspend fun add(name: String): String {
         val id = newId()
         dao.insert(PlaylistEntity(id, name))
-        mark(SyncKind.PLAYLIST, id)
+        sync.markNow(SyncKind.PLAYLIST, id, now)
         markingRotation { append(id) }
         return id
     }

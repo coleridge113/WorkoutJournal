@@ -1,5 +1,7 @@
 package com.luna.workoutjournal.data
 
+import com.luna.workoutjournal.data.db.SyncItemEntity
+import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.testDatabase
 import java.io.File
 import java.security.MessageDigest
@@ -8,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -156,6 +159,41 @@ class ExerciseSeederTest {
         load(2, entry(65, was = old(null, before = 2)))
 
         assertEquals(65, dao.get("a")?.bodyWeightSharePercent)
+    }
+
+    private suspend fun mark() = database.syncDao().get(SyncKind.EXERCISE, "a")
+
+    @Test
+    fun `a correction to an exercise the cloud knows is marked for upload`() = runTest {
+        load(1, entry(0))
+        // As after a share was changed and then put back.
+        database.syncDao().save(SyncItemEntity(SyncKind.EXERCISE, "a", 5, false, false))
+
+        load(2, entry(65, was = old(0, before = 2)))
+
+        assertEquals(true, mark()?.pending)
+        assertTrue(mark()!!.changedAt > 5)
+    }
+
+    @Test
+    fun `a correction to an exercise never marked stays unmarked`() = runTest {
+        load(1, entry(0))
+
+        load(2, entry(65, was = old(0, before = 2)))
+
+        assertNull(mark())
+    }
+
+    @Test
+    fun `a share the correction leaves keeps its mark`() = runTest {
+        load(1, entry(0))
+        dao.setShare("a", 40)
+        val saved = SyncItemEntity(SyncKind.EXERCISE, "a", 5, false, false)
+        database.syncDao().save(saved)
+
+        load(2, entry(65, was = old(0, before = 2)))
+
+        assertEquals(saved, mark())
     }
 
     @Test

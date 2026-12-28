@@ -65,19 +65,29 @@ data class Correction(
 
     private val numbers get() = PreFill(weightGrams, reps)
 
-    private fun with(new: PreFill) = copy(weightGrams = new.weightGrams, reps = new.reps)
+    private fun withNumbers(new: PreFill) = copy(weightGrams = new.weightGrams, reps = new.reps)
 
-    fun lighter(unit: WeightUnit) = with(numbers.lighter(unit))
+    fun lighter(unit: WeightUnit) = withNumbers(numbers.lighter(unit))
 
-    fun heavier(unit: WeightUnit) = with(numbers.heavier(unit))
+    fun heavier(unit: WeightUnit) = withNumbers(numbers.heavier(unit))
 
-    fun fewerReps() = with(numbers.withReps((reps ?: 2) - 1))
+    fun fewerReps() = withNumbers(numbers.withReps((reps ?: 2) - 1))
 
-    fun moreReps() = with(numbers.withReps((reps ?: 0) + 1))
+    fun moreReps() = withNumbers(numbers.withReps((reps ?: 0) + 1))
 
     fun typed(field: PlanField, text: String, unit: WeightUnit) =
-        with(numbers.typed(field, text, unit, loggedWeightGrams))
+        withNumbers(numbers.typed(field, text, unit, loggedWeightGrams))
 }
+
+/** A saved set's numbers, as a correction of it starts. */
+internal fun WorkoutSet.toCorrection() = Correction(
+    setId = id,
+    setNumber = setNumber,
+    sharePercent = sharePercent,
+    weightGrams = weightGrams,
+    reps = reps,
+    loggedWeightGrams = weightGrams
+)
 
 data class WorkoutPage(
     val playlistName: String,

@@ -12,6 +12,9 @@ sealed interface DayLine {
 
     data object TodayEmpty : DayLine
 
+    /** Whether a workout is unfinished couldn't be read. */
+    data object TodayUnknown : DayLine
+
     data object TodayUnfinished : DayLine
 
     data object Ahead : DayLine

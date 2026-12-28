@@ -6,9 +6,12 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
 import com.luna.workoutjournal.data.db.SyncKind
 import java.time.Instant
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 sealed interface MergeResult {
     data object Done : MergeResult
@@ -33,6 +36,8 @@ class SyncMerger(
     private val account: SignedInAccount,
     private val memory: SyncMemory,
     private val log: SyncLog = SyncLog {},
+    /** Where the documents are read and compared: a long history takes a while. */
+    private val work: CoroutineContext = Dispatchers.Default,
     private val now: () -> Instant
 ) {
     private val merging = Mutex()
@@ -76,10 +81,15 @@ class SyncMerger(
         // Read now, so the transaction below doesn't wait for the file.
         seeder.bundledShares()
 
-        val documents =
-            cloud.readAll(uid)
-                .filter { it.kind != SyncKind.SETTINGS || it.id == SETTINGS_SYNC_ID }
-        val parsed = documents.map(::parse)
+        val downloaded = cloud.readAll(uid)
+        val (documents, parsed) =
+            withContext(work) {
+                val kept =
+                    downloaded.filter {
+                        it.kind != SyncKind.SETTINGS || it.id == SETTINGS_SYNC_ID
+                    }
+                kept to kept.map(::parse)
+            }
         if (Parsed.Newer in parsed) return MergeResult.NeedsUpdate
         val bad = documents.zip(parsed).filter { it.second is Parsed.Failed }
         if (bad.isNotEmpty()) {
@@ -95,12 +105,14 @@ class SyncMerger(
             requireSameAccount(uid, changesBefore)
             val firstMerge = memory.lastAccount != uid
             val result =
-                database.withWriteTransaction {
-                    // The phone's data is read only now, with what changed meanwhile.
-                    Merge(database, now, firstMerge)
-                        .run(reader.items(), items)
-                        // Once more, so that nothing is saved for an account that left.
-                        .also { requireSameAccount(uid, changesBefore) }
+                withContext(work) {
+                    database.withWriteTransaction {
+                        // The phone's data is read only now, with what changed meanwhile.
+                        Merge(database, now, firstMerge)
+                            .run(reader.items(), items)
+                            // Once more, so that nothing is saved for an account that left.
+                            .also { requireSameAccount(uid, changesBefore) }
+                    }
                 }
             if (result == MergeResult.Done) {
                 // In this order: killed in between, the next merge isn't a first one.

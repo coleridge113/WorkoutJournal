@@ -9,7 +9,6 @@ import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.SyncStatus
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.cloud.Proof
-import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.longerRest
 import com.luna.workoutjournal.domain.shorterRest
@@ -19,6 +18,8 @@ import com.luna.workoutjournal.ui.account.GoogleToken
 import com.luna.workoutjournal.ui.account.PasswordError
 import com.luna.workoutjournal.ui.account.checkPassword
 import com.luna.workoutjournal.ui.account.formError
+import com.luna.workoutjournal.ui.workout.BodyWeightAsk
+import com.luna.workoutjournal.ui.workout.BodyWeightAsking
 import com.luna.workoutjournal.ui.workout.BodyWeightQuestion
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,8 +56,16 @@ sealed interface AccountSection {
     }
 }
 
+/** What is being done about the account: one thing at a time. */
+sealed interface AccountAction {
+    /** "Sign out?" */
+    data object SignOutAsked : AccountAction
+
+    data object SigningOut : AccountAction
+}
+
 /** How far deleting the account has got. */
-sealed interface Deletion {
+sealed interface Deletion : AccountAction {
     /** "Delete account?" */
     data object Confirm : Deletion
 
@@ -75,7 +84,7 @@ sealed interface Deletion {
 }
 
 /** Why the account is still there, for the section to say. */
-sealed interface DeleteFailure {
+sealed interface DeleteFailure : AccountAction {
     /** Nothing was deleted. */
     data class NotStarted(val error: FormError) : DeleteFailure
 
@@ -99,26 +108,22 @@ sealed interface SettingsUiState {
         val saveFailed: Boolean = false,
         /** Null until it is read. */
         val account: AccountSection? = null,
+        val accountAction: AccountAction? = null
+    ) : SettingsUiState {
         /** Set while asking whether to sign out. */
-        val signOutAsked: Boolean = false,
-        val signingOut: Boolean = false,
-        val deletion: Deletion? = null,
-        val deleteFailure: DeleteFailure? = null
-    ) : SettingsUiState
+        val signOutAsked get() = accountAction == AccountAction.SignOutAsked
+        val signingOut get() = accountAction == AccountAction.SigningOut
+        val deletion get() = accountAction as? Deletion
+        val deleteFailure get() = accountAction as? DeleteFailure
+    }
 }
 
 private data class Screen(
     /** Tapped here, which is ahead of the saved one while saving. */
     val unit: WeightUnit? = null,
     val restSeconds: Int? = null,
-    val bodyWeightOpen: Boolean = false,
-    val bodyWeightSaving: Boolean = false,
-    val bodyWeightFailed: Boolean = false,
     val saveFailed: Boolean = false,
-    val signOutAsked: Boolean = false,
-    val signingOut: Boolean = false,
-    val deletion: Deletion? = null,
-    val deleteFailure: DeleteFailure? = null
+    val accountAction: AccountAction? = null
 )
 
 /** The Settings page. Saves go through [queue], so they land in order and outlive the page. */
@@ -129,6 +134,9 @@ class SettingsViewModel(
     private val accounts: AccountSettings
 ) : ViewModel() {
     private val screen = MutableStateFlow(Screen())
+    private val weight = BodyWeightAsking(viewModelScope, queue, workouts) { failed ->
+        screen.update { it.copy(saveFailed = failed) }
+    }
     private val attempt = MutableStateFlow(0)
 
     /** What is saved, as of the last read. */
@@ -173,7 +181,12 @@ class SettingsViewModel(
                 // Nothing is left to ask about, or to say, without an account.
                 if (it is AccountSection.Guest) {
                     screen.update { shown ->
-                        shown.copy(signOutAsked = false, deletion = null, deleteFailure = null)
+                        // Signing out ends itself.
+                        if (shown.accountAction == AccountAction.SigningOut) {
+                            shown
+                        } else {
+                            shown.copy(accountAction = null)
+                        }
                     }
                 }
             }
@@ -183,13 +196,14 @@ class SettingsViewModel(
             .onStart { emit(null) }
 
     val uiState: StateFlow<SettingsUiState> =
-        combine(screen, read, account, ::state)
+        combine(screen, read, account, weight.state, ::state)
             .stateIn(viewModelScope, SharingStarted.Lazily, SettingsUiState.Loading)
 
     private fun state(
         screen: Screen,
         read: Result<AppSettings>?,
-        account: AccountSection?
+        account: AccountSection?,
+        asked: BodyWeightAsk
     ): SettingsUiState {
         if (read == null) return SettingsUiState.Loading
         val saved = read.getOrNull() ?: return SettingsUiState.Failed
@@ -197,54 +211,47 @@ class SettingsViewModel(
             unit = screen.unit ?: saved.unit,
             bodyWeightGrams = saved.bodyWeightGrams,
             restSeconds = screen.restSeconds ?: saved.defaultRestSeconds,
-            bodyWeight =
-                BodyWeightQuestion(
-                    saved.bodyWeightGrams,
-                    screen.bodyWeightSaving,
-                    screen.bodyWeightFailed
-                ).takeIf { screen.bodyWeightOpen },
+            bodyWeight = asked.question(saved.bodyWeightGrams).takeIf { asked.open },
             saveFailed = screen.saveFailed,
             account = account,
-            signOutAsked = screen.signOutAsked,
-            signingOut = screen.signingOut,
-            deletion = screen.deletion,
-            deleteFailure = screen.deleteFailure
+            accountAction = screen.accountAction
         )
     }
 
     /** The account signed in, or null for a guest or while signing out. */
     private val signedIn
-        get() = (section as? AccountSection.SignedIn).takeUnless { screen.value.signingOut }
+        get() = (section as? AccountSection.SignedIn)
+            .takeUnless { screen.value.accountAction == AccountAction.SigningOut }
 
     fun askSignOut() {
-        if (signedIn == null || screen.value.deletion != null) return
-        screen.update { it.copy(signOutAsked = true, deleteFailure = null) }
+        if (signedIn == null || screen.value.accountAction is Deletion) return
+        show(AccountAction.SignOutAsked)
     }
 
-    fun cancelSignOut() = screen.update { it.copy(signOutAsked = false) }
+    fun cancelSignOut() = screen.update {
+        if (it.accountAction == AccountAction.SignOutAsked) it.copy(accountAction = null) else it
+    }
 
     fun signOut() {
-        if (!screen.value.signOutAsked || screen.value.signingOut) return
-        screen.update { it.copy(signOutAsked = false, signingOut = true) }
+        if (screen.value.accountAction != AccountAction.SignOutAsked) return
+        show(AccountAction.SigningOut)
         viewModelScope.launch {
             accounts.signOut()
-            screen.update { it.copy(signingOut = false) }
+            show(null)
         }
     }
 
     fun askDelete() {
-        if (signedIn == null || screen.value.deletion != null) return
-        screen.update {
-            it.copy(signOutAsked = false, deletion = Deletion.Confirm, deleteFailure = null)
-        }
+        if (signedIn == null || screen.value.accountAction is Deletion) return
+        show(Deletion.Confirm)
     }
 
     /** Once it is on its way, it can't be left. */
     fun cancelDelete() = screen.update {
-        when (val deletion = it.deletion) {
-            Deletion.Confirm -> it.copy(deletion = null)
-            is Deletion.Password -> if (deletion.deleting) it else it.copy(deletion = null)
-            Deletion.Google, Deletion.Deleting, null -> it
+        when (val action = it.accountAction) {
+            Deletion.Confirm -> it.copy(accountAction = null)
+            is Deletion.Password -> if (action.deleting) it else it.copy(accountAction = null)
+            else -> it
         }
     }
 
@@ -254,29 +261,23 @@ class SettingsViewModel(
      */
     fun confirmDelete(requestToken: suspend () -> GoogleToken) {
         val account = signedIn ?: return
-        if (screen.value.deletion != Deletion.Confirm) return
+        if (screen.value.accountAction != Deletion.Confirm) return
         if (account.hasPassword) {
             typed = ""
-            screen.update { it.copy(deletion = Deletion.Password()) }
+            show(Deletion.Password())
             return
         }
-        screen.update { it.copy(deletion = Deletion.Google) }
+        show(Deletion.Google)
         viewModelScope.launch {
             when (val token = requestToken()) {
                 is GoogleToken.Received -> {
-                    screen.update { it.copy(deletion = Deletion.Deleting) }
-                    val result = accounts.deleteAccount(Proof.Google(token.idToken))
-                    screen.update { it.copy(deletion = null, deleteFailure = failure(result)) }
+                    show(Deletion.Deleting)
+                    show(failure(accounts.deleteAccount(Proof.Google(token.idToken))))
                 }
 
-                GoogleToken.Cancelled -> screen.update { it.copy(deletion = null) }
+                GoogleToken.Cancelled -> show(null)
 
-                GoogleToken.Failed -> screen.update {
-                    it.copy(
-                        deletion = null,
-                        deleteFailure = DeleteFailure.NotStarted(FormError.GOOGLE)
-                    )
-                }
+                GoogleToken.Failed -> show(DeleteFailure.NotStarted(FormError.GOOGLE))
             }
         }
     }
@@ -290,7 +291,7 @@ class SettingsViewModel(
     fun togglePassword() = updatePassword { it.copy(shown = !it.shown) }
 
     fun deleteWithPassword(password: String) {
-        val asked = screen.value.deletion as? Deletion.Password ?: return
+        val asked = screen.value.accountAction as? Deletion.Password ?: return
         if (asked.deleting) return
         typed = password
         val passwordError = checkPassword(password, AccountPage.LOG_IN)
@@ -306,16 +307,18 @@ class SettingsViewModel(
                 updatePassword { it.copy(deleting = false, error = formError(result.error)) }
             } else {
                 typed = ""
-                screen.update { it.copy(deletion = null, deleteFailure = failure(result)) }
+                show(failure(result))
             }
         }
     }
 
     /** Does nothing unless the password is being asked for. */
     private fun updatePassword(change: (Deletion.Password) -> Deletion.Password) = screen.update {
-        val asked = it.deletion as? Deletion.Password ?: return@update it
-        it.copy(deletion = change(asked))
+        val asked = it.accountAction as? Deletion.Password ?: return@update it
+        it.copy(accountAction = change(asked))
     }
+
+    private fun show(action: AccountAction?) = screen.update { it.copy(accountAction = action) }
 
     private fun failure(result: DeleteResult): DeleteFailure? = when (result) {
         DeleteResult.Done -> null
@@ -375,29 +378,9 @@ class SettingsViewModel(
         )
     }
 
-    fun askBodyWeight() {
-        screen.update { it.copy(bodyWeightOpen = true, bodyWeightFailed = false) }
-    }
+    fun askBodyWeight() = weight.ask()
 
-    fun cancelBodyWeight() {
-        screen.update { it.copy(bodyWeightOpen = false, bodyWeightFailed = false) }
-    }
+    fun cancelBodyWeight() = weight.cancel()
 
-    /** Saved by the workouts, which count it for an unfinished one too. */
-    fun saveBodyWeight(grams: Long) {
-        if (screen.value.bodyWeightSaving || grams !in BODY_WEIGHT_GRAMS) return
-        // Held open until the save is done, so a failed one can be tried again.
-        screen.update { it.copy(bodyWeightSaving = true, bodyWeightFailed = false) }
-        val done = queue.submit { workouts.setBodyWeight(grams) }
-        viewModelScope.launch {
-            val failed = done.await().isFailure
-            screen.update {
-                it.copy(
-                    bodyWeightSaving = false,
-                    bodyWeightFailed = failed,
-                    bodyWeightOpen = failed && it.bodyWeightOpen
-                )
-            }
-        }
-    }
+    fun saveBodyWeight(grams: Long) = weight.save(grams)
 }

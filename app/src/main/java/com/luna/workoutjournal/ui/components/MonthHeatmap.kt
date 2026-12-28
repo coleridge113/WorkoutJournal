@@ -57,7 +57,9 @@ data class WarmUp(val from: HeatLevel?)
 private const val WARM_UP_MILLIS = 1_400
 private const val WARM_UP_DELAY_MILLIS = 300
 private const val GROWTH = 0.18f
-private val GAP = 6.dp
+
+/** Between the squares, and between the weekday letters over them. */
+internal val GAP = 6.dp
 
 /**
  * A month of squares in weeks, with [outlined] ringed in white. With [onSelect]

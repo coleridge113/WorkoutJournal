@@ -18,17 +18,20 @@ Agreed 2026-12-28: both kinds, as one feature.
 - **Workout note:** about one day ("slept badly"). Written on Finish; shown and edited on Workout detail.
 - Proposed, not yet agreed: optional plain text; about 200 characters for an exercise, more for a workout; long notes cut to two lines until tapped; a small mark in History on workouts with a note; no mockup, built from existing parts.
 - Needs a Room version with a migration and its test, and both notes in the cloud copy, built-in exercises included.
+- The cloud copy holds only a share for a built-in exercise (`BuiltInShare`); a note needs that widened, and a choice on whether the newer copy wins the whole item.
 
 ## F14 seed notes
 Picked 2026-12-28. Today an exercise you create can't be renamed or deleted, so a typo stays. Built-in exercises are out of scope.
 - To settle: what can be edited (name, main muscle, whether it uses body weight); whether a rename also shows in past workouts; what deleting does to playlists and an unfinished workout that hold it; whether a deleted name can be reused.
 - Past sets must stay, with their volume and level. Deleting probably hides the exercise, as deleting a playlist does. The change must reach the cloud copy.
+- In a merge only a deleted workout stays deleted; for anything else the newer edit wins, so a stale phone can bring a hidden exercise back. Settle whether that is all right.
 
 ## F15 seed notes
 Picked 2026-12-28. Mark a set as a warm-up, so it doesn't count toward volume, the usual, the best or pre-fill. Today a logged warm-up inflates the day's color, and as set 1 it becomes next time's starting weight.
 - To settle: how a set is marked without adding a tap to normal sets; numbering (warm-ups apart from set 1, 2, 3); whether they start the rest timer; whether a playlist can plan them; whether a finished workout's set can be marked later, which rates that workout again; whether a workout of warm-ups only can be finished.
 - Leave them out of Lifts and Finish's "since last" too. Past sets stay as normal sets.
 - Needs a Room version with a migration and its test, and the mark in the cloud copy.
+- Plan P72, P76 and P77 (`tracker/Polish.md`) as part of F15: the parser reads a new field as optional, rules stop an older app overwriting newer documents, and a test catches a column left out of sync. P76 needs the user to paste the rules into both Firebase projects.
 - First in line because the user logs warm-ups today, and each one raises the usual.
 
 ## F16 seed notes

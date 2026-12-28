@@ -3,7 +3,6 @@ package com.luna.workoutjournal.ui.workout
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.WorkoutRepository
-import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.WeightUnit
@@ -38,6 +37,9 @@ class WorkoutViewModel(
     private val now: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
     private val screen = MutableStateFlow(Screen())
+    private val weight = BodyWeightAsking(viewModelScope, queue, workouts) { failed ->
+        screen.update { it.copy(saveFailed = failed) }
+    }
 
     /** The workout as last read. Kept once it is gone, so the screen leaves with it. */
     private var saved: WorkoutDetail? = null
@@ -66,12 +68,16 @@ class WorkoutViewModel(
     }
 
     val uiState: StateFlow<WorkoutUiState> =
-        combine(screen, workouts.workout(workoutId).onEach(::read)) { screen, _ -> state(screen) }
+        combine(
+            screen,
+            workouts.workout(workoutId).onEach(::read),
+            weight.state
+        ) { screen, _, asked -> state(screen, asked) }
             // Added after, so the count doesn't build the page again each second.
             .combine(restLeft) { state, left -> state.copy(restLeft = left) }
             .stateIn(viewModelScope, SharingStarted.Lazily, WorkoutUiState())
 
-    private fun state(screen: Screen): WorkoutUiState {
+    private fun state(screen: Screen, asked: BodyWeightAsk): WorkoutUiState {
         val detail = saved
         val page = detail?.let { page(it, screen) }
         val staying = !gone && !screen.left
@@ -85,7 +91,7 @@ class WorkoutViewModel(
             question = question,
             bodyWeight = page?.takeIf {
                 staying
-            }?.let { bodyWeight(it.exercise, screen, detail.bodyWeightGrams) },
+            }?.let { bodyWeight(it.exercise, screen, asked, detail.bodyWeightGrams) },
             correction = screen.correction.takeIf { staying }
         )
     }
@@ -298,19 +304,7 @@ class WorkoutViewModel(
         commitTyped()
         if (saving || screen.value.ending || screen.value.left) return
         val set = selectedExercise()?.sets?.firstOrNull { it.setNumber == setNumber } ?: return
-        screen.update {
-            it.copy(
-                correction = Correction(
-                    set.id,
-                    set.setNumber,
-                    set.sharePercent,
-                    set.weightGrams,
-                    set.reps,
-                    loggedWeightGrams = set.weightGrams
-                ),
-                saveFailed = false
-            )
-        }
+        screen.update { it.copy(correction = set.toCorrection(), saveFailed = false) }
     }
 
     fun correctionLighter(unit: WeightUnit) = correct { it.lighter(unit) }
@@ -356,34 +350,12 @@ class WorkoutViewModel(
 
     fun askBodyWeight() {
         commitTyped()
-        screen.update { it.copy(bodyWeightOpen = true, bodyWeightFailed = false) }
+        weight.ask()
     }
 
-    fun cancelBodyWeight() {
-        screen.update {
-            it.copy(bodyWeightOpen = false, bodyWeightAnswered = true, bodyWeightFailed = false)
-        }
-    }
+    fun cancelBodyWeight() = weight.cancel()
 
-    fun saveBodyWeight(grams: Long) {
-        if (screen.value.bodyWeightSaving || grams !in BODY_WEIGHT_GRAMS) return
-        // Held open until the save is done, so a failed one can be tried again.
-        screen.update {
-            it.copy(bodyWeightOpen = true, bodyWeightSaving = true, bodyWeightFailed = false)
-        }
-        val saved = queue.submit { workouts.setBodyWeight(grams) }
-        viewModelScope.launch {
-            val failed = saved.await().isFailure
-            screen.update {
-                it.copy(
-                    bodyWeightSaving = false,
-                    bodyWeightFailed = failed,
-                    bodyWeightOpen = failed && it.bodyWeightOpen,
-                    bodyWeightAnswered = it.bodyWeightAnswered || !failed
-                )
-            }
-        }
-    }
+    fun saveBodyWeight(grams: Long) = weight.save(grams)
 
     fun skipRest() = rest.stop()
 

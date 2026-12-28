@@ -267,8 +267,56 @@ class LaunchViewModelTest {
         runCurrent()
 
         assertEquals(ready("old", null), viewModel.uiState.value)
-        // It tries again for as long as it lives, and the test would not end.
-        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `failed reads of the unit wait longer each time, then stop`() = test {
+        workouts.openWorkout.emit(open)
+        var reads = 0
+        launchingWith(
+            flow {
+                reads++
+                throw IllegalStateException("The file is broken")
+            }
+        )
+        runCurrent()
+        assertEquals(1, reads)
+
+        // 1, 2, 4, 8 and 16 seconds apart.
+        listOf(1_000L, 2_000L, 4_000L, 8_000L, 16_000L).forEachIndexed { index, wait ->
+            advanceTimeBy(wait)
+            assertEquals(index + 1, reads)
+            runCurrent()
+            assertEquals(index + 2, reads)
+        }
+
+        advanceTimeBy(600_000)
+        assertEquals(6, reads)
+    }
+
+    @Test
+    fun `a read that works starts the retries over`() = test {
+        workouts.openWorkout.emit(open)
+        var reads = 0
+        val viewModel = launchingWith(
+            flow {
+                // Only the fifth read answers.
+                if (++reads == 5) emit(inLbs)
+                throw IllegalStateException("The disk is busy")
+            }
+        )
+        advanceTimeBy(600_000)
+
+        // Four retries to the answer, then five more.
+        assertEquals(10, reads)
+        assertEquals(ready("old", WeightUnit.LBS), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `the last unit shows until one is read`() {
+        assertEquals(WeightUnit.LBS, LaunchUiState.Loading.unitOr(WeightUnit.LBS))
+        assertEquals(WeightUnit.LBS, ready(null, null).unitOr(WeightUnit.LBS))
+        assertEquals(WeightUnit.KG, ready(null, WeightUnit.KG).unitOr(WeightUnit.LBS))
     }
 
     @Test

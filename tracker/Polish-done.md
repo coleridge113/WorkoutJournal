@@ -47,3 +47,40 @@
 | P56 | Two orders for workouts with the same start time | Fixed | One order everywhere: of equal starts the higher id is the later. |
 | P53 | The comparison wording is mapped twice | Fixed | `usualText` in `ui/components/UsualText.kt`. |
 | P43 | `lastFinished` is read only to know whether any workout was finished | Fixed | `ResultRepository.firstDate` replaces it. |
+| P44 | `MonthPage.totalGrams` copies `grid.totalGrams` | Fixed | Home reads the grid's total. |
+| P45 | The heatmap's 6 dp gap is written in two files | Fixed | One shared `GAP`. |
+| P46 | The large total's text style is defined on both Home and Finish | Fixed | One `totalStyle` for Home and Finish. |
+| P47 | Two small review findings on Home | Fixed | A failed card read shows today as date only; Try again blanks briefly before the failure returns. |
+| P48 | Two weak or missing tests, and a fake that loses repeats | Fixed | Tests added or strengthened; the fake keeps the rotation. |
+| P49 | The rotation and playlist pages duplicate their reorder code | Fixed | Shared `DragOrder` and `components/Reorder.kt`. |
+| P50 | Repeated write steps in the data layer | Fixed | `saveOrder` and `moveNext`. |
+| P51 | The rotation page imports `save` from the playlists package | Fixed | `Save.kt` moved to `ui`, shared with the workout queue. |
+| P52 | History repeats the tab screen padding | Fixed | Shared tab padding. |
+| P54 | `finishedByPlaylist()` has a misleading name | Fixed | Renamed `finishedNewestFirst()`. |
+| P55 | History keeps reading while its tab isn't showing | Fixed | Stops reading 5 s after History is left. |
+| P57 | The body weight question is handled twice, and Cancel during a save hides a failure | Fixed | One `BodyWeightAsking`; a save that fails after Cancel now shows. |
+| P58 | `key(unit)` around the weight box is repeated | Fixed | `PerUnit`. |
+| P60 | A failed read of the unit retries every second forever | Fixed | Five retries with backoff (1 to 16 s), then stops until the next launch. |
+| P61 | The default rest is read through two repositories | Fixed | Only `SettingsRepository` reads it. |
+| P62 | A six-digit total breaks over two lines on Finish | Fixed | The Finish total shrinks to fit one line. |
+| P63 | Workout detail and History each write a date with the year and add ", new best" their own way | Fixed | `workoutDate` and `withNewBest`. |
+| P64 | The back button is written out on five pages | Fixed | `BackButton`, also on the account pages. |
+| P65 | `HomeViewModel` also does all the month browsing | Fixed | Month browsing is in `MonthBrowser`. |
+| P66 | Leftovers around `Correction` | Fixed | `toCorrection()` and shared counters; the class name stays. |
+| P67 | `PastWorkoutRepositoryTest` has helpers in the middle of the class | Fixed | Helpers moved; `benched()`. |
+| P68 | Small leftovers after a failed read or save | Fixed | The failed month is named, the old message clears, no scroll jump, test added. |
+| P69 | No test for the unit fallback after a restore | Fixed | `unitOr`, tested. |
+| P71 | A merge reads and compares cloud documents starting on the main thread | Fixed | Merge work is off the main thread, one query per table. Timing with many workouts not measured. |
+| P73 | A corrected built-in share changes a document without a mark | Fixed | A corrected marked share is marked again. A phone lost before getting the new list can still leave the old value in the cloud. |
+| P74 | Five repositories repeat the same `sync.mark(...)` call | Fixed | `SyncMarking.kt`. |
+| P75 | `AccountRepository` mixes sign-in, deletion and merge scheduling | Fixed | `MergeScheduler`. |
+| P78 | A merge that fails for a lasting reason runs again at every return to the app | Fixed | `NeedsUpdate` waits for a restart or account change; other failures 10 minutes. |
+| P79 | A merge downloads the four cloud collections one after another | Fixed | Collections read together. |
+| P80 | A first upload reloads the pending list after nearly every confirmation | Fixed | The uploader rests 500 ms after each pass. |
+| P81 | Account actions on Settings are held in four fields that exclude each other | Fixed | One `AccountAction`. |
+| P82 | Log in and Create account are near-copies | Fixed | One `CredentialsScreen`. |
+| P83 | Four data rules are each written more than once | Fixed | One place for each rule. |
+| P84 | Small duplications and derivable state in the screens | Fixed | `reportText`, shared write, computed flags, one `combine`. |
+| P85 | Two leftovers in the sync code | Fixed | Counter removed; `readAll` is test-only code. |
+| P86 | Test helpers for failures and the fake cloud are repeated | Fixed | `failWhen` and hooks on `FakeCloudStore`. |
+| P87 | The merge has to tell the rest timer to stop | Fixed | The rest timer watches the open workout. |

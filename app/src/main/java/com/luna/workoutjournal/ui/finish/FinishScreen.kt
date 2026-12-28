@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -27,13 +29,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
@@ -50,19 +49,10 @@ import com.luna.workoutjournal.ui.components.unitLabel
 import com.luna.workoutjournal.ui.components.weekdayAndDate
 import com.luna.workoutjournal.ui.components.withUnit
 import com.luna.workoutjournal.ui.theme.HeatColors
-import com.luna.workoutjournal.ui.theme.archivo
+import com.luna.workoutjournal.ui.theme.totalStyle
 import kotlin.math.abs
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-
-private val totalStyle = TextStyle(
-    fontFamily = archivo(850, 115f),
-    fontWeight = FontWeight(850),
-    fontSize = 72.sp,
-    lineHeight = 72.sp,
-    letterSpacing = (-0.04).em,
-    fontFeatureSettings = "tnum"
-)
 
 /** What a finished workout came to. [onDone] leaves it. */
 @Composable
@@ -142,15 +132,21 @@ private fun Total(page: FinishUiState.Page) {
         )
         val unit = LocalWeightUnit.current
         val label = stringResource(unitLabel(unit))
-        Text(
+        BasicText(
             text = buildAnnotatedString {
                 append(volumeText(page.volumeGrams, unit))
                 withStyle(SpanStyle(fontSize = 26.sp, letterSpacing = 0.sp)) {
                     append(" $label")
                 }
             },
-            style = totalStyle,
-            modifier = Modifier.semantics { heading() }
+            style = totalStyle(size = 72, letterSpacing = -0.04f)
+                .copy(color = MaterialTheme.colorScheme.onSurface),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { heading() },
+            maxLines = 1,
+            // Smaller for a long total, so it stays on one line.
+            autoSize = TextAutoSize.StepBased(minFontSize = 40.sp, maxFontSize = 72.sp)
         )
         Text(
             text = lineText(page.line, page.playlistName),

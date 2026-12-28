@@ -1,6 +1,13 @@
 package com.luna.workoutjournal.ui.workout
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -28,6 +35,7 @@ object NoRestAlarm : RestAlarm {
     override fun cancel() = Unit
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RestTimerTest {
     private var elapsed = 1_000L
     private val alarm = FakeRestAlarm()
@@ -142,6 +150,46 @@ class RestTimerTest {
         timer.upNext(NextSet("Face pull", 1))
 
         assertEquals(1, alarm.calls.size)
+    }
+
+    private fun TestScope.watching(open: MutableStateFlow<String?>) =
+        timer.watch(open, CoroutineScope(backgroundScope.coroutineContext + unconfined()))
+
+    private fun TestScope.unconfined() = UnconfinedTestDispatcher(testScheduler)
+
+    @Test
+    fun `the rest stops when the open workout ends`() = runTest {
+        val open = MutableStateFlow<String?>("open")
+        watching(open)
+        timer.start(90, row)
+
+        open.value = null
+
+        assertNull(timer.endsAt.value)
+        assertEquals("cancel", alarm.calls.last())
+    }
+
+    // The app was closed during the rest, so only the alarm is left of it.
+    @Test
+    fun `the alarm is cancelled when a workout ends with no rest counting`() = runTest {
+        val open = MutableStateFlow<String?>("open")
+        watching(open)
+
+        open.value = null
+
+        assertEquals(listOf("cancel"), alarm.calls)
+    }
+
+    @Test
+    fun `a workout that starts or stays open keeps the rest`() = runTest {
+        val open = MutableStateFlow<String?>(null)
+        watching(open)
+        timer.start(90, row)
+
+        open.value = "open"
+
+        assertNotNull(timer.endsAt.value)
+        assertEquals(listOf("set 91000 Barbell row 3"), alarm.calls)
     }
 
     @Test

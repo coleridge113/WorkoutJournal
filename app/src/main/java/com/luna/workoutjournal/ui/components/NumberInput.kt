@@ -29,7 +29,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -101,7 +100,7 @@ fun NumberField(
         if (focused) {
             // So typing replaces the number.
             field.edit { selection = TextRange(0, length) }
-            snapshotFlow { field.text.toString() }.collect(onType)
+            field.reportText(onType)
         }
     }
     // Only the box being typed in: another one leaving would end what this one is typing.

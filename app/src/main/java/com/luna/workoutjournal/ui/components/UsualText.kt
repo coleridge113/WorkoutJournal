@@ -13,3 +13,8 @@ internal fun usualText(comparison: ResultLine?): String? = when (comparison) {
     ResultLine.SameAsUsual -> stringResource(R.string.line_same_as_usual)
     else -> null
 }
+
+/** [text], with ", new best" after it if it is one. */
+@Composable
+internal fun withNewBest(text: String, newBest: Boolean): String =
+    if (newBest) stringResource(R.string.day_new_best, text) else text

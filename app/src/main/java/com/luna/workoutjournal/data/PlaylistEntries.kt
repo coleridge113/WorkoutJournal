@@ -34,3 +34,18 @@ internal fun <T> List<T>.inOrder(ids: List<String>, id: (T) -> String): List<T> 
     val places = ids.distinct().withIndex().associate { it.value to it.index }
     return sortedBy { places[id(it)] ?: places.size }
 }
+
+/**
+ * Puts these, as held, in the order [inOrder] gives, and [save]s each one whose
+ * [position] that changes. Only inside a write transaction.
+ */
+internal suspend fun <T> List<T>.saveOrder(
+    ids: List<String>,
+    id: (T) -> String,
+    position: (T) -> Int,
+    save: suspend (item: T, position: Int) -> Unit
+) {
+    inOrder(ids, id).forEachIndexed { index, item ->
+        if (position(item) != index) save(item, index)
+    }
+}

@@ -15,7 +15,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.pluralStringResource
@@ -34,6 +33,7 @@ import com.luna.workoutjournal.ui.account.requestGoogleIdToken
 import com.luna.workoutjournal.ui.components.Confirmation
 import com.luna.workoutjournal.ui.components.KeyboardSafeDialog
 import com.luna.workoutjournal.ui.components.privacyPolicyOpener
+import com.luna.workoutjournal.ui.components.reportText
 import com.luna.workoutjournal.ui.theme.Destructive
 
 /** The Account section, last on the page, and what it asks over it. */
@@ -219,7 +219,7 @@ private fun PasswordQuestion(asked: Deletion.Password, viewModel: SettingsViewMo
     val password = rememberTextFieldState()
     val focus = remember { FocusRequester() }
     LaunchedEffect(password) {
-        snapshotFlow { password.text.toString() }.collect(viewModel::onPassword)
+        password.reportText(viewModel::onPassword)
     }
     val delete = { viewModel.deleteWithPassword(password.text.toString()) }
 

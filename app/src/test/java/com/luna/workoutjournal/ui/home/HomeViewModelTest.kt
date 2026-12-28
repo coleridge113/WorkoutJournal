@@ -107,7 +107,7 @@ class HomeViewModelTest {
 
         val viewModel = viewModel(source)
 
-        assertEquals(6_000_000L, viewModel.shown.totalGrams)
+        assertEquals(6_000_000L, viewModel.shown.grid.totalGrams)
         assertEquals(HomeCardContent.Next("push", "Push day", 6), viewModel.card)
     }
 
@@ -121,7 +121,7 @@ class HomeViewModelTest {
         show(push)
         loaded()
 
-        assertEquals(0L, viewModel.shown.totalGrams)
+        assertEquals(0L, viewModel.shown.grid.totalGrams)
         assertEquals(HomeCardContent.Next("push", "Push day", 6), viewModel.card)
     }
 
@@ -145,7 +145,7 @@ class HomeViewModelTest {
 
         val viewModel = home()
 
-        assertEquals(6_000_000L, viewModel.shown.totalGrams)
+        assertEquals(6_000_000L, viewModel.shown.grid.totalGrams)
         assertEquals(BottomSection.Offer, viewModel.state.bottom)
     }
 
@@ -174,7 +174,7 @@ class HomeViewModelTest {
         val viewModel = home()
 
         assertEquals(HomeCardContent.EmptyRotation, viewModel.card)
-        assertEquals(0L, viewModel.shown.totalGrams)
+        assertEquals(0L, viewModel.shown.grid.totalGrams)
     }
 
     @Test
@@ -193,13 +193,16 @@ class HomeViewModelTest {
         month()
         val viewModel = home()
 
-        assertEquals(MonthSection.Failed(), viewModel.state.month)
+        assertEquals(
+            MonthSection.Failed(YearMonth.parse("2026-12"), now),
+            viewModel.state.month
+        )
         assertEquals(HomeCardContent.Next("push", "Push day", 6), viewModel.card)
 
         results.monthFailing = false
         viewModel.retry()
 
-        assertEquals(0L, viewModel.shown.totalGrams)
+        assertEquals(0L, viewModel.shown.grid.totalGrams)
     }
 
     @Test
@@ -211,13 +214,25 @@ class HomeViewModelTest {
         val viewModel = home()
 
         assertEquals(BottomSection.Failed, viewModel.state.bottom)
-        assertEquals(0L, viewModel.shown.totalGrams)
+        assertEquals(0L, viewModel.shown.grid.totalGrams)
 
         playlists.failingToRead = false
         show(push)
         viewModel.retry()
 
         assertEquals(HomeCardContent.Next("push", "Push day", 6), viewModel.card)
+    }
+
+    @Test
+    fun `with the card unread, today doesn't say nothing was logged`() = test {
+        playlists.failingToRead = true
+        loaded(open = unfinished)
+        month()
+
+        val viewModel = home()
+
+        assertEquals(listOf(DayLine.TodayUnknown), viewModel.lines("2026-12-27"))
+        assertEquals(listOf(DayLine.Rest), viewModel.lines("2026-12-26"))
     }
 
     @Test
@@ -228,7 +243,10 @@ class HomeViewModelTest {
 
         val viewModel = home()
 
-        assertEquals(MonthSection.Failed(), viewModel.state.month)
+        assertEquals(
+            MonthSection.Failed(YearMonth.parse("2026-12"), now),
+            viewModel.state.month
+        )
         assertNull(viewModel.state.bottom)
     }
 
@@ -239,14 +257,14 @@ class HomeViewModelTest {
         month()
         val viewModel = home()
 
-        assertEquals(0L, viewModel.shown.totalGrams)
+        assertEquals(0L, viewModel.shown.grid.totalGrams)
         assertEquals(listOf(DayLine.TodayUnfinished), viewModel.lines("2026-12-27"))
 
         val finished = dayWorkout("2026-12-27")
         month(finished)
         loaded(everFinished = true)
 
-        assertEquals(6_000_000L, viewModel.shown.totalGrams)
+        assertEquals(6_000_000L, viewModel.shown.grid.totalGrams)
         assertEquals(
             listOf(DayLine.Done(finished, null, newBest = false)),
             viewModel.lines("2026-12-27")
@@ -276,7 +294,7 @@ class HomeViewModelTest {
 
         assertEquals(now, viewModel.shown.today)
         assertEquals(31, viewModel.shown.grid.days.size)
-        assertEquals(1_000_000L, viewModel.shown.totalGrams)
+        assertEquals(1_000_000L, viewModel.shown.grid.totalGrams)
     }
 
     @Test
@@ -340,7 +358,7 @@ class HomeViewModelTest {
 
         assertEquals("2026-11", viewModel.month)
         assertEquals(30, viewModel.shown.grid.days.size)
-        assertEquals(5_000_000L, viewModel.shown.totalGrams)
+        assertEquals(5_000_000L, viewModel.shown.grid.totalGrams)
         assertEquals(now, viewModel.shown.today)
         assertEquals(
             listOf(DayLine.Done(november[1], null, newBest = false)),
@@ -350,7 +368,7 @@ class HomeViewModelTest {
         viewModel.laterMonth()
 
         assertEquals("2026-12" to "2026-12-27", viewModel.month to viewModel.selected)
-        assertEquals(6_000_000L, viewModel.shown.totalGrams)
+        assertEquals(6_000_000L, viewModel.shown.grid.totalGrams)
     }
 
     @Test
@@ -403,7 +421,7 @@ class HomeViewModelTest {
         viewModel.earlierMonth()
 
         assertEquals("2026-12", viewModel.month)
-        assertEquals(6_000_000L, viewModel.shown.totalGrams)
+        assertEquals(6_000_000L, viewModel.shown.grid.totalGrams)
         assertEquals(31, viewModel.shown.grid.days.size)
         assertEquals(false to true, viewModel.shown.canGoBack to viewModel.shown.canGoForward)
 
@@ -414,7 +432,7 @@ class HomeViewModelTest {
         otherMonth("2026-10").emit(listOf(dayWorkout("2026-10-05", 1_000_000)))
 
         assertEquals("2026-10", viewModel.month)
-        assertEquals(1_000_000L, viewModel.shown.totalGrams)
+        assertEquals(1_000_000L, viewModel.shown.grid.totalGrams)
         assertEquals("2026-10-05", viewModel.selected)
     }
 
@@ -476,7 +494,7 @@ class HomeViewModelTest {
         otherMonth("2026-11").tryEmit(november.take(1))
 
         assertEquals("2026-11-20", viewModel.selected)
-        assertEquals(2_000_000L, viewModel.shown.totalGrams)
+        assertEquals(2_000_000L, viewModel.shown.grid.totalGrams)
     }
 
     @Test
@@ -501,7 +519,7 @@ class HomeViewModelTest {
         viewModel.retry()
 
         assertEquals("2026-11", viewModel.month)
-        assertEquals(5_000_000L, viewModel.shown.totalGrams)
+        assertEquals(5_000_000L, viewModel.shown.grid.totalGrams)
     }
 
     @Test
@@ -510,14 +528,19 @@ class HomeViewModelTest {
         results.monthFailing = true
         viewModel.earlierMonth()
         assertEquals(
-            MonthSection.Failed(canGoBack = true, canGoForward = true),
+            MonthSection.Failed(
+                YearMonth.parse("2026-11"),
+                now,
+                canGoBack = true,
+                canGoForward = true
+            ),
             viewModel.state.month
         )
 
         viewModel.laterMonth()
 
         assertEquals("2026-12", viewModel.month)
-        assertEquals(6_000_000L, viewModel.shown.totalGrams)
+        assertEquals(6_000_000L, viewModel.shown.grid.totalGrams)
     }
 
     @Test
@@ -543,7 +566,7 @@ class HomeViewModelTest {
         since("2026-11-10")
 
         assertEquals("2026-10", viewModel.month)
-        assertEquals(0L, viewModel.shown.totalGrams)
+        assertEquals(0L, viewModel.shown.grid.totalGrams)
         assertEquals(false to true, viewModel.shown.canGoBack to viewModel.shown.canGoForward)
     }
 

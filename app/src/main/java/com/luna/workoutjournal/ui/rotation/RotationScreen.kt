@@ -1,10 +1,8 @@
 package com.luna.workoutjournal.ui.rotation
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,11 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -52,7 +47,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.RotationEntry
+import com.luna.workoutjournal.ui.components.BackButton
+import com.luna.workoutjournal.ui.components.DragHandle
 import com.luna.workoutjournal.ui.components.SaveFailed
+import com.luna.workoutjournal.ui.components.liftElevation
+import com.luna.workoutjournal.ui.components.moveActions
 import com.luna.workoutjournal.ui.theme.Raised
 import org.koin.compose.viewmodel.koinViewModel
 import sh.calvin.reorderable.ReorderableCollectionItemScope
@@ -79,7 +78,6 @@ fun RotationScreen(
 
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listState = rememberLazyListState()
-    val haptic = LocalHapticFeedback.current
     val reorderState = rememberReorderableLazyListState(
         lazyListState = listState,
         // Scrolling starts above the navigation bar, which the list runs under.
@@ -126,9 +124,6 @@ fun RotationScreen(
                     isFirst = index == 0,
                     isLast = index == rotation.lastIndex,
                     isDragging = isDragging,
-                    onDragStarted = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    },
                     onDragStopped = viewModel::saveOrder,
                     onMakeNext = { viewModel.makeNext(place.itemId) },
                     onMove = { up -> viewModel.move(place.itemId, up) },
@@ -163,17 +158,7 @@ private fun Header(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // The arrow lines up with the edge of the text below.
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier
-                .offset(x = (-12).dp)
-                .size(48.dp)
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_back),
-                contentDescription = stringResource(R.string.back)
-            )
-        }
+        BackButton(onBack, Modifier.offset(x = (-12).dp))
         Text(
             text = stringResource(R.string.rotation),
             style = MaterialTheme.typography.displaySmall,
@@ -197,15 +182,13 @@ private fun ReorderableCollectionItemScope.PlaceRow(
     isFirst: Boolean,
     isLast: Boolean,
     isDragging: Boolean,
-    onDragStarted: () -> Unit,
     onDragStopped: () -> Unit,
     onMakeNext: () -> Unit,
     onMove: (up: Boolean) -> Unit,
     onRemove: () -> Unit
 ) {
-    val elevation by animateDpAsState(if (isDragging) 6.dp else 0.dp, label = "lift")
-    val up = stringResource(R.string.move_up, place.playlistName)
-    val down = stringResource(R.string.move_down, place.playlistName)
+    val elevation by liftElevation(isDragging)
+    val actions = moveActions(place.playlistName, isFirst, isLast, onMove)
     val colors = MaterialTheme.colorScheme
     Surface(
         color = when {
@@ -228,16 +211,7 @@ private fun ReorderableCollectionItemScope.PlaceRow(
                     .weight(1f)
                     .clickable(onClick = onMakeNext)
                     .semantics {
-                        customActions = listOfNotNull(
-                            CustomAccessibilityAction(up) {
-                                onMove(true)
-                                true
-                            }.takeUnless { isFirst },
-                            CustomAccessibilityAction(down) {
-                                onMove(false)
-                                true
-                            }.takeUnless { isLast }
-                        )
+                        customActions = actions
                     }
                     .heightIn(min = 60.dp)
                     .padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
@@ -256,18 +230,7 @@ private fun ReorderableCollectionItemScope.PlaceRow(
                     )
                 }
             }
-            Box(
-                modifier = Modifier
-                    .draggableHandle(
-                        onDragStarted = { onDragStarted() },
-                        onDragStopped = onDragStopped
-                    )
-                    .size(48.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                // Screen readers move rows with the actions above instead.
-                Icon(painter = painterResource(R.drawable.ic_drag), contentDescription = null)
-            }
+            DragHandle(onDragStopped)
             IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
                 Icon(
                     painter = painterResource(R.drawable.ic_close),

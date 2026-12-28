@@ -1,7 +1,11 @@
 package com.luna.workoutjournal.ui.workout
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
 
 private const val MILLIS = 1_000L
 
@@ -45,6 +49,23 @@ class RestTimer(
 
     /** A rest has been started or stopped since the app was opened. */
     private var used = false
+
+    /**
+     * Call once. From then on the rest stops when the open workout ends, however
+     * it ended: there is nothing left for it to lead to. [openWorkout] is the id of
+     * the unfinished workout, or null with none.
+     */
+    fun watch(openWorkout: Flow<String?>, scope: CoroutineScope) {
+        scope.launch {
+            var workout: String? = null
+            // If watching fails, the screens still stop the rests they end.
+            openWorkout.catch {}.collect {
+                // With no rest counting too: an alarm can outlive the app that set it.
+                if (workout != null && it == null) stop()
+                workout = it
+            }
+        }
+    }
 
     /** Whether a rest was skipped or otherwise stopped at [time] or later. */
     fun stoppedSince(time: Long): Boolean = memory.stoppedAt?.let { it >= time } ?: false

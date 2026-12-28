@@ -20,6 +20,7 @@ import com.luna.workoutjournal.domain.DayLine
 import com.luna.workoutjournal.ui.components.usualText
 import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.weekdayAndDate
+import com.luna.workoutjournal.ui.components.withNewBest
 import com.luna.workoutjournal.ui.theme.Control
 import java.time.LocalDate
 
@@ -50,6 +51,8 @@ internal fun words(line: DayLine, date: LocalDate): DayWords {
 
         DayLine.TodayEmpty -> today(stringResource(R.string.day_nothing_logged, day))
 
+        DayLine.TodayUnknown -> today(day)
+
         DayLine.TodayUnfinished -> today(stringResource(R.string.day_not_finished, day))
 
         DayLine.Ahead -> DayWords(day, stringResource(R.string.day_ahead), null)
@@ -64,7 +67,7 @@ private fun doneNote(day: String, line: DayLine.Done): String {
     // Without a usual there is only the date.
     val compared = usualText(line.comparison) ?: return day
     val note = stringResource(R.string.day_compared, day, compared)
-    return if (line.newBest) stringResource(R.string.day_new_best, note) else note
+    return withNewBest(note, line.newBest)
 }
 
 /** What happened on the tapped day. */

@@ -10,11 +10,11 @@ import com.luna.workoutjournal.ui.components.LocalWeightUnit
 
 /** The words a set is written with, so tests can write one without Android. */
 interface SetWords {
-    fun weighted(kg: String, reps: Int): String
+    fun weighted(weight: String, reps: Int): String
 
     fun body(reps: Int): String
 
-    fun bodyAdded(kg: String, reps: Int): String
+    fun bodyAdded(weight: String, reps: Int): String
 }
 
 /** A share above 0 means the weight is added to the body's. */
@@ -43,11 +43,11 @@ fun setText(weightGrams: Long, reps: Int, sharePercent: Int?): String = setText(
 )
 
 private class ResourceSetWords(private val resources: Resources) : SetWords {
-    override fun weighted(kg: String, reps: Int) =
-        resources.getString(R.string.set_weighted, kg, reps)
+    override fun weighted(weight: String, reps: Int) =
+        resources.getString(R.string.set_weighted, weight, reps)
 
     override fun body(reps: Int) = resources.getString(R.string.set_body, reps)
 
-    override fun bodyAdded(kg: String, reps: Int) =
-        resources.getString(R.string.set_body_added, kg, reps)
+    override fun bodyAdded(weight: String, reps: Int) =
+        resources.getString(R.string.set_body_added, weight, reps)
 }

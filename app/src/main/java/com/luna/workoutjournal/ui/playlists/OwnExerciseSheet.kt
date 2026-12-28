@@ -14,7 +14,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -28,6 +27,7 @@ import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.chipColors
 import com.luna.workoutjournal.ui.components.nameError
+import com.luna.workoutjournal.ui.components.reportText
 
 /** Your own exercise: name, main muscle, and whether it uses your body weight. */
 @Composable
@@ -42,7 +42,7 @@ fun OwnExerciseSheet(
         val focus = LocalFocusManager.current
         val name = rememberTextFieldState(form.name)
         LaunchedEffect(name) {
-            snapshotFlow { name.text.toString() }.collect(viewModel::ownName)
+            name.reportText(viewModel::ownName)
         }
 
         val error = nameError(form.problem, form.failed, R.string.exercise_name_taken)

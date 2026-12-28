@@ -32,6 +32,11 @@ private fun archivoStyle(weight: Int, size: Int, lineHeight: Int, width: Float =
     fontFeatureSettings = "tnum"
 )
 
+/** A screen's large total, [size] sp high. */
+fun totalStyle(size: Int, letterSpacing: Float): TextStyle =
+    archivoStyle(weight = 850, size = size, lineHeight = size, width = 115f)
+        .copy(letterSpacing = letterSpacing.em)
+
 val Typography = Typography(
     // A playlist's own page title
     displaySmall = archivoStyle(weight = 850, size = 44, lineHeight = 48, width = 115f)

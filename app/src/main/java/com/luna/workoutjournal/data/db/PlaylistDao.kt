@@ -29,6 +29,10 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlist_exercise WHERE playlistId = :playlistId ORDER BY position")
     suspend fun exercises(playlistId: String): List<PlaylistExerciseEntity>
 
+    /** Every playlist's, each in its own order. */
+    @Query("SELECT * FROM playlist_exercise ORDER BY position")
+    suspend fun allExercises(): List<PlaylistExerciseEntity>
+
     /** Deleted ones too. */
     @Query("SELECT * FROM playlist")
     suspend fun all(): List<PlaylistEntity>
@@ -106,6 +110,10 @@ interface PlaylistDao {
     @Delete
     suspend fun delete(playlist: PlaylistEntity)
 }
+
+/** Null if there is no such playlist, or it is deleted. */
+suspend fun PlaylistDao.getVisible(id: String): PlaylistEntity? =
+    get(id)?.takeIf { it.hiddenAt == null }
 
 /** The exercise columns are null together, for a playlist with none. */
 data class PlaylistDetailRow(
