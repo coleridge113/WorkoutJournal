@@ -21,7 +21,6 @@ Autopilot kickoff: the user said "go" to every recommendation on 2026-12-28.
 ## Waiting on the user
 - Try F16, F18 and F17; the auto-decisions in their specs are not approved yet.
 - Paste `firestore.rules` into the production Firebase project before a release build syncs.
-- Merging F13 changes the privacy policy the app links to.
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
 - Rest ending with the phone locked has not been tried (F04's main risk).
 - Back up `~/keys/workoutjournal.jks` and its password off this Mac.
