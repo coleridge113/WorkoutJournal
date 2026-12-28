@@ -295,6 +295,17 @@ class WeightTest {
     }
 
     @Test
+    fun `typing back what is shown keeps a weight without parts to the gram`() {
+        // 60.003 kg shows as 60 kg or 132.3 lb, neither of which reads as those grams.
+        val weight = Weight(60_003)
+
+        assertEquals(weight, weight.typed(main(KG), "60"))
+        assertEquals(weight, weight.typed(main(LBS), "132.3"))
+        assertEquals(weight, weight.typed(added(KG), "0"))
+        assertEquals(weight, weight.typed(added(LBS), "0"))
+    }
+
+    @Test
     fun `typed text gives back the exact part of a replaced weight`() {
         val logged = Weight(40_415, 20_412)
 
