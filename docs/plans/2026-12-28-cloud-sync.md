@@ -1,10 +1,10 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/cloud-sync`. Not pushed.
-State: all tasks done, checks and `assembleRelease` green. NEXT: user trial.
+State: all tasks done, checks green. User tried a release build on their phone 2026-12-28: signed in, all working. NEXT: `/freya:review-ship`.
 
 **Try it** (rules pasted in both projects 2026-12-28; both databases in Singapore)
 - Emulator, trial steps 1 to 6 and the offline, wrong-password and restart cases: walked, all passed (2026-12-28).
-- Yours: trial step 7. `ANDROID_SERIAL=<your phone> ./gradlew installRelease` over the app, check your history first, then sign in with Google.
+- Trial step 7 (release build on the phone, sign-in): done by the user.
 - Yours: in the Firebase console (debug project), check the deleted accounts left no documents and no logins.
 
 For review-ship: a later bundled list that corrects the share of an already marked built-in exercise would change its document without a mark (can't happen with list version 1).
