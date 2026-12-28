@@ -136,6 +136,8 @@ internal fun WorkoutExercise.nextWarmUpNumber() = warmUps.nextNumber()
 internal fun WorkoutExercise.warmUpOn(screen: Screen) =
     screen.warmUp == WarmUpOn(exerciseId, nextWarmUpNumber())
 
+internal fun WorkoutExercise.otherBoxOn() = OtherBoxOn(exerciseId, logged().size)
+
 /** The number an exercise's next set takes, after these. */
 internal fun List<WorkoutSet>.nextNumber() = nextSetNumber(map { it.setNumber })
 
@@ -183,7 +185,7 @@ internal fun WorkoutExercise.numbers(screen: Screen): PreFill {
     // What is in a box being typed counts already, so the log button follows it.
     val typing = screen.typing?.takeIf { it.exerciseId == exerciseId && !outdated(it) }
     return typing?.text?.let {
-        numbers.typed(typing.field, it, typing.unit?.mainBox, logged = earnedBeforeFirstSet())
+        numbers.typed(typing.field, it, typing.box, logged = earnedBeforeFirstSet())
     } ?: numbers
 }
 
@@ -288,7 +290,8 @@ internal fun shown(
         warmUp = warmUp,
         note = exercise.note,
         heavierFrom = exercise.heavierFrom(screen),
-        unit = exercise.unit
+        unit = exercise.unit,
+        mixing = screen.otherBox == exercise.otherBoxOn()
     )
 }
 

@@ -199,8 +199,13 @@ data class ShownExercise(
     /** The weight the "go heavier" hint steps up from; null hides the line. */
     val heavierFrom: Weight? = null,
     /** The exercise's own; null is the app's. */
-    val unit: WeightUnit? = null
+    val unit: WeightUnit? = null,
+    /** The other box was opened or changed here, so it stays until a set is logged. */
+    val mixing: Boolean = false
 ) {
+    /** Whether the box in the other unit than [shown] is there. */
+    fun showsOther(shown: WeightUnit): Boolean = mixing || weight?.isMixed(shown) == true
+
     val countsBodyWeight: Boolean get() = shareCounts(sharePercent)
 }
 

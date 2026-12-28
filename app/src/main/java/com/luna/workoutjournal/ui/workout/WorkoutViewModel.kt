@@ -8,6 +8,7 @@ import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
@@ -239,44 +240,68 @@ class WorkoutViewModel(
         }
     }
 
-    /** [unit] is the one a weight box shows, so what is typed in it is read in it. */
-    fun startTyping(field: PlanField, unit: WeightUnit? = null) {
+    /** What is typed in [box] is read in it, whatever the unit is by then. */
+    fun startTyping(box: WeightBox) = startTyping(PlanField.Weight, box)
+
+    fun startTypingReps() = startTyping(PlanField.Reps, box = null)
+
+    private fun startTyping(field: PlanField, box: WeightBox?) {
         val id = screen.value.selected ?: return
+        keepOpen(box)
         val share = saved?.exercises?.firstOrNull { it.exerciseId == id }?.sharePercent
-        screen.update { it.copy(typing = Typing(id, field, unit, share)) }
+        screen.update { it.copy(typing = Typing(id, field, box, share)) }
     }
 
     fun typed(text: String) {
         screen.update { it.copy(typing = it.typing?.copy(text = text)) }
     }
 
-    fun commitTyped() {
-        val typing = screen.value.typing ?: return
+    /** True if a weight was dropped, typed before body weight use changed. */
+    fun commitTyped(): Boolean {
+        val typing = screen.value.typing ?: return false
         screen.update { it.copy(typing = null) }
-        val text = typing.text ?: return
+        val text = typing.text ?: return false
         val exercise = saved?.exercises?.firstOrNull { it.exerciseId == typing.exerciseId }
-            ?: return
-        if (exercise.outdated(typing)) return
+            ?: return false
+        if (exercise.outdated(typing)) return true
         // Read as last time's weight where it shows the same, as the boxes do.
         val earned = exercise.earnedBeforeFirstSet()
         change(exercise, typing.field) {
-            it.typed(typing.field, text, typing.unit?.mainBox, earned)
+            it.typed(typing.field, text, typing.box, earned)
         }
+        return false
     }
 
-    fun lighter(unit: WeightUnit) = stepWeight(unit) { it.lighter(unit.mainBox) }
+    fun lighter(box: WeightBox) = stepWeight(box) { it.lighter(box) }
 
-    fun heavier(unit: WeightUnit) = stepWeight(unit) { it.heavier(unit.mainBox) }
+    fun heavier(box: WeightBox) = stepWeight(box) { it.heavier(box) }
+
+    /** Opens the box in the other unit for the next set of the shown exercise. */
+    fun mix() {
+        commitTyped()
+        openOtherBox()
+    }
+
+    /** A box in the other unit stays while it is changed, down to 0 too. */
+    private fun keepOpen(box: WeightBox?) {
+        if (box?.isMain == false) openOtherBox()
+    }
+
+    private fun openOtherBox() {
+        val exercise = selectedExercise() ?: return
+        screen.update { it.copy(otherBox = exercise.otherBoxOn()) }
+    }
 
     /**
      * A step that lands on what last time's earned weight shows as gives its exact
      * grams, which pounds would otherwise miss, and the hint with them.
      */
-    private fun stepWeight(unit: WeightUnit, edit: (PreFill) -> PreFill) {
+    private fun stepWeight(box: WeightBox, edit: (PreFill) -> PreFill) {
         commitTyped()
+        keepOpen(box)
         val exercise = selectedExercise() ?: return
         val earned = exercise.earnedBeforeFirstSet()
-        change(exercise, PlanField.Weight) { edit(it).readingAs(earned, unit) }
+        change(exercise, PlanField.Weight) { edit(it).readingAs(earned, box.shown) }
     }
 
     /** The hint's tap. It hides the hint, so a second one changes nothing. */
@@ -322,7 +347,8 @@ class WorkoutViewModel(
     }
 
     fun log() {
-        commitTyped()
+        // What was dropped is still in the box as this is tapped, so nothing is saved.
+        if (commitTyped()) return
         if (settling || screen.value.ending || screen.value.left) return
         val detail = saved ?: return
         val exercise = selectedExercise() ?: return
