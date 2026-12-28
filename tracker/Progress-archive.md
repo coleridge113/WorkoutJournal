@@ -4,6 +4,7 @@ Rows moved out of Progress.md, newest first.
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-27 | F06 plan | Approved, with all three recommended choices. 6 tasks, main session. Nothing built. |
 | 2026-12-27 | Polish P06–P42 | All 26 open tickets, PR #9 merged, checks passing. Partial: P06, P30, P31, P32 (see Polish-done). Not tried on a screen by the agent: naming dialogs, own exercise, body weight, finish and discard. |
 | 2026-12-27 | F06 spec | Approved, all 12 recommendations taken. Plan not written; spec file not committed (it was kept out of PR #8). |
 | 2026-12-27 | F05 review & ship | PR #8 open, 470 tests. User tried it: all good. Review: no blockers; stale "today" on the Playlists tab and a missing test fixed after the trial, the date fix not tried on a screen. TalkBack not tried. |

@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | P70, P102 | Muscle filter (PR #25, merged) and the quiet + on Workout detail (`feat/add-set-plus`). 1364 tests, all four checks pass. Review fixed: a swap with no "Other" group had lost the heading over the rest. The user said "ship it"; which steps or device were tried were not said. |
 | 2026-12-28 | Polish run 2 | 42 tickets by parallel task runners in two waves, on `fix/polish-run-2`, pushed for a pull request. Review: no blockers; fixed that one failed read ended the rest timer's watch, and that a page that couldn't be re-read stayed usable. 1349 tests, all four checks pass. P135 to P140 filed. Left open: P70, P94, P102, P104, P112, P118, P122. |
 | 2026-12-28 | Simplify pass | Over F15, F19, F13, F16, F18 and F17, report only, no code changed. Filed P124 to P134 and added to P111. Left out: a database view for working sets (schema change), writes returning what they saved, and one shared read state (wide refactors). |
 | 2026-12-28 | F17 ship | The "time to go heavier" hint, to PR #23. 1331 tests, all four checks and `assembleRelease` pass. The user reported "i tested the app, seems all good"; which steps or device were not said. |
@@ -53,4 +54,3 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 | 2026-12-27 | F07 plan | Approved, with all eight recommended choices. 5 tasks, main session; the data task gets its own review. Nothing built. |
 | 2026-12-27 | F06 review & ship | PR opened, 520 tests. User tried it: tests good. Review: no blockers or should-fix; nits and quality notes are P43 to P47. Not checked on screen: first-playlist offer on the new Home, load failure, midnight with the app open, TalkBack. |
 | 2026-12-27 | F06 build | All 6 tasks done; all four checks pass, 520 tests. Local only, not pushed. No schema change or new library. On `Workout_Test` (found empty): Home, tapping days, Change, Start, Resume, finish, a six-week month. Not checked: first-playlist offer on the new Home, load failure, midnight with the app open, TalkBack, a real phone. |
-| 2026-12-27 | F06 plan | Approved, with all three recommended choices. 6 tasks, main session. Nothing built. |
