@@ -597,6 +597,8 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         add(id, "pullup", 0, 5, warmUp = true)
         add(id, "bench", 20_000, 10, warmUp = true)
         repository.finish(id)
+        // A share changed since doesn't reach what was logged.
+        database.exerciseDao().setShare("pullup", 90)
 
         val (bench, pullup) = past.workout(id).first()!!.exercises
 

@@ -27,9 +27,9 @@ data class SetBasis(val bodyWeightGrams: Long, val sharePercent: Int)
 
 /**
  * A missed set counts what the exercise's last logged set in the workout, of
- * either kind, counted. With
- * none, it takes [sharePercent], the exercise's share now, and the body weight
- * of the workout's latest set that has one, else [savedBodyWeightGrams].
+ * either kind, counted. With none, it takes [sharePercent], the exercise's share
+ * now, and the body weight of the workout's latest set that has one, else
+ * [savedBodyWeightGrams].
  */
 fun setBasis(
     exerciseSets: List<WorkoutSet>,
