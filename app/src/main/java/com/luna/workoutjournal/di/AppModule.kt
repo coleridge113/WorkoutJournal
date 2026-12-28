@@ -1,6 +1,7 @@
 package com.luna.workoutjournal.di
 
 import android.os.SystemClock
+import com.luna.workoutjournal.data.AccountRepository
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PastWorkoutRepository
@@ -14,6 +15,7 @@ import com.luna.workoutjournal.data.RoomSettingsRepository
 import com.luna.workoutjournal.data.RoomWorkoutRepository
 import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.data.cloud.AccountService
 import com.luna.workoutjournal.data.cloud.CloudStore
 import com.luna.workoutjournal.data.cloud.DocumentReader
 import com.luna.workoutjournal.data.cloud.SignedInAccount
@@ -59,12 +61,14 @@ fun appModule(
     createRestAlarm: () -> RestAlarm,
     createRestMemory: () -> RestMemory,
     createCloudStore: () -> CloudStore,
-    createSyncMemory: () -> SyncMemory
+    createSyncMemory: () -> SyncMemory,
+    createAccountService: () -> AccountService
 ) = module {
     single<CloudStore> { createCloudStore() }
     single<SyncMemory> { createSyncMemory() }
-    // There are no accounts yet: everyone is a guest, so nothing is uploaded.
-    single<SignedInAccount> { SignedInAccount { null } }
+    single<AccountService> { createAccountService() }
+    single<SignedInAccount> { get<AccountService>() }
+    single { AccountRepository(get(), get(), get(), get(), get(), get(), get(), get()) }
     single { DocumentReader(get(), get()) }
     single { Uploader(get<AppDatabase>().syncDao(), get(), get(), get(), get(), get()) }
     single { SyncMerger(get(), get(), get(), get(), get(), get(), now = Instant::now) }

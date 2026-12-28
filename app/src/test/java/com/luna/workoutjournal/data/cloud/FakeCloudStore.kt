@@ -51,4 +51,5 @@ class FakeSyncMemory : SyncMemory {
     override var mergedAccount: String? = null
     override var lastAccount: String? = null
     override var launchChoiceMade = false
+    override var approvedAccount: String? = null
 }

@@ -1,14 +1,15 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/cloud-sync`. Not pushed.
-State: tasks 1 to 6 done, checks green (854 tests). Tasks 2, 4 and 5 reviewed: no blockers; task 6 review next. Release APK +1.0 MB (task 1).
+State: tasks 1 to 7 done, checks green (896 tests). Tasks 2, 4, 5 and 6 reviewed; task 7 review next. Release APK +1.0 MB (task 1).
 Notes: `ui/account/GoogleSignIn.kt` already holds `googleWebClientId` (task 8 extends it). `kotlinx-coroutines-play-services` is not approved: tasks 5 and 7 use `suspendCancellableCoroutine`.
 Notes: a built-in exercise also has a document once it has a mark (a share put back must reach the cloud). An item never marked reads `changedAt` 0, so task 6 marks phone-only items before they upload. `tracker/HANDOVER.md` and `tracker/Ideas.md` edits are the user's: leave them unstaged.
 For review-ship: a later bundled list that corrects the share of an already marked built-in exercise would change its document without a mark (can't happen with list version 1).
 Task 7 plugs in: `AccountService` replaces the `SignedInAccount { null }` binding in `AppModule`, calls `uploader.uploadPending()` after a merge, and shows `uploader.refused`. `CloudUnreachableException` is `Offline` (task 6) or "Can't connect". `FirestoreCloudStore` has no tests and hasn't run: the trial covers it.
 From the task 5 review: task 6 marks re-uploads through `SyncDao.mark` (a new `changedAt`), also for items a half-finished account deletion left queued. Task 7 clears `mergedAccount` at sign-out (and tests it), and handles Firestore errors other than `CloudUnreachableException` from `readAll` and `deleteAll`.
 For review-ship: an older acceptance can clear a newer refusal from `refused`; a pass can resend an item confirmed while it ran (harmless); caught errors in `Uploader` and `send` aren't logged.
-Task 7, from task 6: every sign-in, sign-out and the whole account deletion runs inside `merger.changeAccount { }`, which must never call `merge`. `merge` is called after the switch answer, only when `mergedAccount != uid`, in the app scope, then `uploader.uploadPending()` on `Done`. `deleteAll` should delete workouts first, and the uploader should send exercises, then playlists, workouts and settings, so a part-done run never leaves the cloud referring to something missing.
-NEXT: task 6 review, then task 7, accounts (reviewed).
+For tasks 8 and 9, the `AccountRepository` API: state `account`, `switchQuestion` (show the dialog app-wide while it is set), `syncStatus` (null: no line), `waitingCount`, `loginExpired`; `signIn`, `createAccount`, `signInWithGoogle`, `sendReset`, `answerSwitch`, `signOut`, `deleteAccount(Proof)`; after `Done` or an Add, `withTimeoutOrNull(15_000) { awaitMerge() }`. Google token: `requestGoogleIdToken(activity)` in `ui/account/GoogleSignIn.kt`. Task 8 sets `launchChoiceMade`.
+For review-ship, from task 6: an open workout's cloud-deleted playlist loses its rotation place at a first merge; merge failures aren't logged; time a merge of a few hundred workouts.
+NEXT: the open-workout rule (user chose 2026-12-28: a cloud copy of the open workout wins) and the task 7 review, then task 8.
 
 # Cloud sync plan
 Spec: [cloud sync design](../specs/2026-12-28-cloud-sync-design.md). Execution: subagent-driven, 9 tasks in order; the session commits. Read the spec first: rules, copy and risk numbers (R1 to R10) are there and not repeated here.

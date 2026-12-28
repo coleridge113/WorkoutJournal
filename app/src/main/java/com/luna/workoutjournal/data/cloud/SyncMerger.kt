@@ -94,8 +94,9 @@ class SyncMerger(
                         .also { requireSameAccount(uid, changesBefore) }
                 }
             if (result == MergeResult.Done) {
-                memory.mergedAccount = uid
+                // In this order: killed in between, the next merge isn't a first one.
                 memory.lastAccount = uid
+                memory.mergedAccount = uid
             }
             result
         }

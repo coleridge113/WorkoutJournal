@@ -1,6 +1,7 @@
 package com.luna.workoutjournal.data.cloud
 
 import com.luna.workoutjournal.data.ExerciseSeeder
+import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
 import com.luna.workoutjournal.data.db.SyncDao
@@ -296,6 +297,33 @@ class UploaderTest {
         assertEquals(
             mapOf("format" to 1L, "changedAt" to 3_000L, "deleted" to true),
             cloud.sent.single().document.fields
+        )
+    }
+
+    @Test
+    fun `an item goes up after what it refers to`() = test {
+        memory.mergedAccount = null
+        val uploader = started()
+        sync.mark(SyncKind.SETTINGS, SETTINGS_SYNC_ID, now = 1_000)
+        sync.mark(SyncKind.WORKOUT, "gone", now = 1_000, deleted = true)
+        change("pull")
+        database.exerciseDao().insert(
+            ExerciseEntity("mine", "Mine", "lats", "other", 0, isCustom = true)
+        )
+        sync.mark(SyncKind.EXERCISE, "mine", now = 1_000)
+
+        memory.mergedAccount = "ana"
+        uploader.uploadPending()
+        settle()
+
+        assertEquals(listOf("mine", "pull", "gone", SETTINGS_SYNC_ID), sentIds)
+    }
+
+    @Test
+    fun `documents are deleted before what they refer to, and the settings last`() {
+        assertEquals(
+            listOf(SyncKind.WORKOUT, SyncKind.PLAYLIST, SyncKind.EXERCISE, SyncKind.SETTINGS),
+            DELETE_ORDER
         )
     }
 

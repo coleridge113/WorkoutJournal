@@ -40,6 +40,10 @@ interface SyncDao {
     @Query("SELECT * FROM sync_item")
     suspend fun all(): List<SyncItemEntity>
 
+    /** For when the cloud copy is gone, and with it what had to hear of them. */
+    @Query("DELETE FROM sync_item WHERE kind = 'WORKOUT' AND deleted")
+    suspend fun forgetDeletedWorkouts()
+
     /** The whole row, as the merge leaves it: [mark] is for a change made here. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(item: SyncItemEntity)

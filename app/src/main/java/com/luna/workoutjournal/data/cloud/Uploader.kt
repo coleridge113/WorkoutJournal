@@ -88,7 +88,7 @@ class Uploader(
                 // The next trigger reads it again.
                 return
             }
-        for (mark in pending) send(uid, mark)
+        for (mark in pending.sortedBy { UPLOAD_ORDER.indexOf(it.kind) }) send(uid, mark)
     }
 
     private suspend fun send(uid: String, mark: SyncItemEntity) {

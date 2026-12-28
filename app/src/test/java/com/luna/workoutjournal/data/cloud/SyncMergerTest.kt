@@ -782,6 +782,33 @@ class SyncMergerTest {
         assertEquals("ana", memory.lastAccount)
     }
 
+    /** A process killed between the two then merges again, and not as a first time. */
+    @Test
+    fun `the last account is remembered before the merged one`() = runTest {
+        val written = mutableListOf<String>()
+        val recording =
+            object : SyncMemory by memory {
+                override var mergedAccount: String?
+                    get() = memory.mergedAccount
+                    set(value) {
+                        written += "merged"
+                        memory.mergedAccount = value
+                    }
+                override var lastAccount: String?
+                    get() = memory.lastAccount
+                    set(value) {
+                        written += "last"
+                        memory.lastAccount = value
+                    }
+            }
+
+        SyncMerger(database, reader, seeder, store, { uid }, recording) {
+            Instant.ofEpochMilli(NOW)
+        }.merge("ana")
+
+        assertEquals(listOf("last", "merged"), written)
+    }
+
     @Test
     fun `merging twice changes nothing`() = runTest {
         onPhone(

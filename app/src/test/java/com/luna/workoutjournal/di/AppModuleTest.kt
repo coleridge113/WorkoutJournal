@@ -2,6 +2,7 @@ package com.luna.workoutjournal.di
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.luna.workoutjournal.data.AccountRepository
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.PastWorkoutRepository
@@ -9,6 +10,7 @@ import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.data.cloud.FakeAccountService
 import com.luna.workoutjournal.data.cloud.FakeCloudStore
 import com.luna.workoutjournal.data.cloud.FakeSyncMemory
 import com.luna.workoutjournal.data.cloud.SyncMerger
@@ -59,7 +61,8 @@ class AppModuleTest {
                         { NoRestAlarm },
                         { FakeRestMemory() },
                         { FakeCloudStore() },
-                        { FakeSyncMemory() }
+                        { FakeSyncMemory() },
+                        { FakeAccountService() }
                     )
                 )
             }
@@ -75,6 +78,7 @@ class AppModuleTest {
         assertNotNull(koin.get<RestTimer>())
         assertNotNull(koin.get<Uploader>())
         assertNotNull(koin.get<SyncMerger>())
+        assertNotNull(koin.get<AccountRepository>())
         val viewModels =
             listOf<ViewModel>(
                 koin.get<LaunchViewModel>(),

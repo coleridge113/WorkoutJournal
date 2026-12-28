@@ -7,12 +7,9 @@ import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.MemoryCacheSettings
 import com.google.firebase.firestore.Source
 import com.luna.workoutjournal.data.db.SyncKind
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 
 /** How long each request to the server is waited for. */
@@ -64,7 +61,7 @@ class FirestoreCloudStore : CloudStore {
      * cut off for being long.
      */
     override suspend fun deleteAll(uid: String) {
-        for (kind in SyncKind.entries) {
+        for (kind in DELETE_ORDER) {
             val found = fromServer(collection(uid, kind).get(Source.SERVER)).documents
             for (part in found.chunked(BATCH_LIMIT)) {
                 val batch = firestore.batch()
@@ -83,16 +80,5 @@ class FirestoreCloudStore : CloudStore {
     } catch (e: FirebaseFirestoreException) {
         if (e.code != FirebaseFirestoreException.Code.UNAVAILABLE) throw e
         throw CloudUnreachableException(e)
-    }
-
-    private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
-        addOnCompleteListener { task ->
-            val failure = task.exception
-            when {
-                task.isSuccessful -> continuation.resume(task.result)
-                failure != null -> continuation.resumeWithException(failure)
-                else -> continuation.cancel()
-            }
-        }
     }
 }

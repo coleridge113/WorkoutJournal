@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.luna.workoutjournal.data.ExerciseSeeder
+import com.luna.workoutjournal.data.cloud.FirebaseAccountService
 import com.luna.workoutjournal.data.cloud.FirestoreCloudStore
 import com.luna.workoutjournal.data.cloud.SavedSyncMemory
 import com.luna.workoutjournal.data.cloud.Uploader
@@ -60,7 +61,8 @@ class WorkoutJournalApp : Application() {
                         createRestAlarm = { AndroidRestAlarm(this@WorkoutJournalApp) },
                         createRestMemory = { SavedRestMemory(this@WorkoutJournalApp) },
                         createCloudStore = { FirestoreCloudStore() },
-                        createSyncMemory = { SavedSyncMemory(this@WorkoutJournalApp) }
+                        createSyncMemory = { SavedSyncMemory(this@WorkoutJournalApp) },
+                        createAccountService = { FirebaseAccountService() }
                     )
                 )
             }.koin

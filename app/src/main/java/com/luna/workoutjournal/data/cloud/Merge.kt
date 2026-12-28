@@ -49,9 +49,8 @@ internal class Merge(
         val mine = phone.associateBy { it.key }
         val open = workouts.open()
 
-        // Each may refer to those before it. The settings are last, on their own.
-        val order = listOf(SyncKind.EXERCISE, SyncKind.PLAYLIST, SyncKind.WORKOUT)
-        for (kind in order) {
+        // Each may refer to those before it. The settings are merged last, on their own.
+        for (kind in UPLOAD_ORDER - SyncKind.SETTINGS) {
             for (theirs in cloud.filter { it.kind == kind }) {
                 // An open workout is never touched.
                 if (kind == SyncKind.WORKOUT && theirs.id == open?.id) continue

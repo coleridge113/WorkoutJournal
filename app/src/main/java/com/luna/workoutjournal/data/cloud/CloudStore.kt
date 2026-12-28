@@ -1,10 +1,24 @@
 package com.luna.workoutjournal.data.cloud
 
+import com.luna.workoutjournal.data.db.SyncKind
 import java.io.IOException
 
 /** The server didn't answer in time, or couldn't be reached. */
 class CloudUnreachableException(cause: Throwable? = null) :
     IOException("Couldn't reach the server", cause)
+
+/**
+ * The order kinds go up in: each may refer to those before it, so a run that
+ * stops partway leaves nothing referring to what isn't there.
+ */
+val UPLOAD_ORDER =
+    listOf(SyncKind.EXERCISE, SyncKind.PLAYLIST, SyncKind.WORKOUT, SyncKind.SETTINGS)
+
+/**
+ * The same, backwards, for deleting. The settings stay until last: a playlist
+ * missing from their rotation is dropped by the next merge.
+ */
+val DELETE_ORDER = UPLOAD_ORDER.filter { it != SyncKind.SETTINGS }.reversed() + SyncKind.SETTINGS
 
 /** The cloud copy of each account's documents. */
 interface CloudStore {
