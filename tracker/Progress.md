@@ -4,7 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
-| 2026-12-28 | Polish run review & ship | 975 tests. The user tried it and reported all good. Review: no blockers; fixed that "Couldn't save" stayed after a body weight retry that worked (not tried on a device). Not tried: parallel cloud reads with real data or offline, merge time with many workouts. |
+| 2026-12-28 | Polish run review & ship | 975 tests. The user tried it and reported all good. Review: no blockers; fixed that "Couldn't save" stayed after a body weight retry that worked (not tried on a device). Not tried: parallel cloud reads with real data or offline, merge time with many workouts. P88 to P92 filed. |
 | 2026-12-28 | Polish run | 37 tickets fixed by parallel task runners in two waves with separate files; checks run once per wave, 975 tests. Not tried on a device, not reviewed. P59 narrowed; P70 left for its own branch; P72, P76, P77 go with F15. |
 | 2026-12-28 | Simplify pass | Over F10 and the playlist and rotation code, report only, no code changed. Filed P76 to P87 and added to P51, P71, P74 and the F13 and F14 notes. Left out: making `hasData` use SQL checks (rare path). |
 | 2026-12-28 | F10 review & ship | [PR #15](https://github.com/coleridge113/WorkoutJournal/pull/15), 956 tests. User tried a release build on their phone: signed in, all working. No blockers; fixed that sync failures left no log, and a comment that overstated the format check. The debug Firebase project holds no data (user). Not tried: merge time with many workouts, two phones, the new log lines on a device. P71 to P75 filed. |
