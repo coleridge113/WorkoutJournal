@@ -97,6 +97,8 @@ private const val TILES_ACROSS = 3
 @Composable
 fun FillInScreen(
     viewModel: FillInViewModel,
+    /** Whether nothing is over the page, so it can be left. */
+    onTop: Boolean,
     onBack: () -> Unit,
     /** False if the page couldn't be left yet. */
     onHome: () -> Boolean,
@@ -106,8 +108,8 @@ fun FillInScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val page = state.page
 
-    LaunchedEffect(state.goHome) {
-        // Asked again when the page is next shown, if something was over it.
+    LaunchedEffect(state.goHome, onTop) {
+        // Asked again once it is on top, if something was over it.
         if (state.goHome && onHome()) viewModel.wentHome()
     }
 

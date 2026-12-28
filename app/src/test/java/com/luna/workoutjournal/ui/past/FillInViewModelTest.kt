@@ -26,6 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -376,6 +377,22 @@ class FillInViewModelTest {
         failed.leave()
 
         assertTrue(failed.state.goHome)
+    }
+
+    @Test
+    fun `the question goes when the workout turns out to be saved`() = test {
+        opened().tick("bench")
+        val read = MutableSharedFlow<PastWorkout?>(replay = 1)
+        past.laterReads = read
+        val viewModel = opened(saved.restored())
+        viewModel.back()
+
+        read.tryEmit(
+            PastWorkout(DayWorkout("added", DAY, "Pull day", 1, HeatLevel.THREE), emptyList())
+        )
+
+        assertTrue(viewModel.state.goHome)
+        assertFalse(viewModel.state.askingLeave)
     }
 
     @Test

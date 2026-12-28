@@ -196,9 +196,11 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                         val viewModel: FillInViewModel = koinViewModel { parametersOf(key) }
                         // The page asks first once something was changed.
                         val back = { if (!viewModel.back()) navigator.goBackFrom(key) }
-                        PushedPage(state.currentStack.lastOrNull() == key, navigator, back) {
+                        val onTop = state.currentStack.lastOrNull() == key
+                        PushedPage(onTop, navigator, back) {
                             FillInScreen(
                                 viewModel = viewModel,
+                                onTop = onTop,
                                 onBack = back,
                                 onHome = { navigator.goHomeFrom(key) },
                                 onAddExercise = { added ->

@@ -151,7 +151,7 @@ class FillInViewModel(
             try {
                 // Saved already, as when the app was closed right after Save.
                 if (past.workout(key.workoutId).first() != null) {
-                    screen.update { it.copy(leaving = true) }
+                    screen.update { it.copy(leaving = true, askingLeave = false) }
                     return@launch
                 }
                 val filled =
