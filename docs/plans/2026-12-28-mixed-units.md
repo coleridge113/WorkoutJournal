@@ -96,7 +96,7 @@ Do:
 - The hint: `Weight.stepUp`, shown only while the whole weight is last time's; `readingAs` through `readsAs`.
 - P145: `commitTyped` says whether it dropped outdated text, and `log()` then saves nothing.
 
-Tests, first: R8, R15, the workout rows of R5 and R6 through `log()`; both boxes typed and logged in one tap; the unit changed by a merge under each box; the hint with a mixed weight, with 45 lb alone, and gone once a part changes; a warm-up with parts.
+Tests, first: R8, R15, the workout rows of R5 and R6 through `log()`; both boxes typed and logged in one tap; the unit changed by a merge under each box; the hint with a mixed weight, with 45 lb alone, and gone once a part changes, the same total with other parts included; a warm-up with parts.
 Done when: checks pass. Review: yes, for what `log()` saves
 
 ## Task 8: Docs, checks and the walk

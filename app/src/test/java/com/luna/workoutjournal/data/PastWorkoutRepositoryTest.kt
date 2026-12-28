@@ -1096,7 +1096,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
     }
 
     @Test
-    fun `a correction or added set that can't save the lb part saves nothing`() = test {
+    fun `a correction, added set or workout that can't save the lb part saves nothing`() = test {
         val workout = finishedWith(both)
         val id = setsOf(workout).single().id
         database.failWhen("INSERT ON logged_set", "NEW.lbPartGrams IS NOT NULL", "no_insert")
@@ -1109,6 +1109,17 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
 
         assertTrue(runCatching { past.correctSet(id, Weight(50_000, 0), 8, false) }.isFailure)
         assertTrue(runCatching { past.addSet(workout, "bench", 2, both, 10, 0) }.isFailure)
+        // The plain set goes in first, so the workout is half written when the other fails.
+        val missed = listOf(MissedSet(Weight(40_000), 10), MissedSet(both, 8))
+        val added =
+            MissedWorkout(
+                "added",
+                "pull",
+                LocalDate.parse("2026-12-01"),
+                null,
+                listOf(MissedExercise("bench", Plan(), missed, 0))
+            )
+        assertTrue(runCatching { past.add(added) }.isFailure)
 
         assertEquals(rows, database.rows())
     }

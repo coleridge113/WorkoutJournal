@@ -3,8 +3,9 @@ package com.luna.workoutjournal.domain
 /**
  * The weight to suggest going up from: last time's, if every set of the plan it
  * had and of today's, whichever asks more, was done with its reps at that one
- * total. It is set 1's weight, parts included. Null otherwise, without planned reps last time, and if a set used body
- * weight otherwise than [sharePercent] does.
+ * total. It is set 1's weight, parts included. Null otherwise, without planned
+ * reps last time, and if a set used body weight otherwise than [sharePercent]
+ * does.
  */
 fun earnedWeight(
     lastTimeSets: List<SetValues>,
