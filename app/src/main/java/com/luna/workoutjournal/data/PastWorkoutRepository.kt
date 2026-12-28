@@ -13,6 +13,7 @@ import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.PastWorkout
 import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
+import com.luna.workoutjournal.domain.cleanNote
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.pastStart
 import com.luna.workoutjournal.domain.rateWorkout

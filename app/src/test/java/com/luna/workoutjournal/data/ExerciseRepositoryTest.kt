@@ -270,13 +270,14 @@ class ExerciseRepositoryTest {
 
     @Test
     fun `a note is saved trimmed, and a blank one removes it`() = runTest {
-        exercise("a")
+        exercise("a", share = 40, hiddenAt = 5)
+        val before = dao.get("a")!!
 
         repository.setNote("a", " Seat 4\nPin 7 \n")
-        assertEquals("Seat 4\nPin 7", note("a"))
+        assertEquals(before.copy(note = "Seat 4\nPin 7"), dao.get("a"))
 
         repository.setNote("a", "  ")
-        assertNull(note("a"))
+        assertEquals(before, dao.get("a"))
     }
 
     @Test
