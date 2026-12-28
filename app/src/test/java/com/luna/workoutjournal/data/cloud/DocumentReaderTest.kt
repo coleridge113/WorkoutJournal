@@ -121,7 +121,7 @@ class DocumentReaderTest {
             CloudDocument(
                 SyncKind.WORKOUT,
                 "gone",
-                mapOf("format" to 2L, "changedAt" to 3_000L, "deleted" to true)
+                mapOf("format" to 3L, "changedAt" to 3_000L, "deleted" to true)
             )
         assertEquals(expected, reader.read(SyncKind.WORKOUT, "gone"))
         assertEquals(listOf(expected), reader.readAll().filter { it.kind == SyncKind.WORKOUT })
@@ -161,7 +161,10 @@ class DocumentReaderTest {
         exercises.setShare("pull-up", 90)
         exercises.setShare("dips", 100)
 
-        assertEquals(CloudItem.BuiltInShare("pull-up", 90, 0), item(SyncKind.EXERCISE, "pull-up"))
+        assertEquals(
+            CloudItem.BuiltInExercise("pull-up", 90, null, 0),
+            item(SyncKind.EXERCISE, "pull-up")
+        )
         assertEquals(setOf("mine", "pull-up", "dips"), ids(SyncKind.EXERCISE).toSet())
     }
 
@@ -171,7 +174,19 @@ class DocumentReaderTest {
         sync.mark(SyncKind.EXERCISE, "pull-up", now = 5_000)
 
         assertEquals(
-            CloudItem.BuiltInShare("pull-up", 100, 5_000),
+            CloudItem.BuiltInExercise("pull-up", 100, null, 5_000),
+            item(SyncKind.EXERCISE, "pull-up")
+        )
+        assertEquals(setOf("mine", "pull-up"), ids(SyncKind.EXERCISE).toSet())
+    }
+
+    @Test
+    fun `a built-in exercise with only a note is a document`() = runTest {
+        fill()
+        exercises.update(checkNotNull(exercises.get("pull-up")).copy(note = "Seat 4"))
+
+        assertEquals(
+            CloudItem.BuiltInExercise("pull-up", 100, "Seat 4", 0),
             item(SyncKind.EXERCISE, "pull-up")
         )
         assertEquals(setOf("mine", "pull-up"), ids(SyncKind.EXERCISE).toSet())

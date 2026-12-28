@@ -76,5 +76,17 @@ val MIGRATION_3_4 =
         }
     }
 
+/**
+ * Adds room for a note on an exercise and on a workout, empty. The tables are
+ * not rebuilt: dropping one would take its sets with it.
+ */
+val MIGRATION_4_5 =
+    object : Migration(4, 5) {
+        override suspend fun migrate(connection: SQLiteConnection) {
+            connection.execSQL("ALTER TABLE `exercise` ADD COLUMN `note` TEXT")
+            connection.execSQL("ALTER TABLE `workout` ADD COLUMN `note` TEXT")
+        }
+    }
+
 /** Every step from an older version, for the app and its tests. */
-val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)

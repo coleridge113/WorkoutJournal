@@ -12,7 +12,7 @@ import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.domain.WeightUnit
 
 /** The newest shape of document this app writes and understands. */
-const val DOCUMENT_FORMAT = 2L
+const val DOCUMENT_FORMAT = 3L
 
 /**
  * One item as the cloud holds it. [id] is the item's `sync_item.itemId`. [fields]
@@ -75,9 +75,10 @@ sealed interface CloudItem {
     }
 
     /** All that is copied of a built-in exercise. */
-    data class BuiltInShare(
+    data class BuiltInExercise(
         override val id: String,
         val sharePercent: Int?,
+        val note: String?,
         override val changedAt: Long
     ) : CloudItem
 
@@ -98,7 +99,7 @@ val CloudItem.kind: SyncKind
     get() = when (this) {
         is CloudItem.Playlist -> SyncKind.PLAYLIST
         is CloudItem.Workout, is CloudItem.DeletedWorkout -> SyncKind.WORKOUT
-        is CloudItem.OwnExercise, is CloudItem.BuiltInShare -> SyncKind.EXERCISE
+        is CloudItem.OwnExercise, is CloudItem.BuiltInExercise -> SyncKind.EXERCISE
         is CloudItem.Settings -> SyncKind.SETTINGS
     }
 
@@ -131,6 +132,7 @@ private fun CloudItem.content(): Map<String, Any?> = when (this) {
             "volumeGrams" to workout.volumeGrams,
             "usualGrams" to workout.usualGrams,
             "level" to workout.level?.name,
+            "note" to workout.note,
             "exercises" to exercises.map { it.toFields() },
             "sets" to sets.map { it.toFields() }
         )
@@ -144,11 +146,12 @@ private fun CloudItem.content(): Map<String, Any?> = when (this) {
             "muscle" to exercise.muscle,
             "equipment" to exercise.equipment,
             "sharePercent" to exercise.bodyWeightSharePercent?.toLong(),
-            "hiddenAt" to exercise.hiddenAt
+            "hiddenAt" to exercise.hiddenAt,
+            "note" to exercise.note
         )
 
-    is CloudItem.BuiltInShare ->
-        mapOf("isCustom" to false, "sharePercent" to sharePercent?.toLong())
+    is CloudItem.BuiltInExercise ->
+        mapOf("isCustom" to false, "sharePercent" to sharePercent?.toLong(), "note" to note)
 
     is CloudItem.Settings ->
         mapOf(

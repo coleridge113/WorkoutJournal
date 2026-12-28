@@ -145,7 +145,10 @@ class SyncMergerTest {
 
                 is CloudItem.OwnExercise -> exercises.insert(item.exercise)
 
-                is CloudItem.BuiltInShare -> exercises.setShare(item.id, item.sharePercent!!)
+                is CloudItem.BuiltInExercise -> exercises.update(
+                    checkNotNull(exercises.get(item.id))
+                        .copy(bodyWeightSharePercent = item.sharePercent, note = item.note)
+                )
 
                 is CloudItem.Settings -> {
                     item.rotation.forEach { database.rotationDao().insert(it) }
@@ -202,7 +205,7 @@ class SyncMergerTest {
     fun `an empty phone gets everything`() = runTest {
         val items = arrayOf(
             own("mine"),
-            CloudItem.BuiltInShare("pullup", 90, 100),
+            CloudItem.BuiltInExercise("pullup", 90, null, 100),
             playlist("pull", "Pull", exercises = listOf("pullup", "mine")),
             playlist("old", "Old", hiddenAt = 50),
             workout("done"),
@@ -284,7 +287,7 @@ class SyncMergerTest {
     fun `an empty cloud gets everything`() = runTest {
         onPhone(
             own("mine", changedAt = 0),
-            CloudItem.BuiltInShare("pullup", 90, 0),
+            CloudItem.BuiltInExercise("pullup", 90, null, 0),
             playlist("pull", changedAt = 0),
             workout("done", changedAt = 0),
             CloudItem.DeletedWorkout("gone", 100),
@@ -371,13 +374,13 @@ class SyncMergerTest {
         onPhone(
             own("theirs", "Before", changedAt = 100),
             own("mine", "Kept", changedAt = 300),
-            CloudItem.BuiltInShare("pullup", 80, 100)
+            CloudItem.BuiltInExercise("pullup", 80, null, 100)
         )
         inCloud(
             own("theirs", "After", changedAt = 200),
             own("mine", "Dropped", changedAt = 200),
-            CloudItem.BuiltInShare("pullup", 70, 200),
-            CloudItem.BuiltInShare("bench", 10, 200)
+            CloudItem.BuiltInExercise("pullup", 70, null, 200),
+            CloudItem.BuiltInExercise("bench", 10, null, 200)
         )
 
         merged()
@@ -388,6 +391,72 @@ class SyncMergerTest {
         assertEquals(10, exercises.get("bench")?.bodyWeightSharePercent)
         assertEquals("Bench", exercises.get("bench")?.name)
         assertEquals(true, isPending(SyncKind.EXERCISE, "mine"))
+    }
+
+    @Test
+    fun `an empty phone gets every kind of note`() = runTest {
+        val done = workout("done")
+        val mine = own("mine")
+        inCloud(
+            mine.copy(exercise = mine.exercise.copy(note = "Own note")),
+            CloudItem.BuiltInExercise("pullup", 100, "Built-in note", 100),
+            playlist("pull"),
+            settings(),
+            done.copy(workout = done.workout.copy(note = "Slept badly"))
+        )
+
+        merged()
+
+        assertEquals("Own note", exercises.get("mine")?.note)
+        assertEquals("Built-in note", exercises.get("pullup")?.note)
+        assertEquals("Slept badly", phoneWorkout("done").workout.note)
+        assertEquals(emptySet<Any>(), pending())
+    }
+
+    @Test
+    fun `the newer copy of a built-in exercise wins share and note together`() = runTest {
+        onPhone(
+            CloudItem.BuiltInExercise("pullup", 80, "Phone", 100),
+            CloudItem.BuiltInExercise("bench", 5, "Kept", 300)
+        )
+        inCloud(
+            CloudItem.BuiltInExercise("pullup", 70, null, 200),
+            CloudItem.BuiltInExercise("bench", 10, "Dropped", 200)
+        )
+
+        merged()
+
+        assertEquals(
+            70 to null,
+            exercises.get("pullup")?.let {
+                it.bodyWeightSharePercent to it.note
+            }
+        )
+        assertEquals(
+            5 to "Kept",
+            exercises.get("bench")?.let {
+                it.bodyWeightSharePercent to it.note
+            }
+        )
+    }
+
+    @Test
+    fun `documents from before notes merge, and the same phone item isn't marked`() = runTest {
+        onPhone(playlist("pull"), workout("done"), own("mine"))
+        inCloud(playlist("pull"))
+        listOf(workout("done"), own("mine")).forEach {
+            val document = it.toDocument()
+            cloud.put(
+                "ana",
+                document.copy(fields = document.fields - "note" + ("format" to 2L))
+            )
+        }
+        mergedBefore()
+        val before = sync.all().filter { it.kind != SyncKind.SETTINGS }
+
+        merged()
+
+        assertEquals(before, sync.all().filter { it.kind != SyncKind.SETTINGS })
     }
 
     @Test
@@ -759,7 +828,7 @@ class SyncMergerTest {
     fun `a newer format stops it`() = runTest {
         somethingToMerge()
         val later = playlist("later").toDocument()
-        cloud.put("ana", later.copy(fields = later.fields + ("format" to 3L)))
+        cloud.put("ana", later.copy(fields = later.fields + ("format" to 4L)))
 
         stops(MergeResult.NeedsUpdate)
     }
@@ -770,7 +839,7 @@ class SyncMergerTest {
         for (document in listOf(
             playlist("x", exercises = listOf("new-one")),
             workout("x", exerciseId = "new-one"),
-            CloudItem.BuiltInShare("new-one", 50, 100)
+            CloudItem.BuiltInExercise("new-one", 50, null, 100)
         )) {
             cloud.accounts.getValue("ana").keys.removeAll { it.second == "x" }
             inCloud(document)
@@ -924,7 +993,7 @@ class SyncMergerTest {
             playlist("pull", "Push"),
             workout("done"),
             CloudItem.DeletedWorkout("gone", 100),
-            CloudItem.BuiltInShare("pullup", 90, 100),
+            CloudItem.BuiltInExercise("pullup", 90, null, 100),
             settings(bodyWeight = null, rotation = places("pull"))
         )
         merged()

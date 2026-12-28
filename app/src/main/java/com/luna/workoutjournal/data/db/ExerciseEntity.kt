@@ -12,5 +12,7 @@ data class ExerciseEntity(
     /** Null means unknown: a set can't be logged until it's filled in. */
     val bodyWeightSharePercent: Int?,
     val isCustom: Boolean = false,
-    val hiddenAt: Long? = null
+    val hiddenAt: Long? = null,
+    /** A reminder that stays until changed, the same in every playlist. */
+    val note: String? = null
 )
