@@ -641,4 +641,149 @@ class PickerViewModelTest {
 
         assertTrue(viewModel.state.goBack)
     }
+
+    private val cableCurl = Exercise("cable", "Cable Curl", "biceps", 50, isCustom = true)
+
+    private fun TestScope.editing(exercise: Exercise = cableCurl): PickerViewModel {
+        val viewModel = opened(list = listOf(bench, curl, exercise))
+        viewModel.editOwn(exercise.id)
+        return viewModel
+    }
+
+    @Test
+    fun `an edit opens filled in, and an unknown share unanswered`() = test {
+        val viewModel = editing()
+
+        assertEquals(
+            OwnForm("Cable Curl", "biceps", true, 50, editing = "cable"),
+            viewModel.state.own
+        )
+
+        viewModel.closeOwn()
+        exercises.show(cableCurl.copy(sharePercent = 0))
+        viewModel.editOwn("cable")
+        assertEquals(false, viewModel.state.own?.usesBodyWeight)
+
+        viewModel.closeOwn()
+        exercises.show(cableCurl.copy(sharePercent = null))
+        viewModel.editOwn("cable")
+        assertNull(viewModel.state.own?.usesBodyWeight)
+        assertNull(viewModel.state.own?.sharePercent)
+    }
+
+    @Test
+    fun `a double tap on Save edits once and ticks nothing`() = test {
+        val viewModel = editing()
+        viewModel.toggle("bench")
+        exercises.gate = CompletableDeferred()
+
+        viewModel.saveOwn("Rope curl")
+        viewModel.saveOwn("Rope curl")
+        exercises.gate?.complete(Unit)
+
+        assertEquals(
+            listOf(Exercise("cable", "Rope curl", "biceps", 50, isCustom = true)),
+            exercises.edits
+        )
+        assertTrue(exercises.creates.isEmpty())
+        assertNull(viewModel.state.own)
+        assertFalse(viewModel.state.saving)
+        assertEquals(listOf("bench"), viewModel.state.ticked)
+    }
+
+    @Test
+    fun `an edit of a ticked one leaves it ticked`() = test {
+        val viewModel = opened(list = listOf(bench, cableCurl))
+        viewModel.toggle("cable")
+        viewModel.editOwn("cable")
+
+        viewModel.saveOwn("Rope curl")
+
+        assertEquals(listOf("cable"), viewModel.state.ticked)
+    }
+
+    @Test
+    fun `a taken or blank name or a failed save keeps the edit`() = test {
+        val viewModel = editing()
+
+        viewModel.saveOwn("bench press")
+        assertEquals(NameCheck.Taken("Bench Press"), viewModel.state.own?.problem)
+
+        viewModel.saveOwn("  ")
+        assertEquals(NameCheck.Blank, viewModel.state.own?.problem)
+        assertEquals("  ", viewModel.state.own?.name)
+
+        exercises.failing = true
+        viewModel.saveOwn("Rope curl")
+
+        assertEquals(true, viewModel.state.own?.failed)
+        assertEquals("Rope curl", viewModel.state.own?.name)
+        assertEquals("cable", viewModel.state.own?.editing)
+        assertFalse(viewModel.state.saving)
+        assertTrue(exercises.edits.isEmpty())
+    }
+
+    @Test
+    fun `an edit of one deleted meanwhile closes the sheet`() = test {
+        val viewModel = editing()
+        exercises.show(bench)
+
+        viewModel.saveOwn("Rope curl")
+
+        assertNull(viewModel.state.own)
+        assertFalse(viewModel.state.saving)
+        assertTrue(viewModel.state.ticked.isEmpty())
+        assertTrue(exercises.edits.isEmpty())
+    }
+
+    @Test
+    fun `cancelling an edit's share question puts back the old answer`() = test {
+        val viewModel = editing()
+
+        viewModel.ownUsesBodyWeight(true)
+        assertTrue(viewModel.state.askingOwnShare)
+        viewModel.cancelShare()
+
+        assertEquals(true, viewModel.state.own?.usesBodyWeight)
+        assertEquals(50, viewModel.state.own?.sharePercent)
+
+        viewModel.ownUsesBodyWeight(false)
+        viewModel.ownUsesBodyWeight(true)
+        viewModel.cancelShare()
+
+        assertEquals(false, viewModel.state.own?.usesBodyWeight)
+        assertEquals(0, viewModel.state.own?.sharePercent)
+    }
+
+    @Test
+    fun `an edit clears only a filter without the new muscle`() = test {
+        val viewModel = editing()
+        viewModel.closeOwn()
+        viewModel.toggleMuscle("biceps")
+        viewModel.toggleMuscle("chest")
+        viewModel.editOwn("cable")
+        viewModel.ownMuscle("chest")
+
+        viewModel.saveOwn("Cable Curl")
+
+        assertEquals(setOf("biceps", "chest"), viewModel.state.muscles)
+
+        viewModel.editOwn("cable")
+        viewModel.ownMuscle("lats")
+        viewModel.saveOwn("Cable Curl")
+
+        assertTrue(viewModel.state.muscles.isEmpty())
+    }
+
+    @Test
+    fun `your own can be changed in a list, today and a swap, but not a past day`() = test {
+        assertTrue(opened().state.canChangeOwn)
+        assertTrue(openedFor(today).state.canChangeOwn)
+        assertTrue(openedFor(swap).state.canChangeOwn)
+        val past = openedFor(past, listOf(cableCurl))
+
+        assertFalse(past.state.canChangeOwn)
+        past.editOwn("cable")
+        assertNull(past.state.own)
+    }
 }

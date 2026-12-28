@@ -47,7 +47,11 @@ data class OwnForm(
     val usesBodyWeight: Boolean? = null,
     val sharePercent: Int? = null,
     val problem: NameCheck? = null,
-    val failed: Boolean = false
+    val failed: Boolean = false,
+    /** The id of the exercise being edited; null creates one. */
+    val editing: String? = null,
+    /** An edit's body weight answer from before its share question. */
+    val before: Pair<Boolean?, Int?>? = null
 ) {
     /** Body weight is used, but not yet how much of it. */
     val askingShare: Boolean get() = usesBodyWeight == true && sharePercent == null
@@ -66,6 +70,8 @@ data class PickerUiState(
     val ticked: List<String> = emptyList(),
     val askingShareFor: String? = null,
     val own: OwnForm? = null,
+    /** Whether your own exercises can be edited here. */
+    val canChangeOwn: Boolean = false,
     val saving: Boolean = false,
     val saveFailed: Boolean = false,
     val goBack: Boolean = false,
@@ -204,6 +210,8 @@ class PickerViewModel(
         ticked = picking.ticked,
         askingShareFor = picking.askingShareFor,
         own = picking.own,
+        // A past workout's draft holds its own copy of an exercise.
+        canChangeOwn = target !is PickerTarget.Past,
         saving = picking.saving,
         saveFailed = picking.saveFailed,
         goBack = picking.added && !picking.wentBack,
@@ -269,7 +277,8 @@ class PickerViewModel(
     fun cancelShare() {
         picking.update {
             if (it.own?.askingShare == true) {
-                it.copy(own = it.own.copy(usesBodyWeight = null))
+                val (uses, percent) = it.own.before ?: (null to null)
+                it.copy(own = it.own.copy(usesBodyWeight = uses, sharePercent = percent))
             } else {
                 it.copy(askingShareFor = null)
             }
@@ -340,6 +349,21 @@ class PickerViewModel(
         picking.update { it.copy(own = OwnForm(it.search.query.trim()), saveFailed = false) }
     }
 
+    /** Opens the form filled in with your own exercise. */
+    fun editOwn(id: String) {
+        if (!uiState.value.canChangeOwn || picking.value.saving) return
+        val exercise = found?.all?.firstOrNull { it.id == id && it.isCustom } ?: return
+        val share = exercise.sharePercent
+        val form = OwnForm(
+            name = exercise.name,
+            muscle = exercise.muscle,
+            usesBodyWeight = share?.let { it > 0 },
+            sharePercent = share,
+            editing = id
+        )
+        picking.update { it.copy(own = form, saveFailed = false) }
+    }
+
     /** Typing again clears the message. */
     fun ownName(name: String) {
         changeOwn {
@@ -352,7 +376,13 @@ class PickerViewModel(
     }
 
     fun ownUsesBodyWeight(uses: Boolean) {
-        changeOwn { it.copy(usesBodyWeight = uses, sharePercent = if (uses) null else 0) }
+        changeOwn {
+            it.copy(
+                usesBodyWeight = uses,
+                sharePercent = if (uses) null else 0,
+                before = (it.usesBodyWeight to it.sharePercent).takeIf { _ -> it.editing != null }
+            )
+        }
     }
 
     private fun changeOwn(change: (OwnForm) -> OwnForm) {
@@ -369,10 +399,18 @@ class PickerViewModel(
         val form = picking.value.own ?: return
         val muscle = form.muscle ?: return
         val share = form.sharePercent ?: return
+        val editing = form.editing
+        val muscleBefore = found?.all?.firstOrNull { it.id == editing }?.muscle
         picking.update { it.copy(saving = true) }
         save(
             appScope,
-            write = { exercises.createOwn(name, muscle, share) },
+            write = {
+                if (editing == null) {
+                    exercises.createOwn(name, muscle, share)
+                } else {
+                    edit(editing, name, muscle, share)
+                }
+            },
             failed = {
                 // With the form closed meanwhile, the picker says it.
                 picking.update {
@@ -387,14 +425,20 @@ class PickerViewModel(
             val shownMuscles = picking.value.search.muscles ?: found?.muscles.orEmpty()
             picking.update {
                 when (result) {
-                    is CreateResult.Created -> it.copy(
-                        saving = false,
-                        own = null,
-                        // A filter without its muscle would hide the new one.
-                        search = it.search.copy(
-                            muscles = shownMuscles.takeIf { muscle in it }.orEmpty()
-                        )
-                    ).ticking(result.id)
+                    // Deleted meanwhile, so there is nothing left to edit.
+                    null -> it.copy(saving = false, own = null)
+
+                    is CreateResult.Created -> {
+                        val closed = it.copy(saving = false, own = null)
+                        // A filter without its new muscle would hide it.
+                        val shown = if (muscle == muscleBefore) {
+                            closed
+                        } else {
+                            val muscles = shownMuscles.takeIf { muscle in it }.orEmpty()
+                            closed.copy(search = closed.search.copy(muscles = muscles))
+                        }
+                        if (editing == null) shown.ticking(result.id) else shown
+                    }
 
                     is CreateResult.Refused -> it.copy(
                         saving = false,
@@ -404,4 +448,12 @@ class PickerViewModel(
             }
         }
     }
+
+    /** An edit answered as a creation is; null if the exercise is gone. */
+    private suspend fun edit(id: String, name: String, muscle: String, share: Int): CreateResult? =
+        when (val check = exercises.editOwn(id, name, muscle, share)) {
+            null -> null
+            is NameCheck.Ok -> CreateResult.Created(id)
+            else -> CreateResult.Refused(check)
+        }
 }

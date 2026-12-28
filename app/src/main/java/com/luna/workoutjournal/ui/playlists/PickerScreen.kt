@@ -47,6 +47,8 @@ import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.Movement
 import com.luna.workoutjournal.ui.components.BackButton
+import com.luna.workoutjournal.ui.components.MenuAction
+import com.luna.workoutjournal.ui.components.OverflowMenu
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.muscleLabel
 import com.luna.workoutjournal.ui.components.reportText
@@ -153,7 +155,11 @@ fun PickerScreen(
                                 exercise = exercise,
                                 added = exercise.id in state.added,
                                 ticked = exercise.id in state.ticked,
-                                onToggle = { viewModel.toggle(exercise.id) }
+                                onToggle = { viewModel.toggle(exercise.id) },
+                                onEdit = {
+                                    focus.clearFocus()
+                                    viewModel.editOwn(exercise.id)
+                                }.takeIf { state.canChangeOwn && exercise.isCustom }
                             )
                         }
                     }
@@ -228,34 +234,56 @@ private fun ListHeading(divider: PickerHeading) {
     )
 }
 
+/** [onEdit] is null for an exercise that can't be changed here, which has no menu. */
 @Composable
-private fun PickerRow(exercise: Exercise, added: Boolean, ticked: Boolean, onToggle: () -> Unit) {
+private fun PickerRow(
+    exercise: Exercise,
+    added: Boolean,
+    ticked: Boolean,
+    onToggle: () -> Unit,
+    onEdit: (() -> Unit)?
+) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(
-                value = added || ticked,
-                enabled = !added,
-                role = Role.Checkbox,
-                onValueChange = { onToggle() }
-            )
-            .heightIn(min = 60.dp)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(text = exercise.name, style = MaterialTheme.typography.titleMedium)
-            val muscle = muscleLabel(exercise.muscle)
-            Text(
-                text = if (added) stringResource(R.string.already_added, muscle) else muscle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .toggleable(
+                    value = added || ticked,
+                    enabled = !added,
+                    role = Role.Checkbox,
+                    onValueChange = { onToggle() }
+                )
+                .heightIn(min = 60.dp)
+                .padding(
+                    start = 20.dp,
+                    top = 8.dp,
+                    end = if (onEdit == null) 20.dp else 4.dp,
+                    bottom = 8.dp
+                ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(text = exercise.name, style = MaterialTheme.typography.titleMedium)
+                val muscle = muscleLabel(exercise.muscle)
+                Text(
+                    text = if (added) stringResource(R.string.already_added, muscle) else muscle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            // The whole row is the control.
+            Checkbox(checked = added || ticked, onCheckedChange = null, enabled = !added)
+        }
+        // Beside the row's control, so it works on an added one and is read on its own.
+        if (onEdit != null) {
+            OverflowMenu(
+                description = stringResource(R.string.exercise_options, exercise.name),
+                actions = listOf(MenuAction(R.string.edit, onEdit)),
+                modifier = Modifier.padding(end = 8.dp)
             )
         }
-        // The whole row is the control.
-        Checkbox(checked = added || ticked, onCheckedChange = null, enabled = !added)
     }
 }
 

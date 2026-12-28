@@ -169,6 +169,9 @@
     <string name="list_load_failed">Couldn\'t load the exercises.</string>
     <string name="try_again">Try again</string>
     <string name="create_exercise">Create an exercise</string>
+    <string name="edit_exercise">Edit exercise</string>
+    <string name="exercise_options">Options for %1$s</string>
+    <string name="share_edit_note">A change counts for new sets only.</string>
     <string name="exercise_name_taken">You already have an exercise called %1$s</string>
     <string name="main_muscle">Main muscle</string>
     <string name="uses_body_weight">Does it use your body weight?</string>
