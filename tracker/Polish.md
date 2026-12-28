@@ -26,6 +26,11 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 | P105 | Finish has a second state flow for the note | Notes | Open | F13 review | Fold `noteForm` in `FinishViewModel` into `uiState` |
 | P106 | Other dialogs may show stale text after Android closes the app | UI | Open | F13 review | `rememberTextFieldState` in `NameDialog`, `OwnExerciseSheet` and `ResetPassword`; see the line in `Learnings.md`. Not reproduced |
 | P107 | Four pages repeat the same note dialog wiring | Notes | Open | F13 review | `NoteDialog` is hosted in the workout, playlist, Finish and workout detail screens; one shared host |
+| P108 | The lift chart writes its point picking twice | Lift page | Open | F16 review | `pick` in the tap and the drag `pointerInput` in `ui/history/LiftChart.kt` |
+| P109 | Grams per pound is written twice | Lift page | Open | F16 review | `GRAMS_PER_POUND` in `ui/history/LiftChart.kt` and `domain/Weight.kt`; add one unrounded helper |
+| P110 | The chart caption groups the sessions a second time | Lift page | Open | F16 review | `chartCaption` in `LiftText.kt` calls `plotted(history)` again; pass the grouping in |
+| P111 | The best set is searched for on every read | Lift page | Open | F16 review | `LiftHistory.best` goes through every session each time; make it lazy |
+| P112 | Past 1,500 kg or lb the chart's guide lines bunch low | Lift page | Open | F16 review | `guideSteps` in `domain/LiftChart.kt` stops at 500, as the spec says |
 
 ## P102: muscle filter in a bottom sheet
 Design, read-only: https://claude.ai/artifact/EaEBRoUpyD4Bi4kNKdxwSd. The user asked for several muscles at once and no **All** button (2026-12-28). On its own branch; no schema change or new library.

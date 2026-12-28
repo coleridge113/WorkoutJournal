@@ -24,7 +24,7 @@ Autopilot kickoff: the user said "go" to every recommendation on 2026-12-28.
 - The user reported "tests seem good" on 2026-12-28 for F15, F19 and F13; which checklist steps or device were not said.
 - Another Claude session may work in this same folder and edits the tracker: check `git status` and the branch before committing or switching.
 - The user's phone is often on adb. `.freya/guard` blocks agents' `adb` and install commands that don't name an emulator; it reads the command only, not scripts it runs.
-- `Workout_Test` holds "Arms" (Barbell Curl and Pull-up) with three workouts on 27 Dec, and "Big", a playlist with no workouts. "Arms" is next. No workout is left open; body weight 80.01 kg; set to kg with a 1:30 rest. The F10 trial on 2026-12-28 may have changed this.
+- `Workout_Test` holds "Arms" (Barbell Curl and Pull-up) with three workouts on 27 Dec, and "Big", a playlist with no workouts. "Arms" is next. The F16 review added six past "Arms" workouts (1 to 22 Dec) with Barbell Squat, Barbell Incline Bench Press and Pull-up. No workout is left open; body weight 80.01 kg; set to kg with a 1:30 rest. The F10 trial on 2026-12-28 may have changed this.
 - The user tunes animation speeds in `ui/AppShell.kt` themselves; reread the file before editing it.
 - `Preset_Test` shows offline in adb; use `Workout_Test`.
 - kotlinsense is on as a trial. If its errors disagree with the Gradle build, turn it off in `.claude/settings.local.json`.

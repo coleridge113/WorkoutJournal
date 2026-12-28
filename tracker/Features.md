@@ -5,7 +5,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
-| F16 | Lift page | Building | [spec](../docs/specs/2026-12-28-lift-page-design.md) | [plan](../docs/plans/2026-12-28-lift-page.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship` |
+| F16 | Lift page | Building | [spec](../docs/specs/2026-12-28-lift-page-design.md) | [plan](../docs/plans/2026-12-28-lift-page.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship F16`; reviewed at e81cdf7 |
 | F17 | "Time to go heavier" hint | Idea | – | – | `/freya:plan-feature F17` |
 | F18 | Weekly sets per muscle | Idea | – | – | `/freya:plan-feature F18` |
 | F20 | Mixed kg and lb weights | Idea | – | – | `/freya:plan-feature F20` |
