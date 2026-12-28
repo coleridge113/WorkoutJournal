@@ -112,6 +112,58 @@ class StartWorkoutTest {
         assertEquals(90_000L, rest.endsAt.value)
     }
 
+    private fun onlyWarmUps() {
+        workouts.startResult = StartResult.OtherOpen("old", "Pull day", canFinish = false)
+        starter.start("push", "Push day")
+    }
+
+    @Test
+    fun `a workout with only warm-ups can't be finished`() = test {
+        onlyWarmUps()
+
+        assertEquals(false, state.question?.canFinish)
+    }
+
+    @Test
+    fun `finish and start that finds only warm-ups asks again`() = test {
+        otherOpen()
+        rest.start(90, NextSet("Barbell row", 1))
+        workouts.startResult = StartResult.OtherOpen("old", "Pull day", canFinish = false)
+
+        starter.finishAndStart()
+
+        assertEquals(false, state.question?.canFinish)
+        assertNull(state.openWorkout)
+        assertEquals(90_000L, rest.endsAt.value)
+    }
+
+    @Test
+    fun `discard and start does both in one write, once, and stops the rest`() = test {
+        rest.start(90, NextSet("Barbell row", 1))
+        onlyWarmUps()
+        workouts.startResult = StartResult.Started("new")
+        workouts.gate = CompletableDeferred()
+
+        starter.discardAndStart()
+        starter.discardAndStart()
+        workouts.gate?.complete(Unit)
+
+        assertEquals(listOf("start push", "discardAndStart old push"), workouts.writes)
+        assertEquals("new", state.openWorkout)
+        assertNull(rest.endsAt.value)
+    }
+
+    @Test
+    fun `a discard and start that can't start leaves the rest`() = test {
+        rest.start(90, NextSet("Barbell row", 1))
+        onlyWarmUps()
+        workouts.startResult = StartResult.CannotStart
+
+        starter.discardAndStart()
+
+        assertEquals(90_000L, rest.endsAt.value)
+    }
+
     @Test
     fun `cancel changes nothing`() = test {
         otherOpen()

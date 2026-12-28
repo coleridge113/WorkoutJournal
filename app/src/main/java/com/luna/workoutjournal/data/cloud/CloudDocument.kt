@@ -12,7 +12,7 @@ import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.domain.WeightUnit
 
 /** The newest shape of document this app writes and understands. */
-const val DOCUMENT_FORMAT = 1L
+const val DOCUMENT_FORMAT = 2L
 
 /**
  * One item as the cloud holds it. [id] is the item's `sync_item.itemId`. [fields]
@@ -30,6 +30,17 @@ sealed interface Parsed {
     /** [field] is missing or holds something unexpected, as in `sets[0].reps`. */
     data class Failed(val field: String) : Parsed
 }
+
+/** What a playlist's exercise and a workout's exercise both hold. */
+internal data class PlanFields(
+    val id: String,
+    val exerciseId: String,
+    val position: Int,
+    val plannedSets: Int,
+    val plannedReps: Int?,
+    val plannedWeightGrams: Long?,
+    val restSeconds: Int?
+)
 
 /** A whole item, as the rows it is made of. */
 sealed interface CloudItem {
@@ -149,17 +160,15 @@ private fun CloudItem.content(): Map<String, Any?> = when (this) {
         )
 }
 
-private fun PlaylistExerciseEntity.toFields() = mapOf(
-    "id" to id,
-    "exerciseId" to exerciseId,
-    "position" to position.toLong(),
-    "plannedSets" to plannedSets.toLong(),
-    "plannedReps" to plannedReps?.toLong(),
-    "plannedWeightGrams" to plannedWeightGrams,
-    "restSeconds" to restSeconds?.toLong()
-)
+private fun PlaylistExerciseEntity.toFields() =
+    PlanFields(id, exerciseId, position, plannedSets, plannedReps, plannedWeightGrams, restSeconds)
+        .toFields()
 
-private fun WorkoutExerciseEntity.toFields() = mapOf(
+private fun WorkoutExerciseEntity.toFields() =
+    PlanFields(id, exerciseId, position, plannedSets, plannedReps, plannedWeightGrams, restSeconds)
+        .toFields()
+
+private fun PlanFields.toFields() = mapOf(
     "id" to id,
     "exerciseId" to exerciseId,
     "position" to position.toLong(),
@@ -178,7 +187,8 @@ private fun LoggedSetEntity.toFields() = mapOf(
     "bodyWeightGrams" to bodyWeightGrams,
     "sharePercent" to sharePercent.toLong(),
     "loggedAt" to loggedAt,
-    "sequence" to sequence.toLong()
+    "sequence" to sequence.toLong(),
+    "isWarmUp" to isWarmUp
 )
 
 private fun RotationItemEntity.toFields() =

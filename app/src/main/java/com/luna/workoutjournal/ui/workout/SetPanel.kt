@@ -21,6 +21,7 @@ import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NumberRow
 import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
+import com.luna.workoutjournal.ui.components.SwitchRow
 import com.luna.workoutjournal.ui.components.addedWeightLabel
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.components.weightLabel
@@ -29,7 +30,8 @@ import com.luna.workoutjournal.ui.theme.Destructive
 
 /**
  * A set's weight and reps, saved by the button. With [onRemove] there is also
- * a way to remove the set.
+ * a way to remove the set, and with [onWarmUp] a warm-up switch. The set that is
+ * the [onlyWorkingSet] can't be switched on.
  */
 @Composable
 fun SetPanel(
@@ -41,14 +43,19 @@ fun SetPanel(
     onMoreReps: () -> Unit,
     onType: (PlanField, String, WeightUnit) -> Unit,
     onSave: () -> Unit,
-    onRemove: (() -> Unit)? = null
+    onRemove: (() -> Unit)? = null,
+    onWarmUp: ((Boolean) -> Unit)? = null,
+    onlyWorkingSet: Boolean = false
 ) {
     val weight = correction.weightGrams
     val reps = correction.reps
     val numbers = PreFill(weight, reps)
     val unit = LocalWeightUnit.current
     AppSheet(
-        title = stringResource(R.string.set_number, correction.setNumber),
+        title = stringResource(
+            if (correction.savedAsWarmUp) R.string.warm_up_number else R.string.set_number,
+            correction.setNumber
+        ),
         onDismiss = onDismiss
     ) {
         // The sheet is its own window, so it has its own focus.
@@ -90,6 +97,20 @@ fun SetPanel(
             onType = { onType(PlanField.Reps, it, unit) },
             onCommit = {}
         )
+        if (onWarmUp != null) {
+            SwitchRow(
+                label = stringResource(R.string.warm_up),
+                on = correction.warmUp,
+                onChange = { on -> focus.tap { onWarmUp(on) }() },
+                // On already, as when it became the only one, it can still go off.
+                enabled = !onlyWorkingSet || correction.warmUp,
+                caption = if (onlyWorkingSet) {
+                    stringResource(R.string.only_working_set)
+                } else {
+                    null
+                }
+            )
+        }
         if (correction.failed) SaveFailed()
         Button(
             onClick = focus.tap(onSave),

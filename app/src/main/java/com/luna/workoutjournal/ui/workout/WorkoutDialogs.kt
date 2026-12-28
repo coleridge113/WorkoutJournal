@@ -29,7 +29,9 @@ fun WorkoutDialog(question: WorkoutQuestion, viewModel: WorkoutViewModel) {
 
         is WorkoutQuestion.Discard -> Question(
             title = stringResource(R.string.discard_question),
-            message = if (question.setCount == 0) {
+            message = if (question.onlyWarmUps) {
+                stringResource(R.string.discard_only_warm_ups)
+            } else if (question.setCount == 0) {
                 stringResource(R.string.nothing_logged)
             } else {
                 pluralStringResource(
@@ -55,8 +57,12 @@ fun WorkoutDialog(question: WorkoutQuestion, viewModel: WorkoutViewModel) {
             onDismiss = viewModel::leave,
             dismissOnOutsideTap = false
         ) {
-            MainChoice(stringResource(R.string.finish_it), viewModel::finish)
-            OtherChoice(stringResource(R.string.keep_going), viewModel::keepGoing)
+            if (question.onlyWarmUps) {
+                MainChoice(stringResource(R.string.keep_going), viewModel::keepGoing)
+            } else {
+                MainChoice(stringResource(R.string.finish_it), viewModel::finish)
+                OtherChoice(stringResource(R.string.keep_going), viewModel::keepGoing)
+            }
             PlainChoice(stringResource(R.string.discard), viewModel::askDiscard)
         }
     }

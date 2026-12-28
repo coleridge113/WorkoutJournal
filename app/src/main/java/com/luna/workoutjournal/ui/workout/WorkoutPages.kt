@@ -20,8 +20,12 @@ import com.luna.workoutjournal.ui.playlists.typedPlan
 // being done on the screen.
 
 internal fun question(detail: WorkoutDetail, screen: Screen): WorkoutQuestion? = screen.asked
-    ?: WorkoutQuestion.Stale(detail.playlistName, detail.date, screen.saveFailed)
-        .takeIf { screen.stale }
+    ?: WorkoutQuestion.Stale(
+        detail.playlistName,
+        detail.date,
+        screen.saveFailed,
+        onlyWarmUps = detail.volumeGrams == null
+    ).takeIf { screen.stale }
 
 internal fun bodyWeight(
     exercise: ShownExercise,
@@ -74,14 +78,29 @@ internal fun WorkoutDetail.openingExercise(): String? {
     return stayOrNext(progress(), last.exerciseId) ?: last.exerciseId
 }
 
+/** The exercise of the newest set, of either kind. */
 internal fun WorkoutDetail.newestSetExercise(): WorkoutExercise? = exercises
-    .filter { it.sets.isNotEmpty() }
-    .maxByOrNull { exercise -> exercise.sets.maxOf { it.sequence } }
+    .filter { it.logged().isNotEmpty() }
+    .maxByOrNull { exercise -> exercise.logged().maxOf { it.sequence } }
+
+/** Both kinds, in no set order. */
+internal fun WorkoutExercise.logged() = sets + warmUps
+
+/**
+ * What the rest after [newest]'s last set leads to. After a warm-up it is the next
+ * working set of the same exercise, even on an extra row.
+ */
+internal fun WorkoutDetail.nextAfter(newest: WorkoutExercise): NextSet? {
+    val last = newest.logged().maxBy { it.sequence }
+    return if (last in newest.warmUps && newest.plan.sets > 0) {
+        NextSet(newest.name, newest.nextNumber())
+    } else {
+        nextSet(newest.exerciseId)
+    }
+}
 
 internal fun WorkoutDetail.progress() =
     exercises.map { ExerciseProgress(it.exerciseId, it.plan.sets, it.sets.size) }
-
-internal fun WorkoutDetail.setCount() = exercises.map { it.sets }.setCount()
 
 /** The sets in all of these exercises' lists. */
 internal fun List<List<WorkoutSet>>.setCount() = sumOf { it.size }
@@ -89,6 +108,11 @@ internal fun List<List<WorkoutSet>>.setCount() = sumOf { it.size }
 internal fun WorkoutDetail.lists(exerciseId: String) = exercises.any { it.exerciseId == exerciseId }
 
 internal fun WorkoutExercise.nextNumber() = sets.nextNumber()
+
+internal fun WorkoutExercise.nextWarmUpNumber() = warmUps.nextNumber()
+
+internal fun WorkoutExercise.warmUpOn(screen: Screen) =
+    screen.warmUp == WarmUpOn(exerciseId, nextWarmUpNumber())
 
 /** The number an exercise's next set takes, after these. */
 internal fun List<WorkoutSet>.nextNumber() = nextSetNumber(map { it.setNumber })
@@ -150,7 +174,7 @@ internal fun page(detail: WorkoutDetail, screen: Screen): WorkoutPage? {
             )
         },
         exercise = shown(detail, exercise, index, screen),
-        canUndo = volume != null
+        canUndo = detail.loggedCount > 0
     )
 }
 
@@ -163,7 +187,8 @@ internal fun shown(
     val next = exercise.nextNumber()
     val numbers = exercise.numbers(screen)
     val extra = exercise.extraOpen(screen)
-    val button = button(detail, exercise, numbers, extra)
+    val button = button(detail, exercise, numbers, extra, exercise.warmUpOn(screen))
+    val warmUp = (button as? MainButton.Log)?.warmUp == true
     val logging = button is MainButton.Log || button == MainButton.AddBodyWeight
     val rowCount = maxOf(exercise.plan.sets, if (extra) next else next - 1)
     return ShownExercise(
@@ -179,7 +204,7 @@ internal fun shown(
                 number = number,
                 lastTime = exercise.lastTimeSets.firstOrNull { it.setNumber == number },
                 today = exercise.sets.firstOrNull { it.setNumber == number },
-                isNext = logging && number == next
+                isNext = logging && !warmUp && number == next
             )
         },
         weightGrams = numbers.weightGrams,
@@ -187,7 +212,9 @@ internal fun shown(
         button = button,
         canAddSet = exercise.plannedDone() && !extra,
         canSwap = !exercise.plannedDone(),
-        canRemove = exercise.sets.isEmpty() && detail.exercises.size > 1
+        canRemove = exercise.logged().isEmpty() && detail.exercises.size > 1,
+        warmUps = exercise.warmUps,
+        warmUp = warmUp
     )
 }
 
@@ -195,7 +222,8 @@ internal fun button(
     detail: WorkoutDetail,
     exercise: WorkoutExercise,
     numbers: PreFill,
-    extra: Boolean
+    extra: Boolean,
+    warmUp: Boolean
 ): MainButton {
     if (exercise.plannedDone() && !extra) {
         val next = nextUnfinished(detail.progress(), exercise.exerciseId)
@@ -210,5 +238,6 @@ internal fun button(
         numbers.reps != null &&
         // A blank weight is nothing added to the body's.
         (numbers.weightGrams != null || share > 0)
-    return MainButton.Log(exercise.nextNumber(), enabled)
+    val number = if (warmUp) exercise.nextWarmUpNumber() else exercise.nextNumber()
+    return MainButton.Log(number, enabled, warmUp)
 }

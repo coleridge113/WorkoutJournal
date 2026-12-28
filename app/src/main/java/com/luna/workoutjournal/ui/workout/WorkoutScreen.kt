@@ -70,12 +70,14 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.PreFill
+import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NumberField
 import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepButton
+import com.luna.workoutjournal.ui.components.SwitchRow
 import com.luna.workoutjournal.ui.components.addedWeightLabel
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.components.unitLabel
@@ -156,11 +158,14 @@ fun WorkoutScreen(
                 onDiscard = focus.tap(viewModel::askDiscard),
                 modifier = Modifier.padding(top = 22.dp, bottom = 12.dp)
             )
+            page.exercise.warmUps.forEach { set ->
+                WarmUpLine(set, onCorrect = focus.tap { viewModel.openCorrection(set.id) })
+            }
             page.exercise.rows.forEach { row ->
                 SetLine(
                     row = row,
                     sharePercent = page.exercise.sharePercent,
-                    onCorrect = focus.tap { viewModel.openCorrection(row.number) }
+                    onCorrect = focus.tap { row.today?.let { viewModel.openCorrection(it.id) } }
                 )
             }
             if (page.exercise.canAddSet) {
@@ -196,6 +201,13 @@ fun WorkoutScreen(
             }
             Spacer(Modifier.weight(1f))
             if (page.canUndo) UnderlinedButton(R.string.undo_last_set, focus.tap(viewModel::undo))
+        }
+        if (page.exercise.button is MainButton.Log) {
+            SwitchRow(
+                label = stringResource(R.string.warm_up),
+                on = page.exercise.warmUp,
+                onChange = { on -> focus.tap { viewModel.setWarmUp(on) }() }
+            )
         }
         MainAction(
             button = page.exercise.button,
@@ -505,6 +517,37 @@ private fun SetLine(row: SetRow, sharePercent: Int?, onCorrect: () -> Unit) {
     }
 }
 
+/** A warm-up logged today, which there is no last time to compare with. */
+@Composable
+private fun WarmUpLine(set: WorkoutSet, onCorrect: () -> Unit) {
+    val correct = stringResource(R.string.correct_set)
+    Column(Modifier.clickable(onClickLabel = correct, onClick = onCorrect)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 46.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.warm_up_number, set.setNumber),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = setText(set.weightGrams, set.reps, set.sharePercent),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(end = 12.dp)
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = stringResource(R.string.set_logged),
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
 /** The next set's weight and reps. */
 @Composable
 private fun Dials(
@@ -614,7 +657,11 @@ private fun MainAction(
     onFinish: () -> Unit
 ) {
     val (text, onClick) = when (button) {
-        is MainButton.Log -> stringResource(R.string.log_set, button.setNumber) to onLog
+        is MainButton.Log ->
+            stringResource(
+                if (button.warmUp) R.string.log_warm_up else R.string.log_set,
+                button.setNumber
+            ) to onLog
 
         MainButton.AddBodyWeight -> stringResource(R.string.add_body_weight) to onBodyWeight
 

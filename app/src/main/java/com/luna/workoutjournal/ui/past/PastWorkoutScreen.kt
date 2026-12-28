@@ -130,7 +130,9 @@ fun PastWorkoutScreen(
             onMoreReps = viewModel::moreReps,
             onType = viewModel::typed,
             onSave = viewModel::save,
-            onRemove = if (it.setId == null) null else viewModel::askRemove
+            onRemove = if (it.setId == null) null else viewModel::askRemove,
+            onWarmUp = if (it.setId == null) null else viewModel::setWarmUp,
+            onlyWorkingSet = state.onlyWorkingSet
         )
     }
     state.question?.let { Ask(it, viewModel) }
@@ -140,14 +142,27 @@ fun PastWorkoutScreen(
 private fun Ask(question: PastQuestion, viewModel: PastWorkoutViewModel) {
     when (question) {
         is PastQuestion.RemoveSet -> Confirmation(
-            question = stringResource(R.string.remove_set_question, question.setNumber),
+            question = stringResource(
+                if (question.warmUp) {
+                    R.string.remove_warm_up_question
+                } else {
+                    R.string.remove_set_question
+                },
+                question.setNumber
+            ),
             confirmLabel = stringResource(R.string.remove),
             onConfirm = viewModel::remove,
             onCancel = viewModel::closeQuestion
         )
 
-        PastQuestion.OnlySet -> Confirmation(
-            question = stringResource(R.string.only_set_question),
+        is PastQuestion.OnlySet -> Confirmation(
+            question = stringResource(
+                if (question.warmUpsLeft) {
+                    R.string.only_working_set_question
+                } else {
+                    R.string.only_set_question
+                }
+            ),
             confirmLabel = stringResource(R.string.delete),
             onConfirm = viewModel::delete,
             onCancel = viewModel::closeQuestion
@@ -247,10 +262,13 @@ private fun Exercise(exercise: PastExercise, onOpen: (String) -> Unit, onAdd: (S
                 .padding(top = 14.dp, bottom = 4.dp)
                 .semantics { heading() }
         )
-        if (exercise.sets.isEmpty()) {
+        if (exercise.sets.isEmpty() && exercise.warmUps.isEmpty()) {
             Caption(stringResource(R.string.no_sets))
         }
-        exercise.sets.forEach { SetLine(it, onClick = { onOpen(it.id) }) }
+        exercise.warmUps.forEach {
+            SetLine(it, R.string.warm_up_number, onClick = { onOpen(it.id) })
+        }
+        exercise.sets.forEach { SetLine(it, R.string.set_number, onClick = { onOpen(it.id) }) }
         when {
             exercise.basis != null -> AddSetRow(onClick = { onAdd(exercise.exerciseId) })
 
@@ -262,7 +280,7 @@ private fun Exercise(exercise: PastExercise, onOpen: (String) -> Unit, onAdd: (S
 }
 
 @Composable
-private fun SetLine(set: WorkoutSet, onClick: () -> Unit) {
+private fun SetLine(set: WorkoutSet, label: Int, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -276,7 +294,7 @@ private fun SetLine(set: WorkoutSet, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = stringResource(R.string.set_number, set.setNumber),
+            text = stringResource(label, set.setNumber),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)

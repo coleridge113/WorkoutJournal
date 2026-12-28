@@ -20,7 +20,11 @@ data class WorkoutDetail(
     /** Today's list, in order. */
     val exercises: List<WorkoutExercise>
 ) {
-    /** Null before the first set. */
+    /** Sets of both kinds. */
+    val loggedCount: Int
+        get() = exercises.sumOf { it.sets.size + it.warmUps.size }
+
+    /** Null before the first working set: warm-ups count in no figure. */
     val volumeGrams: Long?
         get() =
             exercises
@@ -39,9 +43,11 @@ data class WorkoutExercise(
     val plan: Plan,
     /** The rest after a set of it, with the default filled in; 0 is off. */
     val restSeconds: Int,
-    /** Today's, by set number. */
+    /** Today's working sets, by set number. */
     val sets: List<WorkoutSet>,
-    val lastTimeSets: List<SetValues>
+    val lastTimeSets: List<SetValues>,
+    /** Today's warm-ups, by their own numbers. */
+    val warmUps: List<WorkoutSet> = emptyList()
 )
 
 /** A set logged today, with the body weight and share it counts. */
@@ -62,8 +68,15 @@ sealed interface StartResult {
     /** A new workout, or the one already open for this playlist. */
     data class Started(val workoutId: String) : StartResult
 
-    /** Another playlist's workout has sets and isn't finished. */
-    data class OtherOpen(val workoutId: String, val playlistName: String) : StartResult
+    /**
+     * Another playlist's workout has sets and isn't finished. With only warm-ups
+     * it can't be, so [canFinish] is false.
+     */
+    data class OtherOpen(
+        val workoutId: String,
+        val playlistName: String,
+        val canFinish: Boolean = true
+    ) : StartResult
 
     /** The playlist is empty or deleted. */
     data object CannotStart : StartResult
@@ -74,4 +87,7 @@ sealed interface FinishResult {
 
     /** Nothing was logged, so there is no workout any more. */
     data object Discarded : FinishResult
+
+    /** Only warm-ups are logged, so it stays unfinished, unchanged. */
+    data object OnlyWarmUps : FinishResult
 }

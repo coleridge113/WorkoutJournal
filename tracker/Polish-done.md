@@ -84,3 +84,6 @@
 | P85 | Two leftovers in the sync code | Fixed | Counter removed; `readAll` is test-only code. |
 | P86 | Test helpers for failures and the fake cloud are repeated | Fixed | `failWhen` and hooks on `FakeCloudStore`. |
 | P87 | The merge has to tell the rest timer to stop | Fixed | The rest timer watches the open workout. |
+| P72 | The cloud parser can't read a new field as optional | Fixed | `booleanOr` reads an absent field as its default; a test ignores unknown fields inside `sets[]` (F15). |
+| P76 | An older app can write over a newer-format cloud document and drop its new fields | Fixed | `firestore.rules` refuses an update with a lower `format` (F15). |
+| P77 | A new database column can be left out of sync and nothing fails | Fixed | `SyncCoverageTest` fails for a column or table neither copied nor left out on purpose; plan fields are written once (F15). |

@@ -4,7 +4,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, create, delete: if request.auth != null && request.auth.uid == uid;
+      // A send replaces the whole document. An older app must not replace a newer
+      // format with its own, which would drop the fields it doesn't know.
+      allow update: if request.auth != null && request.auth.uid == uid &&
+        request.resource.data.get('format', 0) >= resource.data.get('format', 0);
     }
   }
 }

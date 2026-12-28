@@ -4,7 +4,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F15 | Warm-up sets | Idea | – | – | Next: `/freya:plan-feature F15` |
 | F19 | Add a workout to a past day | Idea | – | – | `/freya:plan-feature F19` |
 | F13 | Notes on exercises and workouts | Idea | – | – | `/freya:plan-feature F13` |
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
@@ -26,18 +25,18 @@ Picked 2026-12-28. Today an exercise you create can't be renamed or deleted, so 
 - Past sets must stay, with their volume and level. Deleting probably hides the exercise, as deleting a playlist does. The change must reach the cloud copy.
 - In a merge only a deleted workout stays deleted; for anything else the newer edit wins, so a stale phone can bring a hidden exercise back. Settle whether that is all right.
 
-## F15 seed notes
-Picked 2026-12-28. Mark a set as a warm-up, so it doesn't count toward volume, the usual, the best or pre-fill. Today a logged warm-up inflates the day's color, and as set 1 it becomes next time's starting weight.
-- To settle: how a set is marked without adding a tap to normal sets; numbering (warm-ups apart from set 1, 2, 3); whether they start the rest timer; whether a playlist can plan them; whether a finished workout's set can be marked later, which rates that workout again; whether a workout of warm-ups only can be finished.
-- Leave them out of Lifts and Finish's "since last" too. Past sets stay as normal sets.
-- Needs a Room version with a migration and its test, and the mark in the cloud copy.
-- Plan P72, P76 and P77 (`tracker/Polish.md`) as part of F15: the parser reads a new field as optional, rules stop an older app overwriting newer documents, and a test catches a column left out of sync. P76 needs the user to paste the rules into both Firebase projects.
-- First in line because the user logs warm-ups today, and each one raises the usual.
-
 ## F16 seed notes
 Picked 2026-12-28. Tap an exercise in History → Lifts for its full history, best set, best reps at each weight and estimated one-rep max. Lifts shows only the last five sessions today.
-- To settle: the one-rep max formula, and up to how many reps it is shown; what body-weight exercises show; whether a session opens its workout; whether the page also opens from a workout or a playlist.
-- Probably no schema change. Warm-ups (F15) stay out of every figure.
+- **Design accepted 2026-12-28** ("Layout 1, Trend first"), read-only: https://claude.ai/code/artifact/7ed38c2f-2a43-40d9-badb-cdade95a083f.
+  - **Handover:** `LIFT_PAGE.md` in `docs/design/lift-page-handoff.zip` (not in git), with screenshots, exact sizes, wording, chart rules, example estimates and a done-when list. It decides behavior and wording, the design decides looks. Read it before planning.
+  - Use `LiftTrend`, `LiftTrendFull`, `LiftOneSession`, `LiftPullUp`, `LiftLongName`, `LiftChartSizes`. Rejected: `LiftRecords`, `LiftRecordsFull`. The canvas holds other features and rejected options too.
+- To confirm with the user (the handover's own list):
+  - "Best set" is the one with the highest estimated one-rep max, so it can differ from the heaviest set in Lifts.
+  - The estimate is weight × (1 + reps ÷ 30); one rep counts as the weight itself, more than 12 reps count as 12.
+  - "In 3 months" compares the best of two 30-day periods, counted from the latest session.
+  - A body-weight exercise switches from reps to an estimate once any set has added weight.
+- Opens from Lifts only; a session opens its Workout detail.
+- Probably no schema change. Warm-ups (F15) came after the design: they stay out of every figure, and whether a session's row shows them is to settle.
 
 ## F17 seed notes
 Picked 2026-12-28. When last time went well enough, suggest the next weight up. Pre-fill repeats last time's weight, so nothing nudges progress.
@@ -52,10 +51,14 @@ Picked 2026-12-28. Sets per main muscle for each week, to show what is being neg
 
 ## F19 seed notes
 Asked for 2026-12-28: add a whole workout you did but forgot to log, such as yesterday's. F11 only adds a set to a workout that exists.
-- Proposed, not yet agreed:
-  - **Way in:** tap a past day on Home's heatmap, then **Add a workout**, so the day is already chosen. Then pick the playlist.
-  - **Filling in:** one page with the playlist's exercises, sets filled in from the last workout of it before that day, else the plan. Fix the numbers, remove what you didn't do, **Save**. No rest timer; nothing is saved before **Save**.
-  - **Rating:** against earlier workouts only; later ones keep their color and usual, as with a fix in F11.
-  - **Rotation:** moves on only if the playlist is next and no finished workout is later than the added one.
-- To settle: how far back; a day that already has a workout; an exercise outside the playlist; which body weight counts (today's may be wrong for an old day); what leaving a half-filled page does; whether it can be added while another workout is unfinished.
-- Workouts are ordered by start time and sets carry a logged time, so an added one needs a made-up time on that day. Probably no schema change; it must reach the cloud copy.
+- **Design accepted 2026-12-28**, read-only: https://claude.ai/code/artifact/7ed38c2f-2a43-40d9-badb-cdade95a083f.
+  - **Handover:** `PAST_WORKOUT.md` in `docs/design/past-workout-handoff.zip` (not in git), with screenshots, exact sizes, wording, a worked example and a done-when list. It decides behavior and wording, the design decides looks. Read it before planning.
+  - **The user's kickoff answers (`tracker/HANDOVER.md`, F19) win over it.** They differ once: changing a number unticks the exercise; the handover leaves it ticked.
+  - Warm-ups (F15) came after it: fill in working sets only.
+  - Use `PastHome`, `PastChoose`, `PastTicks`, `PastTicksFull`, `PastSet`, `PastFirst`, `PastLeave`, `PastHomeLogged`. Rejected: `PastRows`, `PastRowsFull`. The canvas holds other features and rejected options too.
+  - **Way in:** a past rest day's line on Home gets **Add a workout**; a day with a workout gets a grey + instead. Then "Which playlist?", with when each was last done. The mockup's Home is older than the app (no month arrows or gear): change only the day line.
+  - **Filling in:** a card per exercise, sets as buttons, filled in from the last time. Each exercise is ticked when its numbers are right; **Save workout** waits until all are, and says how many are left. A menu on each card adds a set or removes the exercise; **Add an exercise** at the end.
+  - **First time:** weights are blank and must be filled in first. Filling one also fills the blank ones after it.
+  - **Body weight that day** can be changed on the card of a body-weight exercise. Leaving with changes asks "Leave without saving?".
+- Rating, rotation, how far back, an unfinished workout, body weight and a day with two workouts are settled in the kickoff answers. Past days only, so not today.
+- Workouts are ordered by start time and sets carry a logged time. The handover proposes 12:00 noon, or after the day's other workouts. Probably no schema change; it must reach the cloud copy.

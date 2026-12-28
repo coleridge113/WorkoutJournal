@@ -54,7 +54,8 @@ The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout
 
 - Set volume = weight in kg × reps.
 - Body-weight exercises: set volume = (body weight × the exercise's body-weight share + added weight) × reps. The share is 100% for pull-ups and dips and 65% for push-ups, and can be edited per exercise.
-- Workout volume = the sum of all logged sets.
+- Workout volume = the sum of all logged sets except warm-ups.
+- A warm-up is saved and shown, but counts in no figure: volume, usual, best, pre-fill, Lifts or "since last". Sets planned and set numbers leave it out; "Set 1" is the first set that counts ([warm-up sets design](../specs/2026-12-28-warm-up-sets-design.md)).
 - **[Proposed]** Save the body weight and share used with each set, so changing them later doesn't alter past workouts.
 - Weights show in kg or lbs, set by the user. Switching units changes only what is shown and typed, never saved history.
 - A weight shows at most two decimals in kg and one in lbs (1 lb = 453.59237 g), rounded half up. Volumes are whole kg or lb.
@@ -134,6 +135,7 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 - **Weight:** the weight you used for your previous set of this exercise today. For the first set, the weight from set 1 last time.
 - **Reps:** the reps from the same set number last time. If last time didn't reach that set, reps are blank.
 - **[Proposed]** With no history, use the weight and reps planned in the playlist.
+- "Previous set" and "last time" mean sets that aren't warm-ups. After a warm-up is logged, the boxes go back to what the next set starts from.
 - The weight buttons step from the number shown: 2.5 kg, or in lbs to the next multiple of 5 (137.8 → 140 or 135). The rep buttons change by 1. Weight can't go below 0 and reps can't go below 1.
 - A weight is typed in the unit shown and saved to the nearest gram. Text that reads the same as the weight it replaces changes nothing, so a saved weight changes only when you change it.
 
@@ -156,6 +158,7 @@ Short form; the [workout logging design](../specs/2026-12-26-workout-logging-des
 - **Rest** ends with a vibration, and a notification when the app isn't in view. 0 is off.
 - **Body weight** corrected during a workout also corrects that workout's sets.
 - A playlist with an unfinished workout that has sets can't be deleted.
+- **Warm-up:** a switch above the log button, off by default, makes the next set a warm-up and then goes off. Warm-ups are listed above set 1, numbered apart. With only warm-ups logged a workout can't be finished, only discarded ([warm-up sets design](../specs/2026-12-28-warm-up-sets-design.md)).
 
 ## Screens
 
@@ -191,7 +194,8 @@ Short form; the [workout detail design](../specs/2026-12-27-workout-detail-desig
 
 - A finished workout with every set, its total, and its comparison with the usual saved with it.
 - Tap a set to correct its weight and reps, or to remove it. **Add a set** adds a missed one to an exercise already in the workout. No reopening, date change or new exercise.
-- **Delete workout** asks first and is permanent. The rotation stays where it is. A finished workout always has a set: removing the last one offers to delete the workout.
+- **Delete workout** asks first and is permanent. The rotation stays where it is. A finished workout always has a set that isn't a warm-up: removing the last one offers to delete the workout.
+- A saved set can be switched to a warm-up or back in its panel, which numbers the sets again and works out the workout as any fix does. **Add a set** never adds a warm-up.
 
 ### Playlists
 - The rotation in short, with **Edit**. When it is empty the card stays, saying so.
@@ -237,7 +241,7 @@ Short form; the [settings design](../specs/2026-12-27-settings-design.md) has th
 | Rotation | ordered playlist ids, id of the next item |
 | Workout | id, playlist id, started at, finished at, volume, usual at the time, level |
 | Workout exercise | workout id, exercise id, position, planned sets, reps and weight, rest |
-| Logged set | workout id, exercise id, set number, order logged in the workout, weight, reps, body weight and share used, logged at |
+| Logged set | workout id, exercise id, set number, order logged in the workout, weight, reps, body weight and share used, logged at, warm-up or not (numbered apart) |
 
 Every record's id is a UUID, so the cloud copy can use the same id. Weights are stored as whole grams.
 

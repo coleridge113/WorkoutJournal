@@ -1,13 +1,20 @@
-# Handover — 2026-12-28, polish run in review
+# Handover — 2026-12-28, autopilot run started (F15, F19, F13)
 
-Start with: `/freya:plan-feature F15` (Opus)
+Start with: `/freya:autopilot resume`
 
 ## Next step
-The polish run (37 tickets) is tried, reviewed and in a PR from `fix/polish-run`, waiting for the user to merge. Then plan F15, with P72, P76 and P77.
+Autopilot, in this order: F15 (with P72, P76, P77), F19, F13. F15 is built and reviewed, on `feat/warm-up-sets`, with a draft PR against `main`; the user hasn't tried it. Next: plan F19, branching from `feat/warm-up-sets`. Draft notes for it were in the session's scratchpad (may be gone). The user signed a test account in on `Workout_Test` and pasted the new rules into the dev project only: never clear the app's data or sign out there without asking.
+
+## Kickoff answers (user said "go" to every recommendation)
+- **Pushing allowed:** push the three feature branches and open draft PRs, stacked. Never merge.
+- **Schema and cloud approved:** a new database version with a tested migration for F15 and for F13, a newer cloud document format, and a `firestore.rules` change (P76). Edit the file only; the user pastes it into both Firebase projects at ship. No new libraries.
+- **F15:** a "Warm-up" switch by the log button, off by default, applies to one set then turns off. Warm-ups don't count as planned sets, playlists can't plan them, numbered apart (set 1 is the first working set). A set in a finished workout can be marked from its edit panel, which rates the workout again. A workout of warm-ups only can't be finished, only discarded.
+- **F19:** rated against earlier workouts only; later ones keep their color. Rotation moves only if the playlist is next and no finished workout is later. Any past day Home can show. Allowed with another workout unfinished, which isn't touched. Body weight that day doesn't change Settings. Changing a number unticks the exercise. A day with two workouts gets one grey + for the day.
+- **F13:** optional plain text, 200 characters for an exercise, 500 for a workout; long notes show two lines until tapped; History marks workouts with a note; no mockup, built from existing parts. For a built-in exercise, the newer copy wins note and share together.
+- **Testing:** `Workout_Test`, debug build, dev Firebase, made-up data; the emulator's app data is upgraded in place.
+- **Leave out of commits:** `.DS_Store`, `design-export/`, `docs/design/*.zip`.
 
 ## Waiting on the user
-- Merge the polish run PR.
-- Plan F15 (warm-up sets), then F19, F13, F14, F16, F17 and F18; seed notes are in `tracker/Features.md`. `tracker/Ideas.md` keeps the ideas not picked.
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
 - Rest ending with the phone locked has not been tried (F04's main risk).
 - Back up `~/keys/workoutjournal.jks` and its password off this Mac.

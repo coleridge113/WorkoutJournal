@@ -38,8 +38,15 @@ class FakePastWorkoutRepository : PastWorkoutRepository {
         laterReads ?: past
     }
 
-    override suspend fun correctSet(setId: String, weightGrams: Long, reps: Int) =
-        change("correct $setId $weightGrams $reps")
+    override suspend fun correctSet(
+        setId: String,
+        weightGrams: Long,
+        reps: Int,
+        warmUp: Boolean
+    ): Boolean {
+        change("correct $setId $weightGrams $reps" + if (warmUp) " warm-up" else "")
+        return accepted
+    }
 
     override suspend fun addSet(
         workoutId: String,

@@ -121,7 +121,7 @@ class DocumentReaderTest {
             CloudDocument(
                 SyncKind.WORKOUT,
                 "gone",
-                mapOf("format" to 1L, "changedAt" to 3_000L, "deleted" to true)
+                mapOf("format" to 2L, "changedAt" to 3_000L, "deleted" to true)
             )
         assertEquals(expected, reader.read(SyncKind.WORKOUT, "gone"))
         assertEquals(listOf(expected), reader.readAll().filter { it.kind == SyncKind.WORKOUT })

@@ -30,12 +30,17 @@ sealed interface WorkoutQuestion {
     /** Finish was tapped with planned sets still to do. */
     data class SetsLeft(val count: Int) : WorkoutQuestion
 
-    /** Whether to delete the workout and its [setCount] sets. */
-    data class Discard(val setCount: Int) : WorkoutQuestion
+    /** Whether to delete the workout and its [setCount] sets, of either kind. */
+    data class Discard(val setCount: Int, val onlyWarmUps: Boolean = false) : WorkoutQuestion
 
     /** The workout was left for hours. [failed] if finishing or discarding it didn't save. */
-    data class Stale(val playlistName: String, val date: LocalDate, val failed: Boolean = false) :
-        WorkoutQuestion
+    data class Stale(
+        val playlistName: String,
+        val date: LocalDate,
+        val failed: Boolean = false,
+        /** It can then only be discarded. */
+        val onlyWarmUps: Boolean = false
+    ) : WorkoutQuestion
 }
 
 data class BodyWeightQuestion(
@@ -56,7 +61,11 @@ data class Correction(
     /** The weight as the set started, which typing it back returns. */
     val loggedWeightGrams: Long?,
     val saving: Boolean = false,
-    val failed: Boolean = false
+    val failed: Boolean = false,
+    /** What it is saved as, which its title goes by. */
+    val savedAsWarmUp: Boolean = false,
+    /** The switch: what it is to be saved as. */
+    val warmUp: Boolean = false
 ) {
     /** The weight to save: a blank one is nothing added to the body's. */
     val savedWeightGrams: Long? get() = weightGrams ?: 0L.takeIf { sharePercent > 0 }
@@ -80,13 +89,15 @@ data class Correction(
 }
 
 /** A saved set's numbers, as a correction of it starts. */
-internal fun WorkoutSet.toCorrection() = Correction(
+internal fun WorkoutSet.toCorrection(warmUp: Boolean = false) = Correction(
     setId = id,
     setNumber = setNumber,
     sharePercent = sharePercent,
     weightGrams = weightGrams,
     reps = reps,
-    loggedWeightGrams = weightGrams
+    loggedWeightGrams = weightGrams,
+    savedAsWarmUp = warmUp,
+    warmUp = warmUp
 )
 
 data class WorkoutPage(
@@ -106,7 +117,11 @@ data class ExerciseTab(
     val plannedSets: Int,
     val selected: Boolean
 ) {
-    val done: Boolean get() = loggedSets >= plannedSets
+    /**
+     * Its planned sets are done. One swapped out after only warm-ups has none
+     * planned, and warm-ups don't tick it.
+     */
+    val done: Boolean get() = loggedSets >= plannedSets && loggedSets > 0
 }
 
 data class ShownExercise(
@@ -128,7 +143,11 @@ data class ShownExercise(
     /** There are planned sets left to give another exercise. */
     val canSwap: Boolean,
     /** Nothing is logged for it and another exercise would be left. */
-    val canRemove: Boolean
+    val canRemove: Boolean,
+    /** Today's warm-ups, shown above the sets. */
+    val warmUps: List<WorkoutSet> = emptyList(),
+    /** The switch: the set logged next is a warm-up. */
+    val warmUp: Boolean = false
 )
 
 data class SetRow(
@@ -139,7 +158,9 @@ data class SetRow(
 )
 
 sealed interface MainButton {
-    data class Log(val setNumber: Int, val enabled: Boolean) : MainButton
+    /** A warm-up is numbered apart from the working sets. */
+    data class Log(val setNumber: Int, val enabled: Boolean, val warmUp: Boolean = false) :
+        MainButton
 
     /** A set can't be logged until the body weight it counts is known. */
     data object AddBodyWeight : MainButton

@@ -56,3 +56,25 @@ val MIGRATION_2_3 =
             )
         }
     }
+
+/**
+ * Marks warm-ups, which are numbered apart from the other sets. Every set saved
+ * before is a working set.
+ */
+val MIGRATION_3_4 =
+    object : Migration(3, 4) {
+        override suspend fun migrate(connection: SQLiteConnection) {
+            connection.execSQL(
+                "ALTER TABLE `logged_set` ADD COLUMN `isWarmUp` INTEGER NOT NULL DEFAULT 0"
+            )
+            connection.execSQL("DROP INDEX `index_logged_set_workoutId_exerciseId_setNumber`")
+            // No IF NOT EXISTS: a clash has to fail the upgrade, not pass without the index.
+            connection.execSQL(
+                "CREATE UNIQUE INDEX `index_logged_set_workoutId_exerciseId_isWarmUp_setNumber` " +
+                    "ON `logged_set` (`workoutId`, `exerciseId`, `isWarmUp`, `setNumber`)"
+            )
+        }
+    }
+
+/** Every step from an older version, for the app and its tests. */
+val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)

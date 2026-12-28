@@ -221,6 +221,65 @@ class SyncMergerTest {
         assertEquals(emptySet<Any>(), pending())
     }
 
+    /** [workout]'s document as the version of the app before warm-ups wrote it. */
+    private fun beforeWarmUps(workout: CloudItem.Workout): CloudDocument {
+        val document = workout.toDocument()
+        val sets = (document.fields["sets"] as List<*>).map { (it as Map<*, *>) - "isWarmUp" }
+        return document.copy(fields = document.fields + ("format" to 1L) + ("sets" to sets))
+    }
+
+    @Test
+    fun `an empty phone gets a warm-up 1 beside a set 1`() = runTest {
+        val set = workout("done").sets.single()
+        val done = workout("done").copy(
+            sets = listOf(set.copy(id = "warm", isWarmUp = true), set.copy(sequence = 2))
+        )
+        inCloud(playlist("pull"), done)
+
+        merged()
+
+        assertEquals(done, phoneWorkout("done"))
+    }
+
+    @Test
+    fun `a workout from before warm-ups comes as working sets`() = runTest {
+        inCloud(playlist("pull"))
+        cloud.put("ana", beforeWarmUps(workout("done")))
+
+        merged()
+
+        assertEquals(workout("done"), phoneWorkout("done"))
+    }
+
+    @Test
+    fun `a workout from before warm-ups is the same as the phone's`() = runTest {
+        onPhone(playlist("pull"), workout("done"))
+        inCloud(playlist("pull"))
+        cloud.put("ana", beforeWarmUps(workout("done")))
+        mergedBefore()
+        val before = sync.get(SyncKind.WORKOUT, "done")
+
+        merged()
+
+        assertEquals(before, sync.get(SyncKind.WORKOUT, "done"))
+        assertEquals(workout("done"), phoneWorkout("done"))
+    }
+
+    @Test
+    fun `a newer workout from before warm-ups with the same sets isn't written again`() = runTest {
+        onPhone(playlist("pull"), workout("done", changedAt = 100))
+        inCloud(playlist("pull"))
+        cloud.put("ana", beforeWarmUps(workout("done", changedAt = 200)))
+        mergedBefore()
+        // Writing the cloud's over the phone's would start by removing its sets.
+        database.failWhen("DELETE ON logged_set")
+
+        merged()
+
+        assertEquals(false, isPending(SyncKind.WORKOUT, "done"))
+        assertEquals(200L, sync.get(SyncKind.WORKOUT, "done")?.changedAt)
+    }
+
     @Test
     fun `an empty cloud gets everything`() = runTest {
         onPhone(
@@ -700,7 +759,7 @@ class SyncMergerTest {
     fun `a newer format stops it`() = runTest {
         somethingToMerge()
         val later = playlist("later").toDocument()
-        cloud.put("ana", later.copy(fields = later.fields + ("format" to 2L)))
+        cloud.put("ana", later.copy(fields = later.fields + ("format" to 3L)))
 
         stops(MergeResult.NeedsUpdate)
     }

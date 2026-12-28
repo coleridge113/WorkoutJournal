@@ -44,8 +44,17 @@ interface WorkoutRepository {
      */
     suspend fun start(playlistId: String): StartResult
 
-    /** Both happen or neither. If the playlist can't start, nothing is finished. */
+    /**
+     * Both happen or neither. Nothing is finished if the playlist can't start, or
+     * if only warm-ups are logged, which answers [StartResult.OtherOpen].
+     */
     suspend fun finishAndStart(openWorkoutId: String, playlistId: String): StartResult
+
+    /**
+     * Deletes the unfinished workout and starts the playlist, both or neither.
+     * One with a working set by now is kept, and answers [StartResult.OtherOpen].
+     */
+    suspend fun discardAndStart(openWorkoutId: String, playlistId: String): StartResult
 
     /** Null once the workout is finished or gone. */
     fun workout(id: String): Flow<WorkoutDetail?>
@@ -54,15 +63,16 @@ interface WorkoutRepository {
     fun exerciseIds(workoutId: String): Flow<Set<String>>
 
     /**
-     * False, saving nothing, unless [setNumber] is the exercise's next one. The
-     * exercise must be in today's list.
+     * False, saving nothing, unless [setNumber] is the exercise's next one of its
+     * kind, warm-up or not. The exercise must be in today's list.
      */
     suspend fun logSet(
         workoutId: String,
         exerciseId: String,
         setNumber: Int,
         weightGrams: Long,
-        reps: Int
+        reps: Int,
+        warmUp: Boolean = false
     ): Boolean
 
     /** Changes the weight and reps of a set in an unfinished workout, and nothing else. */
@@ -80,8 +90,9 @@ interface WorkoutRepository {
     ): Boolean
 
     /**
-     * Puts [newId] in the place of [oldId] for today. An exercise with sets stays,
-     * planned for the sets done, and the new one follows it with the sets left.
+     * Puts [newId] in the place of [oldId] for today. An exercise with sets of
+     * either kind stays, planned for the working sets done, and the new one follows
+     * it with the sets left.
      * False, changing nothing, if [oldId] isn't there or has no sets left, [newId]
      * is already there, or its share would be unknown.
      */
@@ -134,9 +145,26 @@ class RoomWorkoutRepository(
             if (startable(playlistId).isEmpty()) {
                 StartResult.CannotStart
             } else {
-                workouts.open()?.takeIf { it.id == openWorkoutId }?.let { finishOpen(it) }
-                startNow(playlistId)
+                val open = workouts.open()?.takeIf { it.id == openWorkoutId }
+                if (open != null && finishOpen(open) == FinishResult.OnlyWarmUps) {
+                    otherOpen(open)
+                } else {
+                    startNow(playlistId)
+                }
             }
+        }
+
+    override suspend fun discardAndStart(openWorkoutId: String, playlistId: String): StartResult =
+        database.withWriteTransaction {
+            if (startable(playlistId).isEmpty()) {
+                return@withWriteTransaction StartResult.CannotStart
+            }
+            val open = workouts.open()?.takeIf { it.id == openWorkoutId }
+            if (open != null && workouts.sets(open.id).hasWorkingSet()) {
+                return@withWriteTransaction otherOpen(open)
+            }
+            open?.let { workouts.delete(it) }
+            startNow(playlistId)
         }
 
     override suspend fun discard(workoutId: String) {
@@ -167,14 +195,17 @@ class RoomWorkoutRepository(
         val entries = startable(playlistId)
         if (entries.isEmpty()) return StartResult.CannotStart
         if (open != null) {
-            if (openHasSets) {
-                val playlist = checkNotNull(database.playlistDao().get(open.playlistId))
-                return StartResult.OtherOpen(open.id, playlist.name)
-            }
+            if (openHasSets) return otherOpen(open)
             workouts.delete(open)
         }
         return StartResult.Started(create(playlistId, entries))
     }
+
+    private suspend fun otherOpen(open: WorkoutEntity) = StartResult.OtherOpen(
+        workoutId = open.id,
+        playlistName = checkNotNull(database.playlistDao().get(open.playlistId)).name,
+        canFinish = workouts.sets(open.id).hasWorkingSet()
+    )
 
     /** What a workout of this playlist would hold: nothing once it is deleted. */
     private suspend fun startable(playlistId: String): List<PlaylistExerciseEntity> {
@@ -227,17 +258,19 @@ class RoomWorkoutRepository(
         val exercises =
             workouts.exercises(workoutId).map { entry ->
                 val exercise = checkNotNull(database.exerciseDao().get(entry.exerciseId))
+                val (warmUps, working) =
+                    sets[entry.exerciseId].orEmpty()
+                        .sortedBy { it.setNumber }
+                        .partition { it.isWarmUp }
                 WorkoutExercise(
                     exerciseId = entry.exerciseId,
                     name = exercise.name,
                     sharePercent = exercise.bodyWeightSharePercent,
                     plan = entry.toPlan(),
                     restSeconds = restLength(entry.restSeconds, saved.defaultRestSeconds),
-                    sets =
-                        sets[entry.exerciseId].orEmpty()
-                            .sortedBy { it.setNumber }
-                            .map { it.toWorkoutSet() },
-                    lastTimeSets = workouts.lastTimeSets(entry.exerciseId).map { it.toValues() }
+                    sets = working.map { it.toWorkoutSet() },
+                    lastTimeSets = workouts.lastTimeSets(entry.exerciseId).map { it.toValues() },
+                    warmUps = warmUps.map { it.toWorkoutSet() }
                 )
             }
         return WorkoutDetail(
@@ -257,7 +290,8 @@ class RoomWorkoutRepository(
         exerciseId: String,
         setNumber: Int,
         weightGrams: Long,
-        reps: Int
+        reps: Int,
+        warmUp: Boolean
     ): Boolean {
         requireSetValues(weightGrams, reps)
         return database.withWriteTransaction {
@@ -272,8 +306,8 @@ class RoomWorkoutRepository(
             require(share == 0 || bodyWeight != null) { "Body weight missing" }
 
             val sets = workouts.sets(workoutId)
-            val expected = setNumber ==
-                nextSetNumber(sets.filter { it.exerciseId == exerciseId }.map { it.setNumber })
+            val ofItsKind = sets.filter { it.exerciseId == exerciseId && it.isWarmUp == warmUp }
+            val expected = setNumber == nextSetNumber(ofItsKind.map { it.setNumber })
             if (expected) {
                 workouts.insert(
                     LoggedSetEntity(
@@ -286,7 +320,8 @@ class RoomWorkoutRepository(
                         bodyWeightGrams = bodyWeight ?: 0,
                         sharePercent = share,
                         loggedAt = now().toEpochMilli(),
-                        sequence = (sets.lastOrNull()?.sequence ?: 0) + 1
+                        sequence = (sets.lastOrNull()?.sequence ?: 0) + 1,
+                        isWarmUp = warmUp
                     )
                 )
             }
@@ -340,8 +375,8 @@ class RoomWorkoutRepository(
         if (old == null || entries.any { it.exerciseId == newId }) {
             return@withWriteTransaction false
         }
-        val logged = workouts.sets(workoutId, oldId).size
-        val split = swapSplit(old.plannedSets, logged)
+        val logged = workouts.sets(workoutId, oldId)
+        val split = swapSplit(old.plannedSets, logged.count { !it.isWarmUp })
         // The shares are asked last, so that a refused swap saves none.
         if (split.given == 0 ||
             !database.exerciseDao().saveAnsweredShares(listOf(newId), shares) {
@@ -352,7 +387,7 @@ class RoomWorkoutRepository(
         }
 
         val position =
-            if (logged == 0) {
+            if (logged.isEmpty()) {
                 workouts.delete(old)
                 old.position
             } else {
@@ -423,6 +458,7 @@ class RoomWorkoutRepository(
             workouts.delete(workout)
             return FinishResult.Discarded
         }
+        if (!sets.hasWorkingSet()) return FinishResult.OnlyWarmUps
         val volume = sets.volumeGrams()
         val rating = rateWorkout(volume, workouts.finishedVolumes(workout.playlistId))
         val finishing = now().toEpochMilli()
@@ -474,7 +510,11 @@ internal fun requireSetValues(weightGrams: Long, reps: Int) {
     require(weightGrams >= 0) { "Weight can't be below 0" }
 }
 
-internal fun List<LoggedSetEntity>.volumeGrams() = sumOf {
+/** A workout without one can't be finished, and a finished one must keep one. */
+internal fun List<LoggedSetEntity>.hasWorkingSet() = any { !it.isWarmUp }
+
+/** Of the working sets: a warm-up counts in no figure. */
+internal fun List<LoggedSetEntity>.volumeGrams() = filterNot { it.isWarmUp }.sumOf {
     setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
 }
 

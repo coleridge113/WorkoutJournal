@@ -47,6 +47,7 @@ class DocumentParserTest {
             playlist.copy(playlist = PlaylistEntity("pull", "Pull"), exercises = emptyList()),
             workout,
             workout.copy(workout = workout.workout.copy(usualGrams = null)),
+            workout.copy(sets = workout.sets.map { it.copy(isWarmUp = true) }),
             CloudItem.DeletedWorkout("gone", 3_000),
             CloudItem.OwnExercise(
                 ExerciseEntity("x", "X", "lats", "other", null, isCustom = true),
@@ -85,7 +86,7 @@ class DocumentParserTest {
     fun `documents hold only what the cloud gives back as it was`() {
         items.map { it.toDocument() }.forEach {
             assertTrue(it.toString(), allowed(it.fields))
-            assertEquals(1L, it.fields["format"])
+            assertEquals(2L, it.fields["format"])
         }
     }
 
@@ -107,7 +108,7 @@ class DocumentParserTest {
     @Test
     fun `a higher format is newer, whatever else it holds`() {
         items.forEach {
-            val document = CloudDocument(it.toDocument().kind, it.id, mapOf("format" to 2L))
+            val document = CloudDocument(it.toDocument().kind, it.id, mapOf("format" to 3L))
 
             assertEquals(Parsed.Newer, parse(document))
         }
@@ -136,8 +137,8 @@ class DocumentParserTest {
     @Test
     fun `a wrong value is named`() {
         val done = workout.toDocument()
-        val own = items[5].toDocument()
-        val settings = items[7].toDocument()
+        val own = items[6].toDocument()
+        val settings = items[8].toDocument()
 
         assertEquals(Parsed.Failed("format"), parse(done.with("format", 0L)))
         assertEquals(Parsed.Failed("changedAt"), parse(done.with("changedAt", "now")))
@@ -166,6 +167,52 @@ class DocumentParserTest {
     fun `an unknown extra field is ignored`() {
         items.forEach {
             assertEquals(Parsed.Item(it), parse(it.toDocument().with("colour", "red")))
+        }
+    }
+
+    @Test
+    fun `an unknown field inside a set is ignored`() {
+        val document = workout.toDocument()
+        val set = (document.fields["sets"] as List<*>).single() as Map<*, *>
+
+        assertEquals(
+            Parsed.Item(workout),
+            parse(document.with("sets", listOf(set + ("colour" to "red"))))
+        )
+    }
+
+    /** The workout's document with its one set's fields changed. */
+    private fun workoutWithSet(change: (Map<Any?, Any?>) -> Map<Any?, Any?>): CloudDocument {
+        val document = workout.toDocument()
+        val set = (document.fields["sets"] as List<*>).single() as Map<*, *>
+        return document.with("sets", listOf(change(set.toMap())))
+    }
+
+    @Test
+    fun `a set without the warm-up mark is a working set, in either format`() {
+        val without = workoutWithSet { it - "isWarmUp" }
+
+        assertEquals(Parsed.Item(workout), parse(without))
+        assertEquals(Parsed.Item(workout), parse(without.with("format", 1L)))
+    }
+
+    @Test
+    fun `a set marked as a warm-up is read as one`() {
+        val marked = workoutWithSet { it + ("isWarmUp" to true) }
+
+        assertEquals(
+            Parsed.Item(workout.copy(sets = workout.sets.map { it.copy(isWarmUp = true) })),
+            parse(marked)
+        )
+    }
+
+    @Test
+    fun `a warm-up mark that is neither true nor false is named`() {
+        listOf(null, "true", 1L).forEach { value ->
+            assertEquals(
+                Parsed.Failed("sets[0].isWarmUp"),
+                parse(workoutWithSet { it + ("isWarmUp" to value) })
+            )
         }
     }
 }

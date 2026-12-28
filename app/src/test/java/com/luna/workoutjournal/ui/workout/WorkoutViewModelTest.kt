@@ -572,7 +572,7 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.moreReps()
 
-        viewModel.openCorrection(1)
+        viewModel.openCorrection("set1")
         viewModel.correctionHeavier(KG)
         viewModel.correctionFewerReps()
         viewModel.saveCorrection()
@@ -588,7 +588,7 @@ class WorkoutViewModelTest {
     fun `a correction keeps to the limits and needs both numbers`() = test {
         show(bench.logged(set(1, 60_000, 10)))
         val viewModel = opened()
-        viewModel.openCorrection(1)
+        viewModel.openCorrection("set1")
 
         viewModel.correctionTyped(PlanField.Weight, "", KG)
         assertFalse(viewModel.state.correction!!.canSave)
@@ -606,7 +606,7 @@ class WorkoutViewModelTest {
     fun `a failed correction keeps the panel and its numbers`() = test {
         show(bench.logged(set(1, 60_000, 10)))
         val viewModel = opened()
-        viewModel.openCorrection(1)
+        viewModel.openCorrection("set1")
         viewModel.correctionMoreReps()
         workouts.failing = true
 
@@ -931,6 +931,19 @@ class WorkoutViewModelTest {
     }
 
     @Test
+    fun `swapping the shown exercise away and back leaves the warm-up switch off`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.setWarmUp(true)
+
+        show(exercise("row"), fly)
+        show(bench, fly)
+
+        assertEquals("bench", viewModel.shown.id)
+        assertFalse(viewModel.shown.warmUp)
+    }
+
+    @Test
     fun `an exercise given the shown one's remaining sets is shown`() = test {
         show(bench.logged(set(1, 1, 1)), fly)
         val viewModel = opened()
@@ -1226,7 +1239,7 @@ class WorkoutViewModelTest {
     fun `a correction focused and saved in pounds keeps the exact grams`() = test {
         show(press.logged(set(1, 62_500, 10)))
         val viewModel = opened()
-        viewModel.openCorrection(1)
+        viewModel.openCorrection("set1")
 
         viewModel.correctionTyped(PlanField.Weight, "137.8", LBS)
         viewModel.saveCorrection()
@@ -1238,7 +1251,7 @@ class WorkoutViewModelTest {
     fun `typing back what was saved in pounds returns the exact grams`() = test {
         show(press.logged(set(1, 62_500, 10)))
         val viewModel = opened()
-        viewModel.openCorrection(1)
+        viewModel.openCorrection("set1")
 
         viewModel.correctionTyped(PlanField.Weight, "140", LBS)
         assertEquals(63_503L, viewModel.correcting)
@@ -1266,7 +1279,7 @@ class WorkoutViewModelTest {
     fun `a correction steps to the next 5 pounds`() = test {
         show(press.logged(set(1, 62_500, 10)))
         val viewModel = opened()
-        viewModel.openCorrection(1)
+        viewModel.openCorrection("set1")
 
         viewModel.correctionHeavier(LBS)
         assertEquals(63_503L, viewModel.correcting)
@@ -1356,7 +1369,7 @@ class WorkoutViewModelTest {
     fun `a correction focused and saved in kg keeps the exact grams`() = test {
         show(curl.logged(set(1, 63_503, 10)))
         val viewModel = opened()
-        viewModel.openCorrection(1)
+        viewModel.openCorrection("set1")
 
         viewModel.correctionTyped(PlanField.Weight, "63.5", KG)
         viewModel.saveCorrection()
@@ -1368,7 +1381,7 @@ class WorkoutViewModelTest {
     fun `typing back what was saved in kg returns the exact grams`() = test {
         show(curl.logged(set(1, 63_503, 10)))
         val viewModel = opened()
-        viewModel.openCorrection(1)
+        viewModel.openCorrection("set1")
 
         viewModel.correctionTyped(PlanField.Weight, "70", KG)
         viewModel.correctionTyped(PlanField.Weight, "63.5", KG)
@@ -1385,8 +1398,295 @@ class WorkoutViewModelTest {
         viewModel.heavier(KG)
         assertEquals(66_000L, viewModel.shown.weightGrams)
 
-        viewModel.openCorrection(1)
+        viewModel.openCorrection("set1")
         viewModel.correctionLighter(KG)
         assertEquals(61_000L, viewModel.correcting)
+    }
+
+    private fun warmUp(number: Int, grams: Long = 20_000, sequence: Int = number) =
+        WorkoutSet("warm$sequence", number, grams, 10, 0, 0, 0, sequence)
+
+    private fun WorkoutExercise.warmedUp(vararg sets: WorkoutSet) = copy(warmUps = sets.toList())
+
+    private val warmUpButton = MainButton.Log(1, enabled = true, warmUp = true)
+
+    @Test
+    fun `the switch is off, and on makes the next save a warm-up`() = test {
+        show(bench)
+        val viewModel = opened()
+        assertFalse(viewModel.shown.warmUp)
+        assertEquals(logButton, viewModel.shown.button)
+
+        viewModel.setWarmUp(true)
+
+        assertTrue(viewModel.shown.warmUp)
+        assertEquals(warmUpButton, viewModel.shown.button)
+        assertTrue(viewModel.shown.rows.none { it.isNext })
+        assertEquals(60_000L to 10, viewModel.numbers)
+        viewModel.log()
+        assertEquals("logSet workout bench 1 60000 10 warm-up", workouts.writes.single())
+    }
+
+    @Test
+    fun `switching off again changes no number and logs a set`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.type(PlanField.Weight, "20")
+        viewModel.setWarmUp(true)
+        assertEquals(20_000L to 10, viewModel.numbers)
+
+        viewModel.setWarmUp(false)
+
+        assertEquals(20_000L to 10, viewModel.numbers)
+        viewModel.log()
+        assertEquals("logSet workout bench 1 20000 10", workouts.writes.single())
+    }
+
+    @Test
+    fun `it is on for one set, and the boxes go back to the working set's`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.setWarmUp(true)
+        viewModel.type(PlanField.Weight, "20")
+
+        viewModel.log()
+        show(bench.warmedUp(warmUp(1)))
+
+        assertFalse(viewModel.shown.warmUp)
+        assertEquals(60_000L to 10, viewModel.numbers)
+        assertEquals(logButton, viewModel.shown.button)
+        assertEquals(listOf(warmUp(1)), viewModel.shown.warmUps)
+        assertTrue(viewModel.shown.rows.first().isNext)
+        advanceTimeBy(501)
+        viewModel.log()
+        assertEquals("logSet workout bench 1 60000 10", workouts.writes.last())
+    }
+
+    @Test
+    fun `an exercise never logged starts blank again after a warm-up`() = test {
+        val row = exercise("row", plan = Plan(reps = null))
+        show(row)
+        val viewModel = opened()
+        viewModel.setWarmUp(true)
+        viewModel.type(PlanField.Weight, "20")
+        viewModel.type(PlanField.Reps, "12")
+
+        viewModel.log()
+        show(row.warmedUp(warmUp(1)))
+
+        assertEquals(null to null, viewModel.numbers)
+    }
+
+    @Test
+    fun `a double tap on a slow warm-up saves one, and the switch waits`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.setWarmUp(true)
+        workouts.gate = CompletableDeferred()
+
+        viewModel.log()
+        viewModel.log()
+        viewModel.setWarmUp(false)
+        assertTrue(viewModel.shown.warmUp)
+        workouts.gate?.complete(Unit)
+        viewModel.log()
+
+        assertEquals(listOf("logSet workout bench 1 60000 10 warm-up"), workouts.writes)
+        assertFalse(viewModel.shown.warmUp)
+    }
+
+    @Test
+    fun `a failed warm-up keeps the switch and the numbers`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.setWarmUp(true)
+        viewModel.type(PlanField.Weight, "20")
+        workouts.failing = true
+
+        viewModel.log()
+
+        assertTrue(viewModel.state.saveFailed)
+        assertTrue(viewModel.shown.warmUp)
+        assertEquals(20_000L to 10, viewModel.numbers)
+    }
+
+    @Test
+    fun `the switch is off again after another exercise`() = test {
+        show(bench, fly)
+        val viewModel = opened()
+        viewModel.setWarmUp(true)
+
+        viewModel.select("fly")
+        assertFalse(viewModel.shown.warmUp)
+        viewModel.select("bench")
+
+        assertFalse(viewModel.shown.warmUp)
+    }
+
+    @Test
+    fun `undo takes back a warm-up and leaves the switch off`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.setWarmUp(true)
+        viewModel.log()
+        show(bench.warmedUp(warmUp(1)))
+        advanceTimeBy(501)
+        assertTrue(viewModel.page.canUndo)
+
+        viewModel.undo()
+        show(bench)
+
+        assertEquals("undoLastSet workout", workouts.writes.last())
+        assertFalse(viewModel.shown.warmUp)
+        assertFalse(viewModel.page.canUndo)
+    }
+
+    @Test
+    fun `leaving with only warm-ups never discards outright`() = test {
+        show(bench.warmedUp(warmUp(1)))
+        val viewModel = opened()
+
+        viewModel.leave()
+
+        // The repository keeps a workout with a set of either kind.
+        assertEquals(listOf("discardIfEmpty workout"), workouts.writes)
+        assertTrue(viewModel.state.close)
+        assertFalse(viewModel.state.showResult)
+    }
+
+    @Test
+    fun `a warm-up on an exercise with no sets planned rests before another`() = test {
+        show(fly.copy(plan = Plan(sets = 0)).warmedUp(warmUp(1)), bench)
+        val viewModel = opened()
+        viewModel.select("fly")
+        viewModel.addSet()
+        viewModel.setWarmUp(true)
+
+        viewModel.log()
+
+        assertEquals("set 90000 bench 1", alarm.calls.last())
+    }
+
+    @Test
+    fun `warm-ups count in no tick, plan or total`() = test {
+        show(fly.warmedUp(warmUp(1), warmUp(2)), bench)
+        val viewModel = opened()
+
+        val tab = viewModel.page.tabs.first()
+        assertEquals(0, tab.loggedSets)
+        assertFalse(tab.done)
+        assertNull(viewModel.page.volumeGrams)
+        assertEquals(1, viewModel.shown.rows.first { it.isNext }.number)
+        assertEquals(2, viewModel.shown.rows.size)
+        assertFalse(viewModel.shown.canRemove)
+    }
+
+    @Test
+    fun `an exercise swapped out after warm-ups has no tick`() = test {
+        show(bench.copy(plan = Plan(sets = 0)).warmedUp(warmUp(1)), fly)
+        val viewModel = opened()
+
+        assertFalse(viewModel.page.tabs.first().done)
+    }
+
+    @Test
+    fun `finish counts planned sets only`() = test {
+        show(fly.warmedUp(warmUp(1)).logged(set(1, 1, 1, sequence = 2)))
+        val viewModel = opened()
+
+        viewModel.finishTapped()
+
+        assertEquals(WorkoutQuestion.SetsLeft(1), viewModel.state.question)
+    }
+
+    @Test
+    fun `with only warm-ups, finish offers to discard`() = test {
+        show(bench.warmedUp(warmUp(1)), fly)
+        val viewModel = opened()
+
+        viewModel.finishTapped()
+
+        assertEquals(WorkoutQuestion.Discard(1, onlyWarmUps = true), viewModel.state.question)
+        assertTrue(workouts.writes.isEmpty())
+    }
+
+    @Test
+    fun `a finish refused for only warm-ups stays open, resting, and asks`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        val viewModel = opened()
+        rest.start(90, NextSet("bench", 2))
+        workouts.finishResult = FinishResult.OnlyWarmUps
+
+        viewModel.finish()
+
+        assertFalse(viewModel.state.close)
+        assertEquals(90_000L, rest.endsAt.value)
+        val question = viewModel.state.question as WorkoutQuestion.Discard
+        assertTrue(question.onlyWarmUps)
+        viewModel.discard()
+        assertEquals("discard workout", workouts.writes.last())
+    }
+
+    @Test
+    fun `a stale workout with only warm-ups asks, and is not dropped`() = test {
+        clock = 13 * HOUR
+        show(bench.warmedUp(warmUp(1)))
+        val viewModel = opened()
+
+        val question = viewModel.state.question as WorkoutQuestion.Stale
+        assertTrue(question.onlyWarmUps)
+        assertTrue(workouts.writes.isEmpty())
+    }
+
+    @Test
+    fun `the rest after a warm-up leads to the next working set`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.setWarmUp(true)
+
+        viewModel.log()
+
+        assertEquals(90, viewModel.restLeft)
+        assertEquals("set 90000 bench 1", alarm.calls.last())
+    }
+
+    @Test
+    fun `a warm-up on an extra row rests before the same exercise`() = test {
+        val done = fly.logged(set(1, 1, 1), set(2, 1, 1))
+        show(done, bench)
+        val viewModel = opened()
+        viewModel.select("fly")
+        viewModel.addSet()
+        viewModel.setWarmUp(true)
+
+        viewModel.log()
+        show(done.warmedUp(warmUp(1, sequence = 3)), bench)
+
+        assertEquals("set 90000 fly 3", alarm.calls.last())
+    }
+
+    @Test
+    fun `a rest after a warm-up is taken up again after a restart`() = test {
+        clock = 30_000
+        show(bench.warmedUp(warmUp(1)))
+
+        val viewModel = opened()
+
+        assertEquals(60, viewModel.restLeft)
+        assertEquals("set 60000 bench 1", alarm.calls.last())
+    }
+
+    @Test
+    fun `a tapped warm-up is corrected by its id, not by its number`() = test {
+        show(bench.logged(set(1, 60_000, 10, sequence = 2)).warmedUp(warmUp(1)))
+        val viewModel = opened()
+
+        viewModel.openCorrection("warm1")
+
+        val correction = viewModel.state.correction!!
+        assertTrue(correction.savedAsWarmUp)
+        assertEquals(20_000L, correction.weightGrams)
+        viewModel.saveCorrection()
+        assertEquals("correctSet warm1 20000 10", workouts.writes.single())
     }
 }

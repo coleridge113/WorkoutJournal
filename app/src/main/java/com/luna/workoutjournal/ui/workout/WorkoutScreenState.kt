@@ -14,11 +14,15 @@ internal data class Typing(
     val text: String? = null
 )
 
+/** The warm-up switch: on for this exercise's warm-up of this number only. */
+internal data class WarmUpOn(val exerciseId: String, val number: Int)
+
 internal data class Screen(
     val selected: String? = null,
     val drafts: Map<String, Draft> = emptyMap(),
     /** The number of the set each exercise got a row for, past its plan. */
     val extraSets: Map<String, Int> = emptyMap(),
+    val warmUp: WarmUpOn? = null,
     val typing: Typing? = null,
     /** Being finished or discarded. */
     val ending: Boolean = false,
