@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F14 review | No blockers left at 264b337. Fix rounds came from one gap: a past set was read, carried and saved under the exercise's current share (now decision 11). P145 should be fixed first. Walk and `assembleRelease` not rerun after the last fix. |
 | 2026-12-28 | F14 build | All 6 tasks done, review fixes in, 1446 tests, all checks and `assembleRelease` pass. Trial steps 1 to 8 and the six failure cases passed on `Workout_Test`. Local, not pushed. Not tried: merge cases and unreadable playlists on a device, TalkBack. |
 | 2026-12-28 | F14 plan | Autopilot: 10 auto-decisions, not approved one by one. 6 tasks, main session; tasks 1 to 3 (saved data, merge) get their own review. No schema, cloud format or library change needed. Found: a merge can leave a deleted exercise in a playlist, so task 3 cleans that up. |
 | 2026-12-28 | P70, P102 | Muscle filter (PR #25, merged) and the quiet + on Workout detail (`feat/add-set-plus`). 1364 tests, all four checks pass. Review fixed: a swap with no "Other" group had lost the heading over the rest. The user said "ship it"; which steps or device were tried were not said. |
@@ -53,4 +54,3 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 | 2026-12-27 | F08 plan | Spec approved with all six recommended choices; plan written, 5 tasks, main session. Read only: no schema change or new library. Nothing built. |
 | 2026-12-27 | F07 review & ship | PR #11 open, 561 tests. User tried a release build: all good. Review: no blockers; the one should-fix (a quick "make next" tap dropped) is fixed, not tried on a screen. Not checked: a failed save, edge scrolling, long names, back swipe, TalkBack. |
 | 2026-12-27 | F07 build | All 5 tasks done; all four checks pass, 560 tests. Local only, not pushed. No schema change or new library. Data task reviewed: no blockers or should-fix. Walked on `Workout_Test`; not checked: quick repeated taps, a failed save, edge scrolling, long names, back swipe, TalkBack, a real phone. |
-| 2026-12-27 | F07 plan | Approved, with all eight recommended choices. 5 tasks, main session; the data task gets its own review. Nothing built. |
