@@ -563,6 +563,59 @@ class AccountRepositoryTest {
     }
 
     @Test
+    fun `a workout started while the merge ran keeps its rest`() = test {
+        openWorkout()
+        onRead = {
+            val workouts = database.workoutDao()
+            workouts.delete(checkNotNull(workouts.open()))
+            workouts.insert(
+                WorkoutEntity("next", "pull", LocalDate.of(2026, 12, 2), startedAt = 3)
+            )
+        }
+
+        signIn()
+
+        assertEquals(0, restStops)
+    }
+
+    @Test
+    fun `an app killed while signing in again still merges before it uploads`() = test {
+        signIn()
+        acceptAll()
+        service.expire()
+        playlist("push")
+        service.afterSignIn = { CompletableDeferred<Unit>().await() }
+        backgroundScope.launch { accounts.signIn(ANA, "password-ana") }
+        testScheduler.advanceUntilIdle()
+        calls.clear()
+
+        restart()
+
+        assertEquals("read ana", calls.first())
+    }
+
+    @Test
+    fun `a sign in that fails leaves an expired login told apart`() = test {
+        signIn()
+        service.expire()
+
+        accounts.signIn(ANA, "wrong")
+
+        assertTrue(accounts.loginExpired.first())
+    }
+
+    @Test
+    fun `a sign in that needs no question drops one left showing`() = test {
+        afterAna()
+        signIn(BEN)
+        service.expire()
+
+        signIn(ANA)
+
+        assertNull(accounts.switchQuestion.value)
+    }
+
+    @Test
     fun `each refusal to sign in has its message`() = test {
         assertEquals(
             AccountResult.Failed(AccountError.WRONG_CREDENTIALS),

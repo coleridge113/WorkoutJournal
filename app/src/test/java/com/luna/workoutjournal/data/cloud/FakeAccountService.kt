@@ -23,6 +23,9 @@ class FakeAccountService : AccountService {
 
     fun has(email: String) = email in logins
 
+    /** Run once signed in, before [signIn] returns. */
+    var afterSignIn: suspend () -> Unit = {}
+
     /** As the server does to a login that was disabled. */
     fun expire() {
         signedIn.value = null
@@ -45,6 +48,7 @@ class FakeAccountService : AccountService {
         fail("signIn")
         if (logins[email]?.password != password) refuse(AccountError.WRONG_CREDENTIALS)
         enter(email)
+        afterSignIn()
     }
 
     override suspend fun createAccount(email: String, password: String) {

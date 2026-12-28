@@ -268,7 +268,13 @@ class AccountRepository(
         val result =
             merger.changeAccount {
                 forgetMerge()
+                // Every sign-in merges first, one after an expired login too: the
+                // cloud may have moved on since. Forgotten before the sign-in, so
+                // that nothing uploads to it even if the app is killed in between.
+                val merged = memory.mergedAccount
+                memory.mergedAccount = null
                 val error = attempt(signIn)
+                if (error != null) memory.mergedAccount = merged
                 val account = service.current()
                 when {
                     error != null -> AccountResult.Failed(message(error))
@@ -276,9 +282,6 @@ class AccountRepository(
                     account == null -> AccountResult.Failed(AccountError.OTHER)
 
                     else -> {
-                        // Every sign-in merges first, one after an expired login
-                        // too: the cloud may have moved on since.
-                        memory.mergedAccount = null
                         if (needsAnswer(account.uid)) {
                             asking.value = account
                             AccountResult.AskToAdd(account.email)
@@ -286,6 +289,7 @@ class AccountRepository(
                             // No question stays no question, and this replaces
                             // the yes of any account before.
                             memory.approvedAccount = account.uid
+                            asking.value = null
                             AccountResult.Done
                         }
                     }
@@ -381,7 +385,8 @@ class AccountRepository(
             scope.launch {
                 val open = openWorkoutId()
                 val result = merger.merge(uid)
-                if (result == MergeResult.Done && open != null && openWorkoutId() != open) {
+                // Not if another is open by now: its rest is the one running.
+                if (result == MergeResult.Done && open != null && openWorkoutId() == null) {
                     stopRest()
                 }
                 if (number == merges) merging.value = Merging.Ended(result)
