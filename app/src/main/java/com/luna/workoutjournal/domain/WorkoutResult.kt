@@ -13,7 +13,8 @@ data class FinishedWorkout(
     /** Of the other finished workouts of this playlist, newest first. */
     val earlierVolumes: List<Long>,
     /** Today's list, in order. */
-    val exercises: List<ResultExercise>
+    val exercises: List<ResultExercise>,
+    val note: String? = null
 ) {
     /** Null the first time a playlist is done. */
     val previousVolumeGrams: Long?

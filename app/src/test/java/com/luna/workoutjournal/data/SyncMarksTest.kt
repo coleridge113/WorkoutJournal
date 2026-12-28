@@ -268,6 +268,25 @@ private fun otherWrites(): List<Write> {
         ) { exercises.setShare("pullup", 100) },
         Write("$e.setShare", "the same share", emptySet()) { exercises.setShare("pullup", 100) },
         Write("$e.setShare", "a missing one", emptySet()) { exercises.setShare("none", 100) },
+        Write("$e.setNote", "on a built-in one", setOf(exercise("pullup"))) {
+            exercises.setNote("pullup", "Seat 4")
+        },
+        Write("$e.setNote", "on an own one", setOf(exercise("mine"))) {
+            exercises.setNote("mine", "Seat 4")
+        },
+        Write(
+            "$e.setNote",
+            "the same note",
+            emptySet(),
+            before = { exercises.setNote("pullup", "Seat 4") }
+        ) { exercises.setNote("pullup", " Seat 4 ") },
+        Write(
+            "$e.setNote",
+            "emptied",
+            setOf(exercise("pullup")),
+            before = { exercises.setNote("pullup", "Seat 4") }
+        ) { exercises.setNote("pullup", "") },
+        Write("$e.setNote", "none over none", emptySet()) { exercises.setNote("pullup", " ") },
         Write("$s.setUnit", "the other", setOf(SETTINGS)) { settings.setUnit(WeightUnit.LBS) },
         Write("$s.setUnit", "the same", emptySet()) { settings.setUnit(WeightUnit.KG) },
         Write("$s.setDefaultRest", "another", setOf(SETTINGS)) { settings.setDefaultRest(60) },
@@ -399,6 +418,20 @@ private fun pastWrites(): List<Write> {
             emptySet(),
             before = { past.removeSet("done-2") }
         ) { past.removeSet("done-1") },
+        Write("$r.setNote", "a note", done) { past.setNote("done", "Slept badly") },
+        Write(
+            "$r.setNote",
+            "the same note",
+            emptySet(),
+            before = { past.setNote("done", "Slept badly") }
+        ) { past.setNote("done", "Slept badly\n") },
+        Write(
+            "$r.setNote",
+            "emptied",
+            done,
+            before = { past.setNote("done", "Slept badly") }
+        ) { past.setNote("done", "") },
+        Write("$r.setNote", "none over none", emptySet()) { past.setNote("done", "") },
         Write("$r.delete", "a workout", done) { past.delete("done") },
         Write("$r.delete", "a missing one", emptySet()) { past.delete("none") }
     )

@@ -18,6 +18,9 @@ class FakeExerciseRepository : ExerciseRepository {
 
     val shares = mutableListOf<Pair<String, Int>>()
 
+    /** The notes saved, as given. */
+    val notes = mutableListOf<Pair<String, String>>()
+
     /** Every call to [createOwn]. */
     val creates = mutableListOf<Exercise>()
 
@@ -39,6 +42,11 @@ class FakeExerciseRepository : ExerciseRepository {
     override suspend fun setShare(exerciseId: String, percent: Int) {
         save()
         shares += exerciseId to percent
+    }
+
+    override suspend fun setNote(exerciseId: String, note: String) {
+        save()
+        notes += exerciseId to note
     }
 
     override suspend fun loadBuiltIn() {

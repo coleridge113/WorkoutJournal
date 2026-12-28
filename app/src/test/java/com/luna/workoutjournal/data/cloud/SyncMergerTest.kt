@@ -711,6 +711,17 @@ class SyncMergerTest {
     }
 
     @Test
+    fun `an exercise numbered by a merge keeps its note`() = runTest {
+        val mine = own("mine", "Curl", changedAt = 0)
+        onPhone(mine.copy(exercise = mine.exercise.copy(note = "Seat 4")))
+        inCloud(own("theirs", "curl"))
+
+        merged()
+
+        assertEquals("Curl (2)" to "Seat 4", exercises.get("mine")?.let { it.name to it.note })
+    }
+
+    @Test
     fun `an open workout is left as it is`() = runTest {
         onPhone(playlist("pull"), settings(rotation = places("pull")))
         val open = WorkoutEntity("open", "pull", LocalDate.of(2026, 12, 2), 300)

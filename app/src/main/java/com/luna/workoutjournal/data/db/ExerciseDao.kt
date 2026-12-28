@@ -40,6 +40,10 @@ interface ExerciseDao {
     @Query("UPDATE exercise SET bodyWeightSharePercent = :percent WHERE id = :id")
     suspend fun setShare(id: String, percent: Int)
 
+    /** Changes the note only. */
+    @Query("UPDATE exercise SET note = :note WHERE id = :id")
+    suspend fun setNote(id: String, note: String?)
+
     /** Changes a built-in exercise's share, but only while it is still [from]. */
     @Query(
         "UPDATE exercise SET bodyWeightSharePercent = :to " +

@@ -73,6 +73,8 @@ class FakePastWorkoutRepository : PastWorkoutRepository {
         return accepted
     }
 
+    override suspend fun setNote(workoutId: String, note: String) = change("note $workoutId $note")
+
     override suspend fun delete(workoutId: String) = change("delete $workoutId")
 
     private suspend fun change(what: String) {
