@@ -4,6 +4,7 @@ Rows moved out of Progress.md, newest first.
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-26 | F12 review and ship | No blockers, nothing to fix; 2 nits. User reported the manual checks done. 10 tests pass, none cover the splash. P03 to P05 filed. PR #2 open. Not tested: TalkBack, Android 8 to 11, light status bar icons on Android 12 and 12L. |
 | 2026-12-26 | F12 build | All 3 tasks done; format, lint, build pass, 10 tests. Added beyond the plan: on Android 12+ the system splash is removed at once, because its fade hid the start of the animation. Local only, not pushed. Checked on `Workout_Test` only: cold start, restore, fresh start, animations off and 5×, largest text, 320 dp and tablet, back, themed icon. Not tested: a real phone, TalkBack, Android 8 to 11. |
 | 2026-12-26 | F12 plan | Spec and plan approved. The launcher icon was added to the feature; it uses the full logo, over a bigger version without the small plates. Waiting for data moved to F06, opening an unfinished workout to F04. Nothing built. |
 | 2026-12-26 | F01 review and ship | No blockers. The tab pill now animates like the budget app's, and the page fade dropped from 700 to 250 ms to match. 10 tests pass. The animation was checked after the merge on the new `Workout_Test` emulator, including quick taps. Not tested: TalkBack. |
