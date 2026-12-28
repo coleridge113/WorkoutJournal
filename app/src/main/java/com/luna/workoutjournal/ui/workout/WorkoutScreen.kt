@@ -72,6 +72,8 @@ import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.ui.components.BackButton
+import com.luna.workoutjournal.ui.components.LoadFailed
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NoteDialog
 import com.luna.workoutjournal.ui.components.NoteText
@@ -127,7 +129,13 @@ fun WorkoutScreen(
         onStopOrDispose {}
     }
 
-    val page = state.page ?: return
+    val page = state.page
+    if (page == null) {
+        if (state.loadFailed) {
+            NothingRead(viewModel::leave, viewModel::retry, modifier)
+        }
+        return
+    }
 
     Column(
         modifier = modifier
@@ -145,6 +153,7 @@ fun WorkoutScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
         ) {
+            if (state.loadFailed) LoadFailed(viewModel::retry, Modifier.padding(top = 12.dp))
             VolumeHeader(page.volumeGrams, page.volume, Modifier.padding(top = 12.dp))
             ExerciseTabs(
                 tabs = page.tabs,
@@ -187,7 +196,7 @@ fun WorkoutScreen(
                         val unit = LocalWeightUnit.current
                         HeavierLine(
                             from = from,
-                            bodyWeight = (page.exercise.sharePercent ?: 0) > 0,
+                            bodyWeight = page.exercise.countsBodyWeight,
                             onClick = focus.tap { viewModel.goHeavier(unit) }
                         )
                     }
@@ -257,6 +266,21 @@ fun WorkoutScreen(
             onType = viewModel::correctionTyped,
             onSave = viewModel::saveCorrection
         )
+    }
+}
+
+/** A workout that couldn't be read at all, with the way out. */
+@Composable
+private fun NothingRead(onBack: () -> Unit, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(start = 20.dp, top = 10.dp, end = 20.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        BackButton(onBack, Modifier.offset(x = (-12).dp))
+        LoadFailed(onRetry)
     }
 }
 
@@ -335,7 +359,7 @@ private fun UnderlinedButton(label: String, onClick: () -> Unit, modifier: Modif
 /** Offers the weight above [from], after a time when every set was done. */
 @Composable
 private fun HeavierLine(from: Long, bodyWeight: Boolean, onClick: () -> Unit) {
-    val next = checkNotNull(PreFill(from).heavier(LocalWeightUnit.current).weightGrams)
+    val next = weightAbove(from, LocalWeightUnit.current)
     UnderlinedButton(
         stringResource(
             if (bodyWeight) R.string.heavier_hint_body else R.string.heavier_hint,
@@ -613,7 +637,7 @@ private fun Dials(
         PerUnit(unit) {
             Dial(
                 label = stringResource(
-                    if ((exercise.sharePercent ?: 0) > 0) {
+                    if (exercise.countsBodyWeight) {
                         addedWeightLabel(unit)
                     } else {
                         unitLabel(unit)

@@ -181,6 +181,18 @@ class RestTimerTest {
     }
 
     @Test
+    fun `the rest stops when one open workout gives way to another`() = runTest {
+        val open = MutableStateFlow<String?>("old")
+        watching(open)
+        timer.start(90, row)
+
+        open.value = "new"
+
+        assertNull(timer.endsAt.value)
+        assertEquals("cancel", alarm.calls.last())
+    }
+
+    @Test
     fun `a workout that starts or stays open keeps the rest`() = runTest {
         val open = MutableStateFlow<String?>(null)
         watching(open)

@@ -34,4 +34,7 @@ internal data class Screen(
     val asked: WorkoutQuestion? = null,
     val stale: Boolean = false,
     val correction: Correction? = null
-)
+) {
+    /** Shows [exerciseId]. The warm-up switch is for the one it was turned on for. */
+    fun showing(exerciseId: String?) = copy(selected = exerciseId, warmUp = null)
+}

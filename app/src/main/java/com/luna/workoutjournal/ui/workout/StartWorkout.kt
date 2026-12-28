@@ -42,7 +42,8 @@ data class StartState(
 class StartWorkout(
     private val workouts: WorkoutRepository,
     private val queue: WorkoutQueue,
-    private val rest: RestTimer,
+    // Unused since the timer stops by itself; the callers still pass it.
+    @Suppress("UNUSED_PARAMETER") rest: RestTimer,
     private val scope: CoroutineScope
 ) {
     private val current = MutableStateFlow(StartState())
@@ -68,8 +69,6 @@ class StartWorkout(
         val question = current.value.question ?: return
         ask(question.playlistId, question.playlistName) {
             write(question.workoutId, question.playlistId)
-                // Anything but a start leaves the old workout, and its rest, as it was.
-                .also { if (it is StartResult.Started) rest.stop() }
         }
     }
 

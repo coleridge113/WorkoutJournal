@@ -265,7 +265,11 @@ private fun Progress(
             val shown = plotted.points[selected ?: plotted.points.lastIndex].session
             val point = pointText(lift, shown, unit, today, words)
             Caption(
-                text = if (selected == null) stringResource(chartCaption(lift)) else point,
+                text = if (selected == null) {
+                    stringResource(chartCaption(lift, plotted.grouping))
+                } else {
+                    point
+                },
                 picked = selected != null
             )
             LiftChart(

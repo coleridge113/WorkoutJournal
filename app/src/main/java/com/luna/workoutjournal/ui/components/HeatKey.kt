@@ -39,7 +39,7 @@ fun WeekdayLetters(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(GAP)
+        horizontalArrangement = Arrangement.spacedBy(HEATMAP_GAP)
     ) {
         stringArrayResource(R.array.weekday_letters).forEach {
             Text(

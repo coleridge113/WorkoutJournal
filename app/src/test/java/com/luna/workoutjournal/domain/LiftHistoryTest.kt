@@ -6,6 +6,7 @@ import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -80,6 +81,14 @@ class LiftHistoryTest {
 
         assertFalse(history.countsReps)
         assertEquals(listOf(28_000L, 31_333L), history.sessions.map(history::value))
+    }
+
+    @Test
+    fun `the best set and the change are worked out once`() {
+        val history = history(ago(100, 40), ago(0, 50))
+
+        assertSame(history.best, history.best)
+        assertSame(history.change(), history.change())
     }
 
     @Test

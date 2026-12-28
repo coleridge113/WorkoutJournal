@@ -11,7 +11,7 @@ class HeavierHintTest {
         reps.mapIndexed { index, count -> SetValues(index + 1, grams, count) }
 
     private fun hint(lastTime: List<SetValues>, lastTimePlan: Plan? = plan, today: Plan = plan) =
-        heavierFrom(lastTime, lastTimePlan, today)
+        earnedWeight(lastTime, lastTimePlan, today)
 
     @Test
     fun `doing exactly the plan earns it`() {

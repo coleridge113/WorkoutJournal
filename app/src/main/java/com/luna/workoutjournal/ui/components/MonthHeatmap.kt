@@ -59,7 +59,7 @@ private const val WARM_UP_DELAY_MILLIS = 300
 private const val GROWTH = 0.18f
 
 /** Between the squares, and between the weekday letters over them. */
-internal val GAP = 6.dp
+internal val HEATMAP_GAP = 6.dp
 
 /**
  * A month of squares in weeks, with [outlined] ringed in white. With [onSelect]
@@ -79,8 +79,8 @@ fun MonthHeatmap(
 ) {
     val cells: List<DaySquare?> = List(grid.blanks) { null } + grid.days
     // Buttons touch: each takes in half the gap around its square.
-    val reach = if (onSelect == null) 0.dp else GAP / 2
-    val gap = GAP - reach * 2
+    val reach = if (onSelect == null) 0.dp else HEATMAP_GAP / 2
+    val gap = HEATMAP_GAP - reach * 2
     Column(
         modifier = modifier
             .fillMaxWidth()

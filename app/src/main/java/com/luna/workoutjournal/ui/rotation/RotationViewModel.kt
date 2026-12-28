@@ -9,6 +9,7 @@ import com.luna.workoutjournal.domain.comingUp
 import com.luna.workoutjournal.ui.DragOrder
 import com.luna.workoutjournal.ui.neighbour
 import com.luna.workoutjournal.ui.save
+import com.luna.workoutjournal.ui.saveDragged
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -91,22 +92,13 @@ class RotationViewModel(
     }
 
     fun saveOrder() {
-        val order = screen.value.drag.unsaved ?: return
-        screen.update { it.copy(drag = it.drag.saveStarted()) }
-        save(
+        saveDragged(
             appScope,
-            write = { repository.reorderRotation(order) },
-            failed = {
-                screen.update {
-                    if (it.drag.hasNewer) {
-                        it.copy(drag = it.drag.saveEnded())
-                    } else {
-                        it.copy(drag = it.drag.saveEnded().dropped(), saveFailed = true)
-                    }
-                }
-            },
-            done = { screen.update { it.copy(drag = it.drag.saveEnded()) } }
-        )
+            screen,
+            drag = { it.drag },
+            put = { copy(drag = it) },
+            lost = { copy(saveFailed = true) }
+        ) { repository.reorderRotation(it) }
     }
 
     /** One place up or down, saved at once. */

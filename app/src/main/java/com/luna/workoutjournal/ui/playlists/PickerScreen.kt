@@ -49,6 +49,7 @@ import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.chipColors
+import com.luna.workoutjournal.ui.components.muscleLabel
 import com.luna.workoutjournal.ui.components.reportText
 import com.luna.workoutjournal.ui.navigation.PickerTarget
 import org.koin.compose.viewmodel.koinViewModel
@@ -174,9 +175,6 @@ fun PickerScreen(
         ShareQuestion(onAnswer = viewModel::answerShare, onCancel = viewModel::cancelShare)
     }
 }
-
-/** A muscle's name as the list has it, with a capital. */
-fun muscleLabel(muscle: String): String = muscle.replaceFirstChar { it.uppercase() }
 
 /** One at a time; tapping the chosen one again shows every muscle. */
 @Composable

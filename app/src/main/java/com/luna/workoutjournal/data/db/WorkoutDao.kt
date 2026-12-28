@@ -270,8 +270,7 @@ interface WorkoutDao {
             "JOIN exercise ON exercise.id = logged_set.exerciseId " +
             "WHERE logged_set.isWarmUp = 0 AND workout.finishedAt IS NOT NULL " +
             "AND workout.date >= :first " +
-            "GROUP BY exercise.muscle, workout.date " +
-            "ORDER BY exercise.muscle, workout.date"
+            "GROUP BY exercise.muscle, workout.date"
     )
     fun muscleDays(first: LocalDate): Flow<List<MuscleDay>>
 
@@ -292,7 +291,7 @@ interface WorkoutDao {
 
     /**
      * The working sets of an exercise in the finished workout with the latest start
-     * that has one.
+     * that has one. With [before], only the workouts on an earlier date count.
      */
     @Query(
         "SELECT * FROM logged_set WHERE exerciseId = :exerciseId AND isWarmUp = 0 " +
@@ -301,10 +300,11 @@ interface WorkoutDao {
             "JOIN logged_set ON logged_set.workoutId = workout.id " +
             "WHERE logged_set.exerciseId = :exerciseId AND logged_set.isWarmUp = 0 " +
             "AND workout.finishedAt IS NOT NULL " +
+            "AND (:before IS NULL OR workout.date < :before) " +
             "ORDER BY workout.startedAt DESC, workout.id DESC LIMIT 1) " +
             "ORDER BY setNumber"
     )
-    suspend fun lastTimeSets(exerciseId: String): List<LoggedSetEntity>
+    suspend fun lastTimeSets(exerciseId: String, before: LocalDate? = null): List<LoggedSetEntity>
 
     /**
      * An exercise's row in the finished workout with the latest start that lists
@@ -325,19 +325,6 @@ interface WorkoutDao {
             "AND date < :before ORDER BY startedAt DESC, id DESC LIMIT 1"
     )
     suspend fun lastOfBefore(playlistId: String, before: LocalDate): WorkoutEntity?
-
-    /** As [lastTimeSets], from the workouts on a date before [before]. */
-    @Query(
-        "SELECT * FROM logged_set WHERE exerciseId = :exerciseId AND isWarmUp = 0 " +
-            "AND workoutId = (" +
-            "SELECT workout.id FROM workout " +
-            "JOIN logged_set ON logged_set.workoutId = workout.id " +
-            "WHERE logged_set.exerciseId = :exerciseId AND logged_set.isWarmUp = 0 " +
-            "AND workout.finishedAt IS NOT NULL AND workout.date < :before " +
-            "ORDER BY workout.startedAt DESC, workout.id DESC LIMIT 1) " +
-            "ORDER BY setNumber"
-    )
-    suspend fun lastTimeSetsBefore(exerciseId: String, before: LocalDate): List<LoggedSetEntity>
 
     /** Both kinds, in the order logged, as in the other [sets]. */
     @Query(

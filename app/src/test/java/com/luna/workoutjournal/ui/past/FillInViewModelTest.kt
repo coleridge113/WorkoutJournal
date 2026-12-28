@@ -566,6 +566,15 @@ class FillInViewModelTest {
     }
 
     @Test
+    fun `a saved draft that can't be read is filled in afresh`() = test {
+        val viewModel = opened(SavedStateHandle(mapOf("draft" to "{")))
+
+        assertFalse(viewModel.state.failed)
+        assertEquals(listOf(bench, pullUp), viewModel.draft.exercises)
+        assertFalse(viewModel.draft.changed)
+    }
+
+    @Test
     fun `exercises picked before the page was built again join what was typed`() = test {
         // What an earlier page had saved, with the ticks.
         val before = SavedStateHandle()

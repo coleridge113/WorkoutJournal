@@ -263,8 +263,11 @@ class RoomWorkoutRepository(
                         .partition { it.isWarmUp }
                 val lastTime = workouts.lastTimeSets(entry.exerciseId)
                 // Another workout than the sets' means a later one missed it.
-                val listed = workouts.lastListed(entry.exerciseId)
-                    ?.takeIf { it.workoutId == lastTime.firstOrNull()?.workoutId }
+                val listed =
+                    lastTime.firstOrNull()?.let { set ->
+                        workouts.lastListed(entry.exerciseId)
+                            ?.takeIf { it.workoutId == set.workoutId }
+                    }
                 WorkoutExercise(
                     exerciseId = entry.exerciseId,
                     name = exercise.name,
@@ -500,6 +503,9 @@ internal val WORKOUT_TABLES =
     arrayOf("workout", "workout_exercise", "logged_set", "exercise", "playlist", "settings")
 
 internal fun WorkoutExerciseEntity.toPlan() =
+    Plan(plannedSets, plannedReps, plannedWeightGrams, restSeconds)
+
+internal fun PlaylistExerciseEntity.toPlan() =
     Plan(plannedSets, plannedReps, plannedWeightGrams, restSeconds)
 
 internal fun requireSetValues(weightGrams: Long, reps: Int) {

@@ -51,17 +51,17 @@ class RestTimer(
     private var used = false
 
     /**
-     * Call once. From then on the rest stops when the open workout ends, however
-     * it ended: there is nothing left for it to lead to. [openWorkout] is the id of
-     * the unfinished workout, or null with none.
+     * Call once. From then on the rest stops when the open workout ends or gives way
+     * to another, however that happened: there is nothing left for it to lead to.
+     * [openWorkout] is the id of the unfinished workout, or null with none.
      */
     fun watch(openWorkout: Flow<String?>, scope: CoroutineScope) {
         scope.launch {
             var workout: String? = null
-            // If watching fails, the screens still stop the rests they end.
+            // If watching fails, the rest runs out by itself.
             openWorkout.catch {}.collect {
                 // With no rest counting too: an alarm can outlive the app that set it.
-                if (workout != null && it == null) stop()
+                if (workout != null && it != workout) stop()
                 workout = it
             }
         }

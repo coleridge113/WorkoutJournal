@@ -20,6 +20,7 @@ import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.neighbour
 import com.luna.workoutjournal.ui.save
+import com.luna.workoutjournal.ui.saveDragged
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.StartState
 import com.luna.workoutjournal.ui.workout.StartWorkout
@@ -235,22 +236,13 @@ class PlaylistViewModel(
     }
 
     fun saveOrder() {
-        val order = screen.value.drag.unsaved ?: return
-        screen.update { it.copy(drag = it.drag.saveStarted()) }
-        save(
-            write = { playlists.reorder(playlistId, order) },
-            failed = {
-                screen.update {
-                    if (it.drag.hasNewer) {
-                        it.copy(drag = it.drag.saveEnded())
-                    } else {
-                        it.copy(drag = it.drag.saveEnded().dropped(), saveFailed = true)
-                    }
-                }
-            }
-        ) {
-            screen.update { it.copy(drag = it.drag.saveEnded()) }
-        }
+        saveDragged(
+            appScope,
+            screen,
+            drag = { it.drag },
+            put = { copy(drag = it) },
+            lost = { copy(saveFailed = true) }
+        ) { playlists.reorder(playlistId, it) }
     }
 
     /** One place up or down, saved at once. */

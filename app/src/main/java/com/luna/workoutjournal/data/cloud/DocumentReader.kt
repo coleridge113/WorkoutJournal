@@ -4,11 +4,14 @@ import androidx.room3.withReadTransaction
 import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.ExerciseEntity
+import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.PlaylistEntity
+import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
 import com.luna.workoutjournal.data.db.SyncItemEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.data.db.current
 
 /**
@@ -28,13 +31,16 @@ class DocumentReader(private val database: AppDatabase, private val seeder: Exer
         return database.withReadTransaction {
             val mark = sync.get(kind, id)
             when (kind) {
-                SyncKind.PLAYLIST -> playlists.get(id)?.let { item(it, mark) }
+                SyncKind.PLAYLIST ->
+                    playlists.get(id)?.let { item(it, playlists.exercises(id), mark) }
 
                 SyncKind.WORKOUT ->
                     if (mark?.deleted == true) {
                         CloudItem.DeletedWorkout(id, mark.changedAt)
                     } else {
-                        workouts.get(id)?.takeIf { it.finishedAt != null }?.let { item(it, mark) }
+                        workouts.get(id)?.takeIf { it.finishedAt != null }?.let {
+                            item(it, workouts.exercises(id), workouts.sets(id), mark)
+                        }
                     }
 
                 SyncKind.EXERCISE -> exercises.get(id)?.let { item(it, mark, bundled) }
@@ -58,18 +64,17 @@ class DocumentReader(private val database: AppDatabase, private val seeder: Exer
                 }
                 val entries = playlists.allExercises().groupBy { it.playlistId }
                 playlists.all().forEach {
-                    val changedAt = marks[SyncKind.PLAYLIST to it.id].changedAt()
-                    add(CloudItem.Playlist(it, entries[it.id].orEmpty(), changedAt))
+                    add(item(it, entries[it.id].orEmpty(), marks[SyncKind.PLAYLIST to it.id]))
                 }
                 val lists = workouts.finishedExercises().groupBy { it.workoutId }
                 val sets = workouts.finishedSets().groupBy { it.workoutId }
                 workouts.finished().filterNot { it.id in gone }.forEach {
                     add(
-                        CloudItem.Workout(
+                        item(
                             it,
                             lists[it.id].orEmpty(),
                             sets[it.id].orEmpty(),
-                            marks[SyncKind.WORKOUT to it.id].changedAt()
+                            marks[SyncKind.WORKOUT to it.id]
                         )
                     )
                 }
@@ -80,15 +85,18 @@ class DocumentReader(private val database: AppDatabase, private val seeder: Exer
         }
     }
 
-    private suspend fun item(playlist: PlaylistEntity, mark: SyncItemEntity?) =
-        CloudItem.Playlist(playlist, playlists.exercises(playlist.id), mark.changedAt())
+    private fun item(
+        playlist: PlaylistEntity,
+        entries: List<PlaylistExerciseEntity>,
+        mark: SyncItemEntity?
+    ) = CloudItem.Playlist(playlist, entries, mark.changedAt())
 
-    private suspend fun item(workout: WorkoutEntity, mark: SyncItemEntity?) = CloudItem.Workout(
-        workout,
-        workouts.exercises(workout.id),
-        workouts.sets(workout.id),
-        mark.changedAt()
-    )
+    private fun item(
+        workout: WorkoutEntity,
+        entries: List<WorkoutExerciseEntity>,
+        sets: List<LoggedSetEntity>,
+        mark: SyncItemEntity?
+    ) = CloudItem.Workout(workout, entries, sets, mark.changedAt())
 
     private fun item(
         exercise: ExerciseEntity,

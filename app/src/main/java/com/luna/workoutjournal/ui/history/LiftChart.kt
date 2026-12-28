@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -44,13 +45,14 @@ import com.luna.workoutjournal.domain.fitLabels
 import com.luna.workoutjournal.domain.monthLabels
 import com.luna.workoutjournal.domain.nearest
 import com.luna.workoutjournal.domain.places
+import com.luna.workoutjournal.domain.unroundedWeight
 import com.luna.workoutjournal.ui.theme.Control
 import com.luna.workoutjournal.ui.theme.archivo
 import kotlin.math.ceil
 import kotlin.math.floor
 
-private const val GRAMS_PER_KG = 1_000.0
-private const val GRAMS_PER_POUND = 453.59237
+/** Room for every string of a full chart, so a drag doesn't lay them out again. */
+private const val TEXTS_CACHED = 16
 
 /** More points than this and only the latest has a dot. */
 private const val MOST_DOTS = 40
@@ -90,7 +92,7 @@ internal fun LiftChart(
     stateText: String,
     modifier: Modifier = Modifier
 ) {
-    val measurer = rememberTextMeasurer()
+    val measurer = rememberTextMeasurer(cacheSize = TEXTS_CACHED)
     val best = stringResource(R.string.lift_chart_best)
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val text = MaterialTheme.typography.labelSmall.copy(color = grey)
@@ -115,22 +117,14 @@ internal fun LiftChart(
             .fillMaxWidth()
             .height(HEIGHT)
             .pointerInput(places) {
-                fun pick(x: Float) {
-                    val first = (PLOT_LEFT + FIRST_INSET).toPx()
-                    val span = size.width - LAST_INSET.toPx() - first
-                    select(nearest(places, (x - first) / span))
-                }
-                detectTapGestures(onTap = { pick(it.x) })
+                detectTapGestures(onTap = { select(pointAt(it.x, places)) })
             }
             .pointerInput(places) {
-                fun pick(x: Float) {
-                    val first = (PLOT_LEFT + FIRST_INSET).toPx()
-                    val span = size.width - LAST_INSET.toPx() - first
-                    select(nearest(places, (x - first) / span))
-                }
-                detectHorizontalDragGestures(onDragStart = { pick(it.x) }) { change, _ ->
+                detectHorizontalDragGestures(
+                    onDragStart = { select(pointAt(it.x, places)) }
+                ) { change, _ ->
                     change.consume()
-                    pick(change.position.x)
+                    select(pointAt(change.position.x, places))
                 }
             }
             .clearAndSetSemantics {
@@ -217,12 +211,16 @@ internal fun LiftChart(
     }
 }
 
-/** A point's value in the unit shown, unrounded, or its reps. */
-private fun shownValue(history: LiftHistory, value: Long, unit: WeightUnit): Double = when {
-    history.countsReps -> value.toDouble()
-    unit == WeightUnit.KG -> value / GRAMS_PER_KG
-    else -> value / GRAMS_PER_POUND
+/** The point nearest by date to [x], in pixels from the chart's left. */
+private fun PointerInputScope.pointAt(x: Float, places: List<Float>): Int {
+    val first = (PLOT_LEFT + FIRST_INSET).toPx()
+    val span = size.width - LAST_INSET.toPx() - first
+    return nearest(places, (x - first) / span)
 }
+
+/** A point's value in the unit shown, unrounded, or its reps. */
+private fun shownValue(history: LiftHistory, value: Long, unit: WeightUnit): Double =
+    if (history.countsReps) value.toDouble() else unroundedWeight(value, unit)
 
 /** The number beside the Best line, rounded as estimates are. */
 private fun topText(history: LiftHistory, value: Long, unit: WeightUnit): String =

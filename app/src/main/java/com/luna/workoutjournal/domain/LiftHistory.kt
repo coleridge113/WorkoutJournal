@@ -57,8 +57,7 @@ data class LiftHistory(val exerciseId: String, val name: String, val sessions: L
     fun bestOf(among: List<LiftSession>): LiftSession =
         among.maxWith { one, other -> better.compare(bestSet(one), bestSet(other)) }
 
-    val best: BestSet
-        get() = bestOf(sessions).let { BestSet(bestSet(it), it) }
+    val best: BestSet by lazy { bestOf(sessions).let { BestSet(bestSet(it), it) } }
 
     /** By shown weight, heaviest first; added to body weight after the same without. */
     fun bestReps(unit: WeightUnit): List<BestReps> = sessions.flatMap { it.sets }
@@ -66,12 +65,16 @@ data class LiftHistory(val exerciseId: String, val name: String, val sessions: L
         .map { (weight, sets) -> BestReps(weight.first, weight.second, sets.maxOf { it.reps }) }
         .sortedWith(compareByDescending<BestReps> { it.amount }.thenBy { it.onBody })
 
+    private val latestChange: LiftChange? by lazy { findChange() }
+
     /**
      * The best of the 30 days ending on the latest session against the best of
      * the 30 days ending 90 days before it, else the last session before those.
      * With nothing that old, the latest session against the first. Null with one.
      */
-    fun change(): LiftChange? {
+    fun change(): LiftChange? = latestChange
+
+    private fun findChange(): LiftChange? {
         if (sessions.size < 2) return null
         val latest = sessions.last()
         val then = latest.date.minusDays(BEFORE_DAYS)

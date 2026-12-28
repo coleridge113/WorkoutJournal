@@ -2,6 +2,7 @@ package com.luna.workoutjournal.ui.history
 
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.BestReps
+import com.luna.workoutjournal.domain.Grouping
 import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.LiftHistorySet
 import com.luna.workoutjournal.domain.LiftSession
@@ -169,15 +170,11 @@ class LiftTextTest {
     fun `the caption says what one point stands for`() {
         val weighted = history(session("2026-12-23", set(75_000, 5)))
         val body = history(session("2026-12-23", onBody(0, 5)))
-        val start = LocalDate.parse("2026-01-01")
-        val many =
-            history(
-                *(0L..60L).map { session("${start.plusDays(it)}", set(75_000, 5)) }.toTypedArray()
-            )
 
-        assertEquals(R.string.lift_estimate_each, chartCaption(weighted))
-        assertEquals(R.string.lift_reps_each, chartCaption(body))
-        assertEquals(R.string.lift_estimate_week, chartCaption(many))
+        assertEquals(R.string.lift_estimate_each, chartCaption(weighted, Grouping.EACH))
+        assertEquals(R.string.lift_reps_each, chartCaption(body, Grouping.EACH))
+        assertEquals(R.string.lift_estimate_week, chartCaption(weighted, Grouping.WEEK))
+        assertEquals(R.string.lift_reps_month, chartCaption(body, Grouping.MONTH))
     }
 
     @Test

@@ -12,6 +12,8 @@ import java.time.LocalDate
 data class WorkoutUiState(
     /** Null while loading. */
     val page: WorkoutPage? = null,
+    /** The workout couldn't be read; [page] is then as last read, if it was. */
+    val loadFailed: Boolean = false,
     /** The screen should close, then call [WorkoutViewModel.closed]. */
     val close: Boolean = false,
     /** With [close]: the workout was finished, so its result is what comes next. */
@@ -154,7 +156,9 @@ data class ShownExercise(
     val note: String? = null,
     /** The weight the "go heavier" hint steps up from; null hides the line. */
     val heavierFrom: Long? = null
-)
+) {
+    val countsBodyWeight: Boolean get() = shareCounts(sharePercent)
+}
 
 data class SetRow(
     val number: Int,

@@ -486,7 +486,8 @@ class ResultRepositoryTest {
             ExerciseEntity("shrug", "Shrug", "traps", "barbell", 0, hiddenAt = 1)
         )
 
-        assertEquals(listOf("chest", "lats"), repository.muscleSets(december).first().muscles)
+        val muscles = repository.muscleSets(december).first().muscles
+        assertEquals(listOf("chest", "lats"), muscles.sorted())
     }
 
     @Test

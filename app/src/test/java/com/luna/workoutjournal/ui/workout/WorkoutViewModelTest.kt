@@ -3,6 +3,7 @@ package com.luna.workoutjournal.ui.workout
 import androidx.lifecycle.ViewModelStore
 import com.luna.workoutjournal.data.FakeExerciseRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
+import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.Goal
@@ -21,6 +22,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -98,8 +101,8 @@ class WorkoutViewModelTest {
     private suspend fun show(vararg exercises: WorkoutExercise, bodyWeight: Long? = null) =
         workouts.detail.emit(detail(*exercises, bodyWeight = bodyWeight))
 
-    private fun TestScope.opened(): WorkoutViewModel {
-        val viewModel = WorkoutViewModel("workout", workouts, exercises, queue, rest) { clock }
+    private fun TestScope.opened(from: WorkoutRepository = workouts): WorkoutViewModel {
+        val viewModel = WorkoutViewModel("workout", from, exercises, queue, rest) { clock }
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -126,6 +129,43 @@ class WorkoutViewModelTest {
 
         assertNull(viewModel.state.page)
         assertFalse(viewModel.state.close)
+    }
+
+    /** Fails to read the workout while [broken]. */
+    private class FlakyWorkouts(private val real: FakeWorkoutRepository) :
+        WorkoutRepository by real {
+        var broken = true
+
+        override fun workout(id: String) = flow {
+            check(!broken) { "The disk is broken" }
+            emitAll(real.detail)
+        }
+    }
+
+    @Test
+    fun `a workout that can't be read says so and can be tried again`() = test {
+        show(bench)
+        val flaky = FlakyWorkouts(workouts)
+        val viewModel = opened(flaky)
+
+        assertTrue(viewModel.state.loadFailed)
+        assertNull(viewModel.state.page)
+        assertFalse(viewModel.state.close)
+
+        flaky.broken = false
+        viewModel.retry()
+
+        assertFalse(viewModel.state.loadFailed)
+        assertEquals("bench", viewModel.shown.id)
+    }
+
+    @Test
+    fun `a workout that can't be read can still be left`() = test {
+        val viewModel = opened(FlakyWorkouts(workouts))
+
+        viewModel.leave()
+
+        assertTrue(viewModel.state.close)
     }
 
     @Test
@@ -1122,13 +1162,12 @@ class WorkoutViewModelTest {
     }
 
     @Test
-    fun `skip, undo, finish and discard stop the rest`() = test {
+    fun `skip and undo stop the rest`() = test {
         show(bench.logged(set(1, 60_000, 10)))
         val viewModel = opened()
         val stops = listOf(
             viewModel::skipRest,
-            viewModel::undo,
-            viewModel::discard
+            viewModel::undo
         )
         stops.forEach { stop ->
             rest.start(90, NextSet("bench", 2))
@@ -1141,7 +1180,7 @@ class WorkoutViewModelTest {
     }
 
     @Test
-    fun `finishing stops the rest, and a failed finish doesn't`() = test {
+    fun `finish and discard leave the rest to the timer's own watch`() = test {
         show(bench.logged(set(1, 60_000, 10)))
         val viewModel = opened()
         rest.start(90, NextSet("bench", 2))
@@ -1151,8 +1190,8 @@ class WorkoutViewModelTest {
         assertEquals(90, viewModel.restLeft)
 
         workouts.failing = false
-        viewModel.finish()
-        assertNull(rest.endsAt.value)
+        viewModel.discard()
+        assertEquals(90_000L, rest.endsAt.value)
     }
 
     @Test
@@ -1956,6 +1995,42 @@ class WorkoutViewModelTest {
 
         assertEquals(60_000L, viewModel.shown.heavierFrom)
         assertEquals(60_000L to 5, viewModel.numbers)
+        viewModel.log()
+        assertEquals(listOf("logSet workout bench 1 60000 5"), workouts.writes)
+    }
+
+    @Test
+    fun `in pounds stepping down to last time's shown weight brings the hint back`() = test {
+        show(earned("bench", grams = 97_500), earned("row", grams = 220_000))
+        val viewModel = opened()
+
+        listOf("bench" to 97_500L, "row" to 220_000L).forEach { (id, grams) ->
+            viewModel.select(id)
+            viewModel.goHeavier(LBS)
+            viewModel.lighter(LBS)
+
+            assertEquals(grams, viewModel.numbers.first)
+            assertEquals(grams, viewModel.shown.heavierFrom)
+        }
+        viewModel.log()
+        assertEquals(listOf("logSet workout row 1 220000 5"), workouts.writes)
+    }
+
+    @Test
+    fun `last time's weight typed with the warm-up switch on keeps its grams`() = test {
+        show(earned("bench"))
+        val viewModel = opened()
+        viewModel.goHeavier(LBS)
+        viewModel.setWarmUp(true)
+
+        viewModel.startTyping(PlanField.Weight, LBS)
+        viewModel.typed("132.3")
+        viewModel.commitTyped()
+        assertEquals(60_000L, viewModel.numbers.first)
+        assertNull(viewModel.shown.heavierFrom)
+
+        viewModel.setWarmUp(false)
+        assertEquals(60_000L, viewModel.shown.heavierFrom)
     }
 
     @Test
