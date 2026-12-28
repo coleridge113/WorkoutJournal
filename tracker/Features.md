@@ -5,12 +5,4 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
 | F14 | Edit or delete your own exercises | Building | [spec](../docs/specs/2026-12-28-own-exercise-edit-design.md) | [plan](../docs/plans/2026-12-28-own-exercise-edit.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship F14`; draft [PR #27](https://github.com/coleridge113/WorkoutJournal/pull/27), reviewed at 264b337 |
-| F20 | Mixed kg and lb weights | Idea | – | – | `/freya:plan-feature F20` |
-
-## F20 seed notes
-Agreed 2026-12-28: the user has had to mix kg and lb plates.
-- **Both:** a set can mix units, and an exercise can have its own unit (a machine or rack marked only in lb), which it shows and steps in whatever the app setting.
-- The user types the total of each unit (both sides added up). No plate calculator or bar weight. Each box steps on its own (2.5 kg, 5 lb).
-- A mixed weight on an exercise with its own unit shows in that unit; otherwise in the app's.
-- Proposed, not objected to: a small mark on a mixed weight, the breakdown on tapping the set, both parts saved as numbers (the total stays in grams) and filled in again for the next set and workout.
-- Needs a database version with a tested migration, a newer cloud format and a rules check.
+| F20 | Mixed kg and lb weights | Planned | [spec](../docs/specs/2026-12-28-mixed-units-design.md) | [plan](../docs/plans/2026-12-28-mixed-units.md) | Build on Sonnet: `/freya:build-plan` |

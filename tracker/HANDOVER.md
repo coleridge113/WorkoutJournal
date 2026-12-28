@@ -3,8 +3,8 @@
 Start with: `/freya:autopilot resume`
 
 ## The run
-1. F14, edit or delete your own exercises. Base: `main`.
-2. F20, mixed kg and lb weights. Base: F14's branch.
+1. F14, edit or delete your own exercises. Base: `main`. **Done**: draft PR #27, reviewed at 264b337, tickets P145 to P153.
+2. F20, mixed kg and lb weights. Base: `feat/own-exercise-edit`. **Next**: planning.
 
 Pushing the two feature branches and opening draft PRs is allowed (user said "go" on 2026-12-28). Never merge.
 
@@ -26,6 +26,8 @@ F20 (seed notes in Features.md also hold):
 Run:
 11. `Workout_Test` may move to database version 6 and its dev test account may get format 4 documents. Save a copy of the database first. Never clear its data or sign out.
 12. Leave the untracked `design-export/`, design zips and `.DS_Store` alone.
+
+F14 decision made during the run (also binds F20): a past set is read and saved with its own body weight share; a weight is not carried or compared across sets that differ on share > 0 (F14 spec, decision 11, risk R11).
 
 ## Test environment
 `Workout_Test` (serial from `adb devices`, was `emulator-5554`), its dev test account, and Firebase's local emulator. The user's phone is on adb: never touch it. Stop and ask before anything else that can't be undone.
