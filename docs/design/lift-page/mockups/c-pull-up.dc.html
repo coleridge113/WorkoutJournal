@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lift page, Pull-up</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+a{color:#fff;text-decoration:none}a:hover{color:#d6d6d6}
+button{font:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #000; color: #fff; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 34px 20px 44px">
+<a href="History.dc.html" aria-label="Back" style="width: 48px; height: 48px; margin-left: -12px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1 style="margin: 16px 0 0; font-size: 34px; line-height: 44px; font-weight: 850; font-stretch: 115%; letter-spacing: -0.03em">Pull-up</h1>
+<div style="margin-top: 4px; font-size: 14px; line-height: 20px; color: #a3a3a3">14 sessions since August 2026</div>
+<div style="margin-top: 14px; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px"><span style="display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 22px">Best set</span><span style="font-size: 14px; line-height: 20px; color: #a3a3a3">Mon 21 Dec</span></span><span style="font-size: 24px; line-height: 28px; font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; white-space: nowrap">12 reps</span></div><section style="border-top: 1px solid #242424; padding-top: 14px; margin-top: 16px">
+<h2 style="margin: 0; font-size: 17px; line-height: 23px; font-weight: 700">Up 3 reps in 3 months</h2>
+<div aria-live="polite" style="font-size: 14px; line-height: 20px; color: #a3a3a3; margin-top: 2px">{{ readout }}</div>
+<div style="position: relative; height: 220px; margin-top: 12px">
+<svg role="img" aria-label="Line chart of the most reps in one set in 14 sessions, from 7 in August to 12 in December" width="350" height="220" viewBox="0 0 350 220" style="display: block; font-family: inherit">
+<line x1="38" x2="350" y1="188.0" y2="188.0" stroke="#242424"/><text x="0" y="192.5" fill="#a3a3a3" font-size="13">7</text>
+<line x1="38" x2="350" y1="121.6" y2="121.6" stroke="#242424"/><text x="0" y="126.1" fill="#a3a3a3" font-size="13">9</text>
+<line x1="38" x2="350" y1="22" y2="22" stroke="#a3a3a3" stroke-dasharray="3 4"/><text x="0" y="26.5" fill="#fff" font-size="13" font-weight="700">12</text><text x="38" y="15" fill="#a3a3a3" font-size="13">Best</text>
+<text x="44.0" y="216" fill="#a3a3a3" font-size="13" text-anchor="start">Aug</text>
+<text x="155.3" y="216" fill="#a3a3a3" font-size="13" text-anchor="middle">Oct</text>
+<text x="296.6" y="216" fill="#a3a3a3" font-size="13" text-anchor="middle">Dec</text>
+<polyline points="44.0,188.0 69.5,154.8 92.7,154.8 118.2,121.6 143.7,121.6 166.8,121.6 192.3,88.4 217.8,121.6 241.0,88.4 266.5,55.2 287.4,88.4 310.6,55.2 329.1,55.2 343.0,22.0" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="44.0" cy="188.0" r="2.75" fill="#fff"/><circle cx="69.5" cy="154.8" r="2.75" fill="#fff"/><circle cx="92.7" cy="154.8" r="2.75" fill="#fff"/><circle cx="118.2" cy="121.6" r="2.75" fill="#fff"/><circle cx="143.7" cy="121.6" r="2.75" fill="#fff"/><circle cx="166.8" cy="121.6" r="2.75" fill="#fff"/><circle cx="192.3" cy="88.4" r="2.75" fill="#fff"/><circle cx="217.8" cy="121.6" r="2.75" fill="#fff"/><circle cx="241.0" cy="88.4" r="2.75" fill="#fff"/><circle cx="266.5" cy="55.2" r="2.75" fill="#fff"/><circle cx="287.4" cy="88.4" r="2.75" fill="#fff"/><circle cx="310.6" cy="55.2" r="2.75" fill="#fff"/><circle cx="329.1" cy="55.2" r="2.75" fill="#fff"/><circle cx="343.0" cy="22.0" r="5" fill="#fff"/></svg>
+<sc-if value="{{ picked }}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: absolute; left: {{ px }}; top: 22px; width: 1px; height: 172px; background: #a3a3a3"></div>
+<div aria-hidden="true" style="position: absolute; left: {{ px }}; top: {{ py }}; width: 16px; height: 16px; margin: -8px 0 0 -8px; box-sizing: border-box; border-radius: 8px; background: #000; border: 4px solid #fff"></div>
+</sc-if>
+<input type="range" min="0" max="129" step="1" value="{{ day }}" onChange="{{ pick }}" onInput="{{ pick }}" aria-label="Session" aria-valuetext="{{ readout }}" style="position: absolute; left: 36px; top: 0; width: 314px; height: 220px; margin: 0; opacity: 0; cursor: pointer; touch-action: pan-y">
+</div>
+</section><section style="border-top: 1px solid #242424; padding-top: 14px; margin-top: 16px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 4px"><h2 style="margin: 0; font-size: 17px; line-height: 23px; font-weight: 700">Sessions</h2></div>
+<a href="WorkoutDetail.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 11px 0"><span style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; color: #a3a3a3"><span>Mon 21 Dec</span><span>Pull day</span></span><span style="font-size: 17px; line-height: 23px; font-weight: 700">Body × 12, Body × 10, Body × 9</span></a>
+<a href="WorkoutDetail.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 11px 0"><span style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; color: #a3a3a3"><span>Tue 15 Dec</span><span>Pull day</span></span><span style="font-size: 17px; line-height: 23px; font-weight: 700">Body × 11, Body × 10, Body × 8</span></a>
+<a href="WorkoutDetail.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 11px 0"><span style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; color: #a3a3a3"><span>Mon 7 Dec</span><span>Pull day</span></span><span style="font-size: 17px; line-height: 23px; font-weight: 700">Body × 11, Body × 9, Body × 8</span></a>
+<a href="WorkoutDetail.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 11px 0"><span style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; color: #a3a3a3"><span>Fri 27 Nov</span><span>Pull day</span></span><span style="font-size: 17px; line-height: 23px; font-weight: 700">Body × 10, Body × 9, Body × 8</span></a>
+<a href="WorkoutDetail.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 11px 0"><span style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; color: #a3a3a3"><span>Wed 18 Nov</span><span>Pull day</span></span><span style="font-size: 17px; line-height: 23px; font-weight: 700">Body × 11, Body × 9, Body × 7</span></a>
+<button type="button" style="width: 100%; height: 48px; padding: 0; border: 0; background: transparent; text-align: left; font-size: 15px; line-height: 20px; font-weight: 700">Show all 14 sessions</button>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { day: 129, picked: false }; }
+renderVals() {
+const data = [[0, 44.0, 188.0, "Fri 14 Aug: 7 reps"], [11, 69.5, 154.8, "Tue 25 Aug: 8 reps"], [21, 92.7, 154.8, "Fri 4 Sep: 8 reps"], [32, 118.2, 121.6, "Tue 15 Sep: 9 reps"], [43, 143.7, 121.6, "Sat 26 Sep: 9 reps"], [53, 166.8, 121.6, "Tue 6 Oct: 9 reps"], [64, 192.3, 88.4, "Sat 17 Oct: 10 reps"], [75, 217.8, 121.6, "Wed 28 Oct: 9 reps"], [85, 241.0, 88.4, "Sat 7 Nov: 10 reps"], [96, 266.5, 55.2, "Wed 18 Nov: 11 reps"], [105, 287.4, 88.4, "Fri 27 Nov: 10 reps"], [115, 310.6, 55.2, "Mon 7 Dec: 11 reps"], [123, 329.1, 55.2, "Tue 15 Dec: 11 reps"], [129, 343.0, 22.0, "Mon 21 Dec: 12 reps"]];
+const s = this.state;
+const p = data.reduce((a, b) => Math.abs(b[0] - s.day) < Math.abs(a[0] - s.day) ? b : a);
+return {
+day: s.day, picked: s.picked, px: p[1] + 'px', py: p[2] + 'px',
+readout: s.picked ? p[3] : "Most reps in one set, every session",
+pick: (e) => this.setState({ day: Number(e.target.value), picked: true })
+};
+}
+}
+</script>
+</body>
+</html>

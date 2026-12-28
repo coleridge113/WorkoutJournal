@@ -1,19 +1,19 @@
-# Handover — 2026-12-28, F15, F19 and F13 shipped to PRs
+# Handover — 2026-12-28, autopilot run (F16, F18, F17)
 
-Start with: `resume`
+Start with: `/freya:autopilot resume`
 
 ## Next step
-The user merges [#17](https://github.com/coleridge113/WorkoutJournal/pull/17), [#18](https://github.com/coleridge113/WorkoutJournal/pull/18) and [#19](https://github.com/coleridge113/WorkoutJournal/pull/19) in that order with merge commits (squashing breaks the stack). Then fill the merge commits in `Features-done.md` and start `/freya:autopilot` for F16, F18, F17 from `main`; P102 gets its own branch after that run. The tracker is newest on `feat/notes` until the merges.
+Autopilot is running: F16 (`feat/lift-page`), then F18, then F17. P102 gets its own branch after the run. Only #17 reached `main`; [#20](https://github.com/coleridge113/WorkoutJournal/pull/20) brings F19 and F13 in (user to merge, merge commit). F16 was branched from #20's head, which has the same code.
 
 Autopilot kickoff: the user said "go" to every recommendation on 2026-12-28.
-- Start from `main` once the three PRs are merged.
+- Base: `main` once #20 is merged, the same code as `origin/feat/past-workout`.
 - F16: best set by highest estimate; weight × (1 + reps ÷ 30), one rep is the weight, over 12 counts as 12; 3 months compares two 30-day periods from the latest session; body weight switches to an estimate once any set added weight; no warm-ups in session rows.
 - F18: third view in History, this week and 7 before, working sets per main muscle, no target, grey bars.
 - F17: shows when last time hit every planned set and rep at one weight; a line to tap that fills in 2.5 kg or 5 lb more; not for body weight without added weight or after a missed session; no schema change.
 - Pushing the three branches and draft PRs is allowed. Never merge. Use `Workout_Test` without clearing it.
 
 ## Waiting on the user
-- Merge #17, #18, #19 in that order.
+- Merge #20.
 - Paste `firestore.rules` into the production Firebase project before a release build syncs.
 - Merging F13 changes the privacy policy the app links to.
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.

@@ -6,7 +6,7 @@ Finished features, newest first.
 |---|---|---|---|---|---|
 | F13 | Notes on exercises and workouts | 2026-12-28 | [spec](../docs/specs/2026-12-28-notes-design.md) | [plan](../docs/plans/2026-12-28-notes.md) | [PR #19](https://github.com/coleridge113/WorkoutJournal/pull/19) |
 | F19 | Add a workout to a past day | 2026-12-28 | [spec](../docs/specs/2026-12-28-past-workout-design.md) | [plan](../docs/plans/2026-12-28-past-workout.md) | [PR #18](https://github.com/coleridge113/WorkoutJournal/pull/18) |
-| F15 | Warm-up sets | 2026-12-28 | [spec](../docs/specs/2026-12-28-warm-up-sets-design.md) | [plan](../docs/plans/2026-12-28-warm-up-sets.md) | [PR #17](https://github.com/coleridge113/WorkoutJournal/pull/17) |
+| F15 | Warm-up sets | 2026-12-28 | [spec](../docs/specs/2026-12-28-warm-up-sets-design.md) | [plan](../docs/plans/2026-12-28-warm-up-sets.md) | [PR #17](https://github.com/coleridge113/WorkoutJournal/pull/17) merged 2026-12-28 (`67ea667`) |
 | F10 | Sign-in and cloud sync | 2026-12-28 | [spec](../docs/specs/2026-12-28-cloud-sync-design.md) | [plan](../docs/plans/2026-12-28-cloud-sync.md) | [PR #15](https://github.com/coleridge113/WorkoutJournal/pull/15) merged 2026-12-28 (`4528cbc`) |
 | F11 | Workout detail, fixing mistakes, past months | 2026-12-27 | [spec](../docs/specs/2026-12-27-workout-detail-design.md) | [plan](../docs/plans/2026-12-27-workout-detail.md) | [PR #14](https://github.com/coleridge113/WorkoutJournal/pull/14) merged 2026-12-27 (`8c7b508`) |
 | F09 | Settings: kg/lbs, body weight, default rest | 2026-12-27 | [spec](../docs/specs/2026-12-27-settings-design.md) | [plan](../docs/plans/2026-12-27-settings.md) | [PR #13](https://github.com/coleridge113/WorkoutJournal/pull/13) merged 2026-12-27 (`1eeacc2`) |
