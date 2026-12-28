@@ -64,6 +64,16 @@ fun addedWeightLabel(unit: WeightUnit): Int = unit.pick(R.string.added_kg, R.str
 @StringRes
 fun unitLabel(unit: WeightUnit): Int = unit.pick(R.string.kg, R.string.lb)
 
+/** Opens the box of a second unit, and steps in it. */
+@StringRes
+fun addUnitLabel(unit: WeightUnit): Int = unit.pick(R.string.add_kg, R.string.add_lb)
+
+@StringRes
+fun lessUnitLabel(unit: WeightUnit): Int = unit.pick(R.string.less_kg, R.string.less_lb)
+
+@StringRes
+fun moreUnitLabel(unit: WeightUnit): Int = unit.pick(R.string.more_kg, R.string.more_lb)
+
 /** The unit's name where it is chosen. */
 @StringRes
 fun unitChoice(unit: WeightUnit): Int = unit.pick(R.string.kg, R.string.lbs)

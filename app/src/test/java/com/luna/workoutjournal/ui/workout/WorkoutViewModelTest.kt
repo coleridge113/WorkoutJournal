@@ -11,6 +11,7 @@ import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
@@ -19,6 +20,7 @@ import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.playlists.PlanField
+import com.luna.workoutjournal.ui.workout.SetChange
 import com.luna.workoutjournal.ui.workout.SetChange.FewerReps
 import com.luna.workoutjournal.ui.workout.SetChange.Heavier
 import com.luna.workoutjournal.ui.workout.SetChange.Lighter
@@ -52,6 +54,16 @@ private const val HOUR = 60 * 60 * 1_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutViewModelTest {
+    private val kgBox = WeightBox(WeightUnit.KG, WeightUnit.KG)
+    private val lbBox = WeightBox(WeightUnit.LBS, WeightUnit.KG)
+    private val bothParts = listOf(
+        SetChange.TypedWeight("20", kgBox),
+        SetChange.Mix,
+        SetChange.TypedWeight("45", lbBox),
+        SetChange.Heavier(lbBox),
+        SetChange.Heavier(kgBox)
+    )
+
     private val dispatcher = UnconfinedTestDispatcher()
     private var clock = 0L
     private val workouts = FakeWorkoutRepository()
@@ -624,7 +636,7 @@ class WorkoutViewModelTest {
         viewModel.moreReps()
 
         viewModel.openCorrection("set1")
-        viewModel.adjust(Heavier(KG))
+        viewModel.adjust(Heavier(KG.mainBox))
         viewModel.adjust(FewerReps)
         viewModel.saveCorrection()
         show(bench.logged(first.copy(weight = Weight(62_500), reps = 9)))
@@ -641,12 +653,12 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.adjust(TypedWeight("", KG))
+        viewModel.adjust(TypedWeight("", KG.mainBox))
         assertFalse(viewModel.state.correction!!.canSave)
         viewModel.saveCorrection()
         assertTrue(workouts.writes.isEmpty())
 
-        viewModel.adjust(TypedWeight("5000", KG))
+        viewModel.adjust(TypedWeight("5000", KG.mainBox))
         viewModel.adjust(TypedReps("500"))
         viewModel.saveCorrection()
 
@@ -1293,7 +1305,7 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.adjust(TypedWeight("137.8", LBS))
+        viewModel.adjust(TypedWeight("137.8", LBS.mainBox))
         viewModel.saveCorrection()
 
         assertEquals(listOf("correctSet set1 62500 10"), workouts.writes)
@@ -1305,10 +1317,10 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.adjust(TypedWeight("140", LBS))
+        viewModel.adjust(TypedWeight("140", LBS.mainBox))
         assertEquals(63_503L, viewModel.correcting)
         listOf("1", "13", "137", "137.", "137.8").forEach {
-            viewModel.adjust(TypedWeight(it, LBS))
+            viewModel.adjust(TypedWeight(it, LBS.mainBox))
         }
         viewModel.saveCorrection()
 
@@ -1333,9 +1345,9 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.adjust(Heavier(LBS))
+        viewModel.adjust(Heavier(LBS.mainBox))
         assertEquals(63_503L, viewModel.correcting)
-        viewModel.adjust(Lighter(LBS))
+        viewModel.adjust(Lighter(LBS.mainBox))
 
         assertEquals("135", formatWeight(viewModel.correcting, LBS))
     }
@@ -1423,7 +1435,7 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.adjust(TypedWeight("63.5", KG))
+        viewModel.adjust(TypedWeight("63.5", KG.mainBox))
         viewModel.saveCorrection()
 
         assertEquals(listOf("correctSet set1 63503 10"), workouts.writes)
@@ -1435,8 +1447,8 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.adjust(TypedWeight("70", KG))
-        viewModel.adjust(TypedWeight("63.5", KG))
+        viewModel.adjust(TypedWeight("70", KG.mainBox))
+        viewModel.adjust(TypedWeight("63.5", KG.mainBox))
         viewModel.saveCorrection()
 
         assertEquals(listOf("correctSet set1 63503 10"), workouts.writes)
@@ -1451,7 +1463,7 @@ class WorkoutViewModelTest {
         assertEquals(66_000L, viewModel.shown.weight?.grams)
 
         viewModel.openCorrection("set1")
-        viewModel.adjust(Lighter(KG))
+        viewModel.adjust(Lighter(KG.mainBox))
         assertEquals(61_000L, viewModel.correcting)
     }
 
@@ -2288,7 +2300,7 @@ class WorkoutViewModelTest {
         viewModel.saveCorrection()
 
         viewModel.openCorrection("set1")
-        viewModel.adjust(TypedWeight("25", KG))
+        viewModel.adjust(TypedWeight("25", KG.mainBox))
         viewModel.saveCorrection()
 
         assertEquals(
@@ -2305,5 +2317,108 @@ class WorkoutViewModelTest {
         assertEquals(LBS, viewModel.shown.unit)
         viewModel.openCorrection("set1")
         assertEquals(LBS, viewModel.state.correction!!.unit)
+    }
+
+    /** 20 and 45 typed into the two boxes, then each stepped once: 22.5 kg and 50 lb. */
+    private fun WorkoutViewModel.enterBoth() {
+        bothParts.forEach(::adjust)
+        saveCorrection()
+    }
+
+    @Test
+    fun `both parts are typed, stepped and saved in an open workout's set`() = test {
+        show(bench.logged(set(1, 60_000, 10)))
+        val viewModel = opened()
+        viewModel.openCorrection("set1")
+
+        viewModel.enterBoth()
+
+        assertEquals("correctSet set1 45180 lb 22680 10", workouts.writes.single())
+    }
+
+    @Test
+    fun `both parts are typed, stepped and saved in a warm-up`() = test {
+        show(bench.logged(set(1, 60_000, 10, sequence = 2)).warmedUp(warmUp(1)))
+        val viewModel = opened()
+        viewModel.openCorrection("warm1")
+
+        viewModel.enterBoth()
+
+        assertEquals("correctSet warm1 45180 lb 22680 10", workouts.writes.single())
+    }
+
+    private fun WorkoutViewModel.correction() = state.correction!!
+
+    @Test
+    fun `the other box opens on a tap and stays while it is changed`() = test {
+        show(bench.logged(set(1, 20_000, 10)))
+        val viewModel = opened()
+        viewModel.openCorrection("set1")
+        assertFalse(viewModel.correction().showsOther(KG))
+
+        viewModel.adjust(SetChange.Mix)
+
+        assertTrue(viewModel.correction().showsOther(KG))
+        assertEquals(Weight(20_000), viewModel.correction().weight)
+        viewModel.adjust(SetChange.TypedWeight("0", lbBox))
+        assertEquals(Weight(20_000), viewModel.correction().weight)
+    }
+
+    @Test
+    fun `a mixed set shows both boxes, and the lb part to 0 leaves no parts`() = test {
+        show(mixed().logged(mixedSet()))
+        val viewModel = opened()
+        viewModel.openCorrection("set1")
+        assertTrue(viewModel.correction().showsOther(KG))
+
+        viewModel.adjust(SetChange.TypedWeight("0", lbBox))
+
+        assertEquals(Weight(20_000), viewModel.correction().weight)
+        assertTrue(viewModel.correction().showsOther(KG))
+        viewModel.saveCorrection()
+        assertEquals("correctSet set1 20000 10", workouts.writes.single())
+    }
+
+    @Test
+    fun `a box stepped down to 0 stays`() = test {
+        show(bench.logged(set(1, 20_000, 10)))
+        val viewModel = opened()
+        viewModel.openCorrection("set1")
+        viewModel.adjust(SetChange.Heavier(lbBox))
+
+        viewModel.adjust(SetChange.Lighter(lbBox))
+
+        assertEquals(Weight(20_000), viewModel.correction().weight)
+        assertTrue(viewModel.correction().showsOther(KG))
+    }
+
+    @Test
+    fun `typing back what both boxes show keeps the exact grams`() = test {
+        show(mixed().logged(mixedSet()))
+        val viewModel = opened()
+        viewModel.openCorrection("set1")
+
+        viewModel.adjust(SetChange.TypedWeight("30", kgBox))
+        viewModel.adjust(SetChange.TypedWeight("20", kgBox))
+        viewModel.adjust(SetChange.TypedWeight("50", lbBox))
+        viewModel.adjust(SetChange.TypedWeight("45", lbBox))
+
+        assertEquals(both, viewModel.correction().weight)
+    }
+
+    @Test
+    fun `a blank box is nothing in it, and both blank is no weight`() = test {
+        show(mixed().logged(mixedSet()))
+        val viewModel = opened()
+        viewModel.openCorrection("set1")
+
+        viewModel.adjust(SetChange.TypedWeight("", kgBox))
+        assertEquals(Weight(20_412, 20_412), viewModel.correction().weight)
+        viewModel.adjust(SetChange.TypedWeight("20", kgBox))
+        viewModel.adjust(SetChange.TypedWeight("", lbBox))
+        assertEquals(Weight(20_000), viewModel.correction().weight)
+        viewModel.adjust(SetChange.TypedWeight("", kgBox))
+        assertNull(viewModel.correction().weight)
+        assertFalse(viewModel.correction().canSave)
     }
 }

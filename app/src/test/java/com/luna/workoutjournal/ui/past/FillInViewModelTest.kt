@@ -15,15 +15,18 @@ import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.SaveState
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
 import com.luna.workoutjournal.ui.navigation.FillInKey
+import com.luna.workoutjournal.ui.workout.SetChange
 import com.luna.workoutjournal.ui.workout.SetChange.Heavier
 import com.luna.workoutjournal.ui.workout.SetChange.MoreReps
 import com.luna.workoutjournal.ui.workout.SetChange.TypedReps
 import com.luna.workoutjournal.ui.workout.SetChange.TypedWeight
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
+import com.luna.workoutjournal.ui.workout.mainBox
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +56,16 @@ private fun exercise(id: String, share: Int?, vararg sets: DraftSet) =
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FillInViewModelTest {
+    private val kgBox = WeightBox(WeightUnit.KG, WeightUnit.KG)
+    private val lbBox = WeightBox(WeightUnit.LBS, WeightUnit.KG)
+    private val bothParts = listOf(
+        SetChange.TypedWeight("20", kgBox),
+        SetChange.Mix,
+        SetChange.TypedWeight("45", lbBox),
+        SetChange.Heavier(lbBox),
+        SetChange.Heavier(kgBox)
+    )
+
     private val dispatcher = UnconfinedTestDispatcher()
     private val results = FakeResultRepository()
     private val past = FakePastWorkoutRepository()
@@ -135,10 +148,10 @@ class FillInViewModelTest {
 
         viewModel.openSet("bench", 0)
         // What the box shows in pounds, and typed again as it is.
-        viewModel.adjust(TypedWeight("137.8", LBS))
+        viewModel.adjust(TypedWeight("137.8", LBS.mainBox))
         viewModel.done()
         viewModel.openSet("bench", 1)
-        viewModel.adjust(TypedWeight("63.5", KG))
+        viewModel.adjust(TypedWeight("63.5", KG.mainBox))
         viewModel.done()
         viewModel.doneUnchanged("bench", 0)
         viewModel.tickAll()
@@ -196,7 +209,7 @@ class FillInViewModelTest {
 
         assertNotSaved(SaveState.BlankWeights(1))
         viewModel.openSet("row", 0)
-        viewModel.adjust(TypedWeight("20", KG))
+        viewModel.adjust(TypedWeight("20", KG.mainBox))
         viewModel.done()
         assertNotSaved(SaveState.BodyWeightNeeded)
         viewModel.openBodyWeight()
@@ -458,7 +471,7 @@ class FillInViewModelTest {
         assertNull(viewModel.state.panel)
 
         viewModel.openSet("bench", 0)
-        viewModel.adjust(Heavier(KG))
+        viewModel.adjust(Heavier(KG.mainBox))
         viewModel.closePanel()
         assertEquals(62_500L, viewModel.exercise("bench").sets[0].weight?.grams)
 
@@ -507,7 +520,7 @@ class FillInViewModelTest {
         assertTrue(viewModel.state.panel!!.canDone)
         viewModel.closePanel()
         viewModel.openSet("row", 0)
-        viewModel.adjust(TypedWeight("", KG))
+        viewModel.adjust(TypedWeight("", KG.mainBox))
 
         assertFalse(viewModel.state.panel!!.canDone)
         viewModel.done()
@@ -629,7 +642,7 @@ class FillInViewModelTest {
         assertEquals(both, viewModel.state.panel!!.correction.weight)
         viewModel.done()
         viewModel.openSet("row", 0)
-        viewModel.adjust(TypedWeight("25", KG))
+        viewModel.adjust(TypedWeight("25", KG.mainBox))
         viewModel.done()
         viewModel.tickAll()
         viewModel.save()
@@ -659,5 +672,43 @@ class FillInViewModelTest {
         viewModel.openSet("bench", 0)
 
         assertEquals(WeightUnit.LBS, viewModel.state.panel!!.correction.unit)
+    }
+
+    @Test
+    fun `both parts are typed, stepped and put in a draft tile`() = test {
+        val viewModel = opened()
+        viewModel.openSet("bench", 0)
+
+        bothParts.forEach(viewModel::adjust)
+        viewModel.done()
+
+        assertEquals(Weight(45_180, 22_680), viewModel.exercise("bench").sets[0].weight)
+    }
+
+    @Test
+    fun `both parts are typed, stepped and added to a draft`() = test {
+        val viewModel = opened()
+        viewModel.addSet("bench")
+
+        bothParts.forEach(viewModel::adjust)
+        viewModel.done()
+
+        assertEquals(Weight(45_180, 22_680), viewModel.exercise("bench").sets.last().weight)
+        assertEquals(3, viewModel.exercise("bench").sets.size)
+    }
+
+    @Test
+    fun `typing back what both boxes of a tile show changes nothing`() = test {
+        val both = Weight(40_412, 20_412)
+        results.filledIn = filled(exercise("bench", 0, DraftSet(both, 8)))
+        val viewModel = opened()
+        viewModel.openSet("bench", 0)
+
+        viewModel.adjust(SetChange.TypedWeight("20", kgBox))
+        viewModel.adjust(SetChange.TypedWeight("45", lbBox))
+        viewModel.done()
+
+        assertEquals(both, viewModel.exercise("bench").sets.single().weight)
+        assertFalse(viewModel.draft.changed)
     }
 }
