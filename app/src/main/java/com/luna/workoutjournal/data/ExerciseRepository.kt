@@ -7,6 +7,7 @@ import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.checkName
 import com.luna.workoutjournal.domain.cleanNote
 import java.time.Instant
@@ -53,6 +54,12 @@ interface ExerciseRepository {
      * one that is then too long, and a missing exercise.
      */
     suspend fun setNote(exerciseId: String, note: String)
+
+    /**
+     * The unit its weights are shown and typed in; null is the app's. Saved sets
+     * and plans stay as they are. Refused: a missing exercise.
+     */
+    suspend fun setUnit(exerciseId: String, unit: WeightUnit?)
 }
 
 class RoomExerciseRepository(
@@ -165,6 +172,20 @@ class RoomExerciseRepository(
                 read = { dao.get(exerciseId)?.note }
             ) {
                 dao.setNote(exerciseId, saved)
+            }
+        }
+    }
+
+    override suspend fun setUnit(exerciseId: String, unit: WeightUnit?) {
+        database.withWriteTransaction {
+            requireNotNull(dao.get(exerciseId)) { "No exercise" }
+            sync.markingChange(
+                SyncKind.EXERCISE,
+                exerciseId,
+                now,
+                read = { dao.get(exerciseId)?.weightUnit }
+            ) {
+                dao.setUnit(exerciseId, unit)
             }
         }
     }

@@ -280,7 +280,8 @@ class RoomWorkoutRepository(
                     lastTimeSets = lastTime.map { it.toValues() },
                     warmUps = warmUps.map { it.toWorkoutSet() },
                     note = exercise.note,
-                    lastTimePlan = listed?.toPlan()
+                    lastTimePlan = listed?.toPlan(),
+                    unit = exercise.weightUnit
                 )
             }
         return WorkoutDetail(

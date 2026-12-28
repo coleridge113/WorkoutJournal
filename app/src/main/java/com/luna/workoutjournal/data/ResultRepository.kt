@@ -147,7 +147,8 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                 exercise.name,
                 exercise.bodyWeightSharePercent,
                 plan,
-                emptyList()
+                emptyList(),
+                unit = exercise.weightUnit
             )
         val sets =
             if (logged.isEmpty()) {
@@ -187,11 +188,14 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                 earlierVolumes = others.map { checkNotNull(it.volumeGrams) },
                 exercises =
                     workouts.exercises(workoutId).map { entry ->
+                        val exercise =
+                            checkNotNull(database.exerciseDao().get(entry.exerciseId))
                         ResultExercise(
                             exerciseId = entry.exerciseId,
-                            name = checkNotNull(database.exerciseDao().get(entry.exerciseId)).name,
+                            name = exercise.name,
                             sets = sets[entry.exerciseId].orEmpty(),
-                            lastTimeSets = previousSets[entry.exerciseId].orEmpty()
+                            lastTimeSets = previousSets[entry.exerciseId].orEmpty(),
+                            unit = exercise.weightUnit
                         )
                     },
                 note = workout.note
@@ -241,7 +245,7 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                     }
                 )
             }
-        return LiftHistory(rows.first().exerciseName, sessions)
+        return LiftHistory(rows.first().exerciseName, sessions, rows.first().weightUnit)
     }
 
     /** The working sets: warm-ups aren't compared. */

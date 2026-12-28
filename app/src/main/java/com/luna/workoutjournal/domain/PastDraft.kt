@@ -191,7 +191,9 @@ data class DraftExercise(
     val sets: List<DraftSet>,
     val ticked: Boolean = false,
     /** The share was answered on the way here, so saving keeps it. */
-    val shareAnswered: Boolean = false
+    val shareAnswered: Boolean = false,
+    /** The exercise's own when the draft was filled in; null is the app's. */
+    val unit: WeightUnit? = null
 ) {
     val countsBodyWeight: Boolean get() = (sharePercent ?: 0) > 0
 

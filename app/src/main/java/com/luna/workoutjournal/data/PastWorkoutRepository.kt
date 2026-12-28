@@ -387,7 +387,8 @@ class RoomPastWorkoutRepository(
                                 exercise.bodyWeightSharePercent,
                                 savedBodyWeight
                             ),
-                        warmUps = warmUps.map { it.toWorkoutSet() }
+                        warmUps = warmUps.map { it.toWorkoutSet() },
+                        unit = exercise.weightUnit
                     )
                 },
             note = workout.note

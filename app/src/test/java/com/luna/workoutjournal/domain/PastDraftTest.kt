@@ -431,4 +431,12 @@ class PastDraftTest {
             Json.decodeFromString(PastDraft.serializer(), text)
         )
     }
+
+    @Test
+    fun `a kept draft keeps each exercise's unit`() {
+        val kept = draft(exercise("row", 0, listOf(DraftSet(both, 8))).copy(unit = WeightUnit.LBS))
+        val text = Json.encodeToString(PastDraft.serializer(), kept)
+
+        assertEquals(kept, Json.decodeFromString(PastDraft.serializer(), text))
+    }
 }

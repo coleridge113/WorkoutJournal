@@ -342,6 +342,25 @@ private fun otherWrites(): List<Write> {
             before = { exercises.setNote("pullup", "Seat 4") }
         ) { exercises.setNote("pullup", "") },
         Write("$e.setNote", "none over none", emptySet()) { exercises.setNote("pullup", " ") },
+        Write("$e.setUnit", "on a built-in one", setOf(exercise("pullup"))) {
+            exercises.setUnit("pullup", WeightUnit.LBS)
+        },
+        Write("$e.setUnit", "on an own one", setOf(exercise("mine"))) {
+            exercises.setUnit("mine", WeightUnit.KG)
+        },
+        Write(
+            "$e.setUnit",
+            "back to the app's",
+            setOf(exercise("pullup")),
+            before = { exercises.setUnit("pullup", WeightUnit.LBS) }
+        ) { exercises.setUnit("pullup", null) },
+        Write(
+            "$e.setUnit",
+            "the same unit",
+            emptySet(),
+            before = { exercises.setUnit("pullup", WeightUnit.LBS) }
+        ) { exercises.setUnit("pullup", WeightUnit.LBS) },
+        Write("$e.setUnit", "none over none", emptySet()) { exercises.setUnit("pullup", null) },
         Write("$s.setUnit", "the other", setOf(SETTINGS)) { settings.setUnit(WeightUnit.LBS) },
         Write("$s.setUnit", "the same", emptySet()) { settings.setUnit(WeightUnit.KG) },
         Write("$s.setDefaultRest", "another", setOf(SETTINGS)) { settings.setDefaultRest(60) },

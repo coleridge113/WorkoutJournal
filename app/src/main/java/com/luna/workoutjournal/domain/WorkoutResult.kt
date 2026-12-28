@@ -26,7 +26,9 @@ data class ResultExercise(
     val exerciseId: String,
     val name: String,
     val sets: List<SetValues>,
-    val lastTimeSets: List<SetValues>
+    val lastTimeSets: List<SetValues>,
+    /** The exercise's own; null is the app's. */
+    val unit: WeightUnit? = null
 )
 
 /** How a finished workout compares, in one line. */

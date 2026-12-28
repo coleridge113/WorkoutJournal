@@ -9,7 +9,9 @@ data class LiftSet(
     val weightGrams: Long,
     val reps: Int,
     /** Above 0 when the weight was added to body weight. */
-    val sharePercent: Int
+    val sharePercent: Int,
+    /** The exercise's own; null is the app's. */
+    val unit: WeightUnit? = null
 )
 
 /** How an exercise moved over its sessions. */
@@ -23,7 +25,9 @@ data class LiftTrend(
     /** The latest heaviest set was added to body weight. */
     val addedToBodyWeight: Boolean,
     /** The oldest and latest used body weight otherwise, so their weights say nothing. */
-    val endsDiffer: Boolean = false
+    val endsDiffer: Boolean = false,
+    /** The exercise's own; null is the app's. */
+    val unit: WeightUnit? = null
 ) {
     /** Latest against oldest; null with one session, or weights that can't be compared. */
     val change: Long?
@@ -66,7 +70,8 @@ private fun liftTrend(sets: List<LiftSet>): LiftTrend {
         endsDiffer = !countsReps &&
             (sessions.first() + sessions.last()).any {
                 !sameWeightMeaning(it.sharePercent, sessions.last().first().sharePercent)
-            }
+            },
+        unit = sets.first().unit
     )
 }
 

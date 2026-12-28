@@ -351,6 +351,25 @@ class ExerciseRepositoryTest {
         collecting.cancel()
     }
 
+    @Test
+    fun `a unit is saved on its own, and set back to the app's`() = runTest {
+        exercise("a", share = 40, hiddenAt = 5)
+        val before = dao.get("a")!!
+
+        repository.setUnit("a", WeightUnit.LBS)
+        assertEquals(before.copy(weightUnit = WeightUnit.LBS), dao.get("a"))
+
+        repository.setUnit("a", null)
+        assertEquals(before, dao.get("a"))
+    }
+
+    @Test
+    fun `a unit on a missing exercise is refused`() = runTest {
+        val failure = runCatching { repository.setUnit("none", WeightUnit.KG) }.exceptionOrNull()
+
+        assertEquals(IllegalArgumentException::class.java, failure?.javaClass)
+    }
+
     private suspend fun own(id: String, name: String = "Cabel Curl", hiddenAt: Long? = null) =
         dao.insert(
             ExerciseEntity(id, name, "biceps", "other", 0, isCustom = true, hiddenAt = hiddenAt)

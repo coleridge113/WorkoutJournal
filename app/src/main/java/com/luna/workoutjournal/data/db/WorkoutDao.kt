@@ -11,6 +11,7 @@ import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.LiftSet
 import com.luna.workoutjournal.domain.MuscleDay
 import com.luna.workoutjournal.domain.OpenWorkout
+import com.luna.workoutjournal.domain.WeightUnit
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
@@ -26,7 +27,8 @@ data class LiftSetRow(
     val lbPartGrams: Long?,
     val reps: Int,
     val bodyWeightGrams: Long,
-    val sharePercent: Int
+    val sharePercent: Int,
+    val weightUnit: WeightUnit?
 )
 
 @Dao
@@ -236,8 +238,9 @@ interface WorkoutDao {
      */
     @Query(
         "SELECT exerciseId, exerciseName, workoutId, startedAt, weightGrams, reps, " +
-            "sharePercent FROM (" +
+            "sharePercent, unit FROM (" +
             "SELECT logged_set.exerciseId, exercise.name AS exerciseName, " +
+            "exercise.weightUnit AS unit, " +
             "logged_set.workoutId, workout.startedAt, logged_set.weightGrams, " +
             "logged_set.reps, logged_set.sharePercent, " +
             "DENSE_RANK() OVER (PARTITION BY logged_set.exerciseId " +
@@ -258,7 +261,7 @@ interface WorkoutDao {
         "SELECT logged_set.workoutId, workout.date, playlist.name AS playlistName, " +
             "exercise.name AS exerciseName, logged_set.weightGrams, " +
             "logged_set.lbPartGrams, logged_set.reps, " +
-            "logged_set.bodyWeightGrams, logged_set.sharePercent " +
+            "logged_set.bodyWeightGrams, logged_set.sharePercent, exercise.weightUnit " +
             "FROM logged_set " +
             "JOIN workout ON workout.id = logged_set.workoutId " +
             "JOIN playlist ON playlist.id = workout.playlistId " +

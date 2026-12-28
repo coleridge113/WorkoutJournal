@@ -36,7 +36,12 @@ private const val NOW_DAYS = 30L
 private const val BEFORE_DAYS = 90L
 
 /** Every session of one exercise, oldest first; never empty. */
-data class LiftHistory(val name: String, val sessions: List<LiftSession>) {
+data class LiftHistory(
+    val name: String,
+    val sessions: List<LiftSession>,
+    /** The exercise's own; null is the app's. */
+    val unit: WeightUnit? = null
+) {
     /** No set has any weight, so reps are what is compared. */
     val countsReps: Boolean = sessions.all { session -> session.sets.all { it.weight.grams == 0L } }
 

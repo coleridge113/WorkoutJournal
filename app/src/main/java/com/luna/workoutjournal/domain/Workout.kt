@@ -53,7 +53,9 @@ data class WorkoutExercise(
      * What was planned in the workout [lastTimeSets] is from; null if a later one
      * missed the exercise.
      */
-    val lastTimePlan: Plan? = null
+    val lastTimePlan: Plan? = null,
+    /** The exercise's own; null is the app's. */
+    val unit: WeightUnit? = null
 )
 
 /** A set logged today, with the body weight and share it counts. */
