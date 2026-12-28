@@ -4,7 +4,7 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F15 | Warm-up sets | Planned | [Spec](../docs/specs/2026-12-28-warm-up-sets-design.md) | [Plan](../docs/plans/2026-12-28-warm-up-sets.md) | Build on Sonnet: `/freya:build-plan` |
+| F15 | Warm-up sets | Building | [Spec](../docs/specs/2026-12-28-warm-up-sets-design.md) | [Plan](../docs/plans/2026-12-28-warm-up-sets.md) | Build on Sonnet: `/freya:build-plan` |
 | F19 | Add a workout to a past day | Idea | – | – | `/freya:plan-feature F19` |
 | F13 | Notes on exercises and workouts | Idea | – | – | `/freya:plan-feature F13` |
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |

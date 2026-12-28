@@ -31,6 +31,17 @@ sealed interface Parsed {
     data class Failed(val field: String) : Parsed
 }
 
+/** What a playlist's exercise and a workout's exercise both hold. */
+internal data class PlanFields(
+    val id: String,
+    val exerciseId: String,
+    val position: Int,
+    val plannedSets: Int,
+    val plannedReps: Int?,
+    val plannedWeightGrams: Long?,
+    val restSeconds: Int?
+)
+
 /** A whole item, as the rows it is made of. */
 sealed interface CloudItem {
     val id: String
@@ -149,17 +160,15 @@ private fun CloudItem.content(): Map<String, Any?> = when (this) {
         )
 }
 
-private fun PlaylistExerciseEntity.toFields() = mapOf(
-    "id" to id,
-    "exerciseId" to exerciseId,
-    "position" to position.toLong(),
-    "plannedSets" to plannedSets.toLong(),
-    "plannedReps" to plannedReps?.toLong(),
-    "plannedWeightGrams" to plannedWeightGrams,
-    "restSeconds" to restSeconds?.toLong()
-)
+private fun PlaylistExerciseEntity.toFields() =
+    PlanFields(id, exerciseId, position, plannedSets, plannedReps, plannedWeightGrams, restSeconds)
+        .toFields()
 
-private fun WorkoutExerciseEntity.toFields() = mapOf(
+private fun WorkoutExerciseEntity.toFields() =
+    PlanFields(id, exerciseId, position, plannedSets, plannedReps, plannedWeightGrams, restSeconds)
+        .toFields()
+
+private fun PlanFields.toFields() = mapOf(
     "id" to id,
     "exerciseId" to exerciseId,
     "position" to position.toLong(),

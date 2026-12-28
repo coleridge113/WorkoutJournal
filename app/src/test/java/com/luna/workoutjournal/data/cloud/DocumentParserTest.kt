@@ -168,4 +168,15 @@ class DocumentParserTest {
             assertEquals(Parsed.Item(it), parse(it.toDocument().with("colour", "red")))
         }
     }
+
+    @Test
+    fun `an unknown field inside a set is ignored`() {
+        val document = workout.toDocument()
+        val set = (document.fields["sets"] as List<*>).single() as Map<*, *>
+
+        assertEquals(
+            Parsed.Item(workout),
+            parse(document.with("sets", listOf(set + ("colour" to "red"))))
+        )
+    }
 }
