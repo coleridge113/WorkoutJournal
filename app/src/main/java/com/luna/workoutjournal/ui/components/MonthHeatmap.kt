@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
@@ -72,7 +72,6 @@ fun MonthHeatmap(
     outlined: LocalDate,
     modifier: Modifier = Modifier,
     warmUp: WarmUp? = null,
-    squareHeight: Dp = 40.dp,
     selected: LocalDate? = null,
     onSelect: ((LocalDate) -> Unit)? = null,
     label: @Composable (DaySquare) -> String? = { it.description() }
@@ -91,9 +90,10 @@ fun MonthHeatmap(
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 repeat(7) { place ->
                     val day = week.getOrNull(place)
+                    // As high as it is wide, on a screen of any width.
                     val cell = Modifier
                         .weight(1f)
-                        .height(squareHeight + reach * 2)
+                        .aspectRatio(1f)
                     if (day == null) {
                         Spacer(cell)
                     } else {
