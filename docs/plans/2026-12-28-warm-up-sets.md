@@ -1,9 +1,10 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/warm-up-sets`, from `main`. Local, not pushed. Built in the main session, not subagent-driven.
-State: tasks 1 to 3 done, checks green. Tasks 1 and 2 passed review. R6 tried on Firebase's local emulator, all cases pass.
+State: tasks 1 to 4 done, checks green. Tasks 1 to 3 passed review. R6 tried on Firebase's local emulator, all cases pass.
 Change from the plan: P72's `booleanOr` moved to task 2, where something reads it.
 After a break that changes an entity, the build can rewrite an old schema file from stale output: `./gradlew clean`, then build with `--no-build-cache`.
-NEXT: review of task 3, then task 4.
+For task 6: `WorkoutViewModel.end` still leaves the screen and stops the rest on `FinishResult.OnlyWarmUps`.
+NEXT: review of task 4, then task 5.
 
 # Warm-up sets plan
 Spec: [warm-up sets design](../specs/2026-12-28-warm-up-sets-design.md). Execution: subagent-driven, 8 tasks in order; the session commits. Read the spec first: decisions, copy and risks (R1 to R14) are there and not repeated here.

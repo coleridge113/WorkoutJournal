@@ -39,6 +39,7 @@
     <string name="unfinished_title">%1$s isn\'t finished</string>
     <string name="resume_named">Resume %1$s</string>
     <string name="finish_and_start">Finish it and start %1$s</string>
+    <string name="discard_and_start">Discard it and start %1$s</string>
 
     <string name="first_playlist_create">Create your first playlist</string>
     <string name="first_playlist_starters">Use Push, Pull, Legs</string>

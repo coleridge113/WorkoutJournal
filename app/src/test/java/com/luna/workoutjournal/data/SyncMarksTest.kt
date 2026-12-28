@@ -285,6 +285,10 @@ private fun workoutWrites(): List<Write> {
         Write("$w.finishAndStart", "an empty one", none, { open(logged = false) }) {
             workouts.finishAndStart("open", "push")
         },
+        Write("$w.discardAndStart", "warm-ups only", none, { open(logged = false) }) {
+            workouts.logSet("open", "bench", 1, 20_000, 8, warmUp = true)
+            workouts.discardAndStart("open", "push")
+        },
         Write("$w.setBodyWeight", "another", setOf(SETTINGS), { open() }) {
             workouts.setBodyWeight(80_000)
         },

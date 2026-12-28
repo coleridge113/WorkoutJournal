@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data
 
 import androidx.sqlite.SQLiteException
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
+import com.luna.workoutjournal.ui.workout.replacement
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -186,5 +187,41 @@ class TodaysListTest : WorkoutRepositoryFixture() {
         assertRefused { repository.removeExercise(workout, "curl") }
 
         assertEquals(listOf("bench", "pullup", "curl"), list(workout))
+    }
+
+    /** Every set's exercise, which must each be in today's list to be seen. */
+    private suspend fun everySetIsListed(workout: String) =
+        assertTrue(list(workout).containsAll(workouts.sets(workout).map { it.exerciseId }))
+
+    @Test
+    fun `swapping after warm-ups keeps the old one with no sets planned`() = test {
+        val workout = three()
+        assertTrue(repository.logSet(workout, "pullup", 1, 0, 5, warmUp = true))
+        val before = detail(workout)!!
+
+        assertTrue(repository.swapExercise(workout, "pullup", "dip", emptyMap()))
+
+        assertEquals(listOf("bench", "pullup", "dip", "curl"), list(workout))
+        assertEquals(listOf(3, 0, 3, 3), workouts.exercises(workout).map { it.plannedSets })
+        everySetIsListed(workout)
+        // The screen moves on to the new one.
+        assertEquals("dip", before.replacement("pullup", detail(workout)!!))
+
+        repository.undoLastSet(workout)
+        assertTrue(repository.removeExercise(workout, "pullup"))
+        assertEquals(listOf("bench", "dip", "curl"), list(workout))
+    }
+
+    @Test
+    fun `a swap counts the working sets, and warm-ups stay with the old one`() = test {
+        val workout = three()
+        assertTrue(repository.logSet(workout, "pullup", 1, 0, 5, warmUp = true))
+        log(workout, "pullup", 0, 8)
+
+        assertTrue(repository.swapExercise(workout, "pullup", "dip", emptyMap()))
+
+        assertEquals(listOf(3, 1, 2, 3), workouts.exercises(workout).map { it.plannedSets })
+        assertFalse(repository.removeExercise(workout, "pullup"))
+        everySetIsListed(workout)
     }
 }

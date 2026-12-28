@@ -45,6 +45,11 @@ class FakeWorkoutRepository : WorkoutRepository {
         return startResult
     }
 
+    override suspend fun discardAndStart(openWorkoutId: String, playlistId: String): StartResult {
+        write("discardAndStart $openWorkoutId $playlistId")
+        return startResult
+    }
+
     override fun workout(id: String) = detail
 
     override fun exerciseIds(workoutId: String) =
@@ -55,8 +60,12 @@ class FakeWorkoutRepository : WorkoutRepository {
         exerciseId: String,
         setNumber: Int,
         weightGrams: Long,
-        reps: Int
-    ) = answer("logSet $workoutId $exerciseId $setNumber $weightGrams $reps")
+        reps: Int,
+        warmUp: Boolean
+    ) = answer(
+        "logSet $workoutId $exerciseId $setNumber $weightGrams $reps" +
+            if (warmUp) " warm-up" else ""
+    )
 
     override suspend fun correctSet(setId: String, weightGrams: Long, reps: Int) =
         write("correctSet $setId $weightGrams $reps")

@@ -21,7 +21,9 @@ data class OtherWorkout(
     val workoutId: String,
     val workoutName: String,
     val playlistId: String,
-    val playlistName: String
+    val playlistName: String,
+    /** Not with only warm-ups logged: it can then only be discarded. */
+    val canFinish: Boolean = true
 )
 
 data class StartState(
@@ -58,10 +60,14 @@ class StartWorkout(
         current.value = StartState(openWorkout = question.workoutId)
     }
 
-    fun finishAndStart() {
+    fun finishAndStart() = endAndStart(workouts::finishAndStart)
+
+    fun discardAndStart() = endAndStart(workouts::discardAndStart)
+
+    private fun endAndStart(write: suspend (String, String) -> StartResult) {
         val question = current.value.question ?: return
         ask(question.playlistId, question.playlistName) {
-            workouts.finishAndStart(question.workoutId, question.playlistId)
+            write(question.workoutId, question.playlistId)
                 // Anything but a start leaves the old workout, and its rest, as it was.
                 .also { if (it is StartResult.Started) rest.stop() }
         }
@@ -96,7 +102,8 @@ class StartWorkout(
                     result.workoutId,
                     result.playlistName,
                     playlistId,
-                    playlistName
+                    playlistName,
+                    result.canFinish
                 )
             )
 
@@ -115,7 +122,13 @@ fun StartWorkoutHost(state: StartState, starter: StartWorkout, onOpenWorkout: (S
         }
     }
     state.question?.let {
-        OtherWorkoutQuestion(it, starter::resume, starter::finishAndStart, starter::cancel)
+        OtherWorkoutQuestion(
+            it,
+            onResume = starter::resume,
+            onFinishAndStart = starter::finishAndStart,
+            onDiscardAndStart = starter::discardAndStart,
+            onCancel = starter::cancel
+        )
     }
 }
 
@@ -124,6 +137,7 @@ private fun OtherWorkoutQuestion(
     question: OtherWorkout,
     onResume: () -> Unit,
     onFinishAndStart: () -> Unit,
+    onDiscardAndStart: () -> Unit,
     onCancel: () -> Unit
 ) {
     Question(
@@ -131,10 +145,17 @@ private fun OtherWorkoutQuestion(
         onDismiss = onCancel
     ) {
         MainChoice(stringResource(R.string.resume_named, question.workoutName), onResume)
-        OtherChoice(
-            stringResource(R.string.finish_and_start, question.playlistName),
-            onFinishAndStart
-        )
+        if (question.canFinish) {
+            OtherChoice(
+                stringResource(R.string.finish_and_start, question.playlistName),
+                onFinishAndStart
+            )
+        } else {
+            OtherChoice(
+                stringResource(R.string.discard_and_start, question.playlistName),
+                onDiscardAndStart
+            )
+        }
         PlainChoice(stringResource(R.string.cancel), onCancel)
     }
 }

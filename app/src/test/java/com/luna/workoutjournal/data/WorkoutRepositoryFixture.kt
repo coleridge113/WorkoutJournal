@@ -68,7 +68,8 @@ abstract class WorkoutRepositoryFixture {
 
     /** Logs the exercise's next set. */
     protected suspend fun log(workout: String, exercise: String, weightGrams: Long, reps: Int) {
-        val last = workouts.sets(workout).filter { it.exerciseId == exercise }
+        val last =
+            workouts.sets(workout).filter { it.exerciseId == exercise && !it.isWarmUp }
         val number = (last.maxOfOrNull { it.setNumber } ?: 0) + 1
         assertTrue(repository.logSet(workout, exercise, number, weightGrams, reps))
     }

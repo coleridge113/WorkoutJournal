@@ -6,6 +6,7 @@ import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.OpenWorkout
@@ -758,5 +759,156 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
         assertEquals(3, detail.loggedCount)
         assertEquals(400_000L, detail.volumeGrams)
         assertEquals(now.toEpochMilli(), detail.lastActivity)
+    }
+
+    private suspend fun warmUp(workout: String, number: Int, weightGrams: Long = 20_000) =
+        repository.logSet(workout, "bench", number, weightGrams, 10, warmUp = true)
+
+    /** An unfinished pull day with a warm-up and nothing else. */
+    private suspend fun warmedUp(): String {
+        val id = started()
+        assertTrue(warmUp(id, 1))
+        return id
+    }
+
+    private suspend fun logged(workout: String) =
+        workouts.sets(workout).map { it.isWarmUp to it.setNumber }
+
+    @Test
+    fun `each kind is numbered apart, in one order of logging`() = test {
+        val id = warmedUp()
+
+        assertTrue(repository.logSet(id, "bench", 1, 40_000, 8))
+        assertTrue(warmUp(id, 2))
+        assertTrue(repository.logSet(id, "bench", 2, 40_000, 8))
+
+        assertEquals(listOf(true to 1, false to 1, true to 2, false to 2), logged(id))
+        assertEquals(listOf(1, 2, 3, 4), workouts.sets(id).map { it.sequence })
+    }
+
+    @Test
+    fun `the same number of either kind twice saves one`() = test {
+        val id = warmedUp()
+
+        assertFalse(warmUp(id, 1))
+        assertFalse(warmUp(id, 3))
+        assertTrue(repository.logSet(id, "bench", 1, 40_000, 8))
+        assertFalse(repository.logSet(id, "bench", 1, 40_000, 8))
+
+        assertEquals(listOf(true to 1, false to 1), logged(id))
+    }
+
+    @Test
+    fun `undo takes the last logged, of either kind`() = test {
+        val id = warmedUp()
+        log(id, "bench", 40_000, 8)
+        assertTrue(warmUp(id, 2))
+
+        repository.undoLastSet(id)
+        assertEquals(listOf(true to 1, false to 1), logged(id))
+        repository.undoLastSet(id)
+        assertEquals(listOf(true to 1), logged(id))
+    }
+
+    @Test
+    fun `a warm-up logged last is when the workout ends if left for hours`() = test {
+        val id = started()
+        log(id, "bench", 40_000, 8)
+        later(HOUR)
+        assertTrue(warmUp(id, 1))
+        val last = now.toEpochMilli()
+        later()
+
+        repository.finish(id)
+
+        assertEquals(last, workouts.get(id)!!.finishedAt)
+    }
+
+    @Test
+    fun `finishing with only warm-ups changes nothing`() = test {
+        val id = warmedUp()
+        val before = database.rows()
+
+        assertEquals(FinishResult.OnlyWarmUps, repository.finish(id))
+
+        assertEquals(before, database.rows())
+    }
+
+    @Test
+    fun `finish and start with only warm-ups open changes nothing and says so`() = test {
+        val id = warmedUp()
+        val before = database.rows()
+
+        assertEquals(
+            StartResult.OtherOpen(id, "Pull day", canFinish = false),
+            repository.finishAndStart(id, "push")
+        )
+
+        assertEquals(before, database.rows())
+    }
+
+    @Test
+    fun `only warm-ups count as a workout when starting or leaving`() = test {
+        val id = warmedUp()
+        later()
+        val before = database.rows()
+
+        assertEquals(StartResult.Started(id), repository.start("pull"))
+        assertEquals(
+            StartResult.OtherOpen(id, "Pull day", canFinish = false),
+            repository.start("push")
+        )
+        repository.discardIfEmpty(id)
+
+        assertEquals(before, database.rows())
+    }
+
+    @Test
+    fun `discard and start drops the warm-ups and starts the other`() = test {
+        val id = warmedUp()
+
+        val result = repository.discardAndStart(id, "push") as StartResult.Started
+
+        assertNull(workouts.get(id))
+        assertEquals("push", workouts.get(result.workoutId)!!.playlistId)
+        assertEquals(0, count("logged_set"))
+        assertEquals("first", next())
+    }
+
+    @Test
+    fun `discard and start deletes nothing if the playlist can't start`() = test {
+        val id = warmedUp()
+        database.playlistDao().hide("push", 1)
+        val before = database.rows()
+
+        assertEquals(StartResult.CannotStart, repository.discardAndStart(id, "push"))
+
+        assertEquals(before, database.rows())
+    }
+
+    @Test
+    fun `discard and start keeps a workout that has a working set by now`() = test {
+        val id = warmedUp()
+        log(id, "bench", 40_000, 8)
+        val before = database.rows()
+
+        assertEquals(
+            StartResult.OtherOpen(id, "Pull day"),
+            repository.discardAndStart(id, "push")
+        )
+
+        assertEquals(before, database.rows())
+    }
+
+    @Test
+    fun `discard and start that fails partway keeps the warm-ups`() = test {
+        val id = warmedUp()
+        val before = database.rows()
+        fail("INSERT ON workout")
+
+        val failure = runCatching { repository.discardAndStart(id, "push") }.exceptionOrNull()
+
+        assertEquals(SQLiteException::class.java, failure?.javaClass)
+        assertEquals(before, database.rows())
     }
 }
