@@ -9,6 +9,9 @@ import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.data.cloud.FakeCloudStore
+import com.luna.workoutjournal.data.cloud.FakeSyncMemory
+import com.luna.workoutjournal.data.cloud.Uploader
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.ui.LaunchViewModel
 import com.luna.workoutjournal.ui.finish.FinishViewModel
@@ -49,7 +52,14 @@ class AppModuleTest {
         val app =
             koinApplication {
                 modules(
-                    appModule({ database }, { "[]" }, { NoRestAlarm }, { FakeRestMemory() })
+                    appModule(
+                        { database },
+                        { "[]" },
+                        { NoRestAlarm },
+                        { FakeRestMemory() },
+                        { FakeCloudStore() },
+                        { FakeSyncMemory() }
+                    )
                 )
             }
         val koin = app.koin
@@ -62,6 +72,7 @@ class AppModuleTest {
         assertNotNull(koin.get<PastWorkoutRepository>())
         assertNotNull(koin.get<SettingsRepository>())
         assertNotNull(koin.get<RestTimer>())
+        assertNotNull(koin.get<Uploader>())
         val viewModels =
             listOf<ViewModel>(
                 koin.get<LaunchViewModel>(),

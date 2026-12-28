@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.luna.workoutjournal.data.cloud.Uploader
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.AppShell
@@ -33,9 +34,12 @@ import org.koin.compose.viewmodel.koinViewModel
 class MainActivity : ComponentActivity() {
     private val today: Today by inject()
 
+    private val uploader: Uploader by inject()
+
     override fun onStart() {
         super.onStart()
         today.refresh()
+        uploader.uploadPending()
     }
 
     // The app is laid out for one text size. Set here, so dialogs and sheets get it too.

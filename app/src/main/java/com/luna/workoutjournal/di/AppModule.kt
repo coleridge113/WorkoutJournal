@@ -14,6 +14,11 @@ import com.luna.workoutjournal.data.RoomSettingsRepository
 import com.luna.workoutjournal.data.RoomWorkoutRepository
 import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.data.cloud.CloudStore
+import com.luna.workoutjournal.data.cloud.DocumentReader
+import com.luna.workoutjournal.data.cloud.SignedInAccount
+import com.luna.workoutjournal.data.cloud.SyncMemory
+import com.luna.workoutjournal.data.cloud.Uploader
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.ui.LaunchViewModel
@@ -51,8 +56,16 @@ fun appModule(
     openDatabase: () -> AppDatabase,
     readExerciseList: () -> String,
     createRestAlarm: () -> RestAlarm,
-    createRestMemory: () -> RestMemory
+    createRestMemory: () -> RestMemory,
+    createCloudStore: () -> CloudStore,
+    createSyncMemory: () -> SyncMemory
 ) = module {
+    single<CloudStore> { createCloudStore() }
+    single<SyncMemory> { createSyncMemory() }
+    // There are no accounts yet: everyone is a guest, so nothing is uploaded.
+    single<SignedInAccount> { SignedInAccount { null } }
+    single { DocumentReader(get(), get()) }
+    single { Uploader(get<AppDatabase>().syncDao(), get(), get(), get(), get(), get()) }
     // Lives as long as the app: for work that must finish after its screen is gone.
     single { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     single { openDatabase() }

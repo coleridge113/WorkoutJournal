@@ -1,10 +1,11 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/cloud-sync`. Not pushed.
-State: tasks 1 to 4 done, checks green (787 tests). Release APK +1.0 MB (task 1).
+State: tasks 1 to 5 done, checks green (802 tests). Tasks 2 and 4 reviewed: no blockers. Release APK +1.0 MB (task 1).
 Notes: `ui/account/GoogleSignIn.kt` already holds `googleWebClientId` (task 8 extends it). `kotlinx-coroutines-play-services` is not approved: tasks 5 and 7 use `suspendCancellableCoroutine`.
 Notes: a built-in exercise also has a document once it has a mark (a share put back must reach the cloud). An item never marked reads `changedAt` 0, so task 6 marks phone-only items before they upload. `DocumentReader(database, seeder)` is not in Koin yet. `tracker/HANDOVER.md` and `tracker/Ideas.md` edits are the user's: leave them unstaged.
 For review-ship: a later bundled list that corrects the share of an already marked built-in exercise would change its document without a mark (can't happen with list version 1).
-NEXT: task 5, the uploader (reviewed).
+Task 7 plugs in: `AccountService` replaces the `SignedInAccount { null }` binding in `AppModule`, calls `uploader.uploadPending()` after a merge, and shows `uploader.refused`. `CloudUnreachableException` is `Offline` (task 6) or "Can't connect". `FirestoreCloudStore` has no tests and hasn't run: the trial covers it.
+NEXT: task 6, download and merge (reviewed).
 
 # Cloud sync plan
 Spec: [cloud sync design](../specs/2026-12-28-cloud-sync-design.md). Execution: subagent-driven, 9 tasks in order; the session commits. Read the spec first: rules, copy and risk numbers (R1 to R10) are there and not repeated here.
