@@ -95,6 +95,14 @@ class LiftChartTest {
     }
 
     @Test
+    fun `a lowest value saved a hair over a round one keeps its guide`() {
+        // 140 lb is saved as 63,503 g, which reads back as 140.0001.
+        val scale = scale(63_503 / 453.59237, 190.0)
+
+        assertEquals(listOf(140.0, 160.0, 180.0), scale.guides)
+    }
+
+    @Test
     fun `equal values have no guides, and sit on the best line`() {
         val scale = scale(50.0, 50.0)
 

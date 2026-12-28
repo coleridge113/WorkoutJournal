@@ -17,6 +17,9 @@ private const val MOST_GUIDES = 3
 private const val MOST_MONTH_LABELS = 4
 private val guideSteps = listOf(1, 2, 5, 10, 20, 50, 100, 200, 500)
 
+/** More than saving in whole grams can move a shown value. */
+private const val SAVED_ERROR = 0.01
+
 /** What one point of the chart stands for. */
 enum class Grouping {
     EACH,
@@ -93,7 +96,7 @@ fun chartScale(values: List<Double>, plotHeight: Float, clear: Float): ChartScal
     val highest = top - (top - lowest) * clear / plotHeight
     var guides = emptyList<Double>()
     for (step in guideSteps) {
-        val first = ceil(lowest / step).toLong()
+        val first = ceil((lowest - SAVED_ERROR) / step).toLong()
         val last = floor(highest / step).toLong()
         guides = (first..last).map { it.toDouble() * step }
         if (guides.size <= MOST_GUIDES) break
