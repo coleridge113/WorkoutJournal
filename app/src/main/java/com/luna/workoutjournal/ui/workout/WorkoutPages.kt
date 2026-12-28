@@ -8,6 +8,7 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.domain.heavierFrom
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.nextUnfinished
 import com.luna.workoutjournal.domain.preFill
@@ -145,6 +146,16 @@ internal fun WorkoutExercise.numbers(screen: Screen): PreFill {
     return typing?.text?.let { numbers.typed(typing.field, it, typing.unit) } ?: numbers
 }
 
+/**
+ * The weight the "go heavier" hint steps up from: before the first set only, and
+ * while the box holds it.
+ */
+internal fun WorkoutExercise.heavierFrom(screen: Screen): Long? {
+    if (nextNumber() != 1 || plannedDone() || warmUpOn(screen)) return null
+    return heavierFrom(lastTimeSets, lastTimePlan, plan)
+        ?.takeIf { it == numbers(screen).weightGrams }
+}
+
 /** What [text], typed into [field] in [unit], makes of these numbers. */
 internal fun PreFill.typed(
     field: PlanField,
@@ -215,7 +226,8 @@ internal fun shown(
         canRemove = exercise.logged().isEmpty() && detail.exercises.size > 1,
         warmUps = exercise.warmUps,
         warmUp = warmUp,
-        note = exercise.note
+        note = exercise.note,
+        heavierFrom = exercise.heavierFrom(screen)
     )
 }
 

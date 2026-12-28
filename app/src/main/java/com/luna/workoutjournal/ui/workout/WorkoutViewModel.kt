@@ -235,6 +235,16 @@ class WorkoutViewModel(
 
     fun heavier(unit: WeightUnit) = step(PlanField.Weight) { it.heavier(unit) }
 
+    /** The hint's tap. It hides the hint, so a second one changes nothing. */
+    fun goHeavier(unit: WeightUnit) {
+        commitTyped()
+        val exercise = selectedExercise() ?: return
+        val from = exercise.heavierFrom(screen.value) ?: return
+        change(exercise, PlanField.Weight) {
+            it.copy(weightGrams = PreFill(from).heavier(unit).weightGrams)
+        }
+    }
+
     fun fewerReps() = stepReps(-1)
 
     fun moreReps() = stepReps(1)

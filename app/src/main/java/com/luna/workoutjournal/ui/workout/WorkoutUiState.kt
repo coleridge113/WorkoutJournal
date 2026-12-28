@@ -151,7 +151,9 @@ data class ShownExercise(
     val warmUps: List<WorkoutSet> = emptyList(),
     /** The switch: the set logged next is a warm-up. */
     val warmUp: Boolean = false,
-    val note: String? = null
+    val note: String? = null,
+    /** The weight the "go heavier" hint steps up from; null hides the line. */
+    val heavierFrom: Long? = null
 )
 
 data class SetRow(

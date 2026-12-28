@@ -1796,4 +1796,143 @@ class WorkoutViewModelTest {
 
         assertNull(viewModel.state.note)
     }
+
+    /** Last time every one of 3 × 5 was done at [grams]. */
+    private fun earned(id: String, grams: Long = 60_000, share: Int = 0) = exercise(
+        id,
+        share = share,
+        plan = Plan(sets = 3, reps = 5),
+        lastTime = (1..3).map { SetValues(it, grams, 5) }
+    ).copy(lastTimePlan = Plan(sets = 3, reps = 5))
+
+    @Test
+    fun `the hint shows with last time's weight in the box and writes nothing`() = test {
+        show(earned("bench"))
+        val viewModel = opened()
+
+        assertEquals(60_000L, viewModel.shown.heavierFrom)
+        assertEquals(60_000L to 5, viewModel.numbers)
+        assertTrue(workouts.writes.isEmpty())
+    }
+
+    @Test
+    fun `tapping the hint fills in the next weight, which the log saves`() = test {
+        show(earned("bench"))
+        val viewModel = opened()
+
+        viewModel.goHeavier(KG)
+
+        assertEquals(62_500L to 5, viewModel.numbers)
+        assertNull(viewModel.shown.heavierFrom)
+        assertTrue(workouts.writes.isEmpty())
+        viewModel.goHeavier(KG)
+        assertEquals(62_500L to 5, viewModel.numbers)
+        viewModel.log()
+        assertEquals(listOf("logSet workout bench 1 62500 5"), workouts.writes)
+    }
+
+    @Test
+    fun `the step buttons hide the hint and bring it back`() = test {
+        show(earned("bench"))
+        val viewModel = opened()
+
+        viewModel.heavier(KG)
+        assertNull(viewModel.shown.heavierFrom)
+        viewModel.lighter(KG)
+        assertEquals(60_000L, viewModel.shown.heavierFrom)
+    }
+
+    @Test
+    fun `typing another weight hides the hint and typing the same one doesn't`() = test {
+        show(earned("bench"))
+        val viewModel = opened()
+
+        viewModel.type(PlanField.Weight, "60")
+        assertEquals(60_000L, viewModel.shown.heavierFrom)
+        viewModel.type(PlanField.Weight, "70")
+        assertNull(viewModel.shown.heavierFrom)
+    }
+
+    @Test
+    fun `a warm-up doesn't get the hint or the heavier weight`() = test {
+        val bench = earned("bench")
+        show(bench)
+        val viewModel = opened()
+
+        viewModel.setWarmUp(true)
+        assertNull(viewModel.shown.heavierFrom)
+        viewModel.goHeavier(KG)
+        assertEquals(60_000L to 5, viewModel.numbers)
+        viewModel.setWarmUp(false)
+        assertEquals(60_000L, viewModel.shown.heavierFrom)
+
+        viewModel.goHeavier(KG)
+        viewModel.setWarmUp(true)
+        viewModel.log()
+        show(bench.copy(warmUps = listOf(set(1, 62_500, 5))))
+
+        assertEquals(60_000L to 5, viewModel.numbers)
+        assertEquals(60_000L, viewModel.shown.heavierFrom)
+    }
+
+    @Test
+    fun `the hint goes after set one and is back after its undo`() = test {
+        val bench = earned("bench")
+        show(bench)
+        val viewModel = opened()
+
+        show(bench.logged(set(1, 60_000, 5)))
+        assertNull(viewModel.shown.heavierFrom)
+        viewModel.goHeavier(KG)
+        assertEquals(60_000L, viewModel.numbers.first)
+
+        show(bench)
+        assertEquals(60_000L, viewModel.shown.heavierFrom)
+    }
+
+    @Test
+    fun `each exercise has its own hint`() = test {
+        show(earned("bench"), earned("row", grams = 40_000))
+        val viewModel = opened()
+
+        viewModel.goHeavier(KG)
+        viewModel.select("row")
+
+        assertEquals(40_000L, viewModel.shown.heavierFrom)
+        assertEquals(40_000L to 5, viewModel.numbers)
+        viewModel.select("bench")
+        assertNull(viewModel.shown.heavierFrom)
+    }
+
+    @Test
+    fun `in pounds the hint goes to the next multiple of five`() = test {
+        show(earned("bench"))
+        val viewModel = opened()
+
+        viewModel.goHeavier(LBS)
+
+        assertEquals("135", formatWeight(viewModel.numbers.first!!, LBS))
+    }
+
+    @Test
+    fun `a body-weight exercise has the hint only with added weight`() = test {
+        show(
+            earned("dip", grams = 10_000, share = 100),
+            earned("pullup", grams = 0, share = 100),
+            bodyWeight = 70_000
+        )
+        val viewModel = opened()
+
+        assertEquals(10_000L, viewModel.shown.heavierFrom)
+        viewModel.select("pullup")
+        assertNull(viewModel.shown.heavierFrom)
+    }
+
+    @Test
+    fun `without last time's plan there is no hint`() = test {
+        show(earned("bench").copy(lastTimePlan = null))
+        val viewModel = opened()
+
+        assertNull(viewModel.shown.heavierFrom)
+    }
 }
