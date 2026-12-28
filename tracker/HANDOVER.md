@@ -8,7 +8,7 @@ F16, F18 and F17 are closed in the tracker. The user merges the PRs in order:
 - F18: [#22](https://github.com/coleridge113/WorkoutJournal/pull/22), `feat/weekly-sets`, stacked on #21.
 - F17: [#23](https://github.com/coleridge113/WorkoutJournal/pull/23), `feat/heavier-hint`, stacked on #22.
 
-Before merging, each branch must be pushed (`git status -sb` shows if not) and its PR body updated and marked ready.
+All three are pushed, updated and marked ready.
 
 **Before merging a stacked PR, change its base to `main`.** Last time #18 and #19 merged into the lower branches instead.
 
