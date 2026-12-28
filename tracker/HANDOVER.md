@@ -3,7 +3,7 @@
 Start with: `/freya:plan-feature F15` (Opus), after the F10 PR is merged
 
 ## Next step
-Merge the F10 PR (PR_LINK), then plan F15. A `/simplify` pass is due, in its own session after the merge; it could cover P49 to P51 and F10.
+Merge the F10 PR ([PR #15](https://github.com/coleridge113/WorkoutJournal/pull/15)), then plan F15. A `/simplify` pass is due, in its own session after the merge; it could cover P49 to P51 and F10.
 
 ## Waiting on the user
 - Merge the F10 PR before giving anyone a build: the privacy policy link is "not found" until then.

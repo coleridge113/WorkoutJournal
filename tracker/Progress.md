@@ -4,7 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
-| 2026-12-28 | F10 review & ship | PR_LINK, 956 tests. User tried a release build on their phone: signed in, all working. No blockers; fixed that sync failures left no log, and a comment that overstated the format check. The debug Firebase project holds no data (user). Not tried: merge time with many workouts, two phones, the new log lines on a device. P71 to P75 filed. |
+| 2026-12-28 | F10 review & ship | [PR #15](https://github.com/coleridge113/WorkoutJournal/pull/15), 956 tests. User tried a release build on their phone: signed in, all working. No blockers; fixed that sync failures left no log, and a comment that overstated the format check. The debug Firebase project holds no data (user). Not tried: merge time with many workouts, two phones, the new log lines on a device. P71 to P75 filed. |
 | 2026-12-28 | F10 build | All 9 tasks done; all four checks and `assembleRelease` pass, 956 tests. Database now version 3. Release APK +1.6 MB. Two merge rules added on the user's OK: a workout the cloud holds as ended replaces a stale open or re-finished copy. Walked on `Workout_Test` (trial 1 to 6, offline cases). Local only, not pushed. Not tried: a release build (R7), a real phone, the Firebase console check. |
 | 2026-12-28 | F10 plan | Spec and plan approved, for one phone at a time. The user took every recommendation, including that signing out keeps the phone's data. Live sync between phones was left out. Nothing built. |
 | 2026-12-27 | F11 review & ship | PR #14, 747 tests. User tried it: all good. Retargeted to `main` after #13 merged. Not checked: a failed save or load on screen, TalkBack, a release build. |
