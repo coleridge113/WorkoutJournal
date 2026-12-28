@@ -630,7 +630,7 @@ class PastWorkoutViewModelTest {
         viewModel.openSet("s1")
 
         viewModel.askRemove()
-        assertEquals(PastQuestion.OnlySet, viewModel.state.question)
+        assertEquals(PastQuestion.OnlySet(), viewModel.state.question)
 
         viewModel.delete()
 
@@ -647,7 +647,7 @@ class PastWorkoutViewModelTest {
 
         viewModel.remove()
 
-        assertEquals(PastQuestion.OnlySet, viewModel.state.question)
+        assertEquals(PastQuestion.OnlySet(), viewModel.state.question)
         assertFalse(viewModel.state.saveFailed)
     }
 
@@ -775,5 +775,165 @@ class PastWorkoutViewModelTest {
         viewModel.delete()
         assertEquals(listOf("delete w"), past.changes)
         assertFalse(viewModel.state.saveFailed)
+    }
+
+    private val warm = set("w1", 1, 20_000, 10)
+
+    /** A bench press with a warm-up and two sets, or one working set with [single]. */
+    private fun warmedUp(single: Boolean = false) =
+        workout(bench.copy(sets = bench.sets.take(if (single) 1 else 2), warmUps = listOf(warm)))
+
+    @Test
+    fun `a set is marked as a warm-up, keeping its title until saved`() = test {
+        val viewModel = opened(warmedUp())
+        viewModel.openSet("b1")
+        assertFalse(viewModel.panel.warmUp)
+
+        viewModel.setWarmUp(true)
+
+        assertTrue(viewModel.panel.warmUp)
+        assertFalse(viewModel.panel.savedAsWarmUp)
+        viewModel.save()
+        assertEquals(listOf("correct b1 62500 8 warm-up"), past.changes)
+        assertNull(viewModel.state.panel)
+    }
+
+    @Test
+    fun `a warm-up opens as one and can be unmarked`() = test {
+        val viewModel = opened(warmedUp())
+
+        viewModel.openSet("w1")
+
+        assertTrue(viewModel.panel.warmUp)
+        assertTrue(viewModel.panel.savedAsWarmUp)
+        viewModel.setWarmUp(false)
+        viewModel.save()
+        assertEquals(listOf("correct w1 20000 10"), past.changes)
+    }
+
+    @Test
+    fun `a set is marked and given new numbers at once`() = test {
+        val viewModel = opened(warmedUp())
+        viewModel.openSet("b2")
+
+        viewModel.typed(Weight, "30", KG)
+        viewModel.setWarmUp(true)
+        viewModel.save()
+
+        assertEquals(listOf("correct b2 30000 6 warm-up"), past.changes)
+    }
+
+    @Test
+    fun `saving a set unchanged asks for it as it is`() = test {
+        val viewModel = opened(warmedUp())
+        viewModel.openSet("w1")
+
+        viewModel.save()
+
+        assertEquals(listOf("correct w1 20000 10 warm-up"), past.changes)
+    }
+
+    @Test
+    fun `the only working set can't be marked, and a warm-up beside it can change`() = test {
+        val viewModel = opened(warmedUp(single = true))
+        viewModel.openSet("b1")
+        assertTrue(viewModel.state.onlyWorkingSet)
+
+        viewModel.openSet("w1")
+
+        assertFalse(viewModel.state.onlyWorkingSet)
+    }
+
+    @Test
+    fun `a set that became the only one meanwhile is refused and keeps its number`() = test {
+        val viewModel = opened(warmedUp())
+        viewModel.openSet("b2")
+        viewModel.setWarmUp(true)
+        past.accepted = false
+
+        viewModel.save()
+
+        assertTrue(viewModel.panel.failed)
+        assertTrue(viewModel.panel.warmUp)
+        assertEquals(2, viewModel.panel.setNumber)
+    }
+
+    @Test
+    fun `a failed save keeps the switch as set`() = test {
+        val viewModel = opened(warmedUp())
+        viewModel.openSet("b1")
+        viewModel.setWarmUp(true)
+        past.failing = true
+
+        viewModel.save()
+
+        assertTrue(viewModel.panel.failed)
+        assertTrue(viewModel.panel.warmUp)
+    }
+
+    @Test
+    fun `a double save writes once, and the switch waits for it`() = test {
+        val viewModel = opened(warmedUp())
+        viewModel.openSet("b1")
+        viewModel.setWarmUp(true)
+        past.gate = CompletableDeferred()
+
+        viewModel.save()
+        viewModel.save()
+        viewModel.setWarmUp(false)
+        assertTrue(viewModel.panel.warmUp)
+        past.gate?.complete(Unit)
+
+        assertEquals(listOf("correct b1 62500 8 warm-up"), past.changes)
+    }
+
+    @Test
+    fun `removing a warm-up asks about that warm-up`() = test {
+        val viewModel = opened(warmedUp(single = true))
+        viewModel.openSet("w1")
+
+        viewModel.askRemove()
+
+        assertEquals(
+            PastQuestion.RemoveSet("w1", 1, warmUp = true),
+            viewModel.state.question
+        )
+        viewModel.remove()
+        assertEquals(listOf("remove w1"), past.changes)
+    }
+
+    @Test
+    fun `removing the only working set asks about the workout and its warm-ups`() = test {
+        val viewModel = opened(warmedUp(single = true))
+        viewModel.openSet("b1")
+
+        viewModel.askRemove()
+
+        assertEquals(PastQuestion.OnlySet(warmUpsLeft = true), viewModel.state.question)
+        assertTrue(past.changes.isEmpty())
+    }
+
+    @Test
+    fun `deleting counts the warm-ups too`() = test {
+        val viewModel = opened(warmedUp())
+
+        viewModel.askDelete()
+
+        assertEquals(PastQuestion.DeleteWorkout(3), viewModel.state.question)
+    }
+
+    @Test
+    fun `an added set is never a warm-up`() = test {
+        val viewModel = opened(workout(bench.copy(sets = emptyList(), warmUps = listOf(warm))))
+
+        viewModel.addSet("bench")
+        viewModel.setWarmUp(true)
+
+        assertFalse(viewModel.panel.warmUp)
+        assertEquals(1, viewModel.panel.setNumber)
+        viewModel.typed(Weight, "40", KG)
+        viewModel.typed(Reps, "5", KG)
+        viewModel.save()
+        assertEquals(listOf("add w bench 1 40000 5"), past.changes)
     }
 }

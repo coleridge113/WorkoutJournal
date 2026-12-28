@@ -63,7 +63,9 @@ data class Correction(
     val saving: Boolean = false,
     val failed: Boolean = false,
     /** What it is saved as, which its title goes by. */
-    val savedAsWarmUp: Boolean = false
+    val savedAsWarmUp: Boolean = false,
+    /** The switch: what it is to be saved as. */
+    val warmUp: Boolean = false
 ) {
     /** The weight to save: a blank one is nothing added to the body's. */
     val savedWeightGrams: Long? get() = weightGrams ?: 0L.takeIf { sharePercent > 0 }
@@ -94,7 +96,8 @@ internal fun WorkoutSet.toCorrection(warmUp: Boolean = false) = Correction(
     weightGrams = weightGrams,
     reps = reps,
     loggedWeightGrams = weightGrams,
-    savedAsWarmUp = warmUp
+    savedAsWarmUp = warmUp,
+    warmUp = warmUp
 )
 
 data class WorkoutPage(

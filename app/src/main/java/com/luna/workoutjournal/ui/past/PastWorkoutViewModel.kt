@@ -39,6 +39,8 @@ data class PastWorkoutUiState(
     val goBack: Boolean = false,
     /** Set while a set is being corrected or added. */
     val panel: Correction? = null,
+    /** The panel's set is the workout's only working one. */
+    val onlyWorkingSet: Boolean = false,
     /** What has to be answered before going on. */
     val question: PastQuestion? = null,
     /** A change didn't save, with no panel open to say so. */
@@ -48,10 +50,14 @@ data class PastWorkoutUiState(
 )
 
 sealed interface PastQuestion {
-    data class RemoveSet(val setId: String, val setNumber: Int) : PastQuestion
+    data class RemoveSet(val setId: String, val setNumber: Int, val warmUp: Boolean = false) :
+        PastQuestion
 
-    /** The set to remove is the workout's only one, so the workout would go. */
-    data object OnlySet : PastQuestion
+    /**
+     * The set to remove is the workout's only working one, so the workout would
+     * go, and any [warmUpsLeft] with it.
+     */
+    data class OnlySet(val warmUpsLeft: Boolean = false) : PastQuestion
 
     /** Whether to delete the workout and its [setCount] sets. */
     data class DeleteWorkout(val setCount: Int) : PastQuestion
@@ -113,6 +119,7 @@ class PastWorkoutViewModel(
             failed = read == Read.Failed,
             goBack = gone && !screen.wentBack,
             panel = screen.panel?.correction.takeUnless { gone },
+            onlyWorkingSet = screen.panel?.correction?.let(::isOnlyWorkingSet) == true,
             question = screen.question.takeUnless { gone },
             saveFailed = screen.saveFailed,
             today = today
@@ -122,8 +129,10 @@ class PastWorkoutViewModel(
     fun openSet(setId: String) {
         if (writing) return
         saved?.exercises?.forEach { exercise ->
-            val set = exercise.sets.firstOrNull { it.id == setId } ?: return@forEach
-            open(exercise, set.toCorrection())
+            val set =
+                (exercise.sets + exercise.warmUps).firstOrNull { it.id == setId }
+                    ?: return@forEach
+            open(exercise, set.toCorrection(warmUp = set in exercise.warmUps))
         }
     }
 
@@ -169,6 +178,10 @@ class PastWorkoutViewModel(
     fun typed(field: PlanField, text: String, unit: WeightUnit) =
         edit { it.typed(field, text, unit) }
 
+    /** For a saved set only, and not while it is being saved. */
+    fun setWarmUp(on: Boolean) =
+        edit { if (it.setId == null || it.saving) it else it.copy(warmUp = on) }
+
     private fun edit(change: (Correction) -> Correction) {
         screen.update { state ->
             state.copy(panel = state.panel?.let { it.copy(correction = change(it.correction)) })
@@ -188,9 +201,7 @@ class PastWorkoutViewModel(
             if (setId == null) {
                 past.addSet(workoutId, panel.exerciseId, correction.setNumber, weight, reps)
             } else {
-                // Only working sets are listed here, and they stay working sets.
-                past.correctSet(setId, weight, reps, warmUp = false)
-                true
+                past.correctSet(setId, weight, reps, correction.warmUp)
             }
         }) { result ->
             val taken = result.getOrNull()
@@ -200,9 +211,11 @@ class PastWorkoutViewModel(
             } else if (taken == true) {
                 screen.update { it.copy(panel = null) }
             } else {
-                // Refused for its number: the next try takes the one that is free now.
+                // A new set is refused for its number: the next try takes the one
+                // that is free now. A saved set keeps its own.
+                val refusedNew = taken == false && correction.setId == null
                 val number =
-                    if (taken == false) exercise(panel.exerciseId)?.sets?.nextNumber() else null
+                    if (refusedNew) exercise(panel.exerciseId)?.sets?.nextNumber() else null
                 edit {
                     it.copy(setNumber = number ?: it.setNumber, saving = false, failed = true)
                 }
@@ -215,10 +228,10 @@ class PastWorkoutViewModel(
         val correction = screen.value.panel?.correction ?: return
         val setId = correction.setId ?: return
         val question =
-            if (setCount() > 1) {
-                PastQuestion.RemoveSet(setId, correction.setNumber)
+            if (isOnlyWorkingSet(correction)) {
+                onlySet()
             } else {
-                PastQuestion.OnlySet
+                PastQuestion.RemoveSet(setId, correction.setNumber, correction.savedAsWarmUp)
             }
         ask(question)
     }
@@ -234,10 +247,10 @@ class PastWorkoutViewModel(
             when (result.getOrNull()) {
                 true -> screen.update { it.copy(panel = null) }
 
-                // It has become the only set.
+                // It has become the only working set.
                 false -> {
                     edit { it.copy(saving = false) }
-                    screen.update { it.copy(question = PastQuestion.OnlySet) }
+                    screen.update { it.copy(question = onlySet()) }
                 }
 
                 // Said in the panel, which covers the page, unless it was closed.
@@ -254,14 +267,14 @@ class PastWorkoutViewModel(
     /** Does nothing until the workout is read: nothing unseen is deleted. */
     fun askDelete() {
         if (writing || saved == null) return
-        ask(PastQuestion.DeleteWorkout(setCount()))
+        ask(PastQuestion.DeleteWorkout(workingCount() + warmUpCount()))
     }
 
     /** Answers either question about the whole workout. */
     fun delete() {
         if (writing || saved == null) return
         val question = screen.value.question
-        if (question !is PastQuestion.DeleteWorkout && question != PastQuestion.OnlySet) return
+        if (question !is PastQuestion.DeleteWorkout && question !is PastQuestion.OnlySet) return
         closeQuestion()
         screen.update { it.copy(saveFailed = false) }
         edit { it.copy(saving = true, failed = false) }
@@ -313,5 +326,12 @@ class PastWorkoutViewModel(
 
     private fun exercise(id: String) = saved?.exercises?.firstOrNull { it.exerciseId == id }
 
-    private fun setCount(): Int = saved?.exercises.orEmpty().map { it.sets }.setCount()
+    private fun workingCount(): Int = saved?.exercises.orEmpty().map { it.sets }.setCount()
+
+    private fun warmUpCount(): Int = saved?.exercises.orEmpty().map { it.warmUps }.setCount()
+
+    private fun isOnlyWorkingSet(correction: Correction) =
+        correction.setId != null && !correction.savedAsWarmUp && workingCount() <= 1
+
+    private fun onlySet() = PastQuestion.OnlySet(warmUpsLeft = warmUpCount() > 0)
 }

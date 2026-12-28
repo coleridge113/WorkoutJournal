@@ -170,6 +170,9 @@
     <string name="counts_body_weight">Counts your body weight, %1$s</string>
     <string name="set_number">Set %1$d</string>
     <string name="warm_up">Warm-up</string>
+    <string name="only_working_set">This is the only set that counts.</string>
+    <string name="only_working_set_question">This is the only set that counts. Delete the workout?</string>
+    <string name="remove_warm_up_question">Remove warm-up %1$d?</string>
     <string name="warm_up_number">Warm-up %1$d</string>
     <string name="log_warm_up">Log warm-up %1$d</string>
     <string name="discard_only_warm_ups">Only warm-ups are logged, so there is nothing to finish. They are deleted.</string>
