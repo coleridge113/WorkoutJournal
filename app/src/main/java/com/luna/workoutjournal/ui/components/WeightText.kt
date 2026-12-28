@@ -64,6 +64,14 @@ fun addedWeightLabel(unit: WeightUnit): Int = unit.pick(R.string.added_kg, R.str
 @StringRes
 fun unitLabel(unit: WeightUnit): Int = unit.pick(R.string.kg, R.string.lb)
 
+/** Over a box that holds one side's plates. */
+@StringRes
+fun perSideLabel(unit: WeightUnit): Int = unit.pick(R.string.per_side_kg, R.string.per_side_lb)
+
+/** Where a bar is typed. */
+@StringRes
+fun barOwnLabel(unit: WeightUnit): Int = unit.pick(R.string.bar_own_kg, R.string.bar_own_lb)
+
 /** Opens the box of a second unit, and steps in it. */
 @StringRes
 fun addUnitLabel(unit: WeightUnit): Int = unit.pick(R.string.add_kg, R.string.add_lb)

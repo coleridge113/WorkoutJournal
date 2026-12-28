@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-29) <<<
 Branch: `feat/per-side-weight`, from `main` at ec1e52a.
-State: tasks 1 to 4 done and task 4 reviewed (one blocker fixed: a typed box could show another total than Log saved), all four checks pass, 1635 tests. Nothing on screen has changed. Not installed.
-NEXT: task 5, the workout screen.
+State: tasks 1 to 5 done (task 4 review: one blocker fixed, a typed box could show another total than Log saved), all four checks pass. The workout screen has the toggle and bar; not seen on a screen yet. Nothing on screen has changed. Not installed.
+NEXT: task 6, the set panel. It reuses `PerSideRow`, `LoadLine` and `BarChoices` from `ui/components/PerSide.kt`.
 For the user's trial: a bar changed while the warm-up switch is on keeps the plates for the warm-up; the working set after it is filled from last time's total again, so its plates change.
 Noted: `stepUp` and `goHeavier` take the main box; the lb bars are constants. `setLoading` takes the same mutex as `setUnit`. `ExerciseEntity.loading()` is the one mapper. For task 5: `ShownExercise.barGrams` (null: totals) is also the bar button's, `offersPerSide` shows the toggle, `uiState.bar` is the sheet.
 
