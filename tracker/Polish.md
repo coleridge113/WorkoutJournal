@@ -11,3 +11,8 @@ Open small fixes (one sitting, no design decision, a few files). Worked on only 
 | P90 | The rotation and playlist pages still repeat the reorder save and its failure handling | UI | Open | Polish run review | `saveOrder` in `RotationViewModel` and `PlaylistViewModel`; move it next to `DragOrder` |
 | P91 | `DragOrder` has no direct tests | Tests | Open | Polish run review | `hasNewer` and `caughtUp` are covered only through the ViewModels |
 | P92 | The shared `GAP` in `MonthHeatmap.kt` has a vague name | UI | Open | Polish run review | It is package-wide now |
+| P93 | A read error on the workout screen would crash the app | Workout | Open | F15 review | `WorkoutViewModel` reads the workout with no `.catch`; show load-failed with retry, as Workout detail does |
+| P94 | The `firestore.rules` checks are not kept in the repo | Sync | Open | F15 review | They ran from a throwaway script on Firebase's local emulator (refuses a lower format, allows same and higher, refuses other users); keep a repeatable test |
+| P95 | Each change of the shown exercise has to remember to clear the warm-up switch | Workout | Open | F15 review | A `Screen.showing(exerciseId)` helper in place of the copies in `WorkoutViewModel` |
+| P96 | What follows a warm-up is decided in two places | Workout | Open | F15 review | `startRest` in `WorkoutViewModel` and `nextAfter` in `WorkoutPages.kt`; one rule |
+| P97 | "Only warm-ups are logged" is worked out twice from the volume | Workout | Open | F15 review | Name it once as `WorkoutDetail.onlyWarmUps`; `question` and `discardQuestion` use it |

@@ -3,7 +3,7 @@
 Start with: `/freya:autopilot resume`
 
 ## Next step
-Autopilot, in this order: F15 (with P72, P76, P77), F19, F13. F15 is planned; build it next from [its plan](../docs/plans/2026-12-28-warm-up-sets.md). Branches are stacked: each from the one before, F15 from `main`.
+Autopilot, in this order: F15 (with P72, P76, P77), F19, F13. F15 is built and reviewed, on `feat/warm-up-sets`, with a draft PR against `main`; the user hasn't tried it. Next: plan F19, branching from `feat/warm-up-sets`. Draft notes for it were in the session's scratchpad (may be gone). The user signed a test account in on `Workout_Test` and pasted the new rules into the dev project only: never clear the app's data or sign out there without asking.
 
 ## Kickoff answers (user said "go" to every recommendation)
 - **Pushing allowed:** push the three feature branches and open draft PRs, stacked. Never merge.
