@@ -21,6 +21,10 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlist_exercise WHERE playlistId = :playlistId ORDER BY position")
     suspend fun exercises(playlistId: String): List<PlaylistExerciseEntity>
 
+    /** Deleted ones too. */
+    @Query("SELECT * FROM playlist")
+    suspend fun all(): List<PlaylistEntity>
+
     @Query("SELECT * FROM playlist WHERE hiddenAt IS NULL")
     suspend fun visible(): List<PlaylistEntity>
 

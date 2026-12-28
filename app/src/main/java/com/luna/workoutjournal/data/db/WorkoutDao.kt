@@ -108,6 +108,9 @@ interface WorkoutDao {
     @Query("SELECT * FROM workout WHERE finishedAt IS NULL LIMIT 1")
     suspend fun open(): WorkoutEntity?
 
+    @Query("SELECT * FROM workout WHERE finishedAt IS NOT NULL")
+    suspend fun finished(): List<WorkoutEntity>
+
     /** The last activity is the last set's time, by the order logged, or the start. */
     @Query(
         "SELECT workout.id, playlist.name AS playlistName, workout.date, " +

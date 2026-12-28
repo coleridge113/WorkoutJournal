@@ -2,7 +2,13 @@ package com.luna.workoutjournal.data.db
 
 import androidx.room3.Entity
 
-/** What can be copied to the cloud, one document per item. */
+/** The [SyncItemEntity.itemId] of the settings, of which there is one. */
+const val SETTINGS_SYNC_ID = "main"
+
+/**
+ * What can be copied to the cloud, one document per item. Saved by name, so
+ * renaming one needs a database migration.
+ */
 enum class SyncKind {
     PLAYLIST,
     WORKOUT,

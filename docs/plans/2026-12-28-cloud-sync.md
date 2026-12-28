@@ -1,8 +1,9 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/cloud-sync`. Not pushed.
-State: tasks 1 and 2 done, checks green (758 tests). Release APK +1.0 MB (task 1).
+State: tasks 1 to 3 done, checks green (781 tests). Task 2 reviewed: no blockers. Release APK +1.0 MB (task 1).
 Notes: `ui/account/GoogleSignIn.kt` already holds `googleWebClientId` (task 8 extends it). `kotlinx-coroutines-play-services` is not approved: tasks 5 and 7 use `suspendCancellableCoroutine`.
-NEXT: task 3, cloud documents. A mark's `itemId` equals its cloud document id; settings uses `main`.
+Notes: a built-in exercise also has a document once it has a mark (a share put back must reach the cloud). An item never marked reads `changedAt` 0, so task 6 marks phone-only items before they upload. `DocumentReader(database, seeder)` is not in Koin yet. `tracker/HANDOVER.md` and `tracker/Ideas.md` edits are the user's: leave them unstaged.
+NEXT: task 4, mark every change (reviewed).
 
 # Cloud sync plan
 Spec: [cloud sync design](../specs/2026-12-28-cloud-sync-design.md). Execution: subagent-driven, 9 tasks in order; the session commits. Read the spec first: rules, copy and risk numbers (R1 to R10) are there and not repeated here.

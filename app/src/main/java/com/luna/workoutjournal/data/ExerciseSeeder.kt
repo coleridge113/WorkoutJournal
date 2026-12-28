@@ -33,6 +33,14 @@ class ExerciseSeeder(
     private val dao = database.exerciseDao()
     private val settings = database.settingsDao()
 
+    @Volatile
+    private var shares: Map<String, Int?>? = null
+
+    /** Each built-in exercise's share as the bundled list has it, by id. */
+    suspend fun bundledShares(): Map<String, Int?> = shares ?: withContext(Dispatchers.IO) {
+        decodeList(readList()).associate { it.id to it.share }.also { shares = it }
+    }
+
     suspend fun seed() = withContext(Dispatchers.IO) {
         if (settings.get()?.exerciseListVersion == version) return@withContext
         val list = decodeList(readList())

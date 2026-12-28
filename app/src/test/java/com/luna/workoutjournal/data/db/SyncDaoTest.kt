@@ -100,7 +100,7 @@ class SyncDaoTest {
         assertEquals(0, sync.pendingCount().first())
 
         sync.mark(SyncKind.PLAYLIST, "pull", now = 1_000)
-        sync.mark(SyncKind.SETTINGS, SETTINGS_ID, now = 1_000)
+        sync.mark(SyncKind.SETTINGS, SETTINGS_SYNC_ID, now = 1_000)
         assertEquals(2, sync.pendingCount().first())
 
         sync.confirm(SyncKind.PLAYLIST, "pull", changedAt = 1_000)
