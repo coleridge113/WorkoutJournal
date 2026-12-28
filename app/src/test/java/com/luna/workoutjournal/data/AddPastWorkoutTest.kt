@@ -167,12 +167,18 @@ class AddPastWorkoutTest : WorkoutRepositoryFixture() {
         logged("after", DAY.plusDays(1), 2_000_000)
         logged("other", DAY.minusDays(1), 3_000_000, "push")
 
-        past.add(missed())
+        // Not the usual of those before, so that counting itself would show.
+        past.add(
+            missed(
+                exercises =
+                    listOf(MissedExercise("bench", Plan(), sets(58_000L to 10)))
+            )
+        )
 
-        assertEquals(Triple(550_000L, 550_000L, HeatLevel.THREE), rating())
+        assertEquals(Triple(580_000L, 550_000L, HeatLevel.FOUR), rating())
         // A later fix that leaves the volume as it was rates it the same.
-        assertTrue(past.correctSet(workouts.sets("added").single().id, 50_000, 11, false))
-        assertEquals(Triple(550_000L, 550_000L, HeatLevel.THREE), rating())
+        assertTrue(past.correctSet(workouts.sets("added").single().id, 29_000, 20, false))
+        assertEquals(Triple(580_000L, 550_000L, HeatLevel.FOUR), rating())
     }
 
     // R4

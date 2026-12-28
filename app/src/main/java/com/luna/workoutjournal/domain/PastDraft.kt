@@ -89,9 +89,10 @@ data class PastDraft(
         it.copy(sets = it.sets + it.set(weightGrams, reps), ticked = false)
     }
 
-    /** The only set takes the exercise with it. */
+    /** The only set takes the exercise with it. One already gone changes nothing. */
     fun removeSet(exerciseId: String, index: Int): PastDraft {
-        val exercise = exercises.first { it.exerciseId == exerciseId }
+        val exercise = exercises.firstOrNull { it.exerciseId == exerciseId }
+        if (exercise == null || index !in exercise.sets.indices) return this
         if (exercise.sets.size == 1) return removeExercise(exerciseId)
         return edit(exerciseId) {
             it.copy(sets = it.sets.filterIndexed { place, _ -> place != index }, ticked = false)

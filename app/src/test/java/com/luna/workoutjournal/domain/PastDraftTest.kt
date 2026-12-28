@@ -225,6 +225,23 @@ class PastDraftTest {
     }
 
     @Test
+    fun `removing what is already gone changes nothing`() {
+        val removed = PUSH.removeExercise("bench").copy(changed = false)
+
+        assertEquals(removed, removed.removeSet("bench", 0))
+        assertEquals(PUSH, PUSH.removeSet("press", 3))
+        assertEquals(PUSH, PUSH.removeSet("press", -1))
+    }
+
+    @Test
+    fun `another share for a ticked exercise unticks it`() {
+        val answered = PUSH.tickAll().answerShare("dip", 60)
+
+        assertFalse(answered.exercise("dip").ticked)
+        assertTrue(answered.exercise("bench").ticked)
+    }
+
+    @Test
     fun `the save bar says the first thing left`() {
         val dip = exercise("dip", 100, sets(0, 10))
         val row = exercise("row", 0, sets(20_000, 10))
