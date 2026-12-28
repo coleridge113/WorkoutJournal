@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui.workout
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
@@ -45,7 +46,10 @@ fun SetPanel(
     onSave: () -> Unit,
     onRemove: (() -> Unit)? = null,
     onWarmUp: ((Boolean) -> Unit)? = null,
-    onlyWorkingSet: Boolean = false
+    onlyWorkingSet: Boolean = false,
+    exerciseName: String? = null,
+    @StringRes saveLabel: Int = R.string.save,
+    canSave: Boolean = correction.canSave
 ) {
     val weight = correction.weightGrams
     val reps = correction.reps
@@ -56,7 +60,8 @@ fun SetPanel(
             if (correction.savedAsWarmUp) R.string.warm_up_number else R.string.set_number,
             correction.setNumber
         ),
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        overline = exerciseName
     ) {
         // The sheet is its own window, so it has its own focus.
         val focus = LocalFocusManager.current
@@ -114,12 +119,12 @@ fun SetPanel(
         if (correction.failed) SaveFailed()
         Button(
             onClick = focus.tap(onSave),
-            enabled = correction.canSave,
+            enabled = canSave,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
         ) {
-            Text(stringResource(R.string.save))
+            Text(stringResource(saveLabel))
         }
         if (onRemove != null) {
             TextButton(

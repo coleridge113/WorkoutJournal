@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 internal fun AppSheet(
     title: String,
     onDismiss: () -> Unit,
+    overline: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     ModalBottomSheet(
@@ -39,11 +40,15 @@ internal fun AppSheet(
                 .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.semantics { heading() }
-            )
+            Column {
+                // What the title is about.
+                overline?.let { Caption(it) }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.semantics { heading() }
+                )
+            }
             content()
         }
     }

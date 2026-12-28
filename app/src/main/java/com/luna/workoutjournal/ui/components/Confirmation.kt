@@ -19,7 +19,8 @@ internal fun Confirmation(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
-    message: String? = null
+    message: String? = null,
+    cancelLabel: String = stringResource(R.string.cancel)
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
@@ -35,7 +36,7 @@ internal fun Confirmation(
             Button(onClick = onConfirm, colors = colors) { Text(confirmLabel) }
         },
         dismissButton = {
-            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onCancel) { Text(cancelLabel) }
         }
     )
 }

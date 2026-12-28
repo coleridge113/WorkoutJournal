@@ -3,7 +3,9 @@
 Start with: `/freya:autopilot resume`
 
 ## Next step
-Autopilot, in this order: F15 (with P72, P76, P77), F19, F13. F15 is built and reviewed, on `feat/warm-up-sets`, with a draft PR against `main`; the user hasn't tried it. Next: plan F19, branching from `feat/warm-up-sets`. Draft notes for it were in the session's scratchpad (may be gone). The user signed a test account in on `Workout_Test` and pasted the new rules into the dev project only: never clear the app's data or sign out there without asking.
+Autopilot, in this order: F15 (with P72, P76, P77), F19, F13. F15 (`feat/warm-up-sets`, PR #17) and F19 (`feat/past-workout`, stacked on it) are built and reviewed, not tried by the user. Next: plan F13, branching from `feat/past-workout`. The user signed a test account in on `Workout_Test` and pasted the new rules into the dev project only: never clear the app's data or sign out there without asking.
+
+After the run (agreed with the user, not part of it): file the mixed kg/lb feature as F20 and the swap search filter as an adhoc change. Details are in auto-memory (`mixed-units-feature-agreed`, `swap-search-agreed`).
 
 ## Kickoff answers (user said "go" to every recommendation)
 - **Pushing allowed:** push the three feature branches and open draft PRs, stacked. Never merge.

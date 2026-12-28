@@ -41,6 +41,15 @@ class FakePlaylistRepository : PlaylistRepository {
     /** Set to hold saves until it is completed. */
     var gate: CompletableDeferred<Unit>? = null
 
+    /** Playlists with how many exercises each has; ids are as in [show]. */
+    fun showCounts(vararg playlists: Pair<String, Int>) {
+        current =
+            playlists.map { (name, count) ->
+                PlaylistSummary("id of $name", name, count, inRotation = true)
+            }
+        saved.tryEmit(current)
+    }
+
     fun show(vararg names: String) {
         current = names.map { PlaylistSummary("id of $it", it, 0, inRotation = true) }
         saved.tryEmit(current)

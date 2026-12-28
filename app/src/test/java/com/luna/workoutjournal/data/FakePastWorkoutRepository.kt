@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.data
 
+import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.PastWorkout
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +37,14 @@ class FakePastWorkoutRepository : PastWorkoutRepository {
         flow { throw IllegalStateException("The disk is full") }
     } else {
         laterReads ?: past
+    }
+
+    /** The workouts [add] was given. */
+    val added = mutableListOf<MissedWorkout>()
+
+    override suspend fun add(workout: MissedWorkout) {
+        change("add past ${workout.id}")
+        added += workout
     }
 
     override suspend fun correctSet(

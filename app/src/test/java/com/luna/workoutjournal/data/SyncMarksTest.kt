@@ -17,6 +17,9 @@ import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.MissedExercise
+import com.luna.workoutjournal.domain.MissedSet
+import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.StarterPlaylists
@@ -65,7 +68,7 @@ private class Phone {
     val exercises = RoomExerciseRepository(database, seeder, now)
     val settings = RoomSettingsRepository(database, now)
     val workouts = RoomWorkoutRepository(database, now, { ZoneOffset.UTC })
-    val past = RoomPastWorkoutRepository(database, now)
+    val past = RoomPastWorkoutRepository(database, now, { ZoneOffset.UTC })
 
     suspend fun fill() {
         seeder.seed()
@@ -337,10 +340,33 @@ private fun workoutWrites(): List<Write> {
     )
 }
 
+private fun missed(
+    playlistId: String,
+    exerciseId: String = "bench",
+    shares: Map<String, Int> = emptyMap()
+) = MissedWorkout(
+    "added",
+    playlistId,
+    LocalDate.of(2026, 12, 20),
+    70_000,
+    listOf(MissedExercise(exerciseId, Plan(), listOf(MissedSet(40_000, 8)))),
+    shares
+)
+
 private fun pastWrites(): List<Write> {
     val r = "PastWorkoutRepository"
     val done = setOf(workout("done"))
     return listOf(
+        Write("$r.add", "the next playlist", setOf(workout("added"), SETTINGS)) {
+            past.add(missed("pull"))
+        },
+        Write("$r.add", "out of turn", setOf(workout("added"))) { past.add(missed("push")) },
+        Write("$r.add", "with a share", setOf(workout("added"), exercise("row"))) {
+            past.add(missed("push", "row", mapOf("row" to 60)))
+        },
+        Write("$r.add", "saved already", emptySet(), { past.add(missed("pull")) }) {
+            past.add(missed("pull"))
+        },
         Write("$r.correctSet", "other numbers", done) {
             past.correctSet("done-1", 50_000, 5, false)
         },

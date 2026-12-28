@@ -161,4 +161,24 @@ class WeightTest {
             assertEquals("$pounds", formatWeight(grams, LBS))
         }
     }
+
+    @Test
+    fun `body weight steps by half a kilogram and by a pound`() {
+        assertEquals(70_500L, heavierBody(70_000, KG))
+        assertEquals(69_500L, lighterBody(70_000, KG))
+        // 154.3 lb, between two steps.
+        assertEquals("155", formatWeight(heavierBody(70_000, LBS), LBS))
+        assertEquals("154", formatWeight(lighterBody(70_000, LBS)!!, LBS))
+        assertEquals("156", formatWeight(heavierBody(heavierBody(70_000, LBS), LBS), LBS))
+    }
+
+    @Test
+    fun `body weight keeps to 20 to 300 kg, and up from blank gives the lowest`() {
+        listOf(KG, LBS).forEach { unit ->
+            assertEquals(20_000L, heavierBody(null, unit))
+            assertNull(lighterBody(null, unit))
+            assertEquals(20_000L, lighterBody(20_000, unit))
+            assertEquals(300_000L, heavierBody(300_000, unit))
+        }
+    }
 }

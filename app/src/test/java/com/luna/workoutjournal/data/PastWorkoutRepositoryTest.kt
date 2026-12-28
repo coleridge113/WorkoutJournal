@@ -22,7 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
-    private val past = RoomPastWorkoutRepository(database) { now }
+    private val past = RoomPastWorkoutRepository(database, { now }, { zone })
 
     /** A finished pull day with two bench sets. */
     private suspend fun finishedPull(): String {
@@ -36,7 +36,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
     private fun set(number: Int, bodyWeightGrams: Long, sharePercent: Int, sequence: Int = number) =
         WorkoutSet("set $sequence", number, 0, 10, bodyWeightGrams, sharePercent, 0, sequence)
 
-    private val results = RoomResultRepository(database)
+    private val results = RoomResultRepository(database) { zone }
     private val december = YearMonth.of(2026, 12)
 
     private suspend fun setsOf(workout: String, exercise: String = "bench") =

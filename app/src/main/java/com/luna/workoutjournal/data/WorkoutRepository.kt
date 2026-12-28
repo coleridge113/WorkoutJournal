@@ -22,7 +22,6 @@ import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.isStale
-import com.luna.workoutjournal.domain.nextAfterFinish
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.rateWorkout
 import com.luna.workoutjournal.domain.restLength
@@ -473,16 +472,8 @@ class RoomWorkoutRepository(
             )
         )
         sync.markNow(SyncKind.WORKOUT, workout.id, now)
-        moveRotationOn(workout.playlistId)
+        database.moveRotationOn(workout.playlistId, now)
         return FinishResult.Finished(volume, rating)
-    }
-
-    private suspend fun moveRotationOn(finishedPlaylistId: String) {
-        val moved =
-            database.moveNext({ items, next ->
-                nextAfterFinish(items, next, finishedPlaylistId)
-            })
-        if (moved) sync.markNow(SyncKind.SETTINGS, SETTINGS_SYNC_ID, now)
     }
 
     private suspend fun openWorkoutWith(workoutId: String) =

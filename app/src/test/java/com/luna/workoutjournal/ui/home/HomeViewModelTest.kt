@@ -484,6 +484,22 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `the day a workout was added to is still selected on coming back`() = test {
+        val viewModel = threeMonths()
+        viewModel.earlierMonth()
+        viewModel.selectDay(date("2026-11-11"))
+
+        // Choosing the playlist and filling it in, then back with the workout saved.
+        viewModel.openingWorkout()
+        viewModel.left()
+        otherMonth("2026-11").tryEmit(november + dayWorkout("2026-11-11"))
+        viewModel.onTop()
+
+        assertEquals("2026-11" to "2026-11-11", viewModel.month to viewModel.selected)
+        assertTrue(viewModel.lines("2026-11-11").single() is DayLine.Done)
+    }
+
+    @Test
     fun `an opened workout's day stays selected after it is deleted`() = test {
         val viewModel = threeMonths()
         viewModel.earlierMonth()
