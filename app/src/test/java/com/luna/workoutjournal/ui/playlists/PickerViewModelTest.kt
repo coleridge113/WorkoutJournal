@@ -2,6 +2,7 @@ package com.luna.workoutjournal.ui.playlists
 
 import com.luna.workoutjournal.data.FakeExerciseRepository
 import com.luna.workoutjournal.data.FakePlaylistRepository
+import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistDetail
 import com.luna.workoutjournal.data.PlaylistEntry
@@ -11,6 +12,7 @@ import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.ui.navigation.PickerTarget
+import com.luna.workoutjournal.ui.past.PickedExercises
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.LocalDate
 import kotlin.coroutines.CoroutineContext
@@ -54,6 +56,8 @@ class PickerViewModelTest {
     private val appScope = CoroutineScope(dispatcher)
     private val workouts = FakeWorkoutRepository()
     private val queue = WorkoutQueue(appScope)
+    private val results = FakeResultRepository()
+    private val picked = PickedExercises()
 
     private fun exercise(id: String, name: String, muscle: String, share: Int? = 0) =
         Exercise(id, name, muscle, share, isCustom = false)
@@ -90,6 +94,8 @@ class PickerViewModelTest {
             workouts,
             queue,
             appScope,
+            results,
+            picked,
             search
         )
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
@@ -387,7 +393,17 @@ class PickerViewModelTest {
         )
         exercises.show(bench, curl, crunches, facePull)
         val viewModel =
-            PickerViewModel(target, playlists, exercises, workouts, queue, appScope, dispatcher)
+            PickerViewModel(
+                target,
+                playlists,
+                exercises,
+                workouts,
+                queue,
+                appScope,
+                results,
+                picked,
+                dispatcher
+            )
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -516,5 +532,47 @@ class PickerViewModelTest {
         saving.complete(Unit)
 
         assertEquals(1, workouts.writes.size)
+    }
+
+    private val past = PickerTarget.Past("added", 20_000, setOf("face-pull"))
+
+    @Test
+    fun `picking for a past day leaves the exercises and shares, saving nothing`() = test {
+        val viewModel = openedFor(past)
+        assertEquals(setOf("face-pull"), viewModel.state.added)
+        viewModel.toggle("face-pull")
+        viewModel.toggle("curl")
+        viewModel.toggle("crunches")
+        viewModel.answerShare(65)
+
+        viewModel.add()
+
+        val picks = picked.take("added")!!
+        assertEquals(listOf("curl", "crunches"), picks.exercises.map { it.exerciseId })
+        assertEquals(mapOf("crunches" to 65), picks.shares)
+        assertEquals(listOf(LocalDate.ofEpochDay(20_000)), results.datesAsked)
+        assertTrue(viewModel.state.goBack)
+        assertTrue(workouts.writes.isEmpty())
+        assertTrue(playlists.adds.isEmpty())
+        assertNull(picked.take("added"))
+    }
+
+    @Test
+    fun `a failed read for a past day is said, and can be tried again`() = test {
+        val viewModel = openedFor(past)
+        viewModel.toggle("curl")
+        results.failing = true
+
+        viewModel.add()
+
+        assertTrue(viewModel.state.saveFailed)
+        assertFalse(viewModel.state.goBack)
+        assertEquals(listOf("curl"), viewModel.state.ticked)
+        assertNull(picked.take("added"))
+
+        results.failing = false
+        viewModel.add()
+
+        assertTrue(viewModel.state.goBack)
     }
 }

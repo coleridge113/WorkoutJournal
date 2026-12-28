@@ -2,6 +2,7 @@ package com.luna.workoutjournal.ui.finish
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.luna.workoutjournal.data.PastWorkoutRepository
 import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.domain.ExerciseChange
@@ -9,10 +10,14 @@ import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.MonthGrid
 import com.luna.workoutjournal.domain.ResultExercise
 import com.luna.workoutjournal.domain.ResultLine
+import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.exerciseChange
 import com.luna.workoutjournal.domain.monthGrid
 import com.luna.workoutjournal.domain.resultLine
+import com.luna.workoutjournal.ui.NoteEditing
+import com.luna.workoutjournal.ui.NoteForm
+import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -22,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface FinishUiState {
@@ -45,7 +51,8 @@ sealed interface FinishUiState {
         /** Null the first time a playlist is done. */
         val sinceLast: SinceLast?,
         /** Null with an empty rotation. */
-        val nextPlaylistName: String?
+        val nextPlaylistName: String?,
+        val note: String? = null
     ) : FinishUiState {
         /** Whether this workout raised its day's square. */
         val warmsUp: Boolean
@@ -71,13 +78,20 @@ class FinishViewModel(
     private val workoutId: String,
     private val results: ResultRepository,
     private val playlists: PlaylistRepository,
+    past: PastWorkoutRepository,
+    queue: WorkoutQueue,
     private val now: () -> Instant,
     private val zone: () -> ZoneId
 ) : ViewModel() {
     private val state = MutableStateFlow<FinishUiState>(FinishUiState.Loading)
 
-    /** Read once: what is shown is the workout as it was finished. */
+    /** Read once: what is shown is the workout as it was finished, and its note. */
     val uiState: StateFlow<FinishUiState> = state.asStateFlow()
+
+    private val notes = NoteEditing(viewModelScope, queue, past::setNote)
+
+    /** Set while the note is being written. */
+    val noteForm: StateFlow<NoteForm?> = notes.state
 
     init {
         viewModelScope.launch {
@@ -90,6 +104,19 @@ class FinishViewModel(
                     FinishUiState.Failed
                 }
         }
+    }
+
+    fun editNote() {
+        val page = state.value as? FinishUiState.Page ?: return
+        notes.open(workoutId, null, WORKOUT_NOTE_LENGTH, page.note)
+    }
+
+    fun typedNote(text: String) = notes.typed(text)
+
+    fun closeNote() = notes.close()
+
+    fun saveNote() = notes.save { saved ->
+        state.update { (it as? FinishUiState.Page)?.copy(note = saved) ?: it }
     }
 
     private suspend fun load(): FinishUiState {
@@ -110,7 +137,8 @@ class FinishViewModel(
             sinceLast =
                 result.previousVolumeGrams?.let { SinceLast(it, result.exercises) },
             nextPlaylistName =
-                playlists.rotation.first().firstOrNull { it.isNext }?.playlistName
+                playlists.rotation.first().firstOrNull { it.isNext }?.playlistName,
+            note = result.note
         )
     }
 }

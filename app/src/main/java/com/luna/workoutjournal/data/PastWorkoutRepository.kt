@@ -6,13 +6,20 @@ import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
+import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
 import com.luna.workoutjournal.domain.DayWorkout
+import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.PastWorkout
+import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
+import com.luna.workoutjournal.domain.cleanNote
 import com.luna.workoutjournal.domain.nextSetNumber
+import com.luna.workoutjournal.domain.pastStart
 import com.luna.workoutjournal.domain.rateWorkout
 import com.luna.workoutjournal.domain.setBasis
 import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -22,9 +29,19 @@ interface PastWorkoutRepository {
     /** Null if the workout is missing or unfinished. */
     fun workout(id: String): Flow<PastWorkout?>
 
+    /**
+     * Saves a workout on a past day, all of it or none: with its shares, its
+     * results against the ones before it, and the rotation moved on if its
+     * playlist is next and no finished workout is later. One whose id exists is
+     * left as it is. Refused: a day that isn't before today, no exercises, an
+     * exercise without sets, and a body weight or share that is needed and
+     * missing.
+     */
+    suspend fun add(workout: MissedWorkout)
+
     // Each change below happens whole or not at all, to a finished workout only,
     // and works out that workout's volume, usual and level again. Later workouts
-    // keep theirs.
+    // keep theirs. [setNote] and [delete] work nothing out.
 
     /**
      * Changes the weight, reps and kind of a set. A change of kind numbers the
@@ -53,12 +70,22 @@ interface PastWorkoutRepository {
      */
     suspend fun removeSet(setId: String): Boolean
 
+    /**
+     * Saves [note] as [cleanNote] leaves it; a blank one removes the note. The
+     * volume, usual and level stay. Refused: one that is then too long, and a
+     * workout that isn't there or isn't finished.
+     */
+    suspend fun setNote(workoutId: String, note: String)
+
     /** Deletes a finished workout with its sets and list; a missing one is fine. */
     suspend fun delete(workoutId: String)
 }
 
-class RoomPastWorkoutRepository(private val database: AppDatabase, private val now: () -> Instant) :
-    PastWorkoutRepository {
+class RoomPastWorkoutRepository(
+    private val database: AppDatabase,
+    private val now: () -> Instant,
+    private val zone: () -> ZoneId
+) : PastWorkoutRepository {
     private val workouts = database.workoutDao()
     private val sync = database.syncDao()
 
@@ -66,6 +93,94 @@ class RoomPastWorkoutRepository(private val database: AppDatabase, private val n
         .createFlow(*WORKOUT_TABLES)
         .map { database.withReadTransaction { read(id) } }
         .distinctUntilChanged()
+
+    override suspend fun add(workout: MissedWorkout) {
+        database.withWriteTransaction {
+            if (workouts.get(workout.id) != null) return@withWriteTransaction
+            requireWhole(workout)
+            val shares = saveShares(workout)
+            require(shares.values.all { it == 0 } || workout.bodyWeightGrams != null) {
+                "Body weight missing"
+            }
+
+            val start = pastStart(workout.date, zone(), workouts.latestStartOn(workout.date))
+            val saved =
+                WorkoutEntity(
+                    id = workout.id,
+                    playlistId = workout.playlistId,
+                    date = workout.date,
+                    startedAt = start,
+                    finishedAt = start
+                )
+            workouts.insert(saved)
+            insertExercises(saved, workout, shares)
+            rate(saved)
+            if (!workouts.anyFinishedAfter(start, saved.id)) {
+                database.moveRotationOn(saved.playlistId, now)
+            }
+        }
+    }
+
+    private fun requireWhole(workout: MissedWorkout) {
+        require(workout.date < now().atZone(zone()).toLocalDate()) { "Not a past day" }
+        require(workout.exercises.isNotEmpty()) { "No exercises" }
+        require(workout.exercises.all { it.sets.isNotEmpty() }) { "An exercise without sets" }
+        workout.exercises.flatMap { it.sets }.forEach { requireSetValues(it.weightGrams, it.reps) }
+        workout.bodyWeightGrams?.let {
+            require(it in BODY_WEIGHT_GRAMS) { "A body weight is 20 to 300 kg" }
+        }
+    }
+
+    /** Each exercise's share, once the answered ones are saved. Only inside a transaction. */
+    private suspend fun saveShares(workout: MissedWorkout): Map<String, Int> {
+        val exercises = database.exerciseDao()
+        val ids = workout.exercises.map { it.exerciseId }
+        val known =
+            exercises.saveAnsweredShares(ids, workout.shares) {
+                sync.markNow(SyncKind.EXERCISE, it, now)
+            }
+        require(known) { "Body-weight share unknown" }
+        return ids.associateWith { checkNotNull(exercises.get(it)?.bodyWeightSharePercent) }
+    }
+
+    /** The list and the sets, numbered in the order given. Only inside a transaction. */
+    private suspend fun insertExercises(
+        saved: WorkoutEntity,
+        workout: MissedWorkout,
+        shares: Map<String, Int>
+    ) {
+        var sequence = 0
+        workout.exercises.forEachIndexed { position, exercise ->
+            workouts.insert(
+                WorkoutExerciseEntity(
+                    id = newId(),
+                    workoutId = saved.id,
+                    exerciseId = exercise.exerciseId,
+                    position = position,
+                    plannedSets = exercise.plan.sets,
+                    plannedReps = exercise.plan.reps,
+                    plannedWeightGrams = exercise.plan.weightGrams,
+                    restSeconds = exercise.plan.restSeconds
+                )
+            )
+            exercise.sets.forEachIndexed { place, set ->
+                workouts.insert(
+                    LoggedSetEntity(
+                        id = newId(),
+                        workoutId = saved.id,
+                        exerciseId = exercise.exerciseId,
+                        setNumber = place + 1,
+                        weightGrams = set.weightGrams,
+                        reps = set.reps,
+                        bodyWeightGrams = workout.bodyWeightGrams ?: 0,
+                        sharePercent = shares.getValue(exercise.exerciseId),
+                        loggedAt = saved.startedAt,
+                        sequence = ++sequence
+                    )
+                )
+            }
+        }
+    }
 
     override suspend fun correctSet(
         setId: String,
@@ -179,6 +294,21 @@ class RoomPastWorkoutRepository(private val database: AppDatabase, private val n
         removable
     }
 
+    override suspend fun setNote(workoutId: String, note: String) {
+        val saved = requireNote(note, WORKOUT_NOTE_LENGTH)
+        database.withWriteTransaction {
+            finished(workoutId)
+            sync.markingChange(
+                SyncKind.WORKOUT,
+                workoutId,
+                now,
+                read = { workouts.get(workoutId)?.note }
+            ) {
+                workouts.setNote(workoutId, saved)
+            }
+        }
+    }
+
     override suspend fun delete(workoutId: String) {
         database.withWriteTransaction {
             if (workouts.get(workoutId) != null) {
@@ -225,7 +355,8 @@ class RoomPastWorkoutRepository(private val database: AppDatabase, private val n
                         checkNotNull(database.playlistDao().get(workout.playlistId)).name,
                     volumeGrams = checkNotNull(workout.volumeGrams),
                     level = checkNotNull(workout.level),
-                    usualGrams = workout.usualGrams
+                    usualGrams = workout.usualGrams,
+                    hasNote = workout.note != null
                 ),
             exercises =
                 workouts.exercises(workoutId).map { entry ->
@@ -247,7 +378,8 @@ class RoomPastWorkoutRepository(private val database: AppDatabase, private val n
                             ),
                         warmUps = warmUps.map { it.toWorkoutSet() }
                     )
-                }
+                },
+            note = workout.note
         )
     }
 }

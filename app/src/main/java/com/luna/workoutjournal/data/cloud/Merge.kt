@@ -89,7 +89,7 @@ internal class Merge(
                     is CloudItem.Workout ->
                         item.exercises.map { it.exerciseId } + item.sets.map { it.exerciseId }
 
-                    is CloudItem.BuiltInShare -> listOf(item.id)
+                    is CloudItem.BuiltInExercise -> listOf(item.id)
 
                     else -> emptyList()
                 }
@@ -157,10 +157,12 @@ internal class Merge(
         when (item) {
             is CloudItem.OwnExercise -> write(item.exercise)
 
-            is CloudItem.BuiltInShare -> {
+            is CloudItem.BuiltInExercise -> {
                 val saved = checkNotNull(exercises.get(item.id))
                 check(!saved.isCustom) { "Not a built-in exercise" }
-                exercises.update(saved.copy(bodyWeightSharePercent = item.sharePercent))
+                exercises.update(
+                    saved.copy(bodyWeightSharePercent = item.sharePercent, note = item.note)
+                )
             }
 
             is CloudItem.Playlist -> {

@@ -54,6 +54,7 @@ import com.luna.workoutjournal.data.PlaylistEntry
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.Confirmation
 import com.luna.workoutjournal.ui.components.DragHandle
+import com.luna.workoutjournal.ui.components.NoteDialog
 import com.luna.workoutjournal.ui.components.RecentTotals
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.liftElevation
@@ -199,6 +200,14 @@ fun PlaylistScreen(
     }
     if (state.askingShare) {
         ShareQuestion(onAnswer = viewModel::setShare, onCancel = viewModel::cancelShare)
+    }
+    state.note?.let {
+        NoteDialog(
+            form = it,
+            onType = viewModel::typedNote,
+            onSave = viewModel::saveNote,
+            onDismiss = viewModel::closeNote
+        )
     }
     state.panel?.takeIf { state.askingToRemove }?.let {
         Confirmation(

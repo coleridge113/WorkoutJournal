@@ -12,7 +12,8 @@ data class DayWorkout(
     val volumeGrams: Long,
     val level: HeatLevel,
     /** As saved when it was finished; null with too few earlier workouts. */
-    val usualGrams: Long? = null
+    val usualGrams: Long? = null,
+    val hasNote: Boolean = false
 )
 
 /** A finished workout and the playlist it was done from. */

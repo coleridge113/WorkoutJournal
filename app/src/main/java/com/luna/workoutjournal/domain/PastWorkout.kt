@@ -5,7 +5,8 @@ data class PastWorkout(
     /** With the results as they are saved. */
     val workout: DayWorkout,
     /** The workout's own list, in order. */
-    val exercises: List<PastExercise>
+    val exercises: List<PastExercise>,
+    val note: String? = null
 )
 
 /** One exercise of a finished workout. A null share is unknown. */

@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -68,8 +70,10 @@ internal fun WorkoutRow(
     val date = workoutDate(workout.date, today)
     val volume = volumeWithUnit(workout.volumeGrams)
     val compared = compared(workout)
+    val hasNote = stringResource(R.string.has_note).takeIf { workout.hasNote }
     val spoken =
-        listOfNotNull(workout.playlistName, date, volume, compared?.spoken).joinToString(", ")
+        listOfNotNull(workout.playlistName, date, volume, compared?.spoken, hasNote)
+            .joinToString(", ")
 
     // The click is set outside, so the one sentence below doesn't swallow it.
     Column(
@@ -92,11 +96,25 @@ internal fun WorkoutRow(
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(text = workout.playlistName, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = date,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = date,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (workout.hasNote) {
+                        // Said in the row's sentence.
+                        Icon(
+                            painter = painterResource(R.drawable.ic_note),
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
             Column(
                 horizontalAlignment = Alignment.End,

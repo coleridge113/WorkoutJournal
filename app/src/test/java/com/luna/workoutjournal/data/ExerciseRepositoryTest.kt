@@ -5,14 +5,18 @@ import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.failWhen
+import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.data.db.testDatabase
+import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -260,5 +264,89 @@ class ExerciseRepositoryTest {
         playlists.delete(back)
 
         assertEquals(setOf("a", "b"), repository.usedIds.first())
+    }
+
+    private suspend fun note(exerciseId: String) = dao.get(exerciseId)!!.note
+
+    @Test
+    fun `a note is saved trimmed, and a blank one removes it`() = runTest {
+        exercise("a", share = 40, hiddenAt = 5)
+        val before = dao.get("a")!!
+
+        repository.setNote("a", " Seat 4\nPin 7 \n")
+        assertEquals(before.copy(note = "Seat 4\nPin 7"), dao.get("a"))
+
+        repository.setNote("a", "  ")
+        assertEquals(before, dao.get("a"))
+    }
+
+    @Test
+    fun `a note of 200 characters is saved, and one of 201 is refused`() = runTest {
+        exercise("a")
+        val longest = "x".repeat(EXERCISE_NOTE_LENGTH)
+
+        // Spaces at the ends don't count.
+        repository.setNote("a", " $longest ")
+        val failure = runCatching { repository.setNote("a", "${longest}y") }.exceptionOrNull()
+
+        assertEquals(200, EXERCISE_NOTE_LENGTH)
+        assertEquals(IllegalArgumentException::class.java, failure?.javaClass)
+        assertEquals(longest, note("a"))
+    }
+
+    @Test
+    fun `a note on a missing exercise is refused`() = runTest {
+        val failure = runCatching { repository.setNote("none", "Seat 4") }.exceptionOrNull()
+
+        assertEquals(IllegalArgumentException::class.java, failure?.javaClass)
+    }
+
+    @Test
+    fun `a new share keeps the note`() = runTest {
+        exercise("a")
+        repository.setNote("a", "Seat 4")
+
+        repository.setShare("a", 40)
+
+        assertEquals("Seat 4", note("a"))
+    }
+
+    @Test
+    fun `an answered share keeps the note`() = runTest {
+        exercise("a", share = null)
+        repository.setNote("a", "Seat 4")
+
+        playlists.addExercises(playlist(), listOf("a"), mapOf("a" to 40))
+
+        assertEquals(40, share("a"))
+        assertEquals("Seat 4", note("a"))
+    }
+
+    @Test
+    fun `a note whose own update fails leaves every row as it was`() = runTest {
+        exercise("a")
+        database.failWhen("UPDATE OF note ON exercise")
+        val rows = database.rows()
+
+        assertTrue(runCatching { repository.setNote("a", "Seat 4") }.isFailure)
+
+        assertEquals(rows, database.rows())
+    }
+
+    @Test
+    fun `a playlist shows a new note without being opened again`() = runTest {
+        exercise("a")
+        val id = playlist()
+        playlists.addExercises(id, listOf("a"), emptyMap())
+        val seen = Channel<String?>(Channel.UNLIMITED)
+        val collecting = launch {
+            playlists.playlist(id).collect { seen.send(it!!.exercises.single().note) }
+        }
+
+        assertNull(seen.receive())
+        repository.setNote("a", "Seat 4")
+        assertEquals("Seat 4", seen.receive())
+
+        collecting.cancel()
     }
 }

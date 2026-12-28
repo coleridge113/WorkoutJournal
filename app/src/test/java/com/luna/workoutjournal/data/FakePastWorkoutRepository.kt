@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.data
 
+import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.PastWorkout
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -38,6 +39,14 @@ class FakePastWorkoutRepository : PastWorkoutRepository {
         laterReads ?: past
     }
 
+    /** The workouts [add] was given. */
+    val added = mutableListOf<MissedWorkout>()
+
+    override suspend fun add(workout: MissedWorkout) {
+        change("add past ${workout.id}")
+        added += workout
+    }
+
     override suspend fun correctSet(
         setId: String,
         weightGrams: Long,
@@ -63,6 +72,8 @@ class FakePastWorkoutRepository : PastWorkoutRepository {
         change("remove $setId")
         return accepted
     }
+
+    override suspend fun setNote(workoutId: String, note: String) = change("note $workoutId $note")
 
     override suspend fun delete(workoutId: String) = change("delete $workoutId")
 

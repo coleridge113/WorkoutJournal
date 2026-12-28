@@ -46,6 +46,7 @@ import com.luna.workoutjournal.ui.playlists.FirstPlaylist
 import com.luna.workoutjournal.ui.playlists.PlaylistCreation
 import com.luna.workoutjournal.ui.theme.totalStyle
 import com.luna.workoutjournal.ui.workout.StartWorkoutHost
+import java.time.LocalDate
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -61,6 +62,7 @@ fun HomeScreen(
     onOpenPlaylist: (String) -> Unit,
     onOpenWorkout: (String) -> Unit,
     onOpenPastWorkout: (String) -> Unit,
+    onAddWorkout: (LocalDate) -> Unit,
     onEditRotation: () -> Unit,
     onOpenSettings: () -> Unit,
     /** Home is the page on top, not under another or on a hidden tab. */
@@ -79,6 +81,11 @@ fun HomeScreen(
     val openPast = { id: String ->
         viewModel.openingWorkout()
         onOpenPastWorkout(id)
+    }
+    // As for a workout opened from here, so the day is still selected on coming back.
+    val add = { date: LocalDate ->
+        viewModel.openingWorkout()
+        onAddWorkout(date)
     }
 
     ScreenColumn(modifier, spacing = 20.dp) {
@@ -112,7 +119,8 @@ fun HomeScreen(
                 Retry(viewModel::retry)
             }
 
-            is MonthSection.Shown -> Month(month.month, viewModel, openPast, onOpenSettings)
+            is MonthSection.Shown ->
+                Month(month.month, viewModel, openPast, add, onOpenSettings)
 
             MonthSection.Loading, null -> Unit
         }
@@ -167,6 +175,7 @@ private fun Month(
     month: MonthPage,
     viewModel: HomeViewModel,
     onOpenWorkout: (String) -> Unit,
+    onAddWorkout: (LocalDate) -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val spoken = month.lines.mapValues { (date, lines) ->
@@ -209,7 +218,13 @@ private fun Month(
         )
         ColorKey()
     }
-    DayDetails(month.lines[month.selected].orEmpty(), month.selected, onOpenWorkout)
+    DayDetails(
+        lines = month.lines[month.selected].orEmpty(),
+        date = month.selected,
+        today = month.today,
+        onOpenWorkout = onOpenWorkout,
+        onAdd = onAddWorkout
+    )
 }
 
 /** ‹ and ›, to the months either side. */

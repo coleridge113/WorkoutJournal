@@ -42,6 +42,11 @@ fun recentTotals(unit: WeightUnit): Int =
 @StringRes
 fun weightLabel(unit: WeightUnit): Int = unit.pick(R.string.weight_kg, R.string.weight_lb)
 
+/** Where the body weight of a past day is set. */
+@StringRes
+fun dayBodyWeightLabel(unit: WeightUnit): Int =
+    unit.pick(R.string.past_body_weight_kg, R.string.past_body_weight_lb)
+
 /** For a weight added to the body's. */
 @StringRes
 fun addedWeightLabel(unit: WeightUnit): Int = unit.pick(R.string.added_kg, R.string.added_lb)

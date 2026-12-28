@@ -42,8 +42,24 @@ class SyncCoverageTest {
         )
     private val workouts =
         listOf(
-            WorkoutEntity("w1", "p1", LocalDate.of(2026, 1, 1), 1, 2, 3, 4, HeatLevel.ONE),
-            WorkoutEntity("w2", "p2", LocalDate.of(2026, 2, 2), 5, 6, 7, 8, HeatLevel.TWO)
+            WorkoutEntity(
+                "w1", "p1",
+                LocalDate.of(
+                    2026,
+                    1,
+                    1
+                ),
+                1, 2, 3, 4, HeatLevel.ONE, "Slept well"
+            ),
+            WorkoutEntity(
+                "w2", "p2",
+                LocalDate.of(
+                    2026,
+                    2,
+                    2
+                ),
+                5, 6, 7, 8, HeatLevel.TWO, "Slept badly"
+            )
         )
     private val listed =
         listOf(
@@ -57,8 +73,26 @@ class SyncCoverageTest {
         )
     private val exercises =
         listOf(
-            ExerciseEntity("a", "A", "lats", "cable", 1, isCustom = true, hiddenAt = 2),
-            ExerciseEntity("b", "B", "chest", "bar", 3, isCustom = false, hiddenAt = 4)
+            ExerciseEntity(
+                "a",
+                "A",
+                "lats",
+                "cable",
+                1,
+                isCustom = true,
+                hiddenAt = 2,
+                note = "Seat 4"
+            ),
+            ExerciseEntity(
+                "b",
+                "B",
+                "chest",
+                "bar",
+                3,
+                isCustom = false,
+                hiddenAt = 4,
+                note = "Seat 5"
+            )
         )
     private val rotation =
         listOf(RotationItemEntity("r1", "p1", 1), RotationItemEntity("r2", "p2", 2))
@@ -139,15 +173,27 @@ class SyncCoverageTest {
 
     @Test
     fun `a built-in exercise leaves out only what is listed`() {
-        val sent = CloudItem.BuiltInShare("a", 65, 1).toDocument().fields.keys
+        val sent = CloudItem.BuiltInExercise("a", 65, "Seat 4", 1).toDocument().fields.keys
         val leftOut = setOf("name", "muscle", "equipment", "hiddenAt")
 
         // The id is the document's, and sharePercent is bodyWeightSharePercent.
-        assertEquals(setOf("format", "changedAt", "deleted", "isCustom", "sharePercent"), sent)
         assertEquals(
-            leftOut + setOf("id", "bodyWeightSharePercent", "isCustom"),
+            setOf("format", "changedAt", "deleted", "isCustom", "sharePercent", "note"),
+            sent
+        )
+        assertEquals(
+            leftOut + setOf("id", "bodyWeightSharePercent", "isCustom", "note"),
             exercises.first().columns().keys
         )
+    }
+
+    @Test
+    fun `a built-in exercise's share and note come back from the cloud`() {
+        exercises.forEach {
+            assertRoundTrips(
+                CloudItem.BuiltInExercise(it.id, it.bodyWeightSharePercent, it.note, 1)
+            )
+        }
     }
 
     @Test

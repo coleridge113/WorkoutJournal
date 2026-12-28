@@ -62,6 +62,14 @@ private val VERSION_2_ROWS =
 private val VERSION_3_ROWS =
     listOf("INSERT INTO sync_item VALUES ('WORKOUT', 'done', 2000, 0, 1)")
 
+/** What version 4 added room for, on top of [VERSION_3_ROWS]: a warm-up beside set 1. */
+private val VERSION_4_ROWS =
+    listOf(
+        "INSERT INTO logged_set (id, workoutId, exerciseId, setNumber, weightGrams, reps, " +
+            "bodyWeightGrams, sharePercent, loggedAt, sequence, isWarmUp) VALUES " +
+            "('warm', 'done', 'bench', 1, 20000, 10, 70000, 0, 1300, 9, 1)"
+    )
+
 private const val NEW_INDEX = "index_logged_set_workoutId_exerciseId_isWarmUp_setNumber"
 
 private fun set(id: String, workout: String, exercise: String, number: Int, loggedAt: Int) =
@@ -109,6 +117,7 @@ class MigrationTest {
         connect(path) {
             assertEquals(before, rows(schema))
             assertNoWarmUps()
+            assertNoNotes()
             assertEquals(emptyList<List<String?>>(), query("SELECT * FROM workout_exercise"))
             assertEquals(
                 emptyList<List<String?>>(),
@@ -139,6 +148,7 @@ class MigrationTest {
         connect(path) {
             assertEquals(before, rows(schema))
             assertNoWarmUps()
+            assertNoNotes()
         }
     }
 
@@ -155,6 +165,7 @@ class MigrationTest {
         connect(path) {
             assertEquals(before, rows(schema))
             assertNoWarmUps()
+            assertNoNotes()
             // Set 1 is taken, so only a warm-up can have that number too.
             execSQL(insert("warm", warmUp = 1))
             assertTrue(runCatching { execSQL(insert("again", warmUp = 0)) }.isFailure)
@@ -187,7 +198,67 @@ class MigrationTest {
         connect(path) {
             assertEquals(before, rows(schema))
             assertNoWarmUps()
+            assertNoNotes()
         }
+    }
+
+    @Test
+    fun `a version 4 database opens with every row kept and every note empty`() = runTest {
+        val path = folder.root.resolve("workout.db").path
+        val schema = Schema(4)
+        val before = version4(path, schema)
+
+        val database = open(path)
+        database.workoutDao().sets("done")
+        database.close()
+
+        connect(path) {
+            assertEquals(listOf(listOf<String?>("5")), query("PRAGMA user_version"))
+            assertEquals(before, rows(schema))
+            assertNoNotes()
+        }
+    }
+
+    @Test
+    fun `an upgrade that can't add the second note column adds neither`() = runTest {
+        val path = folder.root.resolve("workout.db").path
+        val schema = Schema(4)
+        val before = version4(path, schema)
+        // The second column to add is already there.
+        connect(path) { execSQL("ALTER TABLE workout ADD COLUMN note TEXT") }
+
+        val database = open(path)
+        assertTrue(runCatching { database.workoutDao().sets("done") }.isFailure)
+        database.close()
+
+        connect(path) {
+            assertEquals(listOf(listOf<String?>("4")), query("PRAGMA user_version"))
+            assertEquals(
+                emptyList<List<String?>>(),
+                query("SELECT name FROM pragma_table_info('exercise') WHERE name = 'note'")
+            )
+            assertEquals(before, rows(schema))
+            execSQL("ALTER TABLE workout DROP COLUMN note")
+        }
+        val again = open(path)
+        val done = again.workoutDao().sets("done")
+        again.close()
+
+        assertEquals(listOf("warm", "a", "c", "e").toSet(), done.map { it.id }.toSet())
+        connect(path) {
+            assertEquals(before, rows(schema))
+            assertNoNotes()
+        }
+    }
+
+    private fun version4(path: String, schema: Schema) = connect(path) {
+        create(schema)
+        (ROWS + VERSION_2_ROWS + VERSION_3_ROWS + VERSION_4_ROWS).forEach { execSQL(it) }
+        rows(schema)
+    }
+
+    private fun SQLiteConnection.assertNoNotes() = listOf("exercise", "workout").forEach {
+        assertEquals(listOf(listOf<String?>(null)), query("SELECT DISTINCT note FROM $it"))
     }
 
     private fun version3(path: String, schema: Schema) = connect(path) {

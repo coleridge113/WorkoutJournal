@@ -214,7 +214,8 @@ internal fun shown(
         canSwap = !exercise.plannedDone(),
         canRemove = exercise.logged().isEmpty() && detail.exercises.size > 1,
         warmUps = exercise.warmUps,
-        warmUp = warmUp
+        warmUp = warmUp,
+        note = exercise.note
     )
 }
 

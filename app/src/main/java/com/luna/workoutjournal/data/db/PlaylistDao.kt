@@ -68,7 +68,7 @@ interface PlaylistDao {
             "exercise.name AS exerciseName, " +
             "exercise.bodyWeightSharePercent AS sharePercent, " +
             "entry.plannedSets, entry.plannedReps, entry.plannedWeightGrams, " +
-            "entry.restSeconds " +
+            "entry.restSeconds, exercise.note " +
             "FROM playlist " +
             "LEFT JOIN playlist_exercise AS entry ON entry.playlistId = playlist.id " +
             "LEFT JOIN exercise ON exercise.id = entry.exerciseId " +
@@ -124,5 +124,6 @@ data class PlaylistDetailRow(
     val plannedSets: Int?,
     val plannedReps: Int?,
     val plannedWeightGrams: Long?,
-    val restSeconds: Int?
+    val restSeconds: Int?,
+    val note: String? = null
 )

@@ -78,7 +78,8 @@ private fun Fields.workout(id: String, changedAt: Long) = CloudItem.Workout(
         finishedAt = long("finishedAt"),
         volumeGrams = long("volumeGrams"),
         usualGrams = longOrNull("usualGrams"),
-        level = enum<HeatLevel>("level")
+        level = enum<HeatLevel>("level"),
+        note = stringOrNone("note")
     ),
     list("exercises") {
         val plan = it.plan()
@@ -130,12 +131,18 @@ private fun Fields.exercise(id: String, changedAt: Long): CloudItem = if (boolea
             equipment = string("equipment"),
             bodyWeightSharePercent = intOrNull("sharePercent"),
             isCustom = true,
-            hiddenAt = longOrNull("hiddenAt")
+            hiddenAt = longOrNull("hiddenAt"),
+            note = stringOrNone("note")
         ),
         changedAt
     )
 } else {
-    CloudItem.BuiltInShare(id, intOrNull("sharePercent"), changedAt)
+    CloudItem.BuiltInExercise(
+        id,
+        intOrNull("sharePercent"),
+        stringOrNone("note"),
+        changedAt
+    )
 }
 
 private fun Fields.settings(changedAt: Long) = CloudItem.Settings(
@@ -160,6 +167,10 @@ private class Fields(private val map: Map<*, *>, private val path: String = "") 
     fun string(name: String): String = required(name, stringOrNull(name))
 
     fun stringOrNull(name: String): String? = valueOrNull(name)
+
+    /** For a field added later: absent or null is none, and anything but text is bad. */
+    fun stringOrNone(name: String): String? =
+        if (map.containsKey(name)) stringOrNull(name) else null
 
     fun long(name: String): Long = required(name, longOrNull(name))
 

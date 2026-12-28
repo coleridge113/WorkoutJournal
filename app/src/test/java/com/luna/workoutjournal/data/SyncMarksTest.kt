@@ -17,6 +17,9 @@ import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.MissedExercise
+import com.luna.workoutjournal.domain.MissedSet
+import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.StarterPlaylists
@@ -65,7 +68,7 @@ private class Phone {
     val exercises = RoomExerciseRepository(database, seeder, now)
     val settings = RoomSettingsRepository(database, now)
     val workouts = RoomWorkoutRepository(database, now, { ZoneOffset.UTC })
-    val past = RoomPastWorkoutRepository(database, now)
+    val past = RoomPastWorkoutRepository(database, now, { ZoneOffset.UTC })
 
     suspend fun fill() {
         seeder.seed()
@@ -265,6 +268,25 @@ private fun otherWrites(): List<Write> {
         ) { exercises.setShare("pullup", 100) },
         Write("$e.setShare", "the same share", emptySet()) { exercises.setShare("pullup", 100) },
         Write("$e.setShare", "a missing one", emptySet()) { exercises.setShare("none", 100) },
+        Write("$e.setNote", "on a built-in one", setOf(exercise("pullup"))) {
+            exercises.setNote("pullup", "Seat 4")
+        },
+        Write("$e.setNote", "on an own one", setOf(exercise("mine"))) {
+            exercises.setNote("mine", "Seat 4")
+        },
+        Write(
+            "$e.setNote",
+            "the same note",
+            emptySet(),
+            before = { exercises.setNote("pullup", "Seat 4") }
+        ) { exercises.setNote("pullup", " Seat 4 ") },
+        Write(
+            "$e.setNote",
+            "emptied",
+            setOf(exercise("pullup")),
+            before = { exercises.setNote("pullup", "Seat 4") }
+        ) { exercises.setNote("pullup", "") },
+        Write("$e.setNote", "none over none", emptySet()) { exercises.setNote("pullup", " ") },
         Write("$s.setUnit", "the other", setOf(SETTINGS)) { settings.setUnit(WeightUnit.LBS) },
         Write("$s.setUnit", "the same", emptySet()) { settings.setUnit(WeightUnit.KG) },
         Write("$s.setDefaultRest", "another", setOf(SETTINGS)) { settings.setDefaultRest(60) },
@@ -337,10 +359,33 @@ private fun workoutWrites(): List<Write> {
     )
 }
 
+private fun missed(
+    playlistId: String,
+    exerciseId: String = "bench",
+    shares: Map<String, Int> = emptyMap()
+) = MissedWorkout(
+    "added",
+    playlistId,
+    LocalDate.of(2026, 12, 20),
+    70_000,
+    listOf(MissedExercise(exerciseId, Plan(), listOf(MissedSet(40_000, 8)))),
+    shares
+)
+
 private fun pastWrites(): List<Write> {
     val r = "PastWorkoutRepository"
     val done = setOf(workout("done"))
     return listOf(
+        Write("$r.add", "the next playlist", setOf(workout("added"), SETTINGS)) {
+            past.add(missed("pull"))
+        },
+        Write("$r.add", "out of turn", setOf(workout("added"))) { past.add(missed("push")) },
+        Write("$r.add", "with a share", setOf(workout("added"), exercise("row"))) {
+            past.add(missed("push", "row", mapOf("row" to 60)))
+        },
+        Write("$r.add", "saved already", emptySet(), { past.add(missed("pull")) }) {
+            past.add(missed("pull"))
+        },
         Write("$r.correctSet", "other numbers", done) {
             past.correctSet("done-1", 50_000, 5, false)
         },
@@ -373,6 +418,20 @@ private fun pastWrites(): List<Write> {
             emptySet(),
             before = { past.removeSet("done-2") }
         ) { past.removeSet("done-1") },
+        Write("$r.setNote", "a note", done) { past.setNote("done", "Slept badly") },
+        Write(
+            "$r.setNote",
+            "the same note",
+            emptySet(),
+            before = { past.setNote("done", "Slept badly") }
+        ) { past.setNote("done", "Slept badly\n") },
+        Write(
+            "$r.setNote",
+            "emptied",
+            done,
+            before = { past.setNote("done", "Slept badly") }
+        ) { past.setNote("done", "") },
+        Write("$r.setNote", "none over none", emptySet()) { past.setNote("done", "") },
         Write("$r.delete", "a workout", done) { past.delete("done") },
         Write("$r.delete", "a missing one", emptySet()) { past.delete("none") }
     )

@@ -53,7 +53,8 @@ class DocumentParserTest {
                 ExerciseEntity("x", "X", "lats", "other", null, isCustom = true),
                 4_000
             ),
-            CloudItem.BuiltInShare("y", 65, 5_000),
+            CloudItem.BuiltInExercise("y", 65, "Seat 4", 5_000),
+            CloudItem.BuiltInExercise("z", null, null, 5_000),
             CloudItem.Settings(
                 80_000,
                 60,
@@ -86,7 +87,7 @@ class DocumentParserTest {
     fun `documents hold only what the cloud gives back as it was`() {
         items.map { it.toDocument() }.forEach {
             assertTrue(it.toString(), allowed(it.fields))
-            assertEquals(2L, it.fields["format"])
+            assertEquals(3L, it.fields["format"])
         }
     }
 
@@ -99,6 +100,7 @@ class DocumentParserTest {
                 SyncKind.WORKOUT to "gone",
                 SyncKind.EXERCISE to "x",
                 SyncKind.EXERCISE to "y",
+                SyncKind.EXERCISE to "z",
                 SyncKind.SETTINGS to "main"
             ),
             items.map { it.toDocument() }.map { it.kind to it.id }.distinct()
@@ -108,7 +110,7 @@ class DocumentParserTest {
     @Test
     fun `a higher format is newer, whatever else it holds`() {
         items.forEach {
-            val document = CloudDocument(it.toDocument().kind, it.id, mapOf("format" to 3L))
+            val document = CloudDocument(it.toDocument().kind, it.id, mapOf("format" to 4L))
 
             assertEquals(Parsed.Newer, parse(document))
         }
@@ -117,7 +119,8 @@ class DocumentParserTest {
     @Test
     fun `any missing field is named`() {
         items.map { it.toDocument() }.forEach { document ->
-            document.fields.keys.forEach {
+            // A note came later, so a document without one is read.
+            (document.fields.keys - "note").forEach {
                 assertEquals(Parsed.Failed(it), parse(document.without(it)))
             }
         }
@@ -138,7 +141,7 @@ class DocumentParserTest {
     fun `a wrong value is named`() {
         val done = workout.toDocument()
         val own = items[6].toDocument()
-        val settings = items[8].toDocument()
+        val settings = items[9].toDocument()
 
         assertEquals(Parsed.Failed("format"), parse(done.with("format", 0L)))
         assertEquals(Parsed.Failed("changedAt"), parse(done.with("changedAt", "now")))
@@ -214,5 +217,57 @@ class DocumentParserTest {
                 parse(workoutWithSet { it + ("isWarmUp" to value) })
             )
         }
+    }
+
+    /** The items that can have a note, each with one. */
+    private val noted =
+        listOf(
+            workout.copy(workout = workout.workout.copy(note = "Slept badly")),
+            CloudItem.OwnExercise(
+                ExerciseEntity("x", "X", "lats", "other", null, isCustom = true, note = "Seat 4"),
+                4_000
+            ),
+            CloudItem.BuiltInExercise("y", 65, "Seat 4", 5_000)
+        )
+
+    @Test
+    fun `a document from before notes has none, in either older format`() {
+        noted.forEach { item ->
+            val document = item.toDocument().without("note")
+            listOf(1L, 2L).forEach {
+                assertEquals(
+                    Parsed.Item(item.withoutNote()),
+                    parse(document.with("format", it))
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `an empty note field is no note`() {
+        noted.forEach {
+            assertEquals(Parsed.Item(it.withoutNote()), parse(it.toDocument().with("note", null)))
+        }
+    }
+
+    @Test
+    fun `a note that isn't text is named`() {
+        noted.forEach {
+            assertEquals(Parsed.Failed("note"), parse(it.toDocument().with("note", 4L)))
+        }
+    }
+
+    @Test
+    fun `line breaks and emoji in a note come back`() {
+        val item = CloudItem.BuiltInExercise("y", 65, "Seat 4\nPin 7 \uD83D\uDCAA", 5_000)
+
+        assertEquals(Parsed.Item(item), parse(item.toDocument()))
+    }
+
+    private fun CloudItem.withoutNote(): CloudItem = when (this) {
+        is CloudItem.Workout -> copy(workout = workout.copy(note = null))
+        is CloudItem.OwnExercise -> copy(exercise = exercise.copy(note = null))
+        is CloudItem.BuiltInExercise -> copy(note = null)
+        else -> this
     }
 }

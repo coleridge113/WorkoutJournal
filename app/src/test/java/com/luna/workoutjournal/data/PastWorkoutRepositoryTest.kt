@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data
 
 import androidx.room3.useReaderConnection
 import com.luna.workoutjournal.data.db.SettingsEntity
+import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.rows
@@ -10,11 +11,14 @@ import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.SetBasis
 import com.luna.workoutjournal.domain.SetValues
+import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.setBasis
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -22,7 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
-    private val past = RoomPastWorkoutRepository(database) { now }
+    private val past = RoomPastWorkoutRepository(database, { now }, { zone })
 
     /** A finished pull day with two bench sets. */
     private suspend fun finishedPull(): String {
@@ -36,7 +40,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
     private fun set(number: Int, bodyWeightGrams: Long, sharePercent: Int, sequence: Int = number) =
         WorkoutSet("set $sequence", number, 0, 10, bodyWeightGrams, sharePercent, 0, sequence)
 
-    private val results = RoomResultRepository(database)
+    private val results = RoomResultRepository(database) { zone }
     private val december = YearMonth.of(2026, 12)
 
     private suspend fun setsOf(workout: String, exercise: String = "bench") =
@@ -827,5 +831,135 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         later()
         assertEquals(working, detail(started())!!.exercises.single().lastTimeSets)
         assertEquals(listOf(30_000L), results.lifts.first().single().values)
+    }
+
+    private suspend fun note(workout: String) = workouts.get(workout)!!.note
+
+    private suspend fun marks() = database.syncDao().all().associateBy { it.kind to it.itemId }
+
+    @Test
+    fun `a workout's note is saved trimmed, and a blank one removes it`() = test {
+        val id = finishedPull()
+
+        past.setNote(id, "\n Slept badly\nLegs sore  ")
+        assertEquals("Slept badly\nLegs sore", note(id))
+
+        past.setNote(id, "")
+        assertNull(note(id))
+    }
+
+    @Test
+    fun `a note of 500 characters is saved, and one of 501 is refused`() = test {
+        val id = finishedPull()
+        val longest = "x".repeat(WORKOUT_NOTE_LENGTH)
+
+        past.setNote(id, "$longest\n")
+        assertRefused { past.setNote(id, "${longest}y") }
+
+        assertEquals(500, WORKOUT_NOTE_LENGTH)
+        assertEquals(longest, note(id))
+    }
+
+    @Test
+    fun `an unfinished or missing workout takes no note`() = test {
+        val open = started()
+        val rows = rows()
+
+        assertRefused { past.setNote(open, "Slept badly") }
+        assertRefused { past.setNote("none", "Slept badly") }
+
+        assertEquals(rows, rows())
+    }
+
+    @Test
+    fun `a note changes nothing but the note and the workout's mark`() = test {
+        threeBefore()
+        val id = finished(70_000)
+        // Not what working it out again would give.
+        workouts.updateResults(id, 1, 2, HeatLevel.ONE)
+        val marks = marks()
+        later()
+
+        val changes = changesDuring { past.setNote(id, "Slept badly") }
+
+        assertEquals(mapOf("workout $id" to setOf("note")), changes)
+        val changed = marks().filter { (key, mark) -> marks[key] != mark }
+        assertEquals(setOf(SyncKind.WORKOUT to id), changed.keys)
+    }
+
+    @Test
+    fun `changes to a workout's sets keep its note`() = test {
+        val id = finishedPull()
+        past.setNote(id, "Slept badly")
+        val first = setsOf(id).first()
+
+        assertTrue(past.correctSet(first.id, 45_000, 8, false))
+        assertEquals("Slept badly", note(id))
+        assertTrue(past.correctSet(first.id, 45_000, 8, true))
+        assertEquals("Slept badly", note(id))
+        assertTrue(past.addSet(id, "bench", 2, 40_000, 10))
+        assertEquals("Slept badly", note(id))
+        assertTrue(past.removeSet(first.id))
+        assertEquals("Slept badly", note(id))
+    }
+
+    @Test
+    fun `a note whose own update fails leaves every row as it was`() = test {
+        val id = finishedPull()
+        val marks = marks()
+        fail("UPDATE OF note ON workout")
+        val rows = rows()
+
+        assertTrue(runCatching { past.setNote(id, "Slept badly") }.isFailure)
+
+        assertEquals(rows, rows())
+        assertEquals(marks, marks())
+    }
+
+    @Test
+    fun `every read of a workout shows its note`() = test {
+        val id = finishedPull()
+        val page = Channel<Pair<String?, Boolean?>>(Channel.UNLIMITED)
+        val month = Channel<Boolean>(Channel.UNLIMITED)
+        val history = Channel<Boolean>(Channel.UNLIMITED)
+        val record = Channel<Boolean>(Channel.UNLIMITED)
+        val collecting = listOf(
+            launch { past.workout(id).collect { page.send(it?.note to it?.workout?.hasNote) } },
+            launch { results.month(december).collect { month.send(it.single().hasNote) } },
+            launch { results.history.collect { history.send(it.single().workout.hasNote) } },
+            launch {
+                results.record("pull").collect { record.send(it!!.recent.single().hasNote) }
+            }
+        )
+        assertEquals(null to false, page.receive())
+        assertEquals(
+            listOf(false, false, false),
+            listOf(month, history, record).map {
+                it.receive()
+            }
+        )
+        assertNull(results.result(id)?.note)
+
+        past.setNote(id, "Slept badly")
+
+        assertEquals("Slept badly" to true, page.receive())
+        assertEquals(listOf(true, true, true), listOf(month, history, record).map { it.receive() })
+        assertEquals("Slept badly", results.result(id)?.note)
+        collecting.forEach { it.cancel() }
+    }
+
+    @Test
+    fun `a workout on show has each exercise's note`() = test {
+        val workout = started()
+        val seen = Channel<String?>(Channel.UNLIMITED)
+        val collecting = launch {
+            repository.workout(workout).collect { seen.send(it!!.exercises.single().note) }
+        }
+        assertNull(seen.receive())
+
+        database.exerciseDao().setNote("bench", "Seat 4")
+
+        assertEquals("Seat 4", seen.receive())
+        collecting.cancel()
     }
 }

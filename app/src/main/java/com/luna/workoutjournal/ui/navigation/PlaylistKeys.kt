@@ -20,6 +20,14 @@ sealed interface PickerTarget {
     /** The place of one exercise in a workout's list, for today only. */
     @Serializable
     data class Swap(val workoutId: String, val exerciseId: String) : PickerTarget
+
+    /**
+     * The end of a workout being added to a past day, which isn't saved yet;
+     * [added] are the exercises it holds.
+     */
+    @Serializable
+    data class Past(val workoutId: String, val epochDay: Long, val added: Set<String>) :
+        PickerTarget
 }
 
 /** Choosing exercises to add to a list. */
