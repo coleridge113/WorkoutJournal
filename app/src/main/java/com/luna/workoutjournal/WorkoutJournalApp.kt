@@ -12,9 +12,7 @@ import com.luna.workoutjournal.data.cloud.FirestoreCloudStore
 import com.luna.workoutjournal.data.cloud.SavedSyncMemory
 import com.luna.workoutjournal.data.cloud.Uploader
 import com.luna.workoutjournal.data.db.AppDatabase
-import com.luna.workoutjournal.data.db.MIGRATION_1_2
-import com.luna.workoutjournal.data.db.MIGRATION_2_3
-import com.luna.workoutjournal.data.db.MIGRATION_3_4
+import com.luna.workoutjournal.data.db.MIGRATIONS
 import com.luna.workoutjournal.di.appModule
 import com.luna.workoutjournal.notification.AndroidRestAlarm
 import com.luna.workoutjournal.notification.SavedRestMemory
@@ -82,7 +80,7 @@ class WorkoutJournalApp : Application() {
     private fun openDatabase() = Room
         .databaseBuilder<AppDatabase>(this, "workout.db")
         .setDriver(BundledSQLiteDriver())
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        .addMigrations(*MIGRATIONS)
         .build()
 
     private fun readExerciseList() = assets.open("exercises.json").bufferedReader().use {

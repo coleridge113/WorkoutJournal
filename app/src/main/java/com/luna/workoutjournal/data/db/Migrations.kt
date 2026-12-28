@@ -75,3 +75,6 @@ val MIGRATION_3_4 =
             )
         }
     }
+
+/** Every step from an older version, for the app and its tests. */
+val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)

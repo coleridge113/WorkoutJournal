@@ -266,6 +266,21 @@ class SyncMergerTest {
     }
 
     @Test
+    fun `a newer workout from before warm-ups with the same sets isn't written again`() = runTest {
+        onPhone(playlist("pull"), workout("done", changedAt = 100))
+        inCloud(playlist("pull"))
+        cloud.put("ana", beforeWarmUps(workout("done", changedAt = 200)))
+        mergedBefore()
+        // Writing the cloud's over the phone's would start by removing its sets.
+        database.failWhen("DELETE ON logged_set")
+
+        merged()
+
+        assertEquals(false, isPending(SyncKind.WORKOUT, "done"))
+        assertEquals(200L, sync.get(SyncKind.WORKOUT, "done")?.changedAt)
+    }
+
+    @Test
     fun `an empty cloud gets everything`() = runTest {
         onPhone(
             own("mine", changedAt = 0),

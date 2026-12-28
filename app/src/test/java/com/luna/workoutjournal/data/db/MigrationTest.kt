@@ -184,6 +184,10 @@ class MigrationTest {
         again.close()
 
         assertEquals(listOf("a", "c", "e"), done.map { it.id })
+        connect(path) {
+            assertEquals(before, rows(schema))
+            assertNoWarmUps()
+        }
     }
 
     private fun version3(path: String, schema: Schema) = connect(path) {
@@ -205,7 +209,7 @@ class MigrationTest {
     private fun open(path: String) = Room
         .databaseBuilder<AppDatabase>(path)
         .setDriver(BundledSQLiteDriver())
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        .addMigrations(*MIGRATIONS)
         .build()
 
     private fun <T> connect(path: String, block: SQLiteConnection.() -> T): T {
