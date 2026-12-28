@@ -64,13 +64,14 @@ interface WorkoutDao {
     )
     suspend fun correctOpenSet(setId: String, weightGrams: Long, reps: Int): Int
 
-    /** As [correctOpenSet], for a finished workout. */
+    /** As [correctOpenSet], for a finished workout, and its kind too. */
     @Query(
-        "UPDATE logged_set SET weightGrams = :weightGrams, reps = :reps " +
+        "UPDATE logged_set SET weightGrams = :weightGrams, reps = :reps, " +
+            "isWarmUp = :isWarmUp " +
             "WHERE id = :setId AND " +
             "workoutId IN (SELECT id FROM workout WHERE finishedAt IS NOT NULL)"
     )
-    suspend fun correctFinishedSet(setId: String, weightGrams: Long, reps: Int)
+    suspend fun correctFinishedSet(setId: String, weightGrams: Long, reps: Int, isWarmUp: Boolean)
 
     @Query("SELECT * FROM logged_set WHERE id = :id")
     suspend fun set(id: String): LoggedSetEntity?

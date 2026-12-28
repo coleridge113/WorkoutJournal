@@ -160,7 +160,7 @@ class RoomWorkoutRepository(
                 return@withWriteTransaction StartResult.CannotStart
             }
             val open = workouts.open()?.takeIf { it.id == openWorkoutId }
-            if (open != null && hasWorkingSets(open.id)) {
+            if (open != null && workouts.sets(open.id).hasWorkingSet()) {
                 return@withWriteTransaction otherOpen(open)
             }
             open?.let { workouts.delete(it) }
@@ -204,11 +204,8 @@ class RoomWorkoutRepository(
     private suspend fun otherOpen(open: WorkoutEntity) = StartResult.OtherOpen(
         workoutId = open.id,
         playlistName = checkNotNull(database.playlistDao().get(open.playlistId)).name,
-        canFinish = hasWorkingSets(open.id)
+        canFinish = workouts.sets(open.id).hasWorkingSet()
     )
-
-    private suspend fun hasWorkingSets(workoutId: String) =
-        workouts.sets(workoutId).any { !it.isWarmUp }
 
     /** What a workout of this playlist would hold: nothing once it is deleted. */
     private suspend fun startable(playlistId: String): List<PlaylistExerciseEntity> {
@@ -461,7 +458,7 @@ class RoomWorkoutRepository(
             workouts.delete(workout)
             return FinishResult.Discarded
         }
-        if (sets.all { it.isWarmUp }) return FinishResult.OnlyWarmUps
+        if (!sets.hasWorkingSet()) return FinishResult.OnlyWarmUps
         val volume = sets.volumeGrams()
         val rating = rateWorkout(volume, workouts.finishedVolumes(workout.playlistId))
         val finishing = now().toEpochMilli()
@@ -512,6 +509,9 @@ internal fun requireSetValues(weightGrams: Long, reps: Int) {
     require(reps >= 1) { "A set needs at least one rep" }
     require(weightGrams >= 0) { "Weight can't be below 0" }
 }
+
+/** A workout without one can't be finished, and a finished one must keep one. */
+internal fun List<LoggedSetEntity>.hasWorkingSet() = any { !it.isWarmUp }
 
 /** Of the working sets: a warm-up counts in no figure. */
 internal fun List<LoggedSetEntity>.volumeGrams() = filterNot { it.isWarmUp }.sumOf {

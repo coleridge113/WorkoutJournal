@@ -188,7 +188,8 @@ class PastWorkoutViewModel(
             if (setId == null) {
                 past.addSet(workoutId, panel.exerciseId, correction.setNumber, weight, reps)
             } else {
-                past.correctSet(setId, weight, reps)
+                // Only working sets are listed here, and they stay working sets.
+                past.correctSet(setId, weight, reps, warmUp = false)
                 true
             }
         }) { result ->

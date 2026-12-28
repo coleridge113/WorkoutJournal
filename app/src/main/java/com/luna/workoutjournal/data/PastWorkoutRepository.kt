@@ -27,13 +27,15 @@ interface PastWorkoutRepository {
     // keep theirs.
 
     /**
-     * Changes the weight and reps of a set. With the numbers it has, nothing is
-     * written, so the workout keeps its level.
+     * Changes the weight, reps and kind of a set. A change of kind numbers the
+     * exercise's sets again. With what it has, nothing is written, so the workout
+     * keeps its level. False, changing nothing, if it would leave the workout
+     * without a working set.
      */
-    suspend fun correctSet(setId: String, weightGrams: Long, reps: Int)
+    suspend fun correctSet(setId: String, weightGrams: Long, reps: Int, warmUp: Boolean): Boolean
 
     /**
-     * Adds a missed set. False, saving nothing, unless [setNumber] is the
+     * Adds a missed working set. False, saving nothing, unless [setNumber] is the
      * exercise's next one. The exercise must be in the workout's list, and the
      * set must be one that can be counted.
      */
@@ -46,8 +48,8 @@ interface PastWorkoutRepository {
     ): Boolean
 
     /**
-     * Removes a set and moves the exercise's later ones down a number. False,
-     * changing nothing, for the workout's only set.
+     * Removes a set and moves the exercise's later ones of its kind down a number.
+     * False, changing nothing, for the workout's only working set.
      */
     suspend fun removeSet(setId: String): Boolean
 
@@ -65,16 +67,51 @@ class RoomPastWorkoutRepository(private val database: AppDatabase, private val n
         .map { database.withReadTransaction { read(id) } }
         .distinctUntilChanged()
 
-    override suspend fun correctSet(setId: String, weightGrams: Long, reps: Int) {
+    override suspend fun correctSet(
+        setId: String,
+        weightGrams: Long,
+        reps: Int,
+        warmUp: Boolean
+    ): Boolean {
         requireSetValues(weightGrams, reps)
-        database.withWriteTransaction {
+        return database.withWriteTransaction {
             val set = requireNotNull(workouts.set(setId)) { "No set" }
             val workout = finished(set.workoutId)
-            if (set.weightGrams != weightGrams || set.reps != reps) {
-                workouts.correctFinishedSet(setId, weightGrams, reps)
-                rate(workout)
+            val moves = set.isWarmUp != warmUp
+            if (!moves && set.weightGrams == weightGrams && set.reps == reps) {
+                return@withWriteTransaction true
             }
+            if (moves && warmUp && !othersHaveWorkingSet(set)) {
+                return@withWriteTransaction false
+            }
+            if (moves) freeNumbers(workout.id, set.exerciseId)
+            workouts.correctFinishedSet(setId, weightGrams, reps, warmUp)
+            if (moves) number(workout.id, set.exerciseId)
+            rate(workout)
+            true
         }
+    }
+
+    private suspend fun othersHaveWorkingSet(set: LoggedSetEntity) =
+        workouts.sets(set.workoutId).filter { it.id != set.id }.hasWorkingSet()
+
+    /**
+     * Gives an exercise's sets numbers that no set can have, of either kind. SQLite
+     * checks that numbers are unique row by row.
+     */
+    private suspend fun freeNumbers(workoutId: String, exerciseId: String) {
+        workouts.sets(workoutId, exerciseId)
+            .forEachIndexed { place, set -> workouts.renumber(set.id, -(place + 1)) }
+    }
+
+    /** Numbers both kinds from 1 in the order logged, after [freeNumbers]. */
+    private suspend fun number(workoutId: String, exerciseId: String) {
+        workouts.sets(workoutId, exerciseId)
+            .groupBy { it.isWarmUp }
+            .values
+            .forEach { kind ->
+                kind.forEachIndexed { place, set -> workouts.renumber(set.id, place + 1) }
+            }
     }
 
     override suspend fun addSet(
@@ -93,7 +130,8 @@ class RoomPastWorkoutRepository(private val database: AppDatabase, private val n
             val exercise = requireNotNull(database.exerciseDao().get(exerciseId)) { "No exercise" }
             val logged = workouts.sets(workoutId)
             val own = logged.filter { it.exerciseId == exerciseId }
-            val expected = setNumber == nextSetNumber(own.map { it.setNumber })
+            val working = own.filterNot { it.isWarmUp }
+            val expected = setNumber == nextSetNumber(working.map { it.setNumber })
             if (expected) {
                 val basis =
                     requireNotNull(
@@ -128,12 +166,12 @@ class RoomPastWorkoutRepository(private val database: AppDatabase, private val n
     override suspend fun removeSet(setId: String): Boolean = database.withWriteTransaction {
         val set = requireNotNull(workouts.set(setId)) { "No set" }
         val workout = finished(set.workoutId)
-        val removable = workouts.sets(workout.id).size > 1
+        val removable = set.isWarmUp || othersHaveWorkingSet(set)
         if (removable) {
             workouts.delete(set)
             // One at a time, lowest first: no two sets may ever share a number.
             workouts.sets(workout.id, set.exerciseId)
-                .filter { it.setNumber > set.setNumber }
+                .filter { it.isWarmUp == set.isWarmUp && it.setNumber > set.setNumber }
                 .sortedBy { it.setNumber }
                 .forEach { workouts.renumber(it.id, it.setNumber - 1) }
             rate(workout)

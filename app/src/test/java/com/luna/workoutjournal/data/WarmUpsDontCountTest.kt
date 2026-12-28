@@ -72,7 +72,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
                 val lifts = results.lifts.first()
                 val shown = past.workout(open).first()!!
                 // A fix works the volume out again.
-                past.correctSet(shown.exercises.first().sets.first().id, 45_000, 10)
+                past.correctSet(shown.exercises.first().sets.first().id, 45_000, 10, false)
                 figures =
                     Figures(
                         liveVolume = detail.volumeGrams,

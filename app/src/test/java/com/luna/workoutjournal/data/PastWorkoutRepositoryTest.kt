@@ -3,6 +3,8 @@ package com.luna.workoutjournal.data
 import androidx.room3.useReaderConnection
 import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.WorkoutEntity
+import com.luna.workoutjournal.data.db.failWhen
+import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.Plan
@@ -53,7 +55,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         benched(weightGrams, playlistId).also { repository.finish(it) }
 
     private suspend fun correct(workout: String, weightGrams: Long, reps: Int = 10) =
-        past.correctSet(setsOf(workout).first().id, weightGrams, reps)
+        past.correctSet(setsOf(workout).first().id, weightGrams, reps, false)
 
     /** Every row of every table, by table and id. */
     private suspend fun rows(): Map<String, Map<String, String?>> =
@@ -298,7 +300,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
                 "logged_set ${first.id}" to setOf("weightGrams", "reps"),
                 "workout $target" to setOf("volumeGrams", "level")
             ),
-            changesDuring { past.correctSet(first.id, 55_000, 11) }
+            changesDuring { past.correctSet(first.id, 55_000, 11, false) }
         )
 
         val added = changesDuring { assertTrue(past.addSet(target, "bench", 3, 1_000, 10)) }
@@ -346,7 +348,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
 
         val before = rows()
         listOf<suspend () -> Unit>(
-            { past.correctSet(set, 55_000, 10) },
+            { past.correctSet(set, 55_000, 10, false) },
             { past.addSet(target, "bench", 3, 55_000, 10) },
             { past.removeSet(set) }
         ).forEach { fix ->
@@ -365,7 +367,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
 
         assertEquals(
             emptyMap<String, Set<String>>(),
-            changesDuring { past.correctSet(set.id, set.weightGrams, set.reps) }
+            changesDuring { past.correctSet(set.id, set.weightGrams, set.reps, false) }
         )
     }
 
@@ -487,8 +489,8 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         assertEquals(
             emptyMap<String, Set<String>>(),
             changesDuring {
-                assertRefused { past.correctSet(set, 40_000, 0) }
-                assertRefused { past.correctSet(set, -1, 10) }
+                assertRefused { past.correctSet(set, 40_000, 0, false) }
+                assertRefused { past.correctSet(set, -1, 10, false) }
                 assertRefused { past.addSet(target, "bench", 2, 40_000, 0) }
                 assertRefused { past.addSet(target, "bench", 2, -1, 10) }
             }
@@ -505,8 +507,8 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         assertEquals(
             emptyMap<String, Set<String>>(),
             changesDuring {
-                assertRefused { past.correctSet(set, 50_000, 10) }
-                assertRefused { past.correctSet(set, 40_000, 10) }
+                assertRefused { past.correctSet(set, 50_000, 10, false) }
+                assertRefused { past.correctSet(set, 40_000, 10, false) }
                 assertRefused { past.addSet(open, "bench", 3, 40_000, 10) }
                 assertRefused { past.removeSet(set) }
                 assertRefused { past.delete(open) }
@@ -521,7 +523,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         assertEquals(
             emptyMap<String, Set<String>>(),
             changesDuring {
-                assertRefused { past.correctSet("gone", 40_000, 10) }
+                assertRefused { past.correctSet("gone", 40_000, 10, false) }
                 assertRefused { past.removeSet("gone") }
                 assertRefused { past.addSet("gone", "bench", 1, 40_000, 10) }
                 past.delete("gone")
@@ -614,5 +616,200 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         val sets = listOf(set(3, 66_000, 80, sequence = 1), set(1, 68_000, 90, sequence = 2))
 
         assertEquals(SetBasis(68_000, 90), setBasis(sets, sets, 100, 75_000))
+    }
+
+    /** The kind and number of each of an exercise's sets, in the order logged. */
+    private suspend fun shape(workout: String, exercise: String = "bench") =
+        workouts.sets(workout, exercise).joinToString(" ") {
+            (if (it.isWarmUp) "W" else "S") + it.setNumber
+        }
+
+    /** Marks or unmarks the set logged in this place, keeping its numbers. */
+    private suspend fun mark(workout: String, place: Int, warmUp: Boolean = true): Boolean {
+        val set = workouts.sets(workout, "bench")[place]
+        return past.correctSet(set.id, set.weightGrams, set.reps, warmUp)
+    }
+
+    /** A finished pull day with [count] bench sets of 10, 20, 30... kg. */
+    private suspend fun benchSets(count: Int): String {
+        later()
+        val id = started()
+        (1..count).forEach { log(id, "bench", it * 10_000L, 10) }
+        repository.finish(id)
+        return id
+    }
+
+    @Test
+    fun `marking and unmarking number both kinds in the order logged`() = test {
+        later()
+        val target = started()
+        include(target, "pullup")
+        add(target, "pullup", 0, 5, warmUp = true)
+        add(target, "pullup", 0, 5)
+        (1..4).forEach { log(target, "bench", it * 10_000L, 10) }
+        repository.finish(target)
+        val other = benchSets(2)
+        val untouched = workouts.sets(other) + workouts.sets(target, "pullup")
+
+        // First, middle and last, from the front.
+        assertTrue(mark(target, 0))
+        assertEquals("W1 S1 S2 S3", shape(target))
+        assertTrue(mark(target, 1))
+        assertEquals("W1 W2 S1 S2", shape(target))
+        assertTrue(mark(target, 3))
+        assertEquals("W1 W2 S1 W3", shape(target))
+        assertTrue(mark(target, 0, warmUp = false))
+        assertEquals("S1 W1 S2 W2", shape(target))
+        assertTrue(mark(target, 1, warmUp = false))
+        assertEquals("S1 S2 S3 W1", shape(target))
+        assertTrue(mark(target, 3, warmUp = false))
+        assertEquals("S1 S2 S3 S4", shape(target))
+        // And from the back.
+        assertTrue(mark(target, 3))
+        assertEquals("S1 S2 S3 W1", shape(target))
+        assertTrue(mark(target, 1))
+        assertEquals("S1 W1 S2 W2", shape(target))
+        assertTrue(mark(target, 0))
+        assertEquals("W1 W2 S1 W3", shape(target))
+        assertTrue(mark(target, 3, warmUp = false))
+        assertEquals("W1 W2 S1 S2", shape(target))
+
+        assertEquals(untouched, workouts.sets(other) + workouts.sets(target, "pullup"))
+    }
+
+    @Test
+    fun `a set is marked and given new numbers at once`() = test {
+        val target = benchSets(2)
+
+        assertTrue(past.correctSet(setsOf(target)[0].id, 15_000, 6, true))
+
+        val (warmUp, working) = workouts.sets(target)
+        assertEquals(
+            listOf(true, 1, 15_000L, 6),
+            listOf(warmUp.isWarmUp, warmUp.setNumber, warmUp.weightGrams, warmUp.reps)
+        )
+        assertEquals(1, working.setNumber)
+        assertEquals(200_000L, workouts.get(target)!!.volumeGrams)
+    }
+
+    @Test
+    fun `marking rates against earlier workouts only, and unmarking restores`() = test {
+        threeBefore()
+        later()
+        val target = started()
+        log(target, "bench", 50_000, 10)
+        log(target, "bench", 25_000, 10)
+        repository.finish(target)
+        val later = finished(90_000)
+        val before = rating(target)
+        val laterRating = rating(later)
+
+        assertTrue(mark(target, 0))
+        assertEquals(Triple(250_000L, 500_000L, HeatLevel.ONE), rating(target))
+        assertEquals(laterRating, rating(later))
+
+        assertTrue(mark(target, 0, warmUp = false))
+        assertEquals(before, rating(target))
+    }
+
+    @Test
+    fun `the only working set can't be marked or removed`() = test {
+        val target = benchSets(2)
+        assertTrue(mark(target, 0))
+        val last = setsOf(target).single { !it.isWarmUp }
+        val before = database.rows()
+
+        assertFalse(past.correctSet(last.id, last.weightGrams, last.reps, true))
+        assertFalse(past.correctSet(last.id, 55_000, 5, true))
+        assertFalse(past.removeSet(last.id))
+
+        assertEquals(before, database.rows())
+        // Its numbers can still be fixed, and the warm-up can go.
+        assertTrue(past.correctSet(last.id, 55_000, 5, false))
+        assertTrue(past.removeSet(setsOf(target).single { it.isWarmUp }.id))
+        assertEquals("S1", shape(target))
+    }
+
+    @Test
+    fun `removing moves down the later sets of the same kind only`() = test {
+        val target = benchSets(4)
+        assertTrue(mark(target, 0))
+        assertTrue(mark(target, 2))
+        assertEquals("W1 S1 W2 S2", shape(target))
+
+        assertTrue(past.removeSet(workouts.sets(target)[0].id))
+        assertEquals("S1 W1 S2", shape(target))
+        assertTrue(past.removeSet(workouts.sets(target)[0].id))
+        assertEquals("W1 S1", shape(target))
+    }
+
+    @Test
+    fun `an added set is a working set, numbered after the working ones`() = test {
+        val target = benchSets(2)
+        assertTrue(mark(target, 0))
+
+        assertFalse(past.addSet(target, "bench", 3, 40_000, 10))
+        assertTrue(past.addSet(target, "bench", 2, 40_000, 10))
+
+        assertEquals("W1 S1 S2", shape(target))
+    }
+
+    @Test
+    fun `saving a warm-up as it was changes nothing`() = test {
+        val target = benchSets(2)
+        assertTrue(mark(target, 0))
+        val before = database.rows()
+
+        assertTrue(mark(target, 0))
+
+        assertEquals(before, database.rows())
+    }
+
+    /** Marks the first of three sets while writes of [event] fail, changing nothing. */
+    private suspend fun failedMark(event: String, condition: (lastId: String) -> String) {
+        val target = benchSets(3)
+        database.failWhen(event, condition(workouts.sets(target).last().id))
+        val before = database.rows()
+
+        assertTrue(runCatching { mark(target, 0) }.isFailure)
+
+        assertEquals(before, database.rows())
+    }
+
+    @Test
+    fun `marking that can't save its last number saves nothing`() = test {
+        failedMark("UPDATE OF setNumber ON logged_set") { "NEW.setNumber > 0 AND NEW.id = '$it'" }
+    }
+
+    @Test
+    fun `marking that can't save the results saves nothing`() = test {
+        failedMark("UPDATE OF volumeGrams ON workout") { "1" }
+    }
+
+    @Test
+    fun `marking that can't mark the workout for upload saves nothing`() = test {
+        failedMark("INSERT ON sync_item") { "1" }
+    }
+
+    @Test
+    fun `every screen reads the new numbers`() = test {
+        val target = benchSets(3)
+
+        assertTrue(mark(target, 0))
+
+        val bench = past.workout(target).first()!!.exercises.single()
+        assertEquals(
+            listOf(1 to 20_000L, 2 to 30_000L),
+            bench.sets.map {
+                it.setNumber to
+                    it.weightGrams
+            }
+        )
+        assertEquals(listOf(1 to 10_000L), bench.warmUps.map { it.setNumber to it.weightGrams })
+        val working = listOf(SetValues(1, 20_000, 10), SetValues(2, 30_000, 10))
+        assertEquals(working, results.result(target)!!.exercises.first().sets)
+        later()
+        assertEquals(working, detail(started())!!.exercises.single().lastTimeSets)
+        assertEquals(listOf(30_000L), results.lifts.first().single().values)
     }
 }

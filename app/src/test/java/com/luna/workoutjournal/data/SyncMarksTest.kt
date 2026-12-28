@@ -18,6 +18,7 @@ import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.StarterPlaylists
 import com.luna.workoutjournal.domain.WeightUnit
 import java.time.Instant
@@ -286,8 +287,8 @@ private fun workoutWrites(): List<Write> {
             workouts.finishAndStart("open", "push")
         },
         Write("$w.discardAndStart", "warm-ups only", none, { open(logged = false) }) {
-            workouts.logSet("open", "bench", 1, 20_000, 8, warmUp = true)
-            workouts.discardAndStart("open", "push")
+            assertTrue(workouts.logSet("open", "bench", 1, 20_000, 8, warmUp = true))
+            assertTrue(workouts.discardAndStart("open", "push") is StartResult.Started)
         },
         Write("$w.setBodyWeight", "another", setOf(SETTINGS), { open() }) {
             workouts.setBodyWeight(80_000)
@@ -340,10 +341,27 @@ private fun pastWrites(): List<Write> {
     val r = "PastWorkoutRepository"
     val done = setOf(workout("done"))
     return listOf(
-        Write("$r.correctSet", "other numbers", done) { past.correctSet("done-1", 50_000, 5) },
-        Write("$r.correctSet", "the same numbers", emptySet()) {
-            past.correctSet("done-1", 40_000, 10)
+        Write("$r.correctSet", "other numbers", done) {
+            past.correctSet("done-1", 50_000, 5, false)
         },
+        Write("$r.correctSet", "the same numbers", emptySet()) {
+            past.correctSet("done-1", 40_000, 10, false)
+        },
+        Write("$r.correctSet", "marked a warm-up", done) {
+            past.correctSet("done-1", 40_000, 10, true)
+        },
+        Write(
+            "$r.correctSet",
+            "unmarked",
+            done,
+            before = { past.correctSet("done-1", 40_000, 10, true) }
+        ) { past.correctSet("done-1", 40_000, 10, false) },
+        Write(
+            "$r.correctSet",
+            "marking the only working set",
+            emptySet(),
+            before = { past.removeSet("done-2") }
+        ) { past.correctSet("done-1", 40_000, 10, true) },
         Write("$r.addSet", "the next set", done) { past.addSet("done", "bench", 3, 40_000, 10) },
         Write("$r.addSet", "not the next", emptySet()) {
             past.addSet("done", "bench", 5, 40_000, 10)
