@@ -228,7 +228,9 @@ class SyncMergerTest {
     private fun beforeWarmUps(workout: CloudItem.Workout): CloudDocument {
         val document = workout.toDocument()
         val sets = (document.fields["sets"] as List<*>).map { (it as Map<*, *>) - "isWarmUp" }
-        return document.copy(fields = document.fields + ("format" to 1L) + ("sets" to sets))
+        return document.copy(
+            fields = document.fields + ("format" to 1L) + ("sets" to sets) - "note"
+        )
     }
 
     @Test
@@ -441,22 +443,31 @@ class SyncMergerTest {
     }
 
     @Test
-    fun `documents from before notes merge, and the same phone item isn't marked`() = runTest {
-        onPhone(playlist("pull"), workout("done"), own("mine"))
+    fun `newer documents from before notes merge without writing what is the same`() = runTest {
+        fun items(changedAt: Long) = listOf(
+            workout("done", changedAt = changedAt),
+            own("mine", changedAt = changedAt),
+            CloudItem.BuiltInExercise("pullup", 90, null, changedAt)
+        )
+        onPhone(playlist("pull"), *items(100).toTypedArray())
         inCloud(playlist("pull"))
-        listOf(workout("done"), own("mine")).forEach {
+        items(200).forEach {
             val document = it.toDocument()
-            cloud.put(
-                "ana",
-                document.copy(fields = document.fields - "note" + ("format" to 2L))
-            )
+            cloud.put("ana", document.copy(fields = document.fields - "note" + ("format" to 2L)))
         }
         mergedBefore()
-        val before = sync.all().filter { it.kind != SyncKind.SETTINGS }
+        listOf("exercise", "workout").forEach { table ->
+            listOf("INSERT", "UPDATE", "DELETE").forEach {
+                database.failWhen("$it ON $table", name = "fail_${it}_$table")
+            }
+        }
 
         merged()
 
-        assertEquals(before, sync.all().filter { it.kind != SyncKind.SETTINGS })
+        items(200).forEach {
+            val mark = sync.get(it.kind, it.id)
+            assertEquals(200L to false, mark?.changedAt to mark?.pending)
+        }
     }
 
     @Test
