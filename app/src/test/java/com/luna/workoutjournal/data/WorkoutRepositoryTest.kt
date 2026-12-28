@@ -734,4 +734,29 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
         assertEquals(SQLiteException::class.java, failure?.javaClass)
         assertEquals(70_000L, database.settingsDao().get()!!.bodyWeightGrams)
     }
+
+    @Test
+    fun `warm-ups are read apart from the working sets`() = test {
+        val id = started()
+        add(id, "bench", 20_000, 10, warmUp = true)
+
+        val warmedUp = detail(id)!!
+        assertEquals(1, warmedUp.loggedCount)
+        assertNull(warmedUp.volumeGrams)
+
+        add(id, "bench", 40_000, 10)
+        later(60)
+        add(id, "bench", 30_000, 5, warmUp = true)
+
+        val detail = detail(id)!!
+        val bench = detail.exercises.single()
+        assertEquals(listOf(40_000L), bench.sets.map { it.weightGrams })
+        assertEquals(
+            listOf(1 to 20_000L, 2 to 30_000L),
+            bench.warmUps.map { it.setNumber to it.weightGrams }
+        )
+        assertEquals(3, detail.loggedCount)
+        assertEquals(400_000L, detail.volumeGrams)
+        assertEquals(now.toEpochMilli(), detail.lastActivity)
+    }
 }

@@ -177,7 +177,7 @@ class RoomPastWorkoutRepository(private val database: AppDatabase, private val n
         val savedBodyWeight = database.settingsDao().get()?.bodyWeightGrams
         val logged = workouts.sets(workoutId)
         val all = logged.map { it.toWorkoutSet() }
-        val sets = logged.map { it.exerciseId }.zip(all).groupBy({ it.first }, { it.second })
+        val byExercise = logged.groupBy { it.exerciseId }
         return PastWorkout(
             workout =
                 DayWorkout(
@@ -192,15 +192,22 @@ class RoomPastWorkoutRepository(private val database: AppDatabase, private val n
             exercises =
                 workouts.exercises(workoutId).map { entry ->
                     val exercise = checkNotNull(database.exerciseDao().get(entry.exerciseId))
-                    val own = sets[entry.exerciseId].orEmpty().sortedBy { it.setNumber }
+                    val own = byExercise[entry.exerciseId].orEmpty().sortedBy { it.setNumber }
+                    val (warmUps, working) = own.partition { it.isWarmUp }
                     PastExercise(
                         exerciseId = entry.exerciseId,
                         name = exercise.name,
                         sharePercent = exercise.bodyWeightSharePercent,
                         plan = entry.toPlan(),
-                        sets = own,
+                        sets = working.map { it.toWorkoutSet() },
                         basis =
-                            setBasis(own, all, exercise.bodyWeightSharePercent, savedBodyWeight)
+                            setBasis(
+                                own.map { it.toWorkoutSet() },
+                                all,
+                                exercise.bodyWeightSharePercent,
+                                savedBodyWeight
+                            ),
+                        warmUps = warmUps.map { it.toWorkoutSet() }
                     )
                 }
         )

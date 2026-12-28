@@ -227,17 +227,19 @@ class RoomWorkoutRepository(
         val exercises =
             workouts.exercises(workoutId).map { entry ->
                 val exercise = checkNotNull(database.exerciseDao().get(entry.exerciseId))
+                val (warmUps, working) =
+                    sets[entry.exerciseId].orEmpty()
+                        .sortedBy { it.setNumber }
+                        .partition { it.isWarmUp }
                 WorkoutExercise(
                     exerciseId = entry.exerciseId,
                     name = exercise.name,
                     sharePercent = exercise.bodyWeightSharePercent,
                     plan = entry.toPlan(),
                     restSeconds = restLength(entry.restSeconds, saved.defaultRestSeconds),
-                    sets =
-                        sets[entry.exerciseId].orEmpty()
-                            .sortedBy { it.setNumber }
-                            .map { it.toWorkoutSet() },
-                    lastTimeSets = workouts.lastTimeSets(entry.exerciseId).map { it.toValues() }
+                    sets = working.map { it.toWorkoutSet() },
+                    lastTimeSets = workouts.lastTimeSets(entry.exerciseId).map { it.toValues() },
+                    warmUps = warmUps.map { it.toWorkoutSet() }
                 )
             }
         return WorkoutDetail(
@@ -474,7 +476,8 @@ internal fun requireSetValues(weightGrams: Long, reps: Int) {
     require(weightGrams >= 0) { "Weight can't be below 0" }
 }
 
-internal fun List<LoggedSetEntity>.volumeGrams() = sumOf {
+/** Of the working sets: a warm-up counts in no figure. */
+internal fun List<LoggedSetEntity>.volumeGrams() = filterNot { it.isWarmUp }.sumOf {
     setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
 }
 

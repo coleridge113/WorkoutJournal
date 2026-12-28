@@ -20,7 +20,11 @@ data class WorkoutDetail(
     /** Today's list, in order. */
     val exercises: List<WorkoutExercise>
 ) {
-    /** Null before the first set. */
+    /** Sets of both kinds. */
+    val loggedCount: Int
+        get() = exercises.sumOf { it.sets.size + it.warmUps.size }
+
+    /** Null before the first working set: warm-ups count in no figure. */
     val volumeGrams: Long?
         get() =
             exercises
@@ -39,9 +43,11 @@ data class WorkoutExercise(
     val plan: Plan,
     /** The rest after a set of it, with the default filled in; 0 is off. */
     val restSeconds: Int,
-    /** Today's, by set number. */
+    /** Today's working sets, by set number. */
     val sets: List<WorkoutSet>,
-    val lastTimeSets: List<SetValues>
+    val lastTimeSets: List<SetValues>,
+    /** Today's warm-ups, by their own numbers. */
+    val warmUps: List<WorkoutSet> = emptyList()
 )
 
 /** A set logged today, with the body weight and share it counts. */

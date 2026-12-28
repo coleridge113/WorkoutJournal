@@ -14,17 +14,20 @@ data class PastExercise(
     val name: String,
     val sharePercent: Int?,
     val plan: Plan,
-    /** By set number. */
+    /** The working sets, by set number. */
     val sets: List<WorkoutSet>,
     /** Null when a missed set of it can't be counted. */
-    val basis: SetBasis?
+    val basis: SetBasis?,
+    /** By their own numbers. */
+    val warmUps: List<WorkoutSet> = emptyList()
 )
 
 /** The body weight and share a missed set counts. */
 data class SetBasis(val bodyWeightGrams: Long, val sharePercent: Int)
 
 /**
- * A missed set counts what the exercise's last set in the workout counted. With
+ * A missed set counts what the exercise's last logged set in the workout, of
+ * either kind, counted. With
  * none, it takes [sharePercent], the exercise's share now, and the body weight
  * of the workout's latest set that has one, else [savedBodyWeightGrams].
  */
@@ -34,7 +37,7 @@ fun setBasis(
     sharePercent: Int?,
     savedBodyWeightGrams: Long?
 ): SetBasis? {
-    exerciseSets.maxByOrNull { it.setNumber }?.let {
+    exerciseSets.maxByOrNull { it.sequence }?.let {
         return SetBasis(it.bodyWeightGrams, it.sharePercent)
     }
     if (sharePercent == null) return null

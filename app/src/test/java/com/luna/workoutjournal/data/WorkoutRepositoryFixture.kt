@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data
 
 import androidx.room3.useReaderConnection
 import com.luna.workoutjournal.data.db.ExerciseEntity
+import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.PlaylistEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
@@ -70,6 +71,35 @@ abstract class WorkoutRepositoryFixture {
         val last = workouts.sets(workout).filter { it.exerciseId == exercise }
         val number = (last.maxOfOrNull { it.setNumber } ?: 0) + 1
         assertTrue(repository.logSet(workout, exercise, number, weightGrams, reps))
+    }
+
+    /** Writes the next set of its kind straight to the database. */
+    protected suspend fun add(
+        workout: String,
+        exercise: String,
+        weightGrams: Long,
+        reps: Int,
+        warmUp: Boolean = false
+    ) {
+        val logged = workouts.sets(workout)
+        val number =
+            logged.count { it.exerciseId == exercise && it.isWarmUp == warmUp } + 1
+        val sequence = (logged.lastOrNull()?.sequence ?: 0) + 1
+        workouts.insert(
+            LoggedSetEntity(
+                id = "$workout $sequence",
+                workoutId = workout,
+                exerciseId = exercise,
+                setNumber = number,
+                weightGrams = weightGrams,
+                reps = reps,
+                bodyWeightGrams = 70_000,
+                sharePercent = share(exercise)!!,
+                loggedAt = now.toEpochMilli(),
+                sequence = sequence,
+                isWarmUp = warmUp
+            )
+        )
     }
 
     /** Puts an exercise at the end of a workout's list, as the playlist would have. */

@@ -588,4 +588,29 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         assertEquals(450_000L, results.result(open)!!.previousVolumeGrams)
         assertEquals(target, results.history.first()[1].workout.id)
     }
+
+    @Test
+    fun `a finished workout's warm-ups are apart, and count for a missed set`() = test {
+        val id = started()
+        include(id, "pullup")
+        add(id, "bench", 40_000, 10)
+        add(id, "pullup", 0, 5, warmUp = true)
+        add(id, "bench", 20_000, 10, warmUp = true)
+        repository.finish(id)
+
+        val (bench, pullup) = past.workout(id).first()!!.exercises
+
+        assertEquals(listOf(40_000L), bench.sets.map { it.weightGrams })
+        assertEquals(listOf(20_000L), bench.warmUps.map { it.weightGrams })
+        assertEquals(emptyList<WorkoutSet>(), pullup.sets)
+        // Warmed up only, and that is still what its missed set counts.
+        assertEquals(SetBasis(70_000, 100), pullup.basis)
+    }
+
+    @Test
+    fun `the last set of an exercise is the last logged, whatever its number`() {
+        val sets = listOf(set(3, 66_000, 80, sequence = 1), set(1, 68_000, 90, sequence = 2))
+
+        assertEquals(SetBasis(68_000, 90), setBasis(sets, sets, 100, 75_000))
+    }
 }

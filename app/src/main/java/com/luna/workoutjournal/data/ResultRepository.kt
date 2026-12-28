@@ -100,6 +100,7 @@ class RoomResultRepository(private val database: AppDatabase) : ResultRepository
     override val lifts: Flow<List<LiftTrend>>
         get() = workouts.recentLiftSets().map(::liftTrends).distinctUntilChanged()
 
-    private fun List<LoggedSetEntity>.byExercise() =
-        groupBy({ it.exerciseId }, { SetValues(it.setNumber, it.weightGrams, it.reps) })
+    /** The working sets: warm-ups aren't compared. */
+    private fun List<LoggedSetEntity>.byExercise() = filterNot { it.isWarmUp }
+        .groupBy({ it.exerciseId }, { SetValues(it.setNumber, it.weightGrams, it.reps) })
 }

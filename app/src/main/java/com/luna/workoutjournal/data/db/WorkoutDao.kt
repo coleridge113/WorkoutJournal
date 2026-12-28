@@ -98,7 +98,7 @@ interface WorkoutDao {
     )
     suspend fun volumesBefore(playlistId: String, startedAt: Long, id: String): List<Long>
 
-    /** Finished workouts keep the body weight they were lifted at. */
+    /** Warm-ups too. Finished workouts keep the body weight they were lifted at. */
     @Query(
         "UPDATE logged_set SET bodyWeightGrams = :grams " +
             "WHERE workoutId IN (SELECT id FROM workout WHERE finishedAt IS NULL)"
@@ -125,7 +125,10 @@ interface WorkoutDao {
     )
     suspend fun finishedExercises(): List<WorkoutExerciseEntity>
 
-    /** The sets of every finished workout, each workout's in the order logged. */
+    /**
+     * The sets of every finished workout, warm-ups too, for the cloud copy. Each
+     * workout's are in the order logged.
+     */
     @Query(
         "SELECT logged_set.* FROM logged_set " +
             "JOIN workout ON workout.id = logged_set.workoutId " +
@@ -133,7 +136,10 @@ interface WorkoutDao {
     )
     suspend fun finishedSets(): List<LoggedSetEntity>
 
-    /** The last activity is the last set's time, by the order logged, or the start. */
+    /**
+     * The last activity is the last set's time, by the order logged, or the start.
+     * It and the count take warm-ups too.
+     */
     @Query(
         "SELECT workout.id, playlist.name AS playlistName, workout.date, " +
             "COALESCE((SELECT loggedAt FROM logged_set WHERE workoutId = workout.id " +
@@ -184,7 +190,10 @@ interface WorkoutDao {
     )
     fun finishedNewestFirst(): Flow<List<PlaylistWorkoutRow>>
 
-    /** The sets of each exercise's last five finished workouts, in no set order. */
+    /**
+     * The working sets of each exercise's last five finished workouts that have
+     * one, in no set order.
+     */
     @Query(
         "SELECT exerciseId, exerciseName, workoutId, startedAt, weightGrams, reps, " +
             "sharePercent FROM (" +
@@ -196,7 +205,7 @@ interface WorkoutDao {
             "FROM logged_set " +
             "JOIN workout ON workout.id = logged_set.workoutId " +
             "JOIN exercise ON exercise.id = logged_set.exerciseId " +
-            "WHERE workout.finishedAt IS NOT NULL) " +
+            "WHERE workout.finishedAt IS NOT NULL AND logged_set.isWarmUp = 0) " +
             "WHERE recency <= 5"
     )
     fun recentLiftSets(): Flow<List<LiftSet>>
@@ -211,27 +220,34 @@ interface WorkoutDao {
     )
     fun finishedOf(playlistId: String): Flow<List<DayWorkout>>
 
-    /** The last set logged. Not by time: the phone's clock can move back. */
+    /** The last set logged, of either kind. Not by time: the phone's clock can move back. */
     @Query("SELECT * FROM logged_set WHERE workoutId = :workoutId ORDER BY sequence DESC LIMIT 1")
     suspend fun lastSet(workoutId: String): LoggedSetEntity?
 
-    /** The sets of an exercise in the finished workout with the latest start that has it. */
+    /**
+     * The working sets of an exercise in the finished workout with the latest start
+     * that has one.
+     */
     @Query(
-        "SELECT * FROM logged_set WHERE exerciseId = :exerciseId AND workoutId = (" +
+        "SELECT * FROM logged_set WHERE exerciseId = :exerciseId AND isWarmUp = 0 " +
+            "AND workoutId = (" +
             "SELECT workout.id FROM workout " +
             "JOIN logged_set ON logged_set.workoutId = workout.id " +
-            "WHERE logged_set.exerciseId = :exerciseId AND workout.finishedAt IS NOT NULL " +
+            "WHERE logged_set.exerciseId = :exerciseId AND logged_set.isWarmUp = 0 " +
+            "AND workout.finishedAt IS NOT NULL " +
             "ORDER BY workout.startedAt DESC, workout.id DESC LIMIT 1) " +
             "ORDER BY setNumber"
     )
     suspend fun lastTimeSets(exerciseId: String): List<LoggedSetEntity>
 
+    /** Both kinds, in the order logged, as in the other [sets]. */
     @Query(
         "SELECT * FROM logged_set WHERE workoutId = :workoutId AND exerciseId = :exerciseId " +
             "ORDER BY sequence"
     )
     suspend fun sets(workoutId: String, exerciseId: String): List<LoggedSetEntity>
 
+    /** Of either kind. */
     @Query("SELECT EXISTS (SELECT 1 FROM logged_set WHERE workoutId = :workoutId)")
     suspend fun hasSets(workoutId: String): Boolean
 
