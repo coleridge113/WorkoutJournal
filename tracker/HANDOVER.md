@@ -1,14 +1,13 @@
-# Handover — 2026-12-28, F10 planned
+# Handover — 2026-12-28, F10 in review
 
-Start with: `/freya:build-plan` (Sonnet)
+Start with: `/freya:plan-feature F15` (Opus), after the F10 PR is merged
 
 ## Next step
-Build F10 on `feat/cloud-sync` (not pushed), from task 1. It runs subagent-driven; tasks 2, 4, 5, 6 and 7 each get their own review. A `/simplify` pass is due after F10 (none yet; it could cover P49 to P51).
+Merge the F10 PR (PR_LINK), then plan F15. A `/simplify` pass is due, in its own session after the merge; it could cover P49 to P51 and F10.
 
 ## Waiting on the user
-- F10, before the trial in task 9: paste `firestore.rules` into both Firebase projects, and sign a test Google account in on the emulator.
-- F10, before release: choose where the privacy policy is hosted.
-- The changes to autopilot proposed from its first run.
+- Merge the F10 PR before giving anyone a build: the privacy policy link is "not found" until then.
+- After F10: plan F15 (warm-up sets), then F19, F13, F14, F16, F17 and F18; seed notes are in `tracker/Features.md`. `tracker/Ideas.md` keeps the ideas not picked, and one sync-format check to make during F10.
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
 - Rest ending with the phone locked has not been tried (F04's main risk).
 - Back up `~/keys/workoutjournal.jks` and its password off this Mac.
