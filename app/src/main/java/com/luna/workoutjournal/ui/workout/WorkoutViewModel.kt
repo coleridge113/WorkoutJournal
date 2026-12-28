@@ -112,15 +112,15 @@ class WorkoutViewModel(
             resumeRest(detail)
             checkStale()
         } else {
-            detail.newestSetExercise()?.let { rest.upNext(detail.nextSet(it.exerciseId)) }
+            detail.newestSetExercise()?.let { rest.upNext(detail.nextAfter(it)) }
         }
     }
 
     /** If the app was closed during a rest, what is left of it counts from the last set. */
     private fun resumeRest(detail: WorkoutDetail) {
         val last = detail.newestSetExercise() ?: return
-        val next = detail.nextSet(last.exerciseId) ?: return
-        val loggedAt = last.sets.maxBy { it.sequence }.loggedAt
+        val next = detail.nextAfter(last) ?: return
+        val loggedAt = last.logged().maxBy { it.sequence }.loggedAt
         // Skipped, or an undo since: that rest is not to come back.
         if (rest.stoppedSince(loggedAt)) return
         val ago = now() - loggedAt
@@ -130,8 +130,13 @@ class WorkoutViewModel(
     }
 
     /** The rest after a set that has just been saved. */
-    private fun startRest(exercise: WorkoutExercise, setNumber: Int) {
-        val next = saved?.nextSet(exercise.exerciseId, setNumber)
+    private fun startRest(exercise: WorkoutExercise, set: MainButton.Log) {
+        // A warm-up leaves the exercise's next working set as it was.
+        val next = if (set.warmUp) {
+            NextSet(exercise.name, exercise.nextNumber())
+        } else {
+            saved?.nextSet(exercise.exerciseId, set.setNumber)
+        }
         if (next == null) rest.stop() else rest.start(exercise.restSeconds, next)
     }
 
@@ -143,7 +148,7 @@ class WorkoutViewModel(
         val detail = saved ?: return
         if (gone || screen.value.left || screen.value.ending) return
         if (!isStale(maxOf(detail.lastActivity, keptAt), now())) return
-        if (detail.volumeGrams == null) {
+        if (detail.loggedCount == 0) {
             leave()
         } else {
             screen.update { it.copy(stale = true) }
@@ -155,7 +160,16 @@ class WorkoutViewModel(
 
     fun select(exerciseId: String) {
         commitTyped()
-        screen.update { it.copy(selected = exerciseId, saveFailed = false) }
+        screen.update { it.copy(selected = exerciseId, warmUp = null, saveFailed = false) }
+    }
+
+    /** Makes the next set of the shown exercise a warm-up, or not. */
+    fun setWarmUp(on: Boolean) {
+        commitTyped()
+        if (settling || screen.value.ending || screen.value.left) return
+        val exercise = selectedExercise() ?: return
+        val warmUp = WarmUpOn(exercise.exerciseId, exercise.nextWarmUpNumber()).takeIf { on }
+        screen.update { it.copy(warmUp = warmUp) }
     }
 
     /** The main button moving on, which a second tap on the log button must not reach. */
@@ -256,8 +270,11 @@ class WorkoutViewModel(
         val exercise = selectedExercise() ?: return
         val numbers = exercise.numbers(screen.value)
         val extra = exercise.extraOpen(screen.value)
-        val button = button(detail, exercise, numbers, extra) as? MainButton.Log ?: return
+        val warmUp = exercise.warmUpOn(screen.value)
+        val button =
+            button(detail, exercise, numbers, extra, warmUp) as? MainButton.Log ?: return
         if (!button.enabled) return
+        val draft = screen.value.drafts[exercise.exerciseId]
 
         saving = true
         settling = true
@@ -268,15 +285,31 @@ class WorkoutViewModel(
                 exerciseId = exercise.exerciseId,
                 setNumber = button.setNumber,
                 weightGrams = numbers.weightGrams ?: 0,
-                reps = checkNotNull(numbers.reps)
-            ).also { if (it) startRest(exercise, button.setNumber) }
+                reps = checkNotNull(numbers.reps),
+                warmUp = button.warmUp
+            ).also { if (it) startRest(exercise, button) }
         }
         viewModelScope.launch {
             val result = logged.await()
             saving = false
             if (result.isFailure) screen.update { it.copy(saveFailed = true) }
+            if (button.warmUp && result.getOrNull() == true) {
+                warmUpLogged(exercise.exerciseId, draft)
+            }
             delay(SETTLE_MILLIS)
             settling = false
+        }
+    }
+
+    /**
+     * The switch goes off, and the boxes return to the working set's numbers,
+     * unless they were changed since the tap.
+     */
+    private fun warmUpLogged(exerciseId: String, draft: Draft?) {
+        screen.update {
+            val drafts =
+                if (it.drafts[exerciseId] == draft) it.drafts - exerciseId else it.drafts
+            it.copy(warmUp = null, drafts = drafts)
         }
     }
 
@@ -295,16 +328,23 @@ class WorkoutViewModel(
             val result = undone.await()
             saving = false
             screen.update {
-                if (result.isFailure) it.copy(saveFailed = true) else it.copy(selected = id)
+                when {
+                    result.isFailure -> it.copy(saveFailed = true)
+                    it.selected == id -> it
+                    else -> it.copy(selected = id, warmUp = null)
+                }
             }
         }
     }
 
-    fun openCorrection(setNumber: Int) {
+    /** By id, as a warm-up and a working set can share a number. */
+    fun openCorrection(setId: String) {
         commitTyped()
         if (saving || screen.value.ending || screen.value.left) return
-        val set = selectedExercise()?.sets?.firstOrNull { it.setNumber == setNumber } ?: return
-        screen.update { it.copy(correction = set.toCorrection(), saveFailed = false) }
+        val exercise = selectedExercise() ?: return
+        val set = exercise.logged().firstOrNull { it.id == setId } ?: return
+        val correction = set.toCorrection(warmUp = set in exercise.warmUps)
+        screen.update { it.copy(correction = correction, saveFailed = false) }
     }
 
     fun correctionLighter(unit: WeightUnit) = correct { it.lighter(unit) }
@@ -369,7 +409,7 @@ class WorkoutViewModel(
         val detail = saved ?: return
         val left = setsLeft(detail.progress())
         when {
-            detail.setCount() == 0 -> ask(WorkoutQuestion.Discard(0))
+            detail.volumeGrams == null -> ask(discardQuestion(detail))
             left > 0 -> ask(WorkoutQuestion.SetsLeft(left))
             else -> finish()
         }
@@ -377,8 +417,13 @@ class WorkoutViewModel(
 
     fun askDiscard() {
         commitTyped()
-        ask(WorkoutQuestion.Discard(saved?.setCount() ?: return))
+        ask(discardQuestion(saved ?: return))
     }
+
+    private fun discardQuestion(detail: WorkoutDetail) = WorkoutQuestion.Discard(
+        detail.loggedCount,
+        onlyWarmUps = detail.loggedCount > 0 && detail.volumeGrams == null
+    )
 
     private fun ask(question: WorkoutQuestion) {
         screen.update { it.copy(asked = question, saveFailed = false) }
@@ -406,12 +451,20 @@ class WorkoutViewModel(
     private fun end(write: suspend () -> Any) {
         if (screen.value.ending || screen.value.left) return
         screen.update { it.copy(ending = true, asked = null, saveFailed = false) }
-        val ended: Deferred<Result<Any>> = queue.submit { write().also { rest.stop() } }
+        val ended: Deferred<Result<Any>> = queue.submit {
+            // A finish that was refused leaves the workout, and its rest, as it was.
+            write().also { if (it != FinishResult.OnlyWarmUps) rest.stop() }
+        }
         viewModelScope.launch {
             val result = ended.await()
             screen.update {
                 if (result.isFailure) {
                     it.copy(ending = false, saveFailed = true)
+                } else if (result.getOrNull() == FinishResult.OnlyWarmUps && !it.left) {
+                    // Only if a working set went since the tap: stay, and offer to discard.
+                    // The screen may not have read that yet.
+                    val asked = saved?.let(::discardQuestion)?.copy(onlyWarmUps = true)
+                    it.copy(ending = false, asked = asked)
                 } else {
                     // Left already, the screen has gone where it was going.
                     val finished = !it.left && result.getOrNull() is FinishResult.Finished

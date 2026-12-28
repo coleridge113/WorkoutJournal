@@ -48,7 +48,10 @@ fun SetPanel(
     val numbers = PreFill(weight, reps)
     val unit = LocalWeightUnit.current
     AppSheet(
-        title = stringResource(R.string.set_number, correction.setNumber),
+        title = stringResource(
+            if (correction.savedAsWarmUp) R.string.warm_up_number else R.string.set_number,
+            correction.setNumber
+        ),
         onDismiss = onDismiss
     ) {
         // The sheet is its own window, so it has its own focus.

@@ -1,11 +1,10 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/warm-up-sets`, from `main`. Local, not pushed. Built in the main session, not subagent-driven.
-State: tasks 1 to 5 done, checks green. Tasks 1 to 4 passed review. R6 tried on Firebase's local emulator, all cases pass.
+State: tasks 1 to 6 done, checks green. Tasks 1 to 5 passed review. R6 tried on Firebase's local emulator, all cases pass.
 Change from the plan: P72's `booleanOr` moved to task 2, where something reads it.
 After a break that changes an entity, the build can rewrite an old schema file from stale output: `./gradlew clean`, then build with `--no-build-cache`.
-For task 6: `WorkoutViewModel.end` still leaves the screen and stops the rest on `FinishResult.OnlyWarmUps`.
-Also for task 6: after a warm-up and a swap the old exercise has `plannedSets = 0` and shows a tick. A tick needs at least one working set (otherwise unchanged); add a test.
-NEXT: review of task 5, then task 6.
+Tried on `Workout_Test`: trial steps 1 to 4 (upgrade from version 3 keeps every row). It holds one made-up Arms workout dated 2026-12-28 (1,200 kg) to delete in task 8. Never clear its data or sign out.
+NEXT: task 7.
 
 # Warm-up sets plan
 Spec: [warm-up sets design](../specs/2026-12-28-warm-up-sets-design.md). Execution: subagent-driven, 8 tasks in order; the session commits. Read the spec first: decisions, copy and risks (R1 to R14) are there and not repeated here.
