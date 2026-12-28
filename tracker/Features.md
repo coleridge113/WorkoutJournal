@@ -4,8 +4,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F15 | Warm-up sets | Building | [Spec](../docs/specs/2026-12-28-warm-up-sets-design.md) | [Plan](../docs/plans/2026-12-28-warm-up-sets.md) | Next: `/freya:review-ship F15` (you reported on 2026-12-28 that tests seem good); reviewed at 1aeaa43; draft [PR #17](https://github.com/coleridge113/WorkoutJournal/pull/17) |
-| F19 | Add a workout to a past day | Building | [Spec](../docs/specs/2026-12-28-past-workout-design.md) | [Plan](../docs/plans/2026-12-28-past-workout.md) | Next: `/freya:review-ship F19` (you reported on 2026-12-28 that tests seem good); reviewed at eae2352, 00a6d91 checked by the conductor; draft [PR #18](https://github.com/coleridge113/WorkoutJournal/pull/18) |
 | F13 | Notes on exercises and workouts | Building | [Spec](../docs/specs/2026-12-28-notes-design.md) | [Plan](../docs/plans/2026-12-28-notes.md) | Next: `/freya:review-ship F13` (you reported on 2026-12-28 that tests seem good); reviewed at 9cafb3a; draft [PR #19](https://github.com/coleridge113/WorkoutJournal/pull/19) |
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
 | F16 | Lift page | Idea | – | – | `/freya:plan-feature F16` |

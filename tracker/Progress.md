@@ -4,6 +4,8 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F19 review & ship | [PR #18](https://github.com/coleridge113/WorkoutJournal/pull/18), 1152 tests, all four checks and `assembleRelease` pass. No code changed since the autopilot review and the 00a6d91 check. The user reported "tests seem good"; which checklist steps or device were not said. The last two fixes were not retried on the emulator. |
+| 2026-12-28 | F15 review & ship | [PR #17](https://github.com/coleridge113/WorkoutJournal/pull/17), 1061 tests, all four checks and `assembleRelease` pass. No code changed since the autopilot review. The user reported "tests seem good"; which checklist steps or device were not said. |
 | 2026-12-28 | F15, F19, F13 trial | The user reported "tests seem good"; which checklist steps or device were not said. Nothing shipped yet. |
 | 2026-12-28 | F13 final review | Autopilot review at 9cafb3a: no blockers or should-fix; P103 to P107 filed. 1209 tests, all four checks pass. Draft [PR #19](https://github.com/coleridge113/WorkoutJournal/pull/19), stacked on #18. Not tried by the user. |
 | 2026-12-28 | F13 build | All 5 tasks done, 1209 tests, all checks and `assembleRelease` pass. Walk on `Workout_Test`: trial and failure cases passed. Local, not pushed. `Workout_Test` is now at database version 5. Not tested: a docked keyboard, a kill inside the migration, a second phone, a real phone. |
@@ -52,5 +54,3 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 | 2026-12-26 | F03 plan | Spec approved; plan written, 7 tasks, waiting for approval. The Push/Pull/Legs shortcut asks before filling playlists, and removing an exercise asks first (user chose this over Undo). No schema change; one new library approved, `koin-compose-viewmodel`. Nothing built. |
 | 2026-12-26 | P05 | All four checks pass, 71 tests, 4 lint warnings. Comments only, so no new test and not run on a device. |
 | 2026-12-26 | P04 | All four checks pass, 71 tests, 4 lint warnings. Icon area pixel-identical before and after on `Workout_Test` (home screen and App info, also after a reboot). No new test: resources only. Not tested: themed icon (its drawable is unchanged), a real phone, Android 8 to 11. |
-| 2026-12-26 | P03 | All four checks pass, 71 tests, 4 lint warnings. No new test: no Compose UI tests here. Recorded on `Workout_Test` before and after: same animation by eye, lit frame within video noise. Recomposition count not measured. Not tested: a real phone, Android 8 to 11. |
-| 2026-12-26 | P02 | All four checks pass, 71 tests, 4 lint warnings (none in changed files). Same dp values as before, so not run on a device. No new test: layout constants only. |
