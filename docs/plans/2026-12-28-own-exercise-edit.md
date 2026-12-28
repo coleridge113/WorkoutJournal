@@ -1,7 +1,8 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/own-exercise-edit`, not pushed.
-State: tasks 1 and 2 done, all four checks green.
-NEXT: review of task 2, then task 3.
+State: tasks 1 to 3 done, all four checks green.
+NEXT: review of task 3, then task 4.
+For tasks 4 to 6: a swap in the picker refused because the exercise was just deleted returns false and shows save-failed. If its tick outlives the row, every retry fails. Task 5 needs a view model test that a ticked exercise which disappears is unticked.
 
 # Own exercise edit plan
 Spec: [own exercise edit design](../specs/2026-12-28-own-exercise-edit-design.md). Execution: main session, 6 tasks in order. Read the spec first; decisions and risks (R1 to R10) are there and not repeated here.

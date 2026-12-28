@@ -115,6 +115,13 @@ interface PlaylistDao {
     )
     suspend fun removeExercise(playlistId: String, exerciseId: String)
 
+    /** Takes the deleted exercises out of the playlist, and says how many it held. */
+    @Query(
+        "DELETE FROM playlist_exercise WHERE playlistId = :playlistId AND exerciseId IN " +
+            "(SELECT id FROM exercise WHERE hiddenAt IS NOT NULL)"
+    )
+    suspend fun removeDeletedExercises(playlistId: String): Int
+
     @Delete
     suspend fun delete(playlist: PlaylistEntity)
 }
