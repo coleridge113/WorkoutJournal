@@ -24,9 +24,11 @@ import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -52,7 +54,9 @@ sealed interface FinishUiState {
         val sinceLast: SinceLast?,
         /** Null with an empty rotation. */
         val nextPlaylistName: String?,
-        val note: String? = null
+        val note: String? = null,
+        /** Set while the note is being written. */
+        val noteForm: NoteForm? = null
     ) : FinishUiState {
         /** Whether this workout raised its day's square. */
         val warmsUp: Boolean
@@ -85,13 +89,20 @@ class FinishViewModel(
 ) : ViewModel() {
     private val state = MutableStateFlow<FinishUiState>(FinishUiState.Loading)
 
+    val notes = NoteEditing(
+        viewModelScope,
+        queue,
+        onSaved = { saved ->
+            state.update { (it as? FinishUiState.Page)?.copy(note = saved) ?: it }
+        },
+        write = past::setNote
+    )
+
     /** Read once: what is shown is the workout as it was finished, and its note. */
-    val uiState: StateFlow<FinishUiState> = state.asStateFlow()
-
-    private val notes = NoteEditing(viewModelScope, queue, past::setNote)
-
-    /** Set while the note is being written. */
-    val noteForm: StateFlow<NoteForm?> = notes.state
+    val uiState: StateFlow<FinishUiState> =
+        combine(state, notes.state) { read, form ->
+            if (read is FinishUiState.Page) read.copy(noteForm = form) else read
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, FinishUiState.Loading)
 
     init {
         viewModelScope.launch {
@@ -109,14 +120,6 @@ class FinishViewModel(
     fun editNote() {
         val page = state.value as? FinishUiState.Page ?: return
         notes.open(workoutId, null, WORKOUT_NOTE_LENGTH, page.note)
-    }
-
-    fun typedNote(text: String) = notes.typed(text)
-
-    fun closeNote() = notes.close()
-
-    fun saveNote() = notes.save { saved ->
-        state.update { (it as? FinishUiState.Page)?.copy(note = saved) ?: it }
     }
 
     private suspend fun load(): FinishUiState {

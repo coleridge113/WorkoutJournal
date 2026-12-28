@@ -634,6 +634,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
 
         assertEquals(listOf(40_000L), bench.sets.map { it.weightGrams })
         assertEquals(listOf(20_000L), bench.warmUps.map { it.weightGrams })
+        assertEquals(listOf(true), bench.warmUps.map { it.isWarmUp })
         assertEquals(emptyList<WorkoutSet>(), pullup.sets)
         // Warmed up only, and that is still what its missed set counts.
         assertEquals(SetBasis(70_000, 100), pullup.basis)

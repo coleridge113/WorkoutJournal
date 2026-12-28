@@ -24,19 +24,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -62,17 +56,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.DraftExercise
 import com.luna.workoutjournal.domain.DraftSet
-import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.SaveState
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.domain.heavierBody
 import com.luna.workoutjournal.domain.lighterBody
+import com.luna.workoutjournal.ui.components.AddRow
 import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.Confirmation
+import com.luna.workoutjournal.ui.components.HeatSquare
 import com.luna.workoutjournal.ui.components.LoadFailed
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
+import com.luna.workoutjournal.ui.components.MenuAction
 import com.luna.workoutjournal.ui.components.NumberRow
+import com.luna.workoutjournal.ui.components.OverflowMenu
 import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.amountString
@@ -85,10 +82,8 @@ import com.luna.workoutjournal.ui.playlists.ShareQuestion
 import com.luna.workoutjournal.ui.theme.Control
 import com.luna.workoutjournal.ui.theme.Destructive
 import com.luna.workoutjournal.ui.theme.FieldOutline
-import com.luna.workoutjournal.ui.theme.Outline
 import com.luna.workoutjournal.ui.theme.Raised
 import com.luna.workoutjournal.ui.theme.TextSecondary
-import com.luna.workoutjournal.ui.theme.heatColor
 import com.luna.workoutjournal.ui.workout.SetPanel
 
 private const val TILES_ACROSS = 3
@@ -135,9 +130,13 @@ fun FillInScreen(
                 page.draft.exercises.forEach {
                     Exercise(it, page.draft.bodyWeightGrams, viewModel)
                 }
-                AddExerciseRow(enabled = !state.saving) {
-                    onAddExercise(page.draft.exercises.map { it.exerciseId }.toSet())
-                }
+                AddRow(
+                    R.string.past_add_exercise,
+                    onClick = {
+                        onAddExercise(page.draft.exercises.map { it.exerciseId }.toSet())
+                    },
+                    enabled = !state.saving
+                )
             }
         }
         SaveBar(page.draft.left, state.saving, state.saveFailed, viewModel::save)
@@ -187,7 +186,7 @@ private fun Heading(page: FillInPage) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Square(page.level)
+        HeatSquare(page.level)
         Text(
             text = volumeWithUnit(page.draft.volumeGrams),
             style = MaterialTheme.typography.headlineSmall,
@@ -201,23 +200,6 @@ private fun Heading(page: FillInPage) {
             ?: stringResource(R.string.past_never_done),
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.padding(top = 12.dp)
-    )
-}
-
-/** The color the day would get, or an empty outline with nothing lifted. */
-@Composable
-private fun Square(level: HeatLevel?) {
-    val shape = RoundedCornerShape(10.dp)
-    Box(
-        Modifier
-            .size(40.dp)
-            .then(
-                if (level == null) {
-                    Modifier.border(1.dp, Outline, shape)
-                } else {
-                    Modifier.background(heatColor(level), shape)
-                }
-            )
     )
 }
 
@@ -327,34 +309,14 @@ private fun Tick(exercise: DraftExercise, onClick: () -> Unit) {
 
 @Composable
 private fun Menu(name: String, onAddSet: () -> Unit, onRemove: () -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_more),
-                contentDescription = stringResource(R.string.past_options, name),
-                tint = TextSecondary
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.add_set)) },
-                onClick = {
-                    open = false
-                    onAddSet()
-                }
-            )
-            DropdownMenuItem(
-                text = {
-                    Text(stringResource(R.string.past_remove_exercise), color = Destructive)
-                },
-                onClick = {
-                    open = false
-                    onRemove()
-                }
-            )
-        }
-    }
+    OverflowMenu(
+        description = stringResource(R.string.past_options, name),
+        actions = listOf(
+            MenuAction(R.string.add_set, onAddSet),
+            MenuAction(R.string.past_remove_exercise, onRemove, color = Destructive)
+        ),
+        tint = TextSecondary
+    )
 }
 
 @Composable
@@ -450,24 +412,6 @@ private fun BodyWeightRow(grams: Long?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AddExerciseRow(enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null)
-        Text(
-            text = stringResource(R.string.past_add_exercise),
-            style = MaterialTheme.typography.titleMedium
-        )
-    }
-}
-
-@Composable
 private fun SaveBar(left: SaveState, saving: Boolean, failed: Boolean, onSave: () -> Unit) {
     HorizontalDivider(color = Control)
     Column(
@@ -513,15 +457,11 @@ private fun Panel(edit: SetEdit, viewModel: FillInViewModel) {
     SetPanel(
         correction = edit.correction,
         onDismiss = viewModel::closePanel,
-        onLighter = viewModel::lighter,
-        onHeavier = viewModel::heavier,
-        onFewerReps = viewModel::fewerReps,
-        onMoreReps = viewModel::moreReps,
-        onType = viewModel::typed,
+        onChange = viewModel::adjust,
         onSave = viewModel::done,
         onRemove = if (edit.index == null) null else viewModel::removeSet,
         exerciseName = edit.name,
-        saveLabel = R.string.past_done,
+        saveLabel = R.string.done,
         canSave = edit.canDone
     )
 }
@@ -560,7 +500,7 @@ private fun BodyWeightPanel(edit: BodyWeightEdit, viewModel: FillInViewModel) {
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
         ) {
-            Text(stringResource(R.string.past_done))
+            Text(stringResource(R.string.done))
         }
     }
 }

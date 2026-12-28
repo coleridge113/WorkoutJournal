@@ -13,7 +13,6 @@ import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.isStale
 import com.luna.workoutjournal.domain.setsLeft
 import com.luna.workoutjournal.ui.NoteEditing
-import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.playlists.PlanField
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,6 +40,9 @@ private sealed interface Read {
     data object Failed : Read
 }
 
+/** The page without its note, and whether one being written is shown on it. */
+private data class Built(val state: WorkoutUiState, val takesNote: Boolean)
+
 /** One workout in progress. Writes go through [queue], so leaving doesn't stop them. */
 class WorkoutViewModel(
     private val workoutId: String,
@@ -54,7 +56,7 @@ class WorkoutViewModel(
     private val weight = BodyWeightAsking(viewModelScope, queue, workouts) { failed ->
         screen.update { it.copy(saveFailed = failed) }
     }
-    private val notes = NoteEditing(viewModelScope, queue, exercises::setNote)
+    val notes = NoteEditing(viewModelScope, queue, write = exercises::setNote)
 
     /** Raised to read the workout again after a failure. */
     private val attempt = MutableStateFlow(0)
@@ -96,19 +98,24 @@ class WorkoutViewModel(
             .onEach { if (it is Read.Loaded) read(it.workout) }
 
     val uiState: StateFlow<WorkoutUiState> =
-        combine(screen, reads, weight.state, notes.state) { screen, latest, asked, note ->
-            state(screen, asked, note).copy(loadFailed = latest == Read.Failed)
+        combine(screen, reads, weight.state) { screen, latest, asked ->
+            val built = built(screen, asked)
+            built.copy(state = built.state.copy(loadFailed = latest == Read.Failed))
         }
-            // Added after, so the count doesn't build the page again each second.
+            // Added after, so that neither typing a note nor the count builds the
+            // page again.
+            .combine(notes.state) { built, note ->
+                built.state.copy(note = note.takeIf { built.takesNote })
+            }
             .combine(restLeft) { state, left -> state.copy(restLeft = left) }
             .stateIn(viewModelScope, SharingStarted.Lazily, WorkoutUiState())
 
-    private fun state(screen: Screen, asked: BodyWeightAsk, note: NoteForm?): WorkoutUiState {
+    private fun built(screen: Screen, asked: BodyWeightAsk): Built {
         val detail = saved
         val page = detail?.let { page(it, screen) }
         val staying = !gone && !screen.left
         val question = detail?.takeIf { staying }?.let { question(it, screen) }
-        return WorkoutUiState(
+        val state = WorkoutUiState(
             page = page,
             // Gone while ending is that write landing: its answer says where to go.
             close = (screen.left || (gone && !screen.ending)) && !screen.closed,
@@ -118,10 +125,10 @@ class WorkoutViewModel(
             bodyWeight = page?.takeIf {
                 staying
             }?.let { bodyWeight(it.exercise, screen, asked, detail.bodyWeightGrams) },
-            correction = screen.correction.takeIf { staying },
-            // A question goes on top; the text is still there after it.
-            note = note.takeIf { staying && question == null }
+            correction = screen.correction.takeIf { staying }
         )
+        // A question goes on top; the text is still there after it.
+        return Built(state, takesNote = staying && question == null)
     }
 
     /** Reads the workout again, after that failed. */
@@ -231,8 +238,8 @@ class WorkoutViewModel(
         }
     }
 
-    /** [unit] is the one the box shows, so what is typed in it is read in it. */
-    fun startTyping(field: PlanField, unit: WeightUnit) {
+    /** [unit] is the one a weight box shows, so what is typed in it is read in it. */
+    fun startTyping(field: PlanField, unit: WeightUnit? = null) {
         val id = screen.value.selected ?: return
         screen.update { it.copy(typing = Typing(id, field, unit)) }
     }
@@ -394,23 +401,12 @@ class WorkoutViewModel(
         if (saving || screen.value.ending || screen.value.left) return
         val exercise = selectedExercise() ?: return
         val set = exercise.logged().firstOrNull { it.id == setId } ?: return
-        val correction = set.toCorrection(warmUp = set in exercise.warmUps)
+        val correction = set.toCorrection()
         screen.update { it.copy(correction = correction, saveFailed = false) }
     }
 
-    fun correctionLighter(unit: WeightUnit) = correct { it.lighter(unit) }
-
-    fun correctionHeavier(unit: WeightUnit) = correct { it.heavier(unit) }
-
-    fun correctionFewerReps() = correct { it.fewerReps() }
-
-    fun correctionMoreReps() = correct { it.moreReps() }
-
-    fun correctionTyped(field: PlanField, text: String, unit: WeightUnit) =
-        correct { it.typed(field, text, unit) }
-
-    private fun correct(edit: (Correction) -> Correction) {
-        screen.update { it.copy(correction = it.correction?.let(edit)) }
+    fun adjust(change: SetChange) {
+        screen.update { it.copy(correction = it.correction?.changed(change)) }
     }
 
     fun saveCorrection() {
@@ -446,12 +442,6 @@ class WorkoutViewModel(
         val exercise = selectedExercise() ?: return
         notes.open(exercise.exerciseId, exercise.name, EXERCISE_NOTE_LENGTH, exercise.note)
     }
-
-    fun typedNote(text: String) = notes.typed(text)
-
-    fun closeNote() = notes.close()
-
-    fun saveNote() = notes.save()
 
     fun askBodyWeight() {
         commitTyped()

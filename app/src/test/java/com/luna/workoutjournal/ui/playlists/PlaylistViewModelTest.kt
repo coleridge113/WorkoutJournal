@@ -17,9 +17,6 @@ import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
 import com.luna.workoutjournal.domain.formatWeight
-import com.luna.workoutjournal.ui.workout.FakeRestMemory
-import com.luna.workoutjournal.ui.workout.NoRestAlarm
-import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -74,7 +71,6 @@ class PlaylistViewModelTest {
         appScope,
         workouts,
         queue,
-        RestTimer(NoRestAlarm, FakeRestMemory()) { 0 },
         results
     )
 
@@ -694,8 +690,8 @@ class PlaylistViewModelTest {
         assertEquals(EXERCISE_NOTE_LENGTH, form.limit)
         val plan = viewModel.draft
         assertEquals(20_000L, plan.weightGrams)
-        viewModel.typedNote("Rope")
-        viewModel.saveNote()
+        viewModel.notes.typed("Rope")
+        viewModel.notes.save()
 
         assertEquals(listOf("face-pull" to "Rope"), exercises.notes)
         assertNull(viewModel.state.note)
@@ -709,10 +705,10 @@ class PlaylistViewModelTest {
         viewModel.openPanel("pull-up")
         viewModel.editNote()
         assertEquals("Wide", viewModel.state.note?.text)
-        viewModel.typedNote("Narrow")
+        viewModel.notes.typed("Narrow")
         exercises.failing = true
 
-        viewModel.saveNote()
+        viewModel.notes.save()
 
         assertEquals("Narrow", viewModel.state.note?.text)
         assertEquals(true, viewModel.state.note?.failed)

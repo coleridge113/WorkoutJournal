@@ -42,8 +42,6 @@ data class StartState(
 class StartWorkout(
     private val workouts: WorkoutRepository,
     private val queue: WorkoutQueue,
-    // Unused since the timer stops by itself; the callers still pass it.
-    @Suppress("UNUSED_PARAMETER") rest: RestTimer,
     private val scope: CoroutineScope
 ) {
     private val current = MutableStateFlow(StartState())

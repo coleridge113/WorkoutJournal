@@ -199,7 +199,7 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
         get() = workouts.recentLiftSets().map(::liftTrends).distinctUntilChanged()
 
     override fun lift(exerciseId: String): Flow<LiftHistory?> =
-        workouts.liftSets(exerciseId).map { liftHistory(exerciseId, it) }.distinctUntilChanged()
+        workouts.liftSets(exerciseId).map { liftHistory(it) }.distinctUntilChanged()
 
     override fun muscleSets(first: LocalDate): Flow<MuscleSets> = combine(
         workouts.muscleDays(first),
@@ -208,7 +208,7 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
     )
         .distinctUntilChanged()
 
-    private fun liftHistory(exerciseId: String, rows: List<LiftSetRow>): LiftHistory? {
+    private fun liftHistory(rows: List<LiftSetRow>): LiftHistory? {
         if (rows.isEmpty()) return null
         val sessions =
             rows.groupBy { it.workoutId }.map { (workoutId, sets) ->
@@ -226,7 +226,7 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                     }
                 )
             }
-        return LiftHistory(exerciseId, rows.first().exerciseName, sessions)
+        return LiftHistory(rows.first().exerciseName, sessions)
     }
 
     /** The working sets: warm-ups aren't compared. */

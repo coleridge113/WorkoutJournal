@@ -531,5 +531,6 @@ internal fun LoggedSetEntity.toWorkoutSet() = WorkoutSet(
     bodyWeightGrams = bodyWeightGrams,
     sharePercent = sharePercent,
     loggedAt = loggedAt,
-    sequence = sequence
+    sequence = sequence,
+    isWarmUp = isWarmUp
 )

@@ -1,6 +1,7 @@
 package com.luna.workoutjournal.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +23,31 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.DayWorkout
+import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.volumeText
+import com.luna.workoutjournal.ui.theme.Outline
 import com.luna.workoutjournal.ui.theme.heatColor
 
 /** How many workouts a playlist's page shows side by side. */
 private const val ACROSS = 5
+
+/** A day's color beside its total, or an empty outline with nothing lifted. */
+@Composable
+internal fun HeatSquare(level: HeatLevel?) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        Modifier
+            .size(40.dp)
+            .then(
+                if (level == null) {
+                    Modifier.border(1.dp, Outline, shape)
+                } else {
+                    Modifier.background(heatColor(level), shape)
+                }
+            )
+    )
+}
 
 /** A small square per workout, oldest first, read out as their totals. */
 @Composable

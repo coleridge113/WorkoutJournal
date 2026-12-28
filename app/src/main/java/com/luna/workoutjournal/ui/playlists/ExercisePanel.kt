@@ -62,7 +62,6 @@ fun ExercisePanel(
             canRaise = plan.withSets(plan.sets + 1) != plan,
             onFewer = focus.tap(viewModel::fewerSets),
             onMore = focus.tap(viewModel::moreSets),
-            unit = unit,
             viewModel = viewModel
         )
         PlanRow(
@@ -75,7 +74,6 @@ fun ExercisePanel(
             canRaise = plan.withReps((plan.reps ?: 0) + 1) != plan,
             onFewer = focus.tap(viewModel::fewerReps),
             onMore = focus.tap(viewModel::moreReps),
-            unit = unit,
             viewModel = viewModel
         )
         PerUnit(unit) {
@@ -170,8 +168,8 @@ private fun PlanRow(
     canRaise: Boolean,
     onFewer: () -> Unit,
     onMore: () -> Unit,
-    unit: WeightUnit,
-    viewModel: PlaylistViewModel
+    viewModel: PlaylistViewModel,
+    unit: WeightUnit? = null
 ) {
     NumberRow(
         label = label,

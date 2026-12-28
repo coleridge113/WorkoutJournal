@@ -5,9 +5,6 @@ import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.data.FakeWorkoutRepository
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Today
-import com.luna.workoutjournal.ui.workout.FakeRestMemory
-import com.luna.workoutjournal.ui.workout.NoRestAlarm
-import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
@@ -40,7 +37,6 @@ class PlaylistsViewModelTest {
     private var now = LocalDate.of(2026, 12, 27)
     private val today = Today { now }
     private val queue = WorkoutQueue(CoroutineScope(dispatcher))
-    private val rest = RestTimer(NoRestAlarm, FakeRestMemory()) { 0 }
 
     @Before
     fun setUp() {
@@ -53,7 +49,7 @@ class PlaylistsViewModelTest {
 
     /** A ViewModel with its screen watching, and every state the screen saw. */
     private fun TestScope.watched(): Pair<PlaylistsViewModel, List<PlaylistsUiState>> {
-        val viewModel = PlaylistsViewModel(repository, workouts, queue, rest, results, today)
+        val viewModel = PlaylistsViewModel(repository, workouts, queue, results, today)
         val seen = mutableListOf<PlaylistsUiState>()
         backgroundScope.launch(dispatcher) { viewModel.uiState.toList(seen) }
         return viewModel to seen
@@ -105,7 +101,7 @@ class PlaylistsViewModelTest {
     @Test
     fun `a screen coming back never sees an offer that is out of date`() = test {
         repository.show()
-        val viewModel = PlaylistsViewModel(repository, workouts, queue, rest, results, today)
+        val viewModel = PlaylistsViewModel(repository, workouts, queue, results, today)
         val screen = launch(dispatcher) { viewModel.uiState.collect {} }
         screen.cancel()
         advanceTimeBy(60_000)

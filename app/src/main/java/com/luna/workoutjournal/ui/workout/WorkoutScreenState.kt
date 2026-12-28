@@ -10,7 +10,8 @@ internal data class Draft(val setNumber: Int, val changed: Map<PlanField, Long?>
 internal data class Typing(
     val exerciseId: String,
     val field: PlanField,
-    val unit: WeightUnit,
+    /** What a typed weight is read in; null for reps. */
+    val unit: WeightUnit?,
     val text: String? = null
 )
 

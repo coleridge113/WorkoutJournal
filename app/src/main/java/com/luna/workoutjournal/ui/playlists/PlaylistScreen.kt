@@ -2,7 +2,6 @@ package com.luna.workoutjournal.ui.playlists
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -25,25 +23,16 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -51,10 +40,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.data.PlaylistEntry
+import com.luna.workoutjournal.ui.components.AddRow
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.Confirmation
 import com.luna.workoutjournal.ui.components.DragHandle
-import com.luna.workoutjournal.ui.components.NoteDialog
+import com.luna.workoutjournal.ui.components.MenuAction
+import com.luna.workoutjournal.ui.components.NoteDialogHost
+import com.luna.workoutjournal.ui.components.OverflowMenu
 import com.luna.workoutjournal.ui.components.RecentTotals
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.liftElevation
@@ -201,14 +193,7 @@ fun PlaylistScreen(
     if (state.askingShare) {
         ShareQuestion(onAnswer = viewModel::setShare, onCancel = viewModel::cancelShare)
     }
-    state.note?.let {
-        NoteDialog(
-            form = it,
-            onType = viewModel::typedNote,
-            onSave = viewModel::saveNote,
-            onDismiss = viewModel::closeNote
-        )
-    }
+    NoteDialogHost(state.note, viewModel.notes)
     state.panel?.takeIf { state.askingToRemove }?.let {
         Confirmation(
             question = stringResource(R.string.remove_question, it.name, playlist.name),
@@ -274,31 +259,14 @@ private fun StartButton(onClick: () -> Unit) {
 
 @Composable
 private fun PlaylistMenu(onRename: () -> Unit, onDelete: () -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    Box(Modifier.offset(x = 12.dp)) {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_more),
-                contentDescription = stringResource(R.string.playlist_menu)
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.rename)) },
-                onClick = {
-                    open = false
-                    onRename()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.delete)) },
-                onClick = {
-                    open = false
-                    onDelete()
-                }
-            )
-        }
-    }
+    OverflowMenu(
+        description = stringResource(R.string.playlist_menu),
+        actions = listOf(
+            MenuAction(R.string.rename, onRename),
+            MenuAction(R.string.delete, onDelete)
+        ),
+        modifier = Modifier.offset(x = 12.dp)
+    )
 }
 
 @Composable
@@ -356,18 +324,5 @@ private fun ReorderableCollectionItemScope.ExerciseRow(
 @Composable
 private fun AddExerciseRow(onClick: () -> Unit, modifier: Modifier = Modifier) = Column(modifier) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 52.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null)
-        Text(
-            text = stringResource(R.string.add_exercise),
-            style = MaterialTheme.typography.titleMedium
-        )
-    }
+    AddRow(R.string.add_exercise, onClick = onClick, minHeight = 52.dp)
 }

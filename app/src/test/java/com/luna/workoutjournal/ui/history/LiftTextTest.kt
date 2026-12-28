@@ -9,18 +9,14 @@ import com.luna.workoutjournal.domain.LiftSession
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
+import com.luna.workoutjournal.ui.workout.FakeSetWords
+import com.luna.workoutjournal.ui.workout.SetWords
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-private val words = object : LiftWords {
-    override fun weighted(weight: String, reps: Int) = "$weight × $reps"
-
-    override fun body(reps: Int) = "Body × $reps"
-
-    override fun bodyAdded(weight: String, reps: Int) = "Body + $weight × $reps"
-
+private val words = object : LiftWords, SetWords by FakeSetWords {
     override fun withUnit(number: String, unit: WeightUnit) =
         if (unit == KG) "$number kg" else "$number lb"
 
@@ -67,7 +63,7 @@ class LiftTextTest {
         LiftSession("w$date", LocalDate.parse(date), "Push day", sets.toList())
 
     private fun history(vararg sessions: LiftSession) =
-        LiftHistory("bench", "Bench press", sessions.toList())
+        LiftHistory("Bench press", sessions.toList())
 
     private fun set(grams: Long, reps: Int) = LiftHistorySet(grams, reps, 70_000, 0)
 

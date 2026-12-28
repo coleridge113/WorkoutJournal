@@ -98,7 +98,7 @@ internal fun WorkoutExercise.logged() = sets + warmUps
 /** What the rest after [newest]'s last set leads to. */
 internal fun WorkoutDetail.nextAfter(newest: WorkoutExercise): NextSet? {
     val last = newest.logged().maxBy { it.sequence }
-    return restLeadsTo(newest, warmUp = last in newest.warmUps)
+    return restLeadsTo(newest, warmUp = last.isWarmUp)
 }
 
 /**
@@ -191,7 +191,7 @@ internal fun PreFill.readingAs(grams: Long?, unit: WeightUnit): PreFill {
 internal fun PreFill.typed(
     field: PlanField,
     text: String,
-    unit: WeightUnit,
+    unit: WeightUnit?,
     logged: Long? = null
 ): PreFill {
     val plan = typedPlan(Plan(reps = reps, weightGrams = weightGrams), field, text, unit, logged)

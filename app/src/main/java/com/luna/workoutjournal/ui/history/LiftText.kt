@@ -16,6 +16,7 @@ import com.luna.workoutjournal.domain.estimateAmount
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.components.amountString
 import com.luna.workoutjournal.ui.components.dayAndMonth
+import com.luna.workoutjournal.ui.components.monthAndYear
 import com.luna.workoutjournal.ui.components.monthCaption
 import com.luna.workoutjournal.ui.components.workoutDate
 import com.luna.workoutjournal.ui.workout.ResourceSetWords
@@ -67,9 +68,6 @@ interface LiftWords : SetWords {
     fun chartLabel(subject: String, sessions: String, change: String, best: String): String
 }
 
-/** The month the count started in, always with its year. */
-private val firstMonth = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
-
 private val dayMonthAndYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 
 /** "28 sessions since March 2026", or one session's day. */
@@ -79,7 +77,7 @@ fun sessionCountText(history: LiftHistory, today: LocalDate, words: LiftWords): 
     return if (sessions.size == 1) {
         words.oneSession(workoutDate(first, today))
     } else {
-        words.sessionsSince(sessions.size, firstMonth.format(first))
+        words.sessionsSince(sessions.size, monthAndYear.format(first))
     }
 }
 

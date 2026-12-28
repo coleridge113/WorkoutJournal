@@ -33,8 +33,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,9 +43,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,9 +70,11 @@ import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.LoadFailed
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
-import com.luna.workoutjournal.ui.components.NoteDialog
+import com.luna.workoutjournal.ui.components.MenuAction
+import com.luna.workoutjournal.ui.components.NoteDialogHost
 import com.luna.workoutjournal.ui.components.NoteText
 import com.luna.workoutjournal.ui.components.NumberField
+import com.luna.workoutjournal.ui.components.OverflowMenu
 import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepButton
@@ -239,14 +236,7 @@ fun WorkoutScreen(
     }
 
     state.question?.let { WorkoutDialog(it, viewModel) }
-    state.note?.let {
-        NoteDialog(
-            form = it,
-            onType = viewModel::typedNote,
-            onSave = viewModel::saveNote,
-            onDismiss = viewModel::closeNote
-        )
-    }
+    NoteDialogHost(state.note, viewModel.notes)
     state.bodyWeight?.let {
         BodyWeightDialog(
             it,
@@ -259,11 +249,7 @@ fun WorkoutScreen(
         SetPanel(
             correction = it,
             onDismiss = viewModel::closeCorrection,
-            onLighter = viewModel::correctionLighter,
-            onHeavier = viewModel::correctionHeavier,
-            onFewerReps = viewModel::correctionFewerReps,
-            onMoreReps = viewModel::correctionMoreReps,
-            onType = viewModel::correctionTyped,
+            onChange = viewModel::adjust,
             onSave = viewModel::saveCorrection
         )
     }
@@ -500,33 +486,17 @@ private fun WorkoutMenu(
     onRemove: (() -> Unit)?,
     onDiscard: () -> Unit
 ) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    Box(Modifier.offset(x = 12.dp)) {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_more),
-                contentDescription = stringResource(R.string.workout_menu)
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            /** An action that doesn't apply to this exercise has no item. */
-            @Composable
-            fun item(label: Int, action: (() -> Unit)?) {
-                if (action == null) return
-                DropdownMenuItem(
-                    text = { Text(stringResource(label)) },
-                    onClick = {
-                        open = false
-                        action()
-                    }
-                )
-            }
-            item(noteLabel, onNote)
-            item(R.string.swap_for_today, onSwap)
-            item(R.string.remove_for_today, onRemove)
-            item(R.string.discard_workout, onDiscard)
-        }
-    }
+    OverflowMenu(
+        description = stringResource(R.string.workout_menu),
+        // An action that doesn't apply to this exercise has no item.
+        actions = listOfNotNull(
+            MenuAction(noteLabel, onNote),
+            onSwap?.let { MenuAction(R.string.swap_for_today, it) },
+            onRemove?.let { MenuAction(R.string.remove_for_today, it) },
+            MenuAction(R.string.discard_workout, onDiscard)
+        ),
+        modifier = Modifier.offset(x = 12.dp)
+    )
 }
 
 /** A set: last time's result and today's. A logged one can be tapped to correct it. */
@@ -666,7 +636,7 @@ private fun Dials(
             canRaise = reps == null || numbers.withReps(reps + 1) != numbers,
             onFewer = tap(viewModel::fewerReps),
             onMore = tap(viewModel::moreReps),
-            onStart = { viewModel.startTyping(PlanField.Reps, unit) },
+            onStart = { viewModel.startTyping(PlanField.Reps) },
             viewModel = viewModel,
             modifier = Modifier.weight(1f)
         )

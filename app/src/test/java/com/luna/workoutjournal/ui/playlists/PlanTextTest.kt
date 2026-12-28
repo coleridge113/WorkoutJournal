@@ -150,4 +150,12 @@ class PlanTextTest {
         assertEquals(63_503L, typedPlan(planned, PlanField.Weight, "140", LBS).weightGrams)
         assertEquals(62_505L, typedPlan(plan, PlanField.Weight, "137.8", LBS).weightGrams)
     }
+
+    @Test
+    fun `sets and reps are typed without a unit`() {
+        val plan = Plan(sets = 3, reps = 8)
+
+        assertEquals(plan.withSets(4), typedPlan(plan, PlanField.Sets, "4", unit = null))
+        assertEquals(plan.withReps(12), typedPlan(plan, PlanField.Reps, "12", unit = null))
+    }
 }

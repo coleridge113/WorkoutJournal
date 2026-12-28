@@ -20,7 +20,7 @@ class NoteEditingTest {
     private var failing = false
     private var gate: CompletableDeferred<Unit>? = null
 
-    private val notes = NoteEditing(page, queue) { id, text ->
+    private val notes = NoteEditing(page, queue, onSaved = { saved += it }) { id, text ->
         gate?.await()
         check(!failing) { "The disk is full" }
         written += id to text
@@ -31,7 +31,7 @@ class NoteEditingTest {
     private fun open(id: String = "bench", note: String? = null, limit: Int = 200) =
         notes.open(id, "Bench", limit, note)
 
-    private fun save() = notes.save { saved += it }
+    private fun save() = notes.save()
 
     @Test
     fun `it opens with the saved note`() {
@@ -51,6 +51,21 @@ class NoteEditingTest {
         assertEquals(listOf("bench" to " Seat 4 "), written)
         assertEquals(listOf<String?>("Seat 4"), saved)
         assertNull(notes.state.value)
+    }
+
+    @Test
+    fun `a save takes what the field shows, and keeps it if it fails`() {
+        failing = true
+        open()
+        notes.typed("Seat ")
+
+        notes.save("Seat 4")
+        assertEquals("Seat 4" to true, form.text to form.failed)
+
+        failing = false
+        save()
+
+        assertEquals(listOf("bench" to "Seat 4"), written)
     }
 
     @Test

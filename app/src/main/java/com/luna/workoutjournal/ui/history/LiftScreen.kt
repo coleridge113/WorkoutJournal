@@ -255,7 +255,7 @@ private fun Progress(
         SectionStart()
         SectionTitle(change ?: stringResource(R.string.lift_progress))
         if (change == null) {
-            Caption(stringResource(R.string.lift_chart_starts), picked = false)
+            ChartNote(stringResource(R.string.lift_chart_starts), picked = false)
         } else {
             val plotted = remember(lift) { plotted(lift) }
             // Null once the selected session is gone.
@@ -264,7 +264,7 @@ private fun Progress(
                     .takeIf { it >= 0 }
             val shown = plotted.points[selected ?: plotted.points.lastIndex].session
             val point = pointText(lift, shown, unit, today, words)
-            Caption(
+            ChartNote(
                 text = if (selected == null) {
                     stringResource(chartCaption(lift, plotted.grouping))
                 } else {
@@ -288,7 +288,7 @@ private fun Progress(
 
 /** The line under the heading, white when it reads a picked point. */
 @Composable
-private fun Caption(text: String, picked: Boolean) {
+private fun ChartNote(text: String, picked: Boolean) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,

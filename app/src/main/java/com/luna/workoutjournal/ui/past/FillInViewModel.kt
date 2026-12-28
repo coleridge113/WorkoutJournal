@@ -21,8 +21,8 @@ import com.luna.workoutjournal.domain.lighterBody
 import com.luna.workoutjournal.domain.rateWorkout
 import com.luna.workoutjournal.domain.readWeight
 import com.luna.workoutjournal.ui.navigation.FillInKey
-import com.luna.workoutjournal.ui.playlists.PlanField
 import com.luna.workoutjournal.ui.workout.Correction
+import com.luna.workoutjournal.ui.workout.SetChange
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
@@ -299,22 +299,13 @@ class FillInViewModel(
         screen.update { it.copy(panel = null) }
     }
 
-    private fun change(change: (Correction) -> Correction) {
+    fun adjust(change: SetChange) {
         screen.update { state ->
-            state.copy(panel = state.panel?.let { it.copy(correction = change(it.correction)) })
+            state.copy(
+                panel = state.panel?.let { it.copy(correction = it.correction.changed(change)) }
+            )
         }
     }
-
-    fun lighter(unit: WeightUnit) = change { it.lighter(unit) }
-
-    fun heavier(unit: WeightUnit) = change { it.heavier(unit) }
-
-    fun fewerReps() = change { it.fewerReps() }
-
-    fun moreReps() = change { it.moreReps() }
-
-    fun typed(field: PlanField, text: String, unit: WeightUnit) =
-        change { it.typed(field, text, unit) }
 
     fun done() {
         val panel = screen.value.panel?.takeIf { it.canDone } ?: return

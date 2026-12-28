@@ -19,8 +19,7 @@ class LiftHistoryTest {
     private fun session(date: LocalDate, vararg sets: LiftHistorySet) =
         LiftSession("w$date", date, "Push day", sets.toList())
 
-    private fun history(vararg sessions: LiftSession) =
-        LiftHistory("bench", "Bench", sessions.toList())
+    private fun history(vararg sessions: LiftSession) = LiftHistory("Bench", sessions.toList())
 
     /** A session [daysBefore] the latest, with one single of [kg]. */
     private fun ago(daysBefore: Long, kg: Int) =

@@ -7,13 +7,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -40,7 +41,9 @@ fun OwnExerciseSheet(
     AppSheet(title = stringResource(R.string.create_exercise), onDismiss = viewModel::closeOwn) {
         // The sheet is its own window, so it has its own focus.
         val focus = LocalFocusManager.current
-        val name = rememberTextFieldState(form.name)
+        // Not saveable: text saved for a sheet that was gone when the app came back
+        // would fill the next one. The view model holds the text.
+        val name = remember { TextFieldState(form.name) }
         LaunchedEffect(name) {
             name.reportText(viewModel::ownName)
         }

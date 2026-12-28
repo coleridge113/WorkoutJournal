@@ -342,7 +342,6 @@ class ResultRepositoryTest {
 
         val lift = lift()!!
 
-        assertEquals("bench", lift.exerciseId)
         assertEquals("Bench", lift.name)
         assertEquals(
             listOf("2026-12-01", "2026-12-02", "2026-12-03").map(LocalDate::parse),

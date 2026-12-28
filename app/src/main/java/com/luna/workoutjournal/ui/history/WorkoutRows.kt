@@ -1,16 +1,13 @@
 package com.luna.workoutjournal.ui.history
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,11 +26,11 @@ import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.ResultLine
 import com.luna.workoutjournal.domain.comparison
+import com.luna.workoutjournal.ui.components.HeatSquare
 import com.luna.workoutjournal.ui.components.usualText
 import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.workoutDate
 import com.luna.workoutjournal.ui.theme.Control
-import com.luna.workoutjournal.ui.theme.heatColor
 import java.time.LocalDate
 
 /** The comparison under a workout's total, and as it is read out. */
@@ -89,11 +86,7 @@ internal fun WorkoutRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .background(heatColor(workout.level), RoundedCornerShape(10.dp))
-            )
+            HeatSquare(workout.level)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(text = workout.playlistName, style = MaterialTheme.typography.titleMedium)
                 Row(

@@ -17,6 +17,12 @@ import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.playlists.PlanField
+import com.luna.workoutjournal.ui.workout.SetChange.FewerReps
+import com.luna.workoutjournal.ui.workout.SetChange.Heavier
+import com.luna.workoutjournal.ui.workout.SetChange.Lighter
+import com.luna.workoutjournal.ui.workout.SetChange.MoreReps
+import com.luna.workoutjournal.ui.workout.SetChange.TypedReps
+import com.luna.workoutjournal.ui.workout.SetChange.TypedWeight
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -616,8 +622,8 @@ class WorkoutViewModelTest {
         viewModel.moreReps()
 
         viewModel.openCorrection("set1")
-        viewModel.correctionHeavier(KG)
-        viewModel.correctionFewerReps()
+        viewModel.adjust(Heavier(KG))
+        viewModel.adjust(FewerReps)
         viewModel.saveCorrection()
         show(bench.logged(first.copy(weightGrams = 62_500, reps = 9)))
 
@@ -633,13 +639,13 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.correctionTyped(PlanField.Weight, "", KG)
+        viewModel.adjust(TypedWeight("", KG))
         assertFalse(viewModel.state.correction!!.canSave)
         viewModel.saveCorrection()
         assertTrue(workouts.writes.isEmpty())
 
-        viewModel.correctionTyped(PlanField.Weight, "5000", KG)
-        viewModel.correctionTyped(PlanField.Reps, "500", KG)
+        viewModel.adjust(TypedWeight("5000", KG))
+        viewModel.adjust(TypedReps("500"))
         viewModel.saveCorrection()
 
         assertEquals(listOf("correctSet set1 1000000 100"), workouts.writes)
@@ -650,7 +656,7 @@ class WorkoutViewModelTest {
         show(bench.logged(set(1, 60_000, 10)))
         val viewModel = opened()
         viewModel.openCorrection("set1")
-        viewModel.correctionMoreReps()
+        viewModel.adjust(MoreReps)
         workouts.failing = true
 
         viewModel.saveCorrection()
@@ -1285,7 +1291,7 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.correctionTyped(PlanField.Weight, "137.8", LBS)
+        viewModel.adjust(TypedWeight("137.8", LBS))
         viewModel.saveCorrection()
 
         assertEquals(listOf("correctSet set1 62500 10"), workouts.writes)
@@ -1297,10 +1303,10 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.correctionTyped(PlanField.Weight, "140", LBS)
+        viewModel.adjust(TypedWeight("140", LBS))
         assertEquals(63_503L, viewModel.correcting)
         listOf("1", "13", "137", "137.", "137.8").forEach {
-            viewModel.correctionTyped(PlanField.Weight, it, LBS)
+            viewModel.adjust(TypedWeight(it, LBS))
         }
         viewModel.saveCorrection()
 
@@ -1325,9 +1331,9 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.correctionHeavier(LBS)
+        viewModel.adjust(Heavier(LBS))
         assertEquals(63_503L, viewModel.correcting)
-        viewModel.correctionLighter(LBS)
+        viewModel.adjust(Lighter(LBS))
 
         assertEquals("135", formatWeight(viewModel.correcting, LBS))
     }
@@ -1415,7 +1421,7 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.correctionTyped(PlanField.Weight, "63.5", KG)
+        viewModel.adjust(TypedWeight("63.5", KG))
         viewModel.saveCorrection()
 
         assertEquals(listOf("correctSet set1 63503 10"), workouts.writes)
@@ -1427,8 +1433,8 @@ class WorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openCorrection("set1")
 
-        viewModel.correctionTyped(PlanField.Weight, "70", KG)
-        viewModel.correctionTyped(PlanField.Weight, "63.5", KG)
+        viewModel.adjust(TypedWeight("70", KG))
+        viewModel.adjust(TypedWeight("63.5", KG))
         viewModel.saveCorrection()
 
         assertEquals(listOf("correctSet set1 63503 10"), workouts.writes)
@@ -1443,12 +1449,12 @@ class WorkoutViewModelTest {
         assertEquals(66_000L, viewModel.shown.weightGrams)
 
         viewModel.openCorrection("set1")
-        viewModel.correctionLighter(KG)
+        viewModel.adjust(Lighter(KG))
         assertEquals(61_000L, viewModel.correcting)
     }
 
     private fun warmUp(number: Int, grams: Long = 20_000, sequence: Int = number) =
-        WorkoutSet("warm$sequence", number, grams, 10, 0, 0, 0, sequence)
+        WorkoutSet("warm$sequence", number, grams, 10, 0, 0, 0, sequence, isWarmUp = true)
 
     private fun WorkoutExercise.warmedUp(vararg sets: WorkoutSet) = copy(warmUps = sets.toList())
 
@@ -1754,10 +1760,10 @@ class WorkoutViewModelTest {
         show(bench, fly)
         val viewModel = opened()
         viewModel.editNote()
-        viewModel.typedNote("Seat 4")
+        viewModel.notes.typed("Seat 4")
 
         viewModel.select("fly")
-        viewModel.saveNote()
+        viewModel.notes.save()
 
         assertEquals(listOf("bench" to "Seat 4"), exercises.notes)
         assertNull(viewModel.state.note)
@@ -1773,12 +1779,12 @@ class WorkoutViewModelTest {
         viewModel.startTyping(PlanField.Weight, KG)
         viewModel.typed("17.5")
         viewModel.editNote()
-        viewModel.typedNote("Seat 4")
+        viewModel.notes.typed("Seat 4")
         val before = viewModel.shown
         val left = viewModel.restLeft
         assertEquals(17_500L, before.weightGrams)
 
-        viewModel.saveNote()
+        viewModel.notes.save()
         show(bench, fly.copy(note = "Seat 4"))
 
         assertEquals(before.copy(note = "Seat 4"), viewModel.shown)
@@ -1800,7 +1806,7 @@ class WorkoutViewModelTest {
         show(bench.logged(set(1, 1, 1)))
         val viewModel = opened()
         viewModel.editNote()
-        viewModel.typedNote("Seat 4")
+        viewModel.notes.typed("Seat 4")
 
         clock = 13 * HOUR
         viewModel.checkStale()
@@ -1816,13 +1822,26 @@ class WorkoutViewModelTest {
         show(bench)
         val viewModel = opened()
         viewModel.editNote()
-        viewModel.typedNote("Seat 4")
+        viewModel.notes.typed("Seat 4")
         exercises.failing = true
 
-        viewModel.saveNote()
+        viewModel.notes.save()
 
         assertEquals("Seat 4", viewModel.state.note?.text)
         assertEquals(true, viewModel.state.note?.failed)
+    }
+
+    @Test
+    fun `typing a note doesn't build the page again`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.editNote()
+        val page = viewModel.page
+
+        viewModel.notes.typed("Seat 4")
+
+        assertEquals("Seat 4", viewModel.state.note?.text)
+        assertSame(page, viewModel.page)
     }
 
     @Test
@@ -1908,7 +1927,7 @@ class WorkoutViewModelTest {
         viewModel.goHeavier(KG)
         viewModel.setWarmUp(true)
         viewModel.log()
-        show(bench.copy(warmUps = listOf(set(1, 62_500, 5))))
+        show(bench.copy(warmUps = listOf(set(1, 62_500, 5).copy(isWarmUp = true))))
 
         assertEquals(60_000L to 5, viewModel.numbers)
         assertEquals(60_000L, viewModel.shown.heavierFrom)

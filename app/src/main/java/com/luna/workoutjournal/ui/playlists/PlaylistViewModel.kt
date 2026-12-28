@@ -21,7 +21,6 @@ import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.neighbour
 import com.luna.workoutjournal.ui.save
 import com.luna.workoutjournal.ui.saveDragged
-import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.StartState
 import com.luna.workoutjournal.ui.workout.StartWorkout
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
@@ -62,7 +61,7 @@ data class PlaylistUiState(
 )
 
 /** A number being typed. [text] is null until the field reports it. */
-private data class Typing(val field: PlanField, val unit: WeightUnit, val text: String? = null)
+private data class Typing(val field: PlanField, val unit: WeightUnit?, val text: String? = null)
 
 private data class Screen(
     val openId: String? = null,
@@ -93,13 +92,12 @@ class PlaylistViewModel(
     private val appScope: CoroutineScope,
     workouts: WorkoutRepository,
     queue: WorkoutQueue,
-    rest: RestTimer,
     results: ResultRepository
 ) : ViewModel() {
-    val starter = StartWorkout(workouts, queue, rest, viewModelScope)
+    val starter = StartWorkout(workouts, queue, viewModelScope)
 
     private val screen = MutableStateFlow(Screen())
-    private val notes = NoteEditing(viewModelScope, queue, exercises::setNote)
+    val notes = NoteEditing(viewModelScope, queue, write = exercises::setNote)
 
     /** What is saved, as of the last read. */
     private var saved: PlaylistDetail? = null
@@ -187,8 +185,8 @@ class PlaylistViewModel(
 
     fun longerRest() = step { it.longerRest(defaultRest) }
 
-    /** [unit] is the one the box shows, so what is typed in it is read in it. */
-    fun startTyping(field: PlanField, unit: WeightUnit) {
+    /** [unit] is the one a weight box shows, so what is typed in it is read in it. */
+    fun startTyping(field: PlanField, unit: WeightUnit? = null) {
         screen.update { it.copy(typing = Typing(field, unit)) }
     }
 
@@ -289,12 +287,6 @@ class PlaylistViewModel(
         val entry = saved?.exercises?.firstOrNull { it.exerciseId == id } ?: return
         notes.open(id, entry.name, EXERCISE_NOTE_LENGTH, entry.note)
     }
-
-    fun typedNote(text: String) = notes.typed(text)
-
-    fun closeNote() = notes.close()
-
-    fun saveNote() = notes.save()
 
     fun askRename() {
         val name = saved?.name ?: return

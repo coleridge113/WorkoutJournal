@@ -8,7 +8,6 @@ import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.ui.playlists.NewPlaylist
 import com.luna.workoutjournal.ui.playlists.NewPlaylistState
-import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.StartState
 import com.luna.workoutjournal.ui.workout.StartWorkout
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
@@ -43,10 +42,9 @@ class HomeViewModel(
     workouts: WorkoutRepository,
     results: ResultRepository,
     today: Today,
-    queue: WorkoutQueue,
-    rest: RestTimer
+    queue: WorkoutQueue
 ) : ViewModel() {
-    val starter = StartWorkout(workouts, queue, rest, viewModelScope)
+    val starter = StartWorkout(workouts, queue, viewModelScope)
     val newPlaylist = NewPlaylist(playlists, viewModelScope)
 
     private val months = MonthBrowser(source, results, today)
