@@ -5,8 +5,11 @@ import com.luna.workoutjournal.data.FakeResultRepository
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.LiftTrend
+import com.luna.workoutjournal.domain.MuscleDay
+import com.luna.workoutjournal.domain.MuscleSets
 import com.luna.workoutjournal.domain.PlaylistWorkout
 import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.domain.weeklySets
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,6 +34,9 @@ class HistoryViewModelTest {
     private val date = LocalDate.parse("2026-12-27")
 
     private val bench = LiftTrend("bench", "Bench", false, listOf(60_000), false)
+    private var now = date
+    private val today = Today { now }
+    private val chest = MuscleSets(listOf(MuscleDay("chest", date, 3)), listOf("chest", "lats"))
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -42,7 +48,7 @@ class HistoryViewModelTest {
 
     /** History with its screen watching. */
     private fun TestScope.history(): HistoryViewModel {
-        val viewModel = HistoryViewModel(playlists, results, Today { date })
+        val viewModel = HistoryViewModel(playlists, results, today)
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
         return viewModel
     }
@@ -58,6 +64,9 @@ class HistoryViewModelTest {
     private fun finished(vararg workouts: PlaylistWorkout) {
         results.historyWorkouts.tryEmit(workouts.toList())
         results.liftTrends.tryEmit(if (workouts.isEmpty()) emptyList() else listOf(bench))
+        results.muscleCounts.tryEmit(
+            if (workouts.isEmpty()) MuscleSets(emptyList(), emptyList()) else chest
+        )
     }
 
     @Test
@@ -202,6 +211,96 @@ class HistoryViewModelTest {
         viewModel.retry()
 
         assertEquals(listOf("a"), viewModel.shown())
+    }
+
+    @Test
+    fun `loading until the muscle counts are there`() = test {
+        val viewModel = history()
+        playlists.show("Push day")
+        results.historyWorkouts.tryEmit(listOf(done("a", "Push day")))
+        results.liftTrends.tryEmit(listOf(bench))
+        assertEquals(HistoryUiState.Loading, viewModel.uiState.value)
+
+        results.muscleCounts.tryEmit(chest)
+
+        assertEquals(listOf("a"), viewModel.shown())
+    }
+
+    @Test
+    fun `a failed muscles read, then a retry that works`() = test {
+        results.musclesFailing = true
+        val viewModel = history()
+        playlists.show("Push day")
+        finished(done("a", "Push day"))
+        assertEquals(HistoryUiState.Failed, viewModel.uiState.value)
+
+        results.musclesFailing = false
+        viewModel.retry()
+
+        assertEquals(weeklySets(chest, date), viewModel.page().weekly)
+    }
+
+    @Test
+    fun `the page carries the weekly counts, read from the first day shown`() = test {
+        val viewModel = history()
+        playlists.show("Push day")
+        finished(done("a", "Push day"))
+
+        val weekly = viewModel.page().weekly
+        assertEquals(listOf("chest"), weekly.rows.map { it.muscle })
+        assertEquals(3, weekly.rows.single().thisWeek)
+        assertEquals(listOf("lats"), weekly.without)
+        assertEquals(listOf(LocalDate.parse("2026-11-08")), results.muscleDates)
+    }
+
+    @Test
+    fun `switching views and filtering leave the weekly counts alone`() = test {
+        val viewModel = history()
+        playlists.show("Push day", "Pull day")
+        finished(done("b", "Push day"), done("a", "Pull day"))
+        val weekly = viewModel.page().weekly
+
+        viewModel.filter("id of Pull day")
+        viewModel.show(HistoryView.MUSCLES)
+
+        assertEquals(HistoryView.MUSCLES, viewModel.page().view)
+        assertEquals(weekly, viewModel.page().weekly)
+        assertEquals(1, weekly.rows.size)
+    }
+
+    @Test
+    fun `a new week moves the counts on`() = test {
+        now = LocalDate.parse("2027-01-02")
+        today.refresh()
+        val viewModel = history()
+        playlists.show("Push day")
+        finished(done("a", "Push day"))
+        results.muscleCounts.tryEmit(MuscleSets(listOf(MuscleDay("chest", now, 3)), emptyList()))
+        assertEquals(3, viewModel.page().weekly.rows.single().thisWeek)
+
+        now = LocalDate.parse("2027-01-03")
+        today.refresh()
+
+        val row = viewModel.page().weekly.rows.single()
+        assertEquals(0, row.thisWeek)
+        assertEquals(3, row.lastWeek)
+        assertEquals(
+            listOf("2026-11-08", "2026-11-15").map(LocalDate::parse),
+            results.muscleDates
+        )
+    }
+
+    @Test
+    fun `another day of the same week doesn't read again`() = test {
+        val viewModel = history()
+        playlists.show("Push day")
+        finished(done("a", "Push day"))
+
+        now = date.plusDays(3)
+        today.refresh()
+
+        assertEquals(now, viewModel.page().today)
+        assertEquals(1, results.muscleDates.size)
     }
 
     @Test

@@ -72,6 +72,7 @@ fun HistoryScreen(
             page = shown,
             workoutList = viewModel.workoutList,
             liftList = viewModel.liftList,
+            muscleList = viewModel.muscleList,
             onShow = viewModel::show,
             onFilter = viewModel::filter,
             onOpenWorkout = onOpenWorkout,
@@ -87,6 +88,7 @@ private fun Page(
     page: HistoryUiState.Page,
     workoutList: LazyListState,
     liftList: LazyListState,
+    muscleList: LazyListState,
     onShow: (HistoryView) -> Unit,
     onFilter: (String?) -> Unit,
     onOpenWorkout: (String) -> Unit,
@@ -118,6 +120,8 @@ private fun Page(
             }
 
             HistoryView.LIFTS -> Lifts(page, liftList, listPadding, onOpenLift)
+
+            HistoryView.MUSCLES -> Muscles(page, muscleList, listPadding)
         }
     }
 }
@@ -141,6 +145,40 @@ private fun Lifts(
         }
         items(page.lifts, key = { it.exerciseId }) {
             LiftRow(it, onClick = { onOpen(it.exerciseId) })
+        }
+    }
+}
+
+@Composable
+private fun Muscles(page: HistoryUiState.Page, list: LazyListState, padding: PaddingValues) {
+    val weekly = page.weekly
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding) {
+        item {
+            Text(
+                text = stringResource(R.string.muscles_heading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+        }
+        items(weekly.rows, key = { it.muscle }) { MuscleRow(it, weekly.most) }
+        if (weekly.rows.isEmpty() || weekly.without.isNotEmpty()) {
+            item {
+                Text(
+                    text =
+                        if (weekly.rows.isEmpty()) {
+                            stringResource(R.string.muscles_none)
+                        } else {
+                            stringResource(
+                                R.string.muscles_without,
+                                weekly.without.joinToString(", ") { it.lowercase() }
+                            )
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
         }
     }
 }
@@ -176,6 +214,7 @@ private fun ViewSwitch(chosen: HistoryView, onShow: (HistoryView) -> Unit) {
                 when (view) {
                     HistoryView.WORKOUTS -> R.string.history_workouts
                     HistoryView.LIFTS -> R.string.history_lifts
+                    HistoryView.MUSCLES -> R.string.history_muscles
                 }
             )
         },

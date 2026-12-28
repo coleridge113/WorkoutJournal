@@ -7,9 +7,13 @@ import com.luna.workoutjournal.data.PlaylistRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.LiftTrend
+import com.luna.workoutjournal.domain.MuscleSets
 import com.luna.workoutjournal.domain.PlaylistSummary
 import com.luna.workoutjournal.domain.PlaylistWorkout
 import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.domain.WeeklySets
+import com.luna.workoutjournal.domain.firstDayShown
+import com.luna.workoutjournal.domain.weeklySets
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -18,13 +22,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 enum class HistoryView {
     WORKOUTS,
-    LIFTS
+    LIFTS,
+    MUSCLES
 }
 
 data class PlaylistFilter(val id: String, val name: String)
@@ -46,6 +53,7 @@ sealed interface HistoryUiState {
         /** Those of [chosen], the latest start first. */
         val workouts: List<DayWorkout>,
         val lifts: List<LiftTrend>,
+        val weekly: WeeklySets,
         val today: LocalDate
     ) : HistoryUiState
 }
@@ -56,6 +64,7 @@ private sealed interface Read {
     data class Loaded(
         val history: List<PlaylistWorkout>,
         val lifts: List<LiftTrend>,
+        val muscles: MuscleSets,
         val playlists: List<PlaylistSummary>
     ) : Read
 }
@@ -69,7 +78,7 @@ private data class Choice(
 class HistoryViewModel(
     private val playlists: PlaylistRepository,
     private val results: ResultRepository,
-    today: Today
+    private val today: Today
 ) : ViewModel() {
     private val attempt = MutableStateFlow(0)
     private val choice = MutableStateFlow(Choice())
@@ -77,6 +86,7 @@ class HistoryViewModel(
     // Held with the choice and not saved, so a restored app starts all of them over.
     val workoutList = LazyListState()
     val liftList = LazyListState()
+    val muscleList = LazyListState()
 
     val uiState: StateFlow<HistoryUiState> =
         combine(attempt.flatMapLatest { read() }, choice, today.date, ::state)
@@ -90,11 +100,21 @@ class HistoryViewModel(
     /** Reads again. The old answer stays until the new one arrives. */
     fun retry() = attempt.update { it + 1 }
 
-    private fun read(): Flow<Read> =
-        combine(results.history, results.lifts, playlists.playlists) { history, lifts, all ->
-            val loaded: Read = Read.Loaded(history, lifts, all)
-            loaded
-        }.catch { emit(Read.Failed) }
+    private fun read(): Flow<Read> = combine(
+        results.history,
+        results.lifts,
+        muscles(),
+        playlists.playlists
+    ) { history, lifts, muscles, all ->
+        val loaded: Read = Read.Loaded(history, lifts, muscles, all)
+        loaded
+    }.catch { emit(Read.Failed) }
+
+    /** Asked for again only once a new week moves the first day shown. */
+    private fun muscles(): Flow<MuscleSets> = today.date
+        .map(::firstDayShown)
+        .distinctUntilChanged()
+        .flatMapLatest { results.muscleSets(it) }
 
     private fun state(read: Read, choice: Choice, today: LocalDate): HistoryUiState = when (read) {
         Read.Failed -> HistoryUiState.Failed
@@ -125,6 +145,9 @@ class HistoryViewModel(
                     .filter { chosen == null || it.playlistId == chosen }
                     .map { it.workout },
             lifts = read.lifts,
+            // Worked out from the days, so counts read before a new week can't sit
+            // under the wrong one.
+            weekly = weeklySets(read.muscles, today),
             today = today
         )
     }
