@@ -786,4 +786,155 @@ class PickerViewModelTest {
         past.editOwn("cable")
         assertNull(past.state.own)
     }
+
+    private fun TestScope.withCable(playlistNames: List<String> = listOf("Arms")): PickerViewModel {
+        exercises.playlists = mapOf("cable" to playlistNames)
+        return opened(list = listOf(bench, curl, cableCurl))
+    }
+
+    @Test
+    fun `the playlists in the delete question are listed in words`() = test {
+        fun names(vararg names: String) =
+            playlistNames(names.toList(), "%1\$s and %2\$s", "%1\$s, and %2\$d more")
+
+        assertEquals("Arms", names("Arms"))
+        assertEquals("Arms and Pull day", names("Arms", "Pull day"))
+        assertEquals("A, B, C, D and E", names("A", "B", "C", "D", "E"))
+        assertEquals("A, B, C, D, E, and 3 more", names("A", "B", "C", "D", "E", "F", "G", "H"))
+    }
+
+    @Test
+    fun `asking to delete names it and its playlists, and cancel keeps it`() = test {
+        val viewModel = withCable(listOf("Arms", "Pull day"))
+
+        viewModel.askDelete("cable")
+
+        assertEquals(
+            DeleteQuestion("cable", "Cable Curl", listOf("Arms", "Pull day")),
+            viewModel.state.deleting
+        )
+        viewModel.cancelDelete()
+        assertNull(viewModel.state.deleting)
+        assertTrue(exercises.deletes.isEmpty())
+    }
+
+    @Test
+    fun `playlists that can't be read ask nothing and say so`() = test {
+        val viewModel = withCable()
+        exercises.failing = true
+
+        viewModel.askDelete("cable")
+
+        assertNull(viewModel.state.deleting)
+        assertTrue(viewModel.state.askFailed)
+
+        exercises.failing = false
+        viewModel.askDelete("cable")
+
+        assertFalse(viewModel.state.askFailed)
+        assertEquals("cable", viewModel.state.deleting?.id)
+    }
+
+    @Test
+    fun `a failed delete keeps the exercise and its tick`() = test {
+        val viewModel = withCable()
+        viewModel.toggle("cable")
+        viewModel.askDelete("cable")
+        exercises.failing = true
+
+        viewModel.delete()
+
+        assertTrue(viewModel.state.saveFailed)
+        assertFalse(viewModel.state.removing)
+        assertNull(viewModel.state.deleting)
+        assertEquals(listOf("cable"), viewModel.state.ticked)
+        assertTrue("Cable Curl" in viewModel.names)
+    }
+
+    @Test
+    fun `deleting unticks it and forgets its share`() = test {
+        val unanswered = cableCurl.copy(sharePercent = null)
+        val viewModel = opened(list = listOf(bench, unanswered))
+        viewModel.toggle("cable")
+        viewModel.answerShare(65)
+        viewModel.toggle("bench")
+        viewModel.askDelete("cable")
+
+        viewModel.delete()
+
+        assertEquals(listOf("cable"), exercises.deletes)
+        assertEquals(listOf("bench"), viewModel.state.ticked)
+        assertFalse("Cable Curl" in viewModel.names)
+        viewModel.add()
+        assertEquals(listOf("bench") to emptyMap<String, Int>(), playlists.adds.single())
+    }
+
+    @Test
+    fun `a ticked exercise that disappears from the list is unticked`() = test {
+        val viewModel = openedFor(swap, listOf(bench, cableCurl))
+        viewModel.toggle("cable")
+
+        exercises.show(bench)
+
+        assertTrue(viewModel.state.ticked.isEmpty())
+        viewModel.add()
+        assertTrue(workouts.writes.isEmpty())
+    }
+
+    @Test
+    fun `a ticked exercise the search hides stays ticked`() = test {
+        val viewModel = withCable()
+        viewModel.toggle("cable")
+
+        viewModel.search("bench")
+
+        assertEquals(listOf("cable"), viewModel.state.ticked)
+    }
+
+    @Test
+    fun `a double tap deletes once, and Add is off meanwhile`() = test {
+        val viewModel = withCable()
+        viewModel.toggle("bench")
+        viewModel.askDelete("cable")
+        exercises.gate = CompletableDeferred()
+
+        viewModel.delete()
+        viewModel.delete()
+        assertTrue(viewModel.state.removing)
+        viewModel.add()
+        assertTrue(playlists.adds.isEmpty())
+        exercises.gate?.complete(Unit)
+
+        assertEquals(1, exercises.deleteCalls)
+        assertFalse(viewModel.state.removing)
+        viewModel.add()
+        assertEquals(1, playlists.adds.size)
+    }
+
+    @Test
+    fun `nothing is asked for a past day`() = test {
+        val viewModel = openedFor(past, listOf(cableCurl))
+
+        viewModel.askDelete("cable")
+
+        assertNull(viewModel.state.deleting)
+    }
+
+    @Test
+    fun `swapping out a deleted exercise keeps its filter and headings`() = test {
+        val own = Exercise("row", "My Row", "middle back", 0, isCustom = true)
+        exercises.show(own)
+        exercises.deleteOwn("row")
+
+        val viewModel = openedFor(swapRow, listOf(cableRow, shrug, curl))
+
+        assertEquals(setOf("middle back"), viewModel.state.muscles)
+        assertEquals(
+            mapOf(
+                "cable-row" to PickerHeading.Others(Movement.Row),
+                "shrug" to PickerHeading.Rest("middle back")
+            ),
+            viewModel.state.headings
+        )
+    }
 }

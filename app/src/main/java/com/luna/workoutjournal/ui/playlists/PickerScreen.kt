@@ -37,8 +37,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -47,6 +49,7 @@ import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.Movement
 import com.luna.workoutjournal.ui.components.BackButton
+import com.luna.workoutjournal.ui.components.Confirmation
 import com.luna.workoutjournal.ui.components.MenuAction
 import com.luna.workoutjournal.ui.components.OverflowMenu
 import com.luna.workoutjournal.ui.components.SaveFailed
@@ -159,7 +162,11 @@ fun PickerScreen(
                                 onEdit = {
                                     focus.clearFocus()
                                     viewModel.editOwn(exercise.id)
-                                }.takeIf { state.canChangeOwn && exercise.isCustom }
+                                }.takeIf { state.canChangeOwn && exercise.isCustom },
+                                onDelete = {
+                                    focus.clearFocus()
+                                    viewModel.askDelete(exercise.id)
+                                }
                             )
                         }
                     }
@@ -168,11 +175,20 @@ fun PickerScreen(
         }
 
         if (state.saveFailed) SaveFailed(Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        if (state.askFailed) {
+            Text(
+                text = stringResource(R.string.playlists_load_failed),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            )
+        }
         val count = state.ticked.size
         if (count > 0) {
             Button(
                 onClick = viewModel::add,
-                enabled = !state.saving,
+                enabled = !state.saving && !state.removing,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 8.dp)
@@ -199,9 +215,43 @@ fun PickerScreen(
         )
     }
     state.own?.let { OwnExerciseSheet(it, state.saving, viewModel) }
+    state.deleting?.let { DeleteExercise(it, viewModel::delete, viewModel::cancelDelete) }
     if (state.askingShareFor != null || state.askingOwnShare) {
         ShareQuestion(onAnswer = viewModel::answerShare, onCancel = viewModel::cancelShare)
     }
+}
+
+@Composable
+private fun DeleteExercise(question: DeleteQuestion, onDelete: () -> Unit, onCancel: () -> Unit) {
+    val message = if (question.playlists.isEmpty()) {
+        stringResource(R.string.delete_exercise_kept)
+    } else {
+        val names = playlistNames(
+            question.playlists,
+            and = stringResource(R.string.names_and),
+            more = stringResource(R.string.names_more)
+        )
+        pluralStringResource(R.plurals.delete_exercise_playlists, question.playlists.size, names)
+    }
+    Confirmation(
+        question = stringResource(R.string.delete_exercise_question, question.name),
+        confirmLabel = stringResource(R.string.delete),
+        onConfirm = onDelete,
+        onCancel = onCancel,
+        message = message
+    )
+}
+
+private const val NAMES_SHOWN = 5
+
+/** "A", "A and B", "A, B and C"; past five, the rest are counted. */
+internal fun playlistNames(names: List<String>, and: String, more: String): String = when {
+    names.size > NAMES_SHOWN ->
+        more.format(names.take(NAMES_SHOWN).joinToString(), names.size - NAMES_SHOWN)
+
+    names.size > 1 -> and.format(names.dropLast(1).joinToString(), names.last())
+
+    else -> names.joinToString()
 }
 
 @Composable
@@ -241,7 +291,8 @@ private fun PickerRow(
     added: Boolean,
     ticked: Boolean,
     onToggle: () -> Unit,
-    onEdit: (() -> Unit)?
+    onEdit: (() -> Unit)?,
+    onDelete: () -> Unit
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -280,7 +331,10 @@ private fun PickerRow(
         if (onEdit != null) {
             OverflowMenu(
                 description = stringResource(R.string.exercise_options, exercise.name),
-                actions = listOf(MenuAction(R.string.edit, onEdit)),
+                actions = listOf(
+                    MenuAction(R.string.edit, onEdit),
+                    MenuAction(R.string.delete, onDelete)
+                ),
                 modifier = Modifier.padding(end = 8.dp)
             )
         }

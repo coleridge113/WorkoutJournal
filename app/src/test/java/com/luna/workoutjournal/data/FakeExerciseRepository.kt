@@ -30,6 +30,8 @@ class FakeExerciseRepository : ExerciseRepository {
     /** Every call to [deleteOwn] that deleted. */
     val deletes = mutableListOf<String>()
 
+    var deleteCalls = 0
+
     /** What [playlistsWith] gives, by exercise id. */
     var playlists = emptyMap<String, List<String>>()
 
@@ -100,6 +102,7 @@ class FakeExerciseRepository : ExerciseRepository {
     }
 
     override suspend fun deleteOwn(id: String) {
+        deleteCalls++
         save()
         val old = current.find { it.id == id } ?: return
         require(old.isCustom)
