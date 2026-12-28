@@ -1152,7 +1152,7 @@ class SyncMergerTest {
 
         assertTrue(hidden("curl"))
         assertEquals(listOf("bench"), entryIds("pull"))
-        assertEquals(setOf(curl, pull), pending() - (SyncKind.SETTINGS to SETTINGS_SYNC_ID))
+        assertEquals(setOf(curl, pull), pending() - settingsKey)
     }
 
     @Test
@@ -1167,6 +1167,7 @@ class SyncMergerTest {
 
         assertEquals(false, hidden("curl"))
         assertEquals(listOf("bench"), entryIds("pull"))
+        assertEquals(false, isPending(SyncKind.EXERCISE, "curl"))
     }
 
     @Test
@@ -1182,6 +1183,7 @@ class SyncMergerTest {
         assertEquals(false, hidden("curl"))
         assertEquals(listOf("bench", "curl"), entryIds("pull"))
         assertEquals(false, isPending(SyncKind.PLAYLIST, "pull"))
+        assertEquals(false, isPending(SyncKind.EXERCISE, "curl"))
     }
 
     /** After a merge that cleaned [playlistId]: it goes up, and then nothing changes. */
@@ -1319,6 +1321,19 @@ class SyncMergerTest {
 
         assertEquals("curl", exercises.get("curl")!!.name)
         assertEquals("curl", exercises.get("new")!!.name)
+    }
+
+    @Test
+    fun `an edit that brings one back over its namesake is numbered`() = runTest {
+        onPhone(own("curl", changedAt = 300))
+        inCloud(deleted(changedAt = 200), own("new", "curl", changedAt = 200))
+
+        merged()
+
+        assertEquals(false, hidden("curl"))
+        assertEquals("curl (2)", exercises.get("curl")!!.name)
+        assertEquals("curl", exercises.get("new")!!.name)
+        assertTrue(isPending(SyncKind.EXERCISE, "curl"))
     }
 
     /** Only the cleaning up writes to the playlist here. */

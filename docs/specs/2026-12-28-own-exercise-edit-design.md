@@ -26,7 +26,7 @@ An exercise you created can be corrected (name, main muscle, body weight use) or
 7. Auto-decided: adding or swapping in an exercise that was deleted meanwhile is refused where it is saved, not only in the picker. Adding skips it, swapping changes nothing. Rejected: trusting the picker's list, which can be a moment behind.
 8. Auto-decided: saving an edit of an exercise deleted meanwhile changes nothing and closes the sheet. Rejected: bringing it back.
 9. Auto-decided: an unchanged name is always accepted. Rejected: checking it again, because two items from the cloud may already share a name, and then the muscle couldn't be changed.
-10. Auto-decided: two cloud exercises with one name stay as they are, as decided for sync (`SyncMergeTest`). This can now happen when a deleted exercise comes back after its name was reused. You can rename one. Rejected: numbering them, because it changes playlists too. Low confidence.
+10. Auto-decided: two cloud exercises with one name stay as they are, as decided for sync (`SyncMergeTest`). This can now happen when a deleted exercise comes back after its name was reused, if neither copy is newer on this phone. Where an out-of-date phone's edited copy wins, the existing rule numbers it "(2)", which is wanted. You can rename one. Rejected: numbering them, because it changes playlists too. Low confidence.
 
 ## Behaviour
 
@@ -59,7 +59,7 @@ An exercise you created can be corrected (name, main muscle, body weight use) or
 | Deleted here, edited later elsewhere | Comes back, in no playlist unless one was also changed later |
 | Deleted, but a newer or phone-only playlist holds it | Taken out of the playlist, which goes up |
 | Deleted elsewhere, in this phone's unfinished workout | The workout keeps it |
-| Came back, and its name was reused | A new one not yet in the cloud becomes "Cable Curl (2)"; two already there stay alike |
+| Came back, and its name was reused | A new one not yet in the cloud, or an old one whose newer copy is on this phone, becomes "Cable Curl (2)"; two already there, neither newer here, stay alike |
 
 ## Out of scope
 Built-in exercises; merging two exercises; undo or a list of deleted ones; editing from the playlist panel or lift page; changing past sets' body weight use. A past-workout draft left open under a workout (opened from the rest notification) keeps the old name and body weight use until its exercise is removed and added again.
