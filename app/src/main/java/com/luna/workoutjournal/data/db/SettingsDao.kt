@@ -81,7 +81,7 @@ interface SettingsDao {
     @Query("UPDATE settings SET exerciseListVersion = :version WHERE id = '$SETTINGS_ID'")
     suspend fun setExerciseListVersion(version: Int)
 
-    /** The whole row, for tests: the app changes one column at a time. */
+    /** The whole row, for the merge and tests: the screens change one column at a time. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(settings: SettingsEntity)
 }

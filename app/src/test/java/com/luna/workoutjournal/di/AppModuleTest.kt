@@ -11,6 +11,7 @@ import com.luna.workoutjournal.data.SettingsRepository
 import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.data.cloud.FakeCloudStore
 import com.luna.workoutjournal.data.cloud.FakeSyncMemory
+import com.luna.workoutjournal.data.cloud.SyncMerger
 import com.luna.workoutjournal.data.cloud.Uploader
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.ui.LaunchViewModel
@@ -73,6 +74,7 @@ class AppModuleTest {
         assertNotNull(koin.get<SettingsRepository>())
         assertNotNull(koin.get<RestTimer>())
         assertNotNull(koin.get<Uploader>())
+        assertNotNull(koin.get<SyncMerger>())
         val viewModels =
             listOf<ViewModel>(
                 koin.get<LaunchViewModel>(),

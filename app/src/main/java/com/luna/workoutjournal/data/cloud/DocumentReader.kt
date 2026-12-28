@@ -45,7 +45,10 @@ class DocumentReader(private val database: AppDatabase, private val seeder: Exer
     }
 
     /** Every document there is, as [read] gives each. */
-    suspend fun readAll(): List<CloudDocument> {
+    suspend fun readAll(): List<CloudDocument> = items().map { it.toDocument() }
+
+    /** The items [readAll] makes documents of. */
+    suspend fun items(): List<CloudItem> {
         val bundled = seeder.bundledShares()
         return database.withReadTransaction {
             val marks = sync.all().associateBy { it.kind to it.itemId }
@@ -63,7 +66,7 @@ class DocumentReader(private val database: AppDatabase, private val seeder: Exer
                 deleted.forEach { add(CloudItem.DeletedWorkout(it.itemId, it.changedAt)) }
                 add(settingsItem(marks[SyncKind.SETTINGS to SETTINGS_SYNC_ID]))
             }
-            items.filterNotNull().map { it.toDocument() }
+            items.filterNotNull()
         }
     }
 

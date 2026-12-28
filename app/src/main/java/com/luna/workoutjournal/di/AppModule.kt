@@ -18,6 +18,7 @@ import com.luna.workoutjournal.data.cloud.CloudStore
 import com.luna.workoutjournal.data.cloud.DocumentReader
 import com.luna.workoutjournal.data.cloud.SignedInAccount
 import com.luna.workoutjournal.data.cloud.SyncMemory
+import com.luna.workoutjournal.data.cloud.SyncMerger
 import com.luna.workoutjournal.data.cloud.Uploader
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.domain.Today
@@ -66,6 +67,7 @@ fun appModule(
     single<SignedInAccount> { SignedInAccount { null } }
     single { DocumentReader(get(), get()) }
     single { Uploader(get<AppDatabase>().syncDao(), get(), get(), get(), get(), get()) }
+    single { SyncMerger(get(), get(), get(), get(), get(), get(), now = Instant::now) }
     // Lives as long as the app: for work that must finish after its screen is gone.
     single { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     single { openDatabase() }

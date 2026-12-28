@@ -83,14 +83,15 @@ sealed interface CloudItem {
     }
 }
 
+val CloudItem.kind: SyncKind
+    get() = when (this) {
+        is CloudItem.Playlist -> SyncKind.PLAYLIST
+        is CloudItem.Workout, is CloudItem.DeletedWorkout -> SyncKind.WORKOUT
+        is CloudItem.OwnExercise, is CloudItem.BuiltInShare -> SyncKind.EXERCISE
+        is CloudItem.Settings -> SyncKind.SETTINGS
+    }
+
 fun CloudItem.toDocument(): CloudDocument {
-    val kind =
-        when (this) {
-            is CloudItem.Playlist -> SyncKind.PLAYLIST
-            is CloudItem.Workout, is CloudItem.DeletedWorkout -> SyncKind.WORKOUT
-            is CloudItem.OwnExercise, is CloudItem.BuiltInShare -> SyncKind.EXERCISE
-            is CloudItem.Settings -> SyncKind.SETTINGS
-        }
     val common =
         mapOf(
             "format" to DOCUMENT_FORMAT,

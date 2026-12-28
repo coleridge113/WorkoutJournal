@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Delete
 import androidx.room3.Insert
 import androidx.room3.Query
+import androidx.room3.Update
 import com.luna.workoutjournal.domain.PlaylistSummary
 import kotlinx.coroutines.flow.Flow
 
@@ -14,6 +15,13 @@ interface PlaylistDao {
 
     @Insert
     suspend fun insert(exercise: PlaylistExerciseEntity)
+
+    /** The whole row. It is updated in place: replacing it would break what refers to it. */
+    @Update
+    suspend fun update(playlist: PlaylistEntity)
+
+    @Query("DELETE FROM playlist_exercise WHERE playlistId = :playlistId")
+    suspend fun removeExercises(playlistId: String)
 
     @Query("SELECT * FROM playlist WHERE id = :id")
     suspend fun get(id: String): PlaylistEntity?

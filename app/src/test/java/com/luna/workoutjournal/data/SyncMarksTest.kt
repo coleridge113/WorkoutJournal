@@ -1,7 +1,5 @@
 package com.luna.workoutjournal.data
 
-import androidx.room3.useReaderConnection
-import androidx.room3.useWriterConnection
 import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.cloud.DocumentReader
 import com.luna.workoutjournal.data.db.ExerciseEntity
@@ -14,6 +12,8 @@ import com.luna.workoutjournal.data.db.SettingsEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
+import com.luna.workoutjournal.data.db.failInserts
+import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.Plan
@@ -128,41 +128,10 @@ private class Phone {
 
     suspend fun marks() = database.syncDao().all().associateBy { it.kind to it.itemId }
 
-    /** Every row of every table. */
-    suspend fun rows(): List<String> = database.useReaderConnection { connection ->
-        TABLES.flatMap { table ->
-            connection.usePrepared("SELECT * FROM $table ORDER BY 1, 2") { row ->
-                buildList {
-                    while (row.step()) {
-                        val values = (0 until row.getColumnCount()).map {
-                            if (row.isNull(it)) null else row.getText(it)
-                        }
-                        add("$table $values")
-                    }
-                }
-            }
-        }
-    }
+    suspend fun rows() = database.rows()
 
-    suspend fun failMarks(condition: String = "1") = database.useWriterConnection {
-        it.usePrepared(
-            "CREATE TRIGGER fail BEFORE INSERT ON sync_item WHEN $condition " +
-                "BEGIN SELECT RAISE(ABORT, 'no'); END"
-        ) { statement -> statement.step() }
-    }
+    suspend fun failMarks(condition: String = "1") = database.failInserts("sync_item", condition)
 }
-
-private val TABLES = listOf(
-    "exercise",
-    "playlist",
-    "playlist_exercise",
-    "rotation_item",
-    "settings",
-    "workout",
-    "workout_exercise",
-    "logged_set",
-    "sync_item"
-)
 
 /** One call of a repository's [method], and the documents it changes. */
 private class Write(
