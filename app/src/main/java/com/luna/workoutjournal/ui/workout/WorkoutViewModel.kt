@@ -131,11 +131,12 @@ class WorkoutViewModel(
 
     /** The rest after a set that has just been saved. */
     private fun startRest(exercise: WorkoutExercise, set: MainButton.Log) {
-        // A warm-up leaves the exercise's next working set as it was.
-        val next = if (set.warmUp) {
+        // A warm-up leaves the exercise's next working set as it was, unless it has
+        // none planned, as one swapped out after warm-ups.
+        val next = if (set.warmUp && exercise.plan.sets > 0) {
             NextSet(exercise.name, exercise.nextNumber())
         } else {
-            saved?.nextSet(exercise.exerciseId, set.setNumber)
+            saved?.nextSet(exercise.exerciseId, set.setNumber.takeUnless { set.warmUp })
         }
         if (next == null) rest.stop() else rest.start(exercise.restSeconds, next)
     }

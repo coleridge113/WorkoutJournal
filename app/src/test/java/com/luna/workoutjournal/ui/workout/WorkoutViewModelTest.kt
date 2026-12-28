@@ -1512,16 +1512,46 @@ class WorkoutViewModelTest {
 
     @Test
     fun `undo takes back a warm-up and leaves the switch off`() = test {
-        show(bench.warmedUp(warmUp(1)))
+        show(bench)
         val viewModel = opened()
+        viewModel.setWarmUp(true)
+        viewModel.log()
+        show(bench.warmedUp(warmUp(1)))
+        advanceTimeBy(501)
         assertTrue(viewModel.page.canUndo)
 
         viewModel.undo()
         show(bench)
 
-        assertEquals("undoLastSet workout", workouts.writes.single())
+        assertEquals("undoLastSet workout", workouts.writes.last())
         assertFalse(viewModel.shown.warmUp)
         assertFalse(viewModel.page.canUndo)
+    }
+
+    @Test
+    fun `leaving with only warm-ups never discards outright`() = test {
+        show(bench.warmedUp(warmUp(1)))
+        val viewModel = opened()
+
+        viewModel.leave()
+
+        // The repository keeps a workout with a set of either kind.
+        assertEquals(listOf("discardIfEmpty workout"), workouts.writes)
+        assertTrue(viewModel.state.close)
+        assertFalse(viewModel.state.showResult)
+    }
+
+    @Test
+    fun `a warm-up on an exercise with no sets planned rests before another`() = test {
+        show(fly.copy(plan = Plan(sets = 0)).warmedUp(warmUp(1)), bench)
+        val viewModel = opened()
+        viewModel.select("fly")
+        viewModel.addSet()
+        viewModel.setWarmUp(true)
+
+        viewModel.log()
+
+        assertEquals("set 90000 bench 1", alarm.calls.last())
     }
 
     @Test

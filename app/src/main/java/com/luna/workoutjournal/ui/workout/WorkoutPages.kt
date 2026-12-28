@@ -102,9 +102,6 @@ internal fun WorkoutDetail.nextAfter(newest: WorkoutExercise): NextSet? {
 internal fun WorkoutDetail.progress() =
     exercises.map { ExerciseProgress(it.exerciseId, it.plan.sets, it.sets.size) }
 
-/** The working sets. */
-internal fun WorkoutDetail.setCount() = exercises.map { it.sets }.setCount()
-
 /** The sets in all of these exercises' lists. */
 internal fun List<List<WorkoutSet>>.setCount() = sumOf { it.size }
 
