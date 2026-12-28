@@ -1,11 +1,13 @@
-# Handover — 2026-12-28, F16, F18 and F17 merged
+# Handover — 2026-12-28, polish run 2 built
 
-Start with: `@task-runner do P102` on a new branch from `main`, or `/freya:adhoc` for it
+Start with: the user's trial of `fix/polish-run-2`, then push and open a PR
 
 ## Next step
-F16, F18 and F17 are on `main` (merged 2026-12-28). Next: P102, the muscle filter, on its own branch (see its section in `Polish.md`). The simplify pass is done (P124 to P134 filed, not started).
+42 Polish tickets are fixed on `fix/polish-run-2`, committed, not pushed, not tried by the user. After the trial: push and PR (ask first). Then P102, the muscle filter, on its own branch.
 
 ## Waiting on the user
+- Try `fix/polish-run-2`: the workout screen (steps, typing, notes, rest timer), menus, History.
+- P104: should a stale empty workout stay open while its note is being written? P112: guide lines past 1,500.
 - The auto-decisions in the three specs were not approved one by one.
 - Paste `firestore.rules` into the production Firebase project before a release build syncs.
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.

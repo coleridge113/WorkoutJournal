@@ -87,3 +87,45 @@
 | P72 | The cloud parser can't read a new field as optional | Fixed | `booleanOr` reads an absent field as its default; a test ignores unknown fields inside `sets[]` (F15). |
 | P76 | An older app can write over a newer-format cloud document and drop its new fields | Fixed | `firestore.rules` refuses an update with a lower `format` (F15). |
 | P77 | A new database column can be left out of sync and nothing fails | Fixed | `SyncCoverageTest` fails for a column or table neither copied nor left out on purpose; plan fields are written once (F15). |
+| P59 | The reps and sets boxes pass a unit they never use | Fixed | Reps and sets boxes pass no unit; weight checks for one. |
+| P88 | The cloud reader builds playlist and workout items in two places | Fixed | One item builder each in `DocumentReader`. |
+| P89 | No test that a merge ending the open workout stops its rest | Fixed | A test with a real database covers a finish written by a merge. |
+| P90 | The rotation and playlist pages still repeat the reorder save and its failure handling | Fixed | `saveDragged` in `DragOrder.kt` holds both reorder saves. |
+| P91 | `DragOrder` has no direct tests | Fixed | `DragOrderTest` added. |
+| P92 | The shared `GAP` in `MonthHeatmap.kt` has a vague name | Fixed | Renamed `HEATMAP_GAP`. |
+| P93 | A read error on the workout screen would crash the app | Fixed | A failed read shows load-failed with retry and hides the page. |
+| P95 | Each change of the shown exercise has to remember to clear the warm-up switch | Fixed | `Screen.showing(exerciseId)`. |
+| P96 | What follows a warm-up is decided in two places | Fixed | One rule, `restLeadsTo`. |
+| P97 | "Only warm-ups are logged" is worked out twice from the volume | Fixed | `WorkoutDetail.onlyWarmUps`. |
+| P98 | A saved draft that can't be read would crash the fill-in page | Fixed | An unreadable draft is filled in afresh. |
+| P99 | The fill-in page holds its way out in three flags | Fixed | One `Phase` enum. |
+| P100 | "Go to Playlists" is two navigator calls, the second unguarded | Fixed | `Navigator.showFirstFrom`. |
+| P101 | With two workouts on a day, the first volume sits left of the second | Fixed | Later workout lines leave the same space as the +. |
+| P103 | A character typed as **Save** is tapped can be dropped if that save fails | Fixed | Save passes the field text. |
+| P105 | Finish has a second state flow for the note | Fixed | The note is part of `uiState`. |
+| P106 | Other dialogs may show stale text after Android closes the app | Fixed | The three dialogs use `remember { TextFieldState }`. Never reproduced. |
+| P107 | Four pages repeat the same note dialog wiring | Fixed | `NoteDialogHost`. |
+| P108 | The lift chart writes its point picking twice | Fixed | Tap and drag share `pointAt`. |
+| P109 | Grams per pound is written twice | Fixed | `unroundedWeight`. |
+| P110 | The chart caption groups the sessions a second time | Fixed | `chartCaption` takes the grouping. |
+| P111 | The best set is searched for on every read | Fixed | Best set and change are computed once. |
+| P113 | `MuscleRow` and `LiftRow` repeat the same row frame | Fixed | Shared `DrawnRow`. |
+| P114 | The grey heading text is written twice | Fixed | One `Heading`. |
+| P115 | `muscleLabel` lives in the exercise picker and History uses it | Fixed | `muscleLabel` is in `ui/components`. |
+| P116 | The muscle counts are sorted in SQL and again in the domain | Fixed | Only the domain sorts. |
+| P117 | `lowercase()` on the muscles without sets does nothing for the built-in muscles | Fixed | `lowercase()` removed. |
+| P119 | The next weight of the heavier hint is worked out twice | Fixed | `weightAbove`. |
+| P120 | "Counts body weight" is written four times | Fixed | `ShownExercise.countsBodyWeight`. |
+| P121 | `heavierFrom` names a domain function, an extension and a field | Fixed | Domain function renamed `earnedWeight`. |
+| P123 | In lb, stepping down to last time's shown weight does not always bring the heavier hint back | Fixed | Steps snap to the earned grams; the typed exception is in `APP_FLOW.md`. |
+| P124 | A replaced workout's rest is stopped by each caller, not by the timer | Fixed | The timer stops when the open workout changes and retries a failed read. |
+| P125 | "Last time's sets" is written as two near-identical queries | Fixed | One query with an optional date. |
+| P126 | A playlist item's plan is built by hand, and the plain rep count is written twice | Fixed | `PlaylistExerciseEntity.toPlan()`. |
+| P127 | A logged set forgets that it was a warm-up | Fixed | `WorkoutSet.isWarmUp`. |
+| P128 | Three view models repeat the set panel's controls | Fixed | `SetPanel` takes one `onChange`. |
+| P129 | `PlanFields` is a layer between the plan and its cloud fields that adds little | Fixed | `PlanFields` removed; cloud fields unchanged. |
+| P130 | The fill-in view model repeats work the draft already does | Fixed | The view model asks the draft. |
+| P131 | Small controls are written again instead of shared | Fixed | `AddRow`, `HeatSquare`, `OverflowMenu`; the lift caption is `ChartNote`. |
+| P132 | Leftover copies from the last six features | Fixed | Copies removed. |
+| P133 | The lift chart may lay its text out again on every drag step | Fixed | Text cache of 16. Effect not measured. |
+| P134 | Each character typed in a note rebuilds the whole page | Fixed | The note is added after the page is built. |
