@@ -12,7 +12,7 @@ import org.junit.Test
 
 /** No figure the app shows counts a warm-up. */
 class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
-    private val results = RoomResultRepository(database)
+    private val results = RoomResultRepository(database) { zone }
 
     /** Everything worked out from a history, without the random ids. */
     private data class Figures(
@@ -32,7 +32,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
     )
 
     private class History : WorkoutRepositoryFixture() {
-        private val results = RoomResultRepository(database)
+        private val results = RoomResultRepository(database) { zone }
         private val past = RoomPastWorkoutRepository(database, { now }, { zone })
 
         /**

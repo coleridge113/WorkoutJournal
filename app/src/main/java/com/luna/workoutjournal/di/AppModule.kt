@@ -146,7 +146,7 @@ fun appModule(
     viewModel { (workoutId: String) -> PastWorkoutViewModel(workoutId, get(), get(), get()) }
     single { WorkoutQueue(get()) }
     viewModel { (workoutId: String) -> WorkoutViewModel(workoutId, get(), get(), get()) }
-    single<ResultRepository> { RoomResultRepository(get()) }
+    single<ResultRepository> { RoomResultRepository(get(), zone = ZoneId::systemDefault) }
     single<PastWorkoutRepository> {
         RoomPastWorkoutRepository(get(), now = Instant::now, zone = ZoneId::systemDefault)
     }

@@ -252,6 +252,26 @@ interface WorkoutDao {
     )
     suspend fun lastTimeSets(exerciseId: String): List<LoggedSetEntity>
 
+    /** The finished workout of a playlist with the latest start, on a date before [before]. */
+    @Query(
+        "SELECT * FROM workout WHERE playlistId = :playlistId AND finishedAt IS NOT NULL " +
+            "AND date < :before ORDER BY startedAt DESC, id DESC LIMIT 1"
+    )
+    suspend fun lastOfBefore(playlistId: String, before: LocalDate): WorkoutEntity?
+
+    /** As [lastTimeSets], from the workouts on a date before [before]. */
+    @Query(
+        "SELECT * FROM logged_set WHERE exerciseId = :exerciseId AND isWarmUp = 0 " +
+            "AND workoutId = (" +
+            "SELECT workout.id FROM workout " +
+            "JOIN logged_set ON logged_set.workoutId = workout.id " +
+            "WHERE logged_set.exerciseId = :exerciseId AND logged_set.isWarmUp = 0 " +
+            "AND workout.finishedAt IS NOT NULL AND workout.date < :before " +
+            "ORDER BY workout.startedAt DESC, workout.id DESC LIMIT 1) " +
+            "ORDER BY setNumber"
+    )
+    suspend fun lastTimeSetsBefore(exerciseId: String, before: LocalDate): List<LoggedSetEntity>
+
     /** Both kinds, in the order logged, as in the other [sets]. */
     @Query(
         "SELECT * FROM logged_set WHERE workoutId = :workoutId AND exerciseId = :exerciseId " +

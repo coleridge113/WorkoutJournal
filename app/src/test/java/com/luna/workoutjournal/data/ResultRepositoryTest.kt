@@ -31,7 +31,7 @@ class ResultRepositoryTest {
     private val database = testDatabase()
     private var now = Instant.parse("2026-12-10T10:00:00Z")
     private val logging = RoomWorkoutRepository(database, { now }, { ZoneOffset.UTC })
-    private val repository = RoomResultRepository(database)
+    private val repository = RoomResultRepository(database) { java.time.ZoneOffset.UTC }
 
     @After
     fun close() = database.close()

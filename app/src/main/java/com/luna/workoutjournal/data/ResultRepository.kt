@@ -4,17 +4,23 @@ import androidx.room3.withReadTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.domain.DayWorkout
+import com.luna.workoutjournal.domain.DraftExercise
+import com.luna.workoutjournal.domain.DraftSet
+import com.luna.workoutjournal.domain.FillIn
 import com.luna.workoutjournal.domain.FinishedWorkout
 import com.luna.workoutjournal.domain.LiftTrend
+import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.PlaylistWorkout
 import com.luna.workoutjournal.domain.Rating
 import com.luna.workoutjournal.domain.ResultExercise
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.liftTrends
+import com.luna.workoutjournal.domain.pastStart
 import com.luna.workoutjournal.domain.playlistRecord
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -26,6 +32,21 @@ interface ResultRepository {
 
     /** Null with no finished workout of the playlist. */
     fun record(playlistId: String): Flow<PlaylistRecord?>
+
+    /**
+     * What a workout of the playlist added to [date], with the id [workoutId],
+     * starts from: the playlist's exercises, each with its working sets from the
+     * last time the playlist was done before the day, else as planned with blank
+     * weights. A deleted playlist reads too; null if there is none.
+     */
+    suspend fun fillIn(playlistId: String, date: LocalDate, workoutId: String): FillIn?
+
+    /**
+     * The exercises to add to such a workout, in the order asked: each with its
+     * working sets from the last time it was done before [before] in any
+     * playlist, else three blank sets of 10. Their shares must exist.
+     */
+    suspend fun lastSets(exerciseIds: List<String>, before: LocalDate): List<DraftExercise>
 
     /** Null if the workout is missing or unfinished. */
     suspend fun result(workoutId: String): FinishedWorkout?
@@ -43,7 +64,10 @@ interface ResultRepository {
     val lifts: Flow<List<LiftTrend>>
 }
 
-class RoomResultRepository(private val database: AppDatabase) : ResultRepository {
+private const val PLAIN_REPS = 10
+
+class RoomResultRepository(private val database: AppDatabase, private val zone: () -> ZoneId) :
+    ResultRepository {
     private val workouts = database.workoutDao()
 
     override val records: Flow<Map<String, PlaylistRecord>>
@@ -58,6 +82,70 @@ class RoomResultRepository(private val database: AppDatabase) : ResultRepository
     override fun record(playlistId: String): Flow<PlaylistRecord?> = workouts.finishedOf(playlistId)
         .map { if (it.isEmpty()) null else playlistRecord(it) }
         .distinctUntilChanged()
+
+    override suspend fun fillIn(playlistId: String, date: LocalDate, workoutId: String): FillIn? =
+        database.withReadTransaction {
+            val playlist = database.playlistDao().get(playlistId)
+                ?: return@withReadTransaction null
+            val last = workouts.lastOfBefore(playlistId, date)
+            val logged =
+                last?.let { workouts.sets(it.id) }.orEmpty()
+                    .filterNot { it.isWarmUp }
+                    .groupBy { it.exerciseId }
+            // As saving it will work out what comes before it.
+            val start = pastStart(date, zone(), workouts.latestStartOn(date))
+            FillIn(
+                playlistName = playlist.name,
+                lastDate = last?.date,
+                bodyWeightGrams = database.settingsDao().get()?.bodyWeightGrams,
+                earlierVolumes = workouts.volumesBefore(playlistId, start, workoutId),
+                exercises =
+                    database.playlistDao().exercises(playlistId).map {
+                        val plan =
+                            Plan(
+                                it.plannedSets,
+                                it.plannedReps,
+                                it.plannedWeightGrams,
+                                it.restSeconds
+                            )
+                        draftExercise(it.exerciseId, plan, logged[it.exerciseId].orEmpty())
+                    }
+            )
+        }
+
+    override suspend fun lastSets(
+        exerciseIds: List<String>,
+        before: LocalDate
+    ): List<DraftExercise> = database.withReadTransaction {
+        exerciseIds.map {
+            draftExercise(it, Plan(), workouts.lastTimeSetsBefore(it, before))
+        }
+    }
+
+    /** With the sets [logged] last time, else its planned ones. Only inside a transaction. */
+    private suspend fun draftExercise(
+        exerciseId: String,
+        plan: Plan,
+        logged: List<LoggedSetEntity>
+    ): DraftExercise {
+        val exercise = checkNotNull(database.exerciseDao().get(exerciseId))
+        val draft =
+            DraftExercise(
+                exerciseId,
+                exercise.name,
+                exercise.bodyWeightSharePercent,
+                plan,
+                emptyList()
+            )
+        val sets =
+            if (logged.isEmpty()) {
+                // A planned weight isn't what was lifted, so it stays blank.
+                List(plan.sets) { draft.set(null, plan.reps ?: PLAIN_REPS) }
+            } else {
+                logged.sortedBy { it.setNumber }.map { DraftSet(it.weightGrams, it.reps) }
+            }
+        return draft.copy(sets = sets)
+    }
 
     override suspend fun result(workoutId: String): FinishedWorkout? =
         database.withReadTransaction {

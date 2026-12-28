@@ -1,7 +1,7 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/past-workout`, from `feat/warm-up-sets`. Local, not pushed.
-State: tasks 1 and 2 done, all four checks green. The worked example totals 5,586 kg, as the handover says; the 5,585.5 below is a typo.
-NEXT: review of task 2, then task 3.
+State: tasks 1 to 3 done, all four checks green. The worked example totals 5,586 kg, as the handover says; the 5,585.5 below is a typo.
+NEXT: task 4, the view model and picker (`Review: yes`).
 
 # Past workout plan
 Spec: [past workout design](../specs/2026-12-28-past-workout-design.md). Execution: main session, 7 tasks in order. Read the spec first: decisions, copy and risks (R1 to R12) are there and not repeated here. Sizes and colors: `PAST_WORKOUT.md` in `docs/design/past-workout-handoff.zip` (unzip it outside the repo) and its screenshots.

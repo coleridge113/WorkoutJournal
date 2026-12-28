@@ -1,8 +1,12 @@
 package com.luna.workoutjournal.data
 
 import com.luna.workoutjournal.domain.DayWorkout
+import com.luna.workoutjournal.domain.DraftExercise
+import com.luna.workoutjournal.domain.DraftSet
+import com.luna.workoutjournal.domain.FillIn
 import com.luna.workoutjournal.domain.FinishedWorkout
 import com.luna.workoutjournal.domain.LiftTrend
+import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.PlaylistWorkout
 import java.time.LocalDate
@@ -44,6 +48,33 @@ class FakeResultRepository : ResultRepository {
 
     /** Set to have [lifts] fail instead. */
     var liftsFailing = false
+
+    /** What [fillIn] gives, whatever is asked. */
+    var filledIn: FillIn? = null
+
+    /** What [lastSets] gives each exercise asked for, else three blank sets of 10. */
+    val lastDone = mutableMapOf<String, DraftExercise>()
+
+    /** The dates [fillIn] and [lastSets] were asked about. */
+    val datesAsked = mutableListOf<LocalDate>()
+
+    override suspend fun fillIn(playlistId: String, date: LocalDate, workoutId: String): FillIn? {
+        if (failing) fail()
+        datesAsked += date
+        return filledIn
+    }
+
+    override suspend fun lastSets(
+        exerciseIds: List<String>,
+        before: LocalDate
+    ): List<DraftExercise> {
+        if (failing) fail()
+        datesAsked += before
+        return exerciseIds.map { id ->
+            lastDone[id]
+                ?: DraftExercise(id, id, 0, Plan(), List(3) { DraftSet(null, 10) })
+        }
+    }
 
     override val firstDate = MutableSharedFlow<LocalDate?>(replay = 1)
 
