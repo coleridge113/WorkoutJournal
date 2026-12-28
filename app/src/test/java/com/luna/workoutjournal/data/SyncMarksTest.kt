@@ -260,6 +260,9 @@ private fun otherWrites(): List<Write> {
         Write("$e.editOwn", "the share only", setOf(exercise("mine"))) {
             exercises.editOwn("mine", "Mine", "lats", 50)
         },
+        Write("$e.editOwn", "the muscle only", setOf(exercise("mine"))) {
+            exercises.editOwn("mine", "Mine", "biceps", 40)
+        },
         Write("$e.editOwn", "as it was", emptySet()) {
             exercises.editOwn("mine", "Mine", "lats", 40)
         },
