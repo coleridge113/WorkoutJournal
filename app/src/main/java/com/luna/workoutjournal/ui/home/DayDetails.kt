@@ -4,11 +4,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,6 +37,7 @@ import com.luna.workoutjournal.ui.theme.Control
 import java.time.LocalDate
 
 private val QuietPlus = Color(0xFF8F8F8F)
+private val PlusSize = 48.dp
 
 /** A day's line in words, as it is shown and as its square says it. */
 internal data class DayWords(
@@ -116,6 +119,11 @@ fun DayDetails(
                         // One for the day, beside its first workout.
                         line is DayLine.Done && place == 0 -> {
                             { AddAnother(date) { onAdd(date) } }
+                        }
+
+                        // The plus's room, so the volumes line up.
+                        line is DayLine.Done -> {
+                            { Spacer(Modifier.width(PlusSize)) }
                         }
 
                         else -> null
@@ -205,7 +213,7 @@ private fun AddAnother(date: LocalDate, onClick: () -> Unit) {
         modifier = Modifier
             .offset(x = 12.dp)
             .overLine()
-            .size(48.dp)
+            .size(PlusSize)
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_add_thin),

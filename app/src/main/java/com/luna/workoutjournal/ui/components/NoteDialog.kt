@@ -18,14 +18,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
+import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.NoteForm
+
+/** The note dialog of a page, while one is being written. */
+@Composable
+fun NoteDialogHost(form: NoteForm?, notes: NoteEditing) {
+    if (form == null) return
+    NoteDialog(form, onType = notes::typed, onSave = notes::save, onDismiss = notes::close)
+}
 
 /** Writes a note. Tapping outside does nothing, so a long one isn't lost. */
 @Composable
-fun NoteDialog(
+private fun NoteDialog(
     form: NoteForm,
     onType: (String) -> Unit,
-    onSave: () -> Unit,
+    onSave: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     // Not saveable: text saved for a dialog that was gone when the app came back
@@ -43,7 +51,7 @@ fun NoteDialog(
         onDismiss = onDismiss,
         confirmButton = {
             TextButton(
-                onClick = onSave,
+                onClick = { onSave(field.text.toString()) },
                 enabled = form.canSave,
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {

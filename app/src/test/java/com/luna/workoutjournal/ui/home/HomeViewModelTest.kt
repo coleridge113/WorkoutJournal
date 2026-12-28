@@ -12,9 +12,6 @@ import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.ui.components.monthCaption
-import com.luna.workoutjournal.ui.workout.FakeRestMemory
-import com.luna.workoutjournal.ui.workout.NoRestAlarm
-import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.LocalDate
 import java.time.YearMonth
@@ -44,7 +41,6 @@ class HomeViewModelTest {
     private var now = LocalDate.parse("2026-12-27")
     private val today = Today { now }
     private val queue = WorkoutQueue(CoroutineScope(dispatcher))
-    private val rest = RestTimer(NoRestAlarm, FakeRestMemory()) { 0 }
 
     private val push = RotationEntry("item 1", "Push day", true, "push", 6)
     private val pull = RotationEntry("item 2", "Pull day", false, "pull", 5)
@@ -63,7 +59,7 @@ class HomeViewModelTest {
         HomeSource(playlists, workouts, results, today, backgroundScope)
 
     private fun viewModel(source: HomeSource) =
-        HomeViewModel(source, playlists, workouts, results, today, queue, rest)
+        HomeViewModel(source, playlists, workouts, results, today, queue)
 
     /** Home with its screen watching. */
     private fun TestScope.home(): HomeViewModel {

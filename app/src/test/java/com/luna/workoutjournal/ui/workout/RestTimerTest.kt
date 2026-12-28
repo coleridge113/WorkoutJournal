@@ -3,8 +3,11 @@ package com.luna.workoutjournal.ui.workout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -178,6 +181,38 @@ class RestTimerTest {
         open.value = null
 
         assertEquals(listOf("cancel"), alarm.calls)
+    }
+
+    @Test
+    fun `the rest stops when one open workout gives way to another`() = runTest {
+        val open = MutableStateFlow<String?>("old")
+        watching(open)
+        timer.start(90, row)
+
+        open.value = "new"
+
+        assertNull(timer.endsAt.value)
+        assertEquals("cancel", alarm.calls.last())
+    }
+
+    @Test
+    fun `the rest still stops after a failed read of the open workout`() = runTest {
+        val open = MutableStateFlow<String?>("open")
+        var reads = 0
+        timer.watch(
+            flow {
+                emit("open")
+                if (reads++ == 0) error("disk")
+                emitAll(open)
+            },
+            CoroutineScope(backgroundScope.coroutineContext + unconfined())
+        )
+        timer.start(90, row)
+
+        advanceTimeBy(1_001)
+        open.value = null
+
+        assertNull(timer.endsAt.value)
     }
 
     @Test

@@ -16,6 +16,8 @@ import com.luna.workoutjournal.data.cloud.FakeCloudStore
 import com.luna.workoutjournal.data.cloud.FakeSyncMemory
 import com.luna.workoutjournal.data.cloud.SyncMerger
 import com.luna.workoutjournal.data.cloud.Uploader
+import com.luna.workoutjournal.data.db.PlaylistEntity
+import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.ui.LaunchViewModel
 import com.luna.workoutjournal.ui.account.AccountViewModel
@@ -34,10 +36,12 @@ import com.luna.workoutjournal.ui.playlists.PlaylistViewModel
 import com.luna.workoutjournal.ui.playlists.PlaylistsViewModel
 import com.luna.workoutjournal.ui.rotation.RotationViewModel
 import com.luna.workoutjournal.ui.settings.SettingsViewModel
+import com.luna.workoutjournal.ui.workout.FakeRestAlarm
 import com.luna.workoutjournal.ui.workout.FakeRestMemory
 import com.luna.workoutjournal.ui.workout.NoRestAlarm
 import com.luna.workoutjournal.ui.workout.RestTimer
 import com.luna.workoutjournal.ui.workout.WorkoutViewModel
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,7 +50,10 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.koin.core.parameter.parametersOf
@@ -54,6 +61,49 @@ import org.koin.dsl.koinApplication
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppModuleTest {
+    @Test
+    fun `a merge that ends the open workout stops its rest`() {
+        val dispatcher = UnconfinedTestDispatcher()
+        Dispatchers.setMain(dispatcher)
+        val database = testDatabase(dispatcher)
+        val alarm = FakeRestAlarm()
+        val app =
+            koinApplication {
+                modules(
+                    appModule(
+                        { database },
+                        { "[]" },
+                        { alarm },
+                        { FakeRestMemory() },
+                        { FakeCloudStore() },
+                        { FakeSyncMemory() },
+                        { FakeAccountService() }
+                    )
+                )
+            }
+
+        runTest(dispatcher) {
+            val open = WorkoutEntity("open", "pull", LocalDate.of(2026, 12, 26), startedAt = 0)
+            database.playlistDao().insert(PlaylistEntity("pull", "Pull day"))
+            database.workoutDao().insert(open)
+            // What merges; making it has to start the watch on the rest.
+            app.koin.get<AccountRepository>()
+            runCurrent()
+            assertEquals(emptyList<String>(), alarm.calls)
+
+            // As a merge writes a workout finished on another phone.
+            database.workoutDao().update(open.copy(finishedAt = 1))
+            runCurrent()
+
+            assertEquals(listOf("cancel"), alarm.calls)
+        }
+
+        runBlocking { app.koin.get<CoroutineScope>().coroutineContext.job.cancelAndJoin() }
+        app.close()
+        database.close()
+        Dispatchers.resetMain()
+    }
+
     @Test
     fun `the graph resolves`() {
         // ViewModels need a main thread to be built on.

@@ -46,6 +46,12 @@ fun shownAmount(grams: Long, unit: WeightUnit): Long = when (unit) {
             .toLong()
 }
 
+/** A weight in kg or pounds with nothing rounded off, for drawing to scale. */
+fun unroundedWeight(grams: Long, unit: WeightUnit): Double = when (unit) {
+    WeightUnit.KG -> grams / 1_000.0
+    WeightUnit.LBS -> grams / GRAMS_PER_POUND.toDouble()
+}
+
 /**
  * An estimate or a change, to the nearest 0.5 kg or 1 lb with a half going away
  * from 0, in the [shownAmount] scale.

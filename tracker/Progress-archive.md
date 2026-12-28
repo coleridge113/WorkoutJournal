@@ -4,6 +4,8 @@ Rows moved out of Progress.md, newest first.
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-27 | Polish P06–P42 | All 26 open tickets, PR #9 merged, checks passing. Partial: P06, P30, P31, P32 (see Polish-done). Not tried on a screen by the agent: naming dialogs, own exercise, body weight, finish and discard. |
+| 2026-12-27 | F06 spec | Approved, all 12 recommendations taken. Plan not written; spec file not committed (it was kept out of PR #8). |
 | 2026-12-27 | F05 review & ship | PR #8 open, 470 tests. User tried it: all good. Review: no blockers; stale "today" on the Playlists tab and a missing test fixed after the trial, the date fix not tried on a screen. TalkBack not tried. |
 | 2026-12-27 | F05 build | All 6 tasks done; all four checks pass, 469 tests. Local only, not pushed. On `Workout_Test`: finish, Done, Playlists tab, playlist page, drag, and a second finish showing "Since last". Not checked there: the warm-up animation by eye, "Remove animations", back swipe, discard, TalkBack. No real phone. |
 | 2026-12-27 | F05 plan | Spec approved; plan written, 6 tasks, main session. User took all six recommendations; the playlist numbers left out of F03 are included. No schema change or new library. Nothing built. |

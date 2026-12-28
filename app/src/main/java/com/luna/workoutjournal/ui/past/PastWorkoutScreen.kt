@@ -1,9 +1,7 @@
 package com.luna.workoutjournal.ui.past
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -13,16 +11,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -47,18 +38,21 @@ import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.comparison
+import com.luna.workoutjournal.ui.components.AddRow
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.Confirmation
+import com.luna.workoutjournal.ui.components.HeatSquare
 import com.luna.workoutjournal.ui.components.LoadFailed
-import com.luna.workoutjournal.ui.components.NoteDialog
+import com.luna.workoutjournal.ui.components.MenuAction
+import com.luna.workoutjournal.ui.components.NoteDialogHost
 import com.luna.workoutjournal.ui.components.NoteSection
+import com.luna.workoutjournal.ui.components.OverflowMenu
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.usualText
 import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.withNewBest
 import com.luna.workoutjournal.ui.components.workoutDate
-import com.luna.workoutjournal.ui.theme.heatColor
 import com.luna.workoutjournal.ui.workout.SetPanel
 import com.luna.workoutjournal.ui.workout.setText
 import java.time.LocalDate
@@ -127,11 +121,7 @@ fun PastWorkoutScreen(
         SetPanel(
             correction = it,
             onDismiss = viewModel::closePanel,
-            onLighter = viewModel::lighter,
-            onHeavier = viewModel::heavier,
-            onFewerReps = viewModel::fewerReps,
-            onMoreReps = viewModel::moreReps,
-            onType = viewModel::typed,
+            onChange = viewModel::adjust,
             onSave = viewModel::save,
             onRemove = if (it.setId == null) null else viewModel::askRemove,
             onWarmUp = if (it.setId == null) null else viewModel::setWarmUp,
@@ -139,14 +129,7 @@ fun PastWorkoutScreen(
         )
     }
     state.question?.let { Ask(it, viewModel) }
-    state.note?.let {
-        NoteDialog(
-            form = it,
-            onType = viewModel::typedNote,
-            onSave = viewModel::saveNote,
-            onDismiss = viewModel::closeNote
-        )
-    }
+    NoteDialogHost(state.note, viewModel.notes)
 }
 
 @Composable
@@ -195,24 +178,11 @@ private fun Ask(question: PastQuestion, viewModel: PastWorkoutViewModel) {
 
 @Composable
 private fun WorkoutMenu(onDelete: () -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    Box(Modifier.offset(x = 12.dp)) {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_more),
-                contentDescription = stringResource(R.string.workout_menu)
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.delete_workout)) },
-                onClick = {
-                    open = false
-                    onDelete()
-                }
-            )
-        }
-    }
+    OverflowMenu(
+        description = stringResource(R.string.workout_menu),
+        actions = listOf(MenuAction(R.string.delete_workout, onDelete)),
+        modifier = Modifier.offset(x = 12.dp)
+    )
 }
 
 /** The playlist, the date, and the total as it compares with the usual saved with it. */
@@ -240,11 +210,7 @@ private fun Summary(workout: DayWorkout, today: LocalDate) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .background(heatColor(workout.level), RoundedCornerShape(10.dp))
-            )
+            HeatSquare(workout.level)
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = volumeWithUnit(workout.volumeGrams),
@@ -281,7 +247,8 @@ private fun Exercise(exercise: PastExercise, onOpen: (String) -> Unit, onAdd: (S
         }
         exercise.sets.forEach { SetLine(it, R.string.set_number, onClick = { onOpen(it.id) }) }
         when {
-            exercise.basis != null -> AddSetRow(onClick = { onAdd(exercise.exerciseId) })
+            exercise.basis != null ->
+                AddRow(R.string.add_set, onClick = { onAdd(exercise.exerciseId) })
 
             // It counts a body weight that isn't known. With an unknown share, nothing.
             exercise.sharePercent != null ->
@@ -312,24 +279,6 @@ private fun SetLine(set: WorkoutSet, label: Int, onClick: () -> Unit) {
         )
         Text(
             text = setText(set.weightGrams, set.reps, set.sharePercent),
-            style = MaterialTheme.typography.titleMedium
-        )
-    }
-}
-
-@Composable
-private fun AddSetRow(onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null)
-        Text(
-            text = stringResource(R.string.add_set),
             style = MaterialTheme.typography.titleMedium
         )
     }

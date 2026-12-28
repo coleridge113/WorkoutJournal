@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.PastWorkoutRepository
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
+import com.luna.workoutjournal.domain.DraftExercise
 import com.luna.workoutjournal.domain.FillIn
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.MissedExercise
@@ -20,8 +21,8 @@ import com.luna.workoutjournal.domain.lighterBody
 import com.luna.workoutjournal.domain.rateWorkout
 import com.luna.workoutjournal.domain.readWeight
 import com.luna.workoutjournal.ui.navigation.FillInKey
-import com.luna.workoutjournal.ui.playlists.PlanField
 import com.luna.workoutjournal.ui.workout.Correction
+import com.luna.workoutjournal.ui.workout.SetChange
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
@@ -89,6 +90,15 @@ data class BodyWeightEdit(
     val canDone: Boolean get() = grams != null && grams in BODY_WEIGHT_GRAMS
 }
 
+private enum class Phase {
+    Editing,
+    Saving,
+
+    /** On its way home, which the screen is still to do. */
+    Leaving,
+    Left
+}
+
 private data class FillScreen(
     val filled: FillIn? = null,
     val draft: PastDraft? = null,
@@ -97,13 +107,11 @@ private data class FillScreen(
     val bodyWeightPanel: BodyWeightEdit? = null,
     val askingShareFor: String? = null,
     val askingLeave: Boolean = false,
-    val saving: Boolean = false,
     val saveFailed: Boolean = false,
-    val leaving: Boolean = false,
-    val left: Boolean = false
+    val phase: Phase = Phase.Editing
 ) {
     /** Saving or on its way out, when nothing more is taken. */
-    val closing: Boolean get() = saving || leaving
+    val closing: Boolean get() = phase != Phase.Editing
 }
 
 /**
@@ -140,8 +148,15 @@ class FillInViewModel(
         }
     }
 
-    private fun savedDraft(): PastDraft? =
-        saved.get<String>(DRAFT)?.let { Json.decodeFromString(PastDraft.serializer(), it) }
+    /** Null if none was saved, or it can't be read, so the page is filled in afresh. */
+    private fun savedDraft(): PastDraft? {
+        val text = saved.get<String>(DRAFT) ?: return null
+        return try {
+            Json.decodeFromString(PastDraft.serializer(), text)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+    }
 
     private fun load() {
         if (loading) return
@@ -151,16 +166,21 @@ class FillInViewModel(
             try {
                 // Saved already, as when the app was closed right after Save.
                 if (past.workout(key.workoutId).first() != null) {
-                    screen.update { it.copy(leaving = true, askingLeave = false) }
+                    screen.update {
+                        val phase = if (it.phase == Phase.Left) it.phase else Phase.Leaving
+                        it.copy(phase = phase, askingLeave = false)
+                    }
                     return@launch
                 }
                 val filled =
                     checkNotNull(results.fillIn(key.playlistId, date, key.workoutId)) {
                         "No playlist"
                     }
-                val draft =
-                    savedDraft() ?: PastDraft(filled.exercises, filled.bodyWeightGrams)
-                screen.update { it.copy(filled = filled, draft = draft) }
+                screen.update {
+                    // What was saved, and any change to it since, wins over what was read.
+                    val draft = it.draft ?: PastDraft(filled.exercises, filled.bodyWeightGrams)
+                    it.copy(filled = filled, draft = draft)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -200,7 +220,7 @@ class FillInViewModel(
             askingLeave = screen.askingLeave,
             saving = screen.closing,
             saveFailed = screen.saveFailed,
-            goHome = screen.leaving && !screen.left
+            goHome = screen.phase == Phase.Leaving
         )
     }
 
@@ -231,18 +251,18 @@ class FillInViewModel(
     fun tick(exerciseId: String) {
         val exercise = exercise(exerciseId) ?: return
         val draft = editable ?: return
+        val ticked = draft.tick(exerciseId)
         val blank = draft.firstBlank(exerciseId)
         when {
-            exercise.ticked -> edit { it.tick(exerciseId) }
+            ticked != draft -> edit { ticked }
 
             exercise.sharePercent == null ->
                 screen.update { it.copy(askingShareFor = exerciseId) }
 
             blank != null -> openSet(exerciseId, blank)
 
-            exercise.countsBodyWeight && draft.bodyWeightGrams == null -> openBodyWeight()
-
-            else -> edit { it.tick(exerciseId) }
+            // All that is left to keep it from being ticked.
+            else -> openBodyWeight()
         }
     }
 
@@ -251,18 +271,17 @@ class FillInViewModel(
     fun openSet(exerciseId: String, index: Int) {
         val exercise = exercise(exerciseId) ?: return
         val set = exercise.sets.getOrNull(index) ?: return
-        open(exercise.exerciseId, exercise.name, index, set.weightGrams, set.reps)
+        open(exercise, index, set.weightGrams, set.reps)
     }
 
     /** The new set starts with the numbers of the last one. */
     fun addSet(exerciseId: String) {
         val exercise = exercise(exerciseId) ?: return
         val last = exercise.sets.last()
-        open(exercise.exerciseId, exercise.name, null, last.weightGrams, last.reps)
+        open(exercise, null, last.weightGrams, last.reps)
     }
 
-    private fun open(exerciseId: String, name: String, index: Int?, weight: Long?, reps: Int) {
-        val exercise = exercise(exerciseId) ?: return
+    private fun open(exercise: DraftExercise, index: Int?, weight: Long?, reps: Int) {
         val correction =
             Correction(
                 setId = null,
@@ -272,29 +291,21 @@ class FillInViewModel(
                 reps = reps,
                 loggedWeightGrams = weight
             )
-        screen.update { it.copy(panel = SetEdit(exerciseId, name, index, correction)) }
+        val panel = SetEdit(exercise.exerciseId, exercise.name, index, correction)
+        screen.update { it.copy(panel = panel) }
     }
 
     fun closePanel() {
         screen.update { it.copy(panel = null) }
     }
 
-    private fun change(change: (Correction) -> Correction) {
+    fun adjust(change: SetChange) {
         screen.update { state ->
-            state.copy(panel = state.panel?.let { it.copy(correction = change(it.correction)) })
+            state.copy(
+                panel = state.panel?.let { it.copy(correction = it.correction.changed(change)) }
+            )
         }
     }
-
-    fun lighter(unit: WeightUnit) = change { it.lighter(unit) }
-
-    fun heavier(unit: WeightUnit) = change { it.heavier(unit) }
-
-    fun fewerReps() = change { it.fewerReps() }
-
-    fun moreReps() = change { it.moreReps() }
-
-    fun typed(field: PlanField, text: String, unit: WeightUnit) =
-        change { it.typed(field, text, unit) }
 
     fun done() {
         val panel = screen.value.panel?.takeIf { it.canDone } ?: return
@@ -376,26 +387,28 @@ class FillInViewModel(
     }
 
     fun leave() {
-        screen.update { if (it.saving) it else it.copy(askingLeave = false, leaving = true) }
+        screen.update {
+            if (it.closing) it else it.copy(askingLeave = false, phase = Phase.Leaving)
+        }
     }
 
     fun wentHome() {
-        screen.update { it.copy(left = true) }
+        screen.update { it.copy(phase = Phase.Left) }
     }
 
     fun save() {
         val draft = editable?.takeIf { it.left == SaveState.Ready } ?: return
         val workout = missed(draft)
-        screen.update { it.copy(saving = true, saveFailed = false) }
+        screen.update { it.copy(phase = Phase.Saving, saveFailed = false) }
         val written = queue.submit { past.add(workout) }
         viewModelScope.launch {
             val failed = written.await().isFailure
-            // Stays saving once saved, so a late tap can't change or add anything.
+            // Once saved it leaves, so a late tap can't change or add anything.
             screen.update {
                 if (failed) {
-                    it.copy(saving = false, saveFailed = true)
+                    it.copy(phase = Phase.Editing, saveFailed = true)
                 } else {
-                    it.copy(leaving = true)
+                    it.copy(phase = Phase.Leaving)
                 }
             }
         }

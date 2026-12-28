@@ -44,7 +44,7 @@ import com.luna.workoutjournal.domain.volumeText
 import com.luna.workoutjournal.domain.wholeText
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.MonthHeatmap
-import com.luna.workoutjournal.ui.components.NoteDialog
+import com.luna.workoutjournal.ui.components.NoteDialogHost
 import com.luna.workoutjournal.ui.components.NoteSection
 import com.luna.workoutjournal.ui.components.WarmUp
 import com.luna.workoutjournal.ui.components.unitLabel
@@ -66,15 +66,7 @@ fun FinishScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     if (state == FinishUiState.Gone) LaunchedEffect(Unit) { onDone() }
     FinishContent(state, onDone, viewModel::editNote)
-    val note by viewModel.noteForm.collectAsStateWithLifecycle()
-    note?.let {
-        NoteDialog(
-            form = it,
-            onType = viewModel::typedNote,
-            onSave = viewModel::saveNote,
-            onDismiss = viewModel::closeNote
-        )
-    }
+    NoteDialogHost((state as? FinishUiState.Page)?.noteForm, viewModel.notes)
 }
 
 /** The page scrolls; the next playlist and Done stay at the bottom. */

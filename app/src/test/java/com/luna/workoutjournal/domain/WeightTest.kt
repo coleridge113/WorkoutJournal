@@ -49,6 +49,13 @@ class WeightTest {
     }
 
     @Test
+    fun `an unrounded weight keeps every gram, in either unit`() {
+        assertEquals(63.503, unroundedWeight(63_503, KG), 1e-9)
+        assertEquals(140.0, unroundedWeight(63_503, LBS), 0.001)
+        assertEquals(1.0 / 453.59237, unroundedWeight(1, LBS), 1e-12)
+    }
+
+    @Test
     fun `an estimate is to the nearest half kilogram or pound, a half going up`() {
         assertEquals("83.5", amountText(estimateAmount(83_250, KG), KG))
         assertEquals("83", amountText(estimateAmount(83_249, KG), KG))

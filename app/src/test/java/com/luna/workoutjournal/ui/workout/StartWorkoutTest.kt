@@ -33,8 +33,7 @@ class StartWorkoutTest {
     private val workouts = FakeWorkoutRepository()
     private val scope = CoroutineScope(dispatcher)
     private val queue = WorkoutQueue(scope)
-    private val rest = RestTimer(NoRestAlarm, FakeRestMemory()) { 0 }
-    private val starter = StartWorkout(workouts, queue, rest, scope)
+    private val starter = StartWorkout(workouts, queue, scope)
 
     private val state get() = starter.state.value
 
@@ -89,29 +88,6 @@ class StartWorkoutTest {
         assertEquals("new", state.openWorkout)
     }
 
-    @Test
-    fun `finishing to start another stops the rest`() = test {
-        rest.start(90, NextSet("Barbell row", 3))
-        otherOpen()
-        assertEquals(90_000L, rest.endsAt.value)
-
-        workouts.startResult = StartResult.Started("new")
-        starter.finishAndStart()
-
-        assertNull(rest.endsAt.value)
-    }
-
-    @Test
-    fun `a finish and start that can't start leaves the rest`() = test {
-        rest.start(90, NextSet("Barbell row", 3))
-        otherOpen()
-
-        workouts.startResult = StartResult.CannotStart
-        starter.finishAndStart()
-
-        assertEquals(90_000L, rest.endsAt.value)
-    }
-
     private fun onlyWarmUps() {
         workouts.startResult = StartResult.OtherOpen("old", "Pull day", canFinish = false)
         starter.start("push", "Push day")
@@ -127,19 +103,16 @@ class StartWorkoutTest {
     @Test
     fun `finish and start that finds only warm-ups asks again`() = test {
         otherOpen()
-        rest.start(90, NextSet("Barbell row", 1))
         workouts.startResult = StartResult.OtherOpen("old", "Pull day", canFinish = false)
 
         starter.finishAndStart()
 
         assertEquals(false, state.question?.canFinish)
         assertNull(state.openWorkout)
-        assertEquals(90_000L, rest.endsAt.value)
     }
 
     @Test
-    fun `discard and start does both in one write, once, and stops the rest`() = test {
-        rest.start(90, NextSet("Barbell row", 1))
+    fun `discard and start does both in one write, once`() = test {
         onlyWarmUps()
         workouts.startResult = StartResult.Started("new")
         workouts.gate = CompletableDeferred()
@@ -150,18 +123,6 @@ class StartWorkoutTest {
 
         assertEquals(listOf("start push", "discardAndStart old push"), workouts.writes)
         assertEquals("new", state.openWorkout)
-        assertNull(rest.endsAt.value)
-    }
-
-    @Test
-    fun `a discard and start that can't start leaves the rest`() = test {
-        rest.start(90, NextSet("Barbell row", 1))
-        onlyWarmUps()
-        workouts.startResult = StartResult.CannotStart
-
-        starter.discardAndStart()
-
-        assertEquals(90_000L, rest.endsAt.value)
     }
 
     @Test
@@ -232,7 +193,6 @@ class StartWorkoutTest {
             playlists,
             workouts,
             queue,
-            rest,
             FakeResultRepository(),
             Today { LocalDate.of(2026, 12, 27) }
         )

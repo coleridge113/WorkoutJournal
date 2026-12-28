@@ -7,11 +7,10 @@ import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.PastWorkout
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
-import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.NoteForm
-import com.luna.workoutjournal.ui.playlists.PlanField
 import com.luna.workoutjournal.ui.workout.Correction
+import com.luna.workoutjournal.ui.workout.SetChange
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import com.luna.workoutjournal.ui.workout.nextNumber
 import com.luna.workoutjournal.ui.workout.setCount
@@ -104,17 +103,21 @@ class PastWorkoutViewModel(
     /** A change is being saved, and no other is taken. */
     private var writing = false
 
-    private val notes = NoteEditing(viewModelScope, queue, past::setNote)
+    val notes = NoteEditing(viewModelScope, queue, write = past::setNote)
 
     val uiState: StateFlow<PastWorkoutUiState> =
         combine(
             attempt.flatMapLatest { read() }
                 .onEach { if (it is Read.Loaded && it.workout != null) saved = it.workout },
             screen,
-            notes.state,
             today.date,
             ::state
-        ).stateIn(viewModelScope, SharingStarted.Lazily, PastWorkoutUiState())
+        )
+            // Added after, so typing a note doesn't build the page again.
+            .combine(notes.state) { (state, gone), note ->
+                state.copy(note = note.takeUnless { gone })
+            }
+            .stateIn(viewModelScope, SharingStarted.Lazily, PastWorkoutUiState())
 
     private fun read(): Flow<Read> = past.workout(workoutId)
         .map<PastWorkout?, Read> { Read.Loaded(it) }
@@ -123,21 +126,20 @@ class PastWorkoutViewModel(
     private fun state(
         read: Read,
         screen: Screen,
-        note: NoteForm?,
         today: LocalDate
-    ): PastWorkoutUiState {
+    ): Pair<PastWorkoutUiState, Boolean> {
         val gone = read is Read.Loaded && read.workout == null
-        return PastWorkoutUiState(
+        val state = PastWorkoutUiState(
             workout = saved,
             failed = read == Read.Failed,
             goBack = gone && !screen.wentBack,
             panel = screen.panel?.correction.takeUnless { gone },
             onlyWorkingSet = screen.panel?.correction?.let(::isOnlyWorkingSet) == true,
             question = screen.question.takeUnless { gone },
-            note = note.takeUnless { gone },
             saveFailed = screen.saveFailed,
             today = today
         )
+        return state to gone
     }
 
     fun openSet(setId: String) {
@@ -146,7 +148,7 @@ class PastWorkoutViewModel(
             val set =
                 (exercise.sets + exercise.warmUps).firstOrNull { it.id == setId }
                     ?: return@forEach
-            open(exercise, set.toCorrection(warmUp = set in exercise.warmUps))
+            open(exercise, set.toCorrection())
         }
     }
 
@@ -180,17 +182,7 @@ class PastWorkoutViewModel(
         screen.update { it.copy(panel = null, question = null) }
     }
 
-    fun lighter(unit: WeightUnit) = edit { it.lighter(unit) }
-
-    fun heavier(unit: WeightUnit) = edit { it.heavier(unit) }
-
-    fun fewerReps() = edit { it.fewerReps() }
-
-    fun moreReps() = edit { it.moreReps() }
-
-    /** [unit] is the one the box shows, so what is typed in it is read in it. */
-    fun typed(field: PlanField, text: String, unit: WeightUnit) =
-        edit { it.typed(field, text, unit) }
+    fun adjust(change: SetChange) = edit { it.changed(change) }
 
     /** For a saved set only, and not while it is being saved. */
     fun setWarmUp(on: Boolean) =
@@ -310,12 +302,6 @@ class PastWorkoutViewModel(
         val workout = saved ?: return
         notes.open(workoutId, null, WORKOUT_NOTE_LENGTH, workout.note)
     }
-
-    fun typedNote(text: String) = notes.typed(text)
-
-    fun closeNote() = notes.close()
-
-    fun saveNote() = notes.save()
 
     fun retry() = attempt.update { it + 1 }
 

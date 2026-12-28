@@ -424,7 +424,6 @@
     <string name="past_body_weight_lb">Body weight (lb)</string>
     <string name="past_add_exercise">Add an exercise</string>
     <string name="past_remove_exercise">Remove exercise</string>
-    <string name="past_done">Done</string>
     <string name="past_exercise_first">Add an exercise first</string>
     <plurals name="past_fill_weights">
         <item quantity="one">Fill in %1$d weight to save</item>

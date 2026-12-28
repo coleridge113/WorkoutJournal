@@ -34,6 +34,8 @@ data class NoteForm(
 class NoteEditing(
     private val scope: CoroutineScope,
     private val queue: WorkoutQueue,
+    /** Given the note as it was saved. */
+    private val onSaved: (note: String?) -> Unit = {},
     private val write: suspend (id: String, text: String) -> Unit
 ) {
     private val form = MutableStateFlow<NoteForm?>(null)
@@ -50,8 +52,12 @@ class NoteEditing(
     /** Not while it is being saved. */
     fun close() = form.update { it?.takeIf { open -> open.saving } }
 
-    /** [onSaved] is given the note as it was saved. */
-    fun save(onSaved: (note: String?) -> Unit = {}) {
+    /**
+     * [shown] is what the field holds, which may be a character ahead of what
+     * [typed] was given.
+     */
+    fun save(shown: String? = null) {
+        if (shown != null) typed(shown)
         val asked = form.value?.takeIf { it.canSave } ?: return
         form.value = asked.copy(saving = true, failed = false)
         val done = queue.submit { write(asked.id, asked.text) }

@@ -66,7 +66,8 @@ data class WorkoutSet(
     val sharePercent: Int,
     val loggedAt: Long,
     /** The order logged across the workout; the highest is the newest. */
-    val sequence: Int
+    val sequence: Int,
+    val isWarmUp: Boolean = false
 )
 
 /** What came of asking to start a playlist. */

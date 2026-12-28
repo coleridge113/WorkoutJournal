@@ -15,7 +15,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.PreFill
-import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
@@ -26,7 +25,6 @@ import com.luna.workoutjournal.ui.components.SwitchRow
 import com.luna.workoutjournal.ui.components.addedWeightLabel
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.components.weightLabel
-import com.luna.workoutjournal.ui.playlists.PlanField
 import com.luna.workoutjournal.ui.theme.Destructive
 
 /**
@@ -38,11 +36,7 @@ import com.luna.workoutjournal.ui.theme.Destructive
 fun SetPanel(
     correction: Correction,
     onDismiss: () -> Unit,
-    onLighter: (WeightUnit) -> Unit,
-    onHeavier: (WeightUnit) -> Unit,
-    onFewerReps: () -> Unit,
-    onMoreReps: () -> Unit,
-    onType: (PlanField, String, WeightUnit) -> Unit,
+    onChange: (SetChange) -> Unit,
     onSave: () -> Unit,
     onRemove: (() -> Unit)? = null,
     onWarmUp: ((Boolean) -> Unit)? = null,
@@ -81,10 +75,10 @@ fun SetPanel(
                 moreLabel = stringResource(R.string.more_weight),
                 canLower = numbers.lighter(unit) != numbers,
                 canRaise = numbers.heavier(unit) != numbers,
-                onFewer = focus.tap { onLighter(unit) },
-                onMore = focus.tap { onHeavier(unit) },
+                onFewer = focus.tap { onChange(SetChange.Lighter(unit)) },
+                onMore = focus.tap { onChange(SetChange.Heavier(unit)) },
                 onStart = {},
-                onType = { onType(PlanField.Weight, it, unit) },
+                onType = { onChange(SetChange.TypedWeight(it, unit)) },
                 onCommit = {}
             )
         }
@@ -96,10 +90,10 @@ fun SetPanel(
             moreLabel = stringResource(R.string.more_reps),
             canLower = reps == null || numbers.withReps(reps - 1) != numbers,
             canRaise = reps == null || numbers.withReps(reps + 1) != numbers,
-            onFewer = focus.tap(onFewerReps),
-            onMore = focus.tap(onMoreReps),
+            onFewer = focus.tap { onChange(SetChange.FewerReps) },
+            onMore = focus.tap { onChange(SetChange.MoreReps) },
             onStart = {},
-            onType = { onType(PlanField.Reps, it, unit) },
+            onType = { onChange(SetChange.TypedReps(it)) },
             onCommit = {}
         )
         if (onWarmUp != null) {

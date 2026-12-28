@@ -1,6 +1,6 @@
 package com.luna.workoutjournal.ui.account
 
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,7 +22,9 @@ internal fun ResetPassword(
     onSend: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val email = rememberTextFieldState(reset.email)
+    // Not saveable: text saved for a dialog that was gone when the app came back
+    // would fill the next one. The view model holds the text.
+    val email = remember { TextFieldState(reset.email) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(email) {
         email.reportText(onEmailChange)

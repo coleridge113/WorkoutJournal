@@ -10,7 +10,8 @@ internal data class Draft(val setNumber: Int, val changed: Map<PlanField, Long?>
 internal data class Typing(
     val exerciseId: String,
     val field: PlanField,
-    val unit: WeightUnit,
+    /** What a typed weight is read in; null for reps. */
+    val unit: WeightUnit?,
     val text: String? = null
 )
 
@@ -34,4 +35,7 @@ internal data class Screen(
     val asked: WorkoutQuestion? = null,
     val stale: Boolean = false,
     val correction: Correction? = null
-)
+) {
+    /** Shows [exerciseId]. The warm-up switch is for the one it was turned on for. */
+    fun showing(exerciseId: String?) = copy(selected = exerciseId, warmUp = null)
+}

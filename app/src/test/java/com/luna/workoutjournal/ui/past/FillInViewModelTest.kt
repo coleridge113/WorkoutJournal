@@ -17,8 +17,10 @@ import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
 import com.luna.workoutjournal.ui.navigation.FillInKey
-import com.luna.workoutjournal.ui.playlists.PlanField.Reps
-import com.luna.workoutjournal.ui.playlists.PlanField.Weight
+import com.luna.workoutjournal.ui.workout.SetChange.Heavier
+import com.luna.workoutjournal.ui.workout.SetChange.MoreReps
+import com.luna.workoutjournal.ui.workout.SetChange.TypedReps
+import com.luna.workoutjournal.ui.workout.SetChange.TypedWeight
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
@@ -130,10 +132,10 @@ class FillInViewModelTest {
 
         viewModel.openSet("bench", 0)
         // What the box shows in pounds, and typed again as it is.
-        viewModel.typed(Weight, "137.8", LBS)
+        viewModel.adjust(TypedWeight("137.8", LBS))
         viewModel.done()
         viewModel.openSet("bench", 1)
-        viewModel.typed(Weight, "63.5", KG)
+        viewModel.adjust(TypedWeight("63.5", KG))
         viewModel.done()
         viewModel.doneUnchanged("bench", 0)
         viewModel.tickAll()
@@ -188,7 +190,7 @@ class FillInViewModelTest {
 
         assertNotSaved(SaveState.BlankWeights(1))
         viewModel.openSet("row", 0)
-        viewModel.typed(Weight, "20", KG)
+        viewModel.adjust(TypedWeight("20", KG))
         viewModel.done()
         assertNotSaved(SaveState.BodyWeightNeeded)
         viewModel.openBodyWeight()
@@ -431,7 +433,7 @@ class FillInViewModelTest {
         viewModel.tick("bench")
         assertTrue(viewModel.exercise("bench").ticked)
         viewModel.openSet("bench", 0)
-        viewModel.moreReps()
+        viewModel.adjust(MoreReps)
         assertEquals("the panel is a copy", 8, viewModel.exercise("bench").sets[0].reps)
         viewModel.done()
         assertEquals(9, viewModel.exercise("bench").sets[0].reps)
@@ -440,7 +442,7 @@ class FillInViewModelTest {
 
         viewModel.addSet("bench")
         assertEquals(3, viewModel.state.panel?.correction?.setNumber)
-        viewModel.typed(Reps, "4", KG)
+        viewModel.adjust(TypedReps("4"))
         viewModel.done()
         assertEquals(DraftSet(63_503, 4), viewModel.exercise("bench").sets[2])
 
@@ -450,7 +452,7 @@ class FillInViewModelTest {
         assertNull(viewModel.state.panel)
 
         viewModel.openSet("bench", 0)
-        viewModel.heavier(KG)
+        viewModel.adjust(Heavier(KG))
         viewModel.closePanel()
         assertEquals(62_500L, viewModel.exercise("bench").sets[0].weightGrams)
 
@@ -498,7 +500,7 @@ class FillInViewModelTest {
         assertTrue(viewModel.state.panel!!.canDone)
         viewModel.closePanel()
         viewModel.openSet("row", 0)
-        viewModel.typed(Weight, "", KG)
+        viewModel.adjust(TypedWeight("", KG))
 
         assertFalse(viewModel.state.panel!!.canDone)
         viewModel.done()
@@ -551,7 +553,7 @@ class FillInViewModelTest {
         first.doneBodyWeight()
         first.tick("pullup")
         first.openSet("bench", 0)
-        first.moreReps()
+        first.adjust(MoreReps)
         first.done()
         first.tick("bench")
         // What is read now differs, and the entries win.
@@ -563,6 +565,15 @@ class FillInViewModelTest {
         assertTrue(again.exercise("bench").ticked)
         assertTrue(again.draft.changed)
         assertTrue(past.changes.isEmpty())
+    }
+
+    @Test
+    fun `a saved draft that can't be read is filled in afresh`() = test {
+        val viewModel = opened(SavedStateHandle(mapOf("draft" to "{")))
+
+        assertFalse(viewModel.state.failed)
+        assertEquals(listOf(bench, pullUp), viewModel.draft.exercises)
+        assertFalse(viewModel.draft.changed)
     }
 
     @Test

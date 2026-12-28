@@ -1,6 +1,10 @@
 package com.luna.workoutjournal.ui
 
+import androidx.lifecycle.ViewModel
 import com.luna.workoutjournal.data.inOrder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /** A list's order as dragged on a page, which is ahead of the saved one while saving. */
 internal data class DragOrder(
@@ -39,6 +43,35 @@ internal data class DragOrder(
     /** True once the saved items match, so later changes to them can show again. */
     fun <T> caughtUp(saved: List<T>, id: (T) -> String): Boolean =
         ids != null && !moved && saving == 0 && arrange(saved, id) == saved
+}
+
+/**
+ * Saves the dragged order that [page] holds, if one is still to be saved, with [write] on
+ * [appScope]. [drag] reads it from the page's state and [put] returns the state holding
+ * another. A failure that nothing newer will put right shows the saved order again, and
+ * [lost] marks the state as failed.
+ */
+internal fun <S> ViewModel.saveDragged(
+    appScope: CoroutineScope,
+    page: MutableStateFlow<S>,
+    drag: (S) -> DragOrder,
+    put: S.(DragOrder) -> S,
+    lost: S.() -> S,
+    write: suspend (List<String>) -> Unit
+) {
+    val order = drag(page.value).unsaved ?: return
+    page.update { it.put(drag(it).saveStarted()) }
+    save(
+        appScope,
+        write = { write(order) },
+        failed = {
+            page.update {
+                val ended = drag(it).saveEnded()
+                if (drag(it).hasNewer) it.put(ended) else it.put(ended.dropped()).lost()
+            }
+        },
+        done = { page.update { it.put(drag(it).saveEnded()) } }
+    )
 }
 
 /** The id one place above or below [id], if there is one. */

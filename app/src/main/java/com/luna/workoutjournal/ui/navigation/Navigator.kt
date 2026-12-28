@@ -70,6 +70,14 @@ class Navigator(private val state: NavigationState) {
         selectTab(tab)
     }
 
+    /**
+     * Leaves [page] as [goHomeFrom] does, then shows [tab]'s first screen. Does
+     * nothing unless [page] is on top.
+     */
+    fun showFirstFrom(page: NavKey, tab: NavKey) {
+        if (goHomeFrom(page)) showFirst(tab)
+    }
+
     /** Switches to [tab] with [page] alone over its first screen. */
     fun showOn(tab: NavKey, page: NavKey) {
         showFirst(tab)

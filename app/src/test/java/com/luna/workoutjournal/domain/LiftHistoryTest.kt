@@ -6,6 +6,7 @@ import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,8 +19,7 @@ class LiftHistoryTest {
     private fun session(date: LocalDate, vararg sets: LiftHistorySet) =
         LiftSession("w$date", date, "Push day", sets.toList())
 
-    private fun history(vararg sessions: LiftSession) =
-        LiftHistory("bench", "Bench", sessions.toList())
+    private fun history(vararg sessions: LiftSession) = LiftHistory("Bench", sessions.toList())
 
     /** A session [daysBefore] the latest, with one single of [kg]. */
     private fun ago(daysBefore: Long, kg: Int) =
@@ -80,6 +80,14 @@ class LiftHistoryTest {
 
         assertFalse(history.countsReps)
         assertEquals(listOf(28_000L, 31_333L), history.sessions.map(history::value))
+    }
+
+    @Test
+    fun `the best set and the change are worked out once`() {
+        val history = history(ago(100, 40), ago(0, 50))
+
+        assertSame(history.best, history.best)
+        assertSame(history.change(), history.change())
     }
 
     @Test

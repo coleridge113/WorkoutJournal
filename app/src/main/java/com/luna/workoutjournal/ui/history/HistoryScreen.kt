@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui.history
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -126,6 +127,17 @@ private fun Page(
     }
 }
 
+/** The line above a list that says what its rows show. */
+@Composable
+private fun Heading(@StringRes text: Int) {
+    Text(
+        text = stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 6.dp)
+    )
+}
+
 @Composable
 private fun Lifts(
     page: HistoryUiState.Page,
@@ -136,12 +148,7 @@ private fun Lifts(
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding) {
         // Always first, so a list at the top shows a newly trained exercise.
         item {
-            Text(
-                text = stringResource(R.string.lifts_heading),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 6.dp)
-            )
+            Heading(R.string.lifts_heading)
         }
         items(page.lifts, key = { it.exerciseId }) {
             LiftRow(it, onClick = { onOpen(it.exerciseId) })
@@ -154,12 +161,7 @@ private fun Muscles(page: HistoryUiState.Page, list: LazyListState, padding: Pad
     val weekly = page.weekly
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding) {
         item {
-            Text(
-                text = stringResource(R.string.muscles_heading),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 6.dp)
-            )
+            Heading(R.string.muscles_heading)
         }
         items(weekly.rows, key = { it.muscle }) { MuscleRow(it, weekly.most) }
         if (weekly.rows.isEmpty() || weekly.without.isNotEmpty()) {
@@ -171,7 +173,7 @@ private fun Muscles(page: HistoryUiState.Page, list: LazyListState, padding: Pad
                         } else {
                             stringResource(
                                 R.string.muscles_without,
-                                weekly.without.joinToString(", ") { it.lowercase() }
+                                weekly.without.joinToString(", ")
                             )
                         },
                     style = MaterialTheme.typography.bodyMedium,

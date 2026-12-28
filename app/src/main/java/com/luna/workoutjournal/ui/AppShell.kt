@@ -202,11 +202,8 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                                     val page = FillInKey(it, key.epochDay, newId())
                                     navigator.navigateFrom(key, page)
                                 },
-                                onShowPlaylists = {
-                                    // Home's stack is left at its first screen.
-                                    navigator.goHomeFrom(key)
-                                    navigator.showFirst(PlaylistsKey)
-                                }
+                                // Home's stack is left at its first screen.
+                                onShowPlaylists = { navigator.showFirstFrom(key, PlaylistsKey) }
                             )
                         }
                     }

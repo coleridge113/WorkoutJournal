@@ -14,7 +14,8 @@ internal val monthName = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)
 fun monthCaption(month: YearMonth, today: LocalDate): String =
     (if (month.year == today.year) monthName else monthAndYear).format(month)
 
-private val monthAndYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+/** "December 2025" */
+internal val monthAndYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 
 /** "Sat" */
 internal val weekdayName = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)

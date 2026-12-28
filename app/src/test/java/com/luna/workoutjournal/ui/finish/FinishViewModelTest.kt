@@ -92,6 +92,8 @@ class FinishViewModelTest {
 
     private fun state() = viewModel().uiState.value
 
+    private val FinishViewModel.form get() = (uiState.value as? FinishUiState.Page)?.noteForm
+
     private fun page() = state() as FinishUiState.Page
 
     @Test
@@ -174,13 +176,13 @@ class FinishViewModelTest {
         assertNull(before.note)
 
         viewModel.editNote()
-        assertNull(viewModel.noteForm.value?.name)
-        assertEquals(WORKOUT_NOTE_LENGTH, viewModel.noteForm.value?.limit)
-        viewModel.typedNote(" Slept badly ")
-        viewModel.saveNote()
+        assertNull(viewModel.form?.name)
+        assertEquals(WORKOUT_NOTE_LENGTH, viewModel.form?.limit)
+        viewModel.notes.typed(" Slept badly ")
+        viewModel.notes.save()
 
         assertEquals(listOf("note this  Slept badly "), past.changes)
-        assertNull(viewModel.noteForm.value)
+        assertNull(viewModel.form)
         assertEquals(before.copy(note = "Slept badly"), viewModel.uiState.value)
     }
 
@@ -192,7 +194,7 @@ class FinishViewModelTest {
         viewModel.editNote()
 
         assertEquals("Slept badly", (viewModel.uiState.value as FinishUiState.Page).note)
-        assertEquals("Slept badly", viewModel.noteForm.value?.text)
+        assertEquals("Slept badly", viewModel.form?.text)
     }
 
     @Test
@@ -200,15 +202,15 @@ class FinishViewModelTest {
         results.finished = finished().copy(note = "Slept badly")
         val viewModel = viewModel()
         viewModel.editNote()
-        viewModel.typedNote("")
+        viewModel.notes.typed("")
 
         past.failing = true
-        viewModel.saveNote()
-        assertEquals(true, viewModel.noteForm.value?.failed)
+        viewModel.notes.save()
+        assertEquals(true, viewModel.form?.failed)
         assertEquals("Slept badly", (viewModel.uiState.value as FinishUiState.Page).note)
 
         past.failing = false
-        viewModel.saveNote()
+        viewModel.notes.save()
         assertNull((viewModel.uiState.value as FinishUiState.Page).note)
     }
 
@@ -219,7 +221,7 @@ class FinishViewModelTest {
 
         viewModel.editNote()
 
-        assertNull(viewModel.noteForm.value)
+        assertNull(viewModel.form)
     }
 
     @Test

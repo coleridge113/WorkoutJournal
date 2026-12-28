@@ -8,10 +8,11 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
-import com.luna.workoutjournal.domain.heavierFrom
+import com.luna.workoutjournal.domain.earnedWeight
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.nextUnfinished
 import com.luna.workoutjournal.domain.preFill
+import com.luna.workoutjournal.domain.shownAmount
 import com.luna.workoutjournal.domain.stayOrNext
 import com.luna.workoutjournal.domain.volumeGoal
 import com.luna.workoutjournal.ui.playlists.PlanField
@@ -25,8 +26,15 @@ internal fun question(detail: WorkoutDetail, screen: Screen): WorkoutQuestion? =
         detail.playlistName,
         detail.date,
         screen.saveFailed,
-        onlyWarmUps = detail.volumeGrams == null
+        onlyWarmUps = detail.onlyWarmUps
     ).takeIf { screen.stale }
+
+/** Sets are logged and every one is a warm-up. */
+internal val WorkoutDetail.onlyWarmUps: Boolean
+    get() = loggedCount > 0 && volumeGrams == null
+
+/** Whether an exercise with this share counts the body's weight. */
+internal fun shareCounts(sharePercent: Int?) = (sharePercent ?: 0) > 0
 
 internal fun bodyWeight(
     exercise: ShownExercise,
@@ -36,7 +44,7 @@ internal fun bodyWeight(
 ): BodyWeightQuestion? {
     val unprompted = !weight.answered &&
         current == null &&
-        (exercise.sharePercent ?: 0) > 0 &&
+        exercise.countsBodyWeight &&
         !screen.stale &&
         screen.asked == null
     if (!weight.open && !unprompted) return null
@@ -87,17 +95,25 @@ internal fun WorkoutDetail.newestSetExercise(): WorkoutExercise? = exercises
 /** Both kinds, in no set order. */
 internal fun WorkoutExercise.logged() = sets + warmUps
 
-/**
- * What the rest after [newest]'s last set leads to. After a warm-up it is the next
- * working set of the same exercise, even on an extra row.
- */
+/** What the rest after [newest]'s last set leads to. */
 internal fun WorkoutDetail.nextAfter(newest: WorkoutExercise): NextSet? {
     val last = newest.logged().maxBy { it.sequence }
-    return if (last in newest.warmUps && newest.plan.sets > 0) {
-        NextSet(newest.name, newest.nextNumber())
-    } else {
-        nextSet(newest.exerciseId)
-    }
+    return restLeadsTo(newest, warmUp = last.isWarmUp)
+}
+
+/**
+ * What the rest after a set of [exercise] leads to. After a warm-up it is the next
+ * working set of the same exercise, even on an extra row, unless none is planned,
+ * as on one swapped out after warm-ups. [logged] is as for [nextSet].
+ */
+internal fun WorkoutDetail.restLeadsTo(
+    exercise: WorkoutExercise,
+    warmUp: Boolean,
+    logged: Int? = null
+): NextSet? = if (warmUp && exercise.plan.sets > 0) {
+    NextSet(exercise.name, exercise.nextNumber())
+} else {
+    nextSet(exercise.exerciseId, logged)
 }
 
 internal fun WorkoutDetail.progress() =
@@ -144,25 +160,38 @@ internal fun WorkoutExercise.numbers(screen: Screen): PreFill {
     // What is in a box being typed counts already, so the log button follows it.
     val typing = screen.typing?.takeIf { it.exerciseId == exerciseId }
     return typing?.text?.let {
-        numbers.typed(typing.field, it, typing.unit, logged = earnedToday(screen))
+        numbers.typed(typing.field, it, typing.unit, logged = earnedBeforeFirstSet())
     } ?: numbers
 }
 
 /** Last time's weight if it has earned a heavier one, before the first set only. */
-internal fun WorkoutExercise.earnedToday(screen: Screen): Long? {
-    if (nextNumber() != 1 || plannedDone() || warmUpOn(screen)) return null
-    return heavierFrom(lastTimeSets, lastTimePlan, plan)
+internal fun WorkoutExercise.earnedBeforeFirstSet(): Long? {
+    if (nextNumber() != 1 || plannedDone()) return null
+    return earnedWeight(lastTimeSets, lastTimePlan, plan)
 }
 
 /** The weight the "go heavier" hint steps up from, while the box holds it. */
-internal fun WorkoutExercise.heavierFrom(screen: Screen): Long? =
-    earnedToday(screen)?.takeIf { it == numbers(screen).weightGrams }
+internal fun WorkoutExercise.heavierFrom(screen: Screen): Long? {
+    if (warmUpOn(screen)) return null
+    return earnedBeforeFirstSet()?.takeIf { it == numbers(screen).weightGrams }
+}
+
+/** The weight the hint offers, one step up from [from]. */
+internal fun weightAbove(from: Long, unit: WeightUnit): Long =
+    checkNotNull(PreFill(from).heavier(unit).weightGrams)
+
+/** These numbers, with [grams] exactly where the weight shows the same in [unit]. */
+internal fun PreFill.readingAs(grams: Long?, unit: WeightUnit): PreFill {
+    val weight = weightGrams ?: return this
+    if (grams == null || shownAmount(weight, unit) != shownAmount(grams, unit)) return this
+    return copy(weightGrams = grams)
+}
 
 /** What [text], typed into [field] in [unit], makes of these numbers. */
 internal fun PreFill.typed(
     field: PlanField,
     text: String,
-    unit: WeightUnit,
+    unit: WeightUnit?,
     logged: Long? = null
 ): PreFill {
     val plan = typedPlan(Plan(reps = reps, weightGrams = weightGrams), field, text, unit, logged)
@@ -211,7 +240,7 @@ internal fun shown(
         count = detail.exercises.size,
         sharePercent = exercise.sharePercent,
         bodyWeightGrams =
-            detail.bodyWeightGrams.takeIf { (exercise.sharePercent ?: 0) > 0 },
+            detail.bodyWeightGrams.takeIf { shareCounts(exercise.sharePercent) },
         rows = (1..rowCount).map { number ->
             SetRow(
                 number = number,

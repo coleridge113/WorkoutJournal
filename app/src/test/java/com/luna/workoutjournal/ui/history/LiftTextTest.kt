@@ -2,24 +2,21 @@ package com.luna.workoutjournal.ui.history
 
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.BestReps
+import com.luna.workoutjournal.domain.Grouping
 import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.LiftHistorySet
 import com.luna.workoutjournal.domain.LiftSession
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
+import com.luna.workoutjournal.ui.workout.FakeSetWords
+import com.luna.workoutjournal.ui.workout.SetWords
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-private val words = object : LiftWords {
-    override fun weighted(weight: String, reps: Int) = "$weight × $reps"
-
-    override fun body(reps: Int) = "Body × $reps"
-
-    override fun bodyAdded(weight: String, reps: Int) = "Body + $weight × $reps"
-
+private val words = object : LiftWords, SetWords by FakeSetWords {
     override fun withUnit(number: String, unit: WeightUnit) =
         if (unit == KG) "$number kg" else "$number lb"
 
@@ -66,7 +63,7 @@ class LiftTextTest {
         LiftSession("w$date", LocalDate.parse(date), "Push day", sets.toList())
 
     private fun history(vararg sessions: LiftSession) =
-        LiftHistory("bench", "Bench press", sessions.toList())
+        LiftHistory("Bench press", sessions.toList())
 
     private fun set(grams: Long, reps: Int) = LiftHistorySet(grams, reps, 70_000, 0)
 
@@ -169,15 +166,11 @@ class LiftTextTest {
     fun `the caption says what one point stands for`() {
         val weighted = history(session("2026-12-23", set(75_000, 5)))
         val body = history(session("2026-12-23", onBody(0, 5)))
-        val start = LocalDate.parse("2026-01-01")
-        val many =
-            history(
-                *(0L..60L).map { session("${start.plusDays(it)}", set(75_000, 5)) }.toTypedArray()
-            )
 
-        assertEquals(R.string.lift_estimate_each, chartCaption(weighted))
-        assertEquals(R.string.lift_reps_each, chartCaption(body))
-        assertEquals(R.string.lift_estimate_week, chartCaption(many))
+        assertEquals(R.string.lift_estimate_each, chartCaption(weighted, Grouping.EACH))
+        assertEquals(R.string.lift_reps_each, chartCaption(body, Grouping.EACH))
+        assertEquals(R.string.lift_estimate_week, chartCaption(weighted, Grouping.WEEK))
+        assertEquals(R.string.lift_reps_month, chartCaption(body, Grouping.MONTH))
     }
 
     @Test

@@ -12,6 +12,8 @@ import java.time.LocalDate
 data class WorkoutUiState(
     /** Null while loading. */
     val page: WorkoutPage? = null,
+    /** The workout couldn't be read; [page] is then as last read, if it was. */
+    val loadFailed: Boolean = false,
     /** The screen should close, then call [WorkoutViewModel.closed]. */
     val close: Boolean = false,
     /** With [close]: the workout was finished, so its result is what comes next. */
@@ -79,28 +81,49 @@ data class Correction(
 
     private fun withNumbers(new: PreFill) = copy(weightGrams = new.weightGrams, reps = new.reps)
 
-    fun lighter(unit: WeightUnit) = withNumbers(numbers.lighter(unit))
+    fun changed(change: SetChange): Correction = withNumbers(
+        when (change) {
+            is SetChange.Lighter -> numbers.lighter(change.unit)
 
-    fun heavier(unit: WeightUnit) = withNumbers(numbers.heavier(unit))
+            is SetChange.Heavier -> numbers.heavier(change.unit)
 
-    fun fewerReps() = withNumbers(numbers.withReps((reps ?: 2) - 1))
+            SetChange.FewerReps -> numbers.withReps((reps ?: 2) - 1)
 
-    fun moreReps() = withNumbers(numbers.withReps((reps ?: 0) + 1))
+            SetChange.MoreReps -> numbers.withReps((reps ?: 0) + 1)
 
-    fun typed(field: PlanField, text: String, unit: WeightUnit) =
-        withNumbers(numbers.typed(field, text, unit, loggedWeightGrams))
+            is SetChange.TypedWeight ->
+                numbers.typed(PlanField.Weight, change.text, change.unit, loggedWeightGrams)
+
+            is SetChange.TypedReps -> numbers.typed(PlanField.Reps, change.text, unit = null)
+        }
+    )
+}
+
+/** A step or typing in the panel of a [Correction]. */
+sealed interface SetChange {
+    data class Lighter(val unit: WeightUnit) : SetChange
+
+    data class Heavier(val unit: WeightUnit) : SetChange
+
+    data object FewerReps : SetChange
+
+    data object MoreReps : SetChange
+
+    data class TypedWeight(val text: String, val unit: WeightUnit) : SetChange
+
+    data class TypedReps(val text: String) : SetChange
 }
 
 /** A saved set's numbers, as a correction of it starts. */
-internal fun WorkoutSet.toCorrection(warmUp: Boolean = false) = Correction(
+internal fun WorkoutSet.toCorrection() = Correction(
     setId = id,
     setNumber = setNumber,
     sharePercent = sharePercent,
     weightGrams = weightGrams,
     reps = reps,
     loggedWeightGrams = weightGrams,
-    savedAsWarmUp = warmUp,
-    warmUp = warmUp
+    savedAsWarmUp = isWarmUp,
+    warmUp = isWarmUp
 )
 
 data class WorkoutPage(
@@ -154,7 +177,9 @@ data class ShownExercise(
     val note: String? = null,
     /** The weight the "go heavier" hint steps up from; null hides the line. */
     val heavierFrom: Long? = null
-)
+) {
+    val countsBodyWeight: Boolean get() = shareCounts(sharePercent)
+}
 
 data class SetRow(
     val number: Int,

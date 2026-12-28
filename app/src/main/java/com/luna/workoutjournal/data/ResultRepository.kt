@@ -79,7 +79,8 @@ interface ResultRepository {
     fun muscleSets(first: LocalDate): Flow<MuscleSets>
 }
 
-private const val PLAIN_REPS = 10
+/** For a planned exercise with no rep count. */
+private val PLAIN_REPS = checkNotNull(Plan().reps)
 
 class RoomResultRepository(private val database: AppDatabase, private val zone: () -> ZoneId) :
     ResultRepository {
@@ -116,14 +117,7 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                 earlierVolumes = workouts.volumesBefore(playlistId, start, workoutId),
                 exercises =
                     database.playlistDao().exercises(playlistId).map {
-                        val plan =
-                            Plan(
-                                it.plannedSets,
-                                it.plannedReps,
-                                it.plannedWeightGrams,
-                                it.restSeconds
-                            )
-                        draftExercise(it.exerciseId, plan, logged[it.exerciseId].orEmpty())
+                        draftExercise(it.exerciseId, it.toPlan(), logged[it.exerciseId].orEmpty())
                     }
             )
         }
@@ -133,7 +127,7 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
         before: LocalDate
     ): List<DraftExercise> = database.withReadTransaction {
         exerciseIds.map {
-            draftExercise(it, Plan(), workouts.lastTimeSetsBefore(it, before))
+            draftExercise(it, Plan(), workouts.lastTimeSets(it, before))
         }
     }
 
@@ -205,7 +199,7 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
         get() = workouts.recentLiftSets().map(::liftTrends).distinctUntilChanged()
 
     override fun lift(exerciseId: String): Flow<LiftHistory?> =
-        workouts.liftSets(exerciseId).map { liftHistory(exerciseId, it) }.distinctUntilChanged()
+        workouts.liftSets(exerciseId).map { liftHistory(it) }.distinctUntilChanged()
 
     override fun muscleSets(first: LocalDate): Flow<MuscleSets> = combine(
         workouts.muscleDays(first),
@@ -214,7 +208,7 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
     )
         .distinctUntilChanged()
 
-    private fun liftHistory(exerciseId: String, rows: List<LiftSetRow>): LiftHistory? {
+    private fun liftHistory(rows: List<LiftSetRow>): LiftHistory? {
         if (rows.isEmpty()) return null
         val sessions =
             rows.groupBy { it.workoutId }.map { (workoutId, sets) ->
@@ -232,7 +226,7 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                     }
                 )
             }
-        return LiftHistory(exerciseId, rows.first().exerciseName, sessions)
+        return LiftHistory(rows.first().exerciseName, sessions)
     }
 
     /** The working sets: warm-ups aren't compared. */

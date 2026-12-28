@@ -315,6 +315,30 @@ class NavigatorTest {
     }
 
     @Test
+    fun `leaving a page for another tab works only while it is on top`() {
+        navigator.navigate(DetailKey)
+        navigator.navigate(PlaylistKey("pull"))
+
+        navigator.showFirstFrom(DetailKey, PlaylistsKey)
+
+        assertEquals(HomeKey, state.currentTab)
+        assertEquals(listOf(HomeKey, DetailKey, PlaylistKey("pull")), stack(HomeKey))
+
+        navigator.goBack()
+        navigator.showFirstFrom(DetailKey, PlaylistsKey)
+
+        assertEquals(PlaylistsKey, state.currentTab)
+        assertEquals(listOf(HomeKey), stack(HomeKey))
+        assertEquals(listOf(PlaylistsKey), stack(PlaylistsKey))
+
+        // Asked again, as a second tap would.
+        navigator.selectTab(HistoryKey)
+        navigator.showFirstFrom(DetailKey, PlaylistsKey)
+
+        assertEquals(HistoryKey, state.currentTab)
+    }
+
+    @Test
     fun `a lift and its workout open from History and close back to it`() {
         navigator.selectTab(HistoryKey)
         val lift = LiftKey("bench")

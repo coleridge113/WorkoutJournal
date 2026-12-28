@@ -5,7 +5,7 @@ package com.luna.workoutjournal.domain
  * had and of today's, whichever asks more, was done with its reps at that one
  * weight. Null otherwise, and without planned reps last time.
  */
-fun heavierFrom(lastTimeSets: List<SetValues>, lastTimePlan: Plan?, plan: Plan): Long? {
+fun earnedWeight(lastTimeSets: List<SetValues>, lastTimePlan: Plan?, plan: Plan): Long? {
     val lastReps = lastTimePlan?.reps ?: return null
     val reps = maxOf(lastReps, plan.reps ?: 0)
     val bySet = lastTimeSets.associateBy { it.setNumber }

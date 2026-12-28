@@ -30,7 +30,6 @@ class LiftViewModelTest {
     private val date = LocalDate.parse("2026-12-28")
 
     private fun lift(reps: Int) = LiftHistory(
-        "bench",
         "Bench press",
         listOf(LiftSession("w", date, "Push day", listOf(LiftHistorySet(75_000, reps, 0, 0))))
     )

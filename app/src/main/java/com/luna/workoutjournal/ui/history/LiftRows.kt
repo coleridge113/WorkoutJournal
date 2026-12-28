@@ -2,19 +2,8 @@ package com.luna.workoutjournal.ui.history
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -27,18 +16,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.LiftTrend
 import com.luna.workoutjournal.domain.amountText
 import com.luna.workoutjournal.domain.chartPoints
+import com.luna.workoutjournal.ui.components.DrawnRow
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.withUnit
-import com.luna.workoutjournal.ui.theme.Control
-import com.luna.workoutjournal.ui.theme.archivo
 import kotlin.math.abs
 
 /** The latest session's best set: its weight, or its reps with no weight anywhere. */
@@ -95,41 +80,15 @@ internal fun LiftRow(trend: LiftTrend, onClick: () -> Unit, modifier: Modifier =
     val spoken = listOf(lift.name, value, spokenChange).joinToString(", ")
 
     // The click is set outside, so the one sentence below doesn't swallow it.
-    Column(
-        modifier
+    DrawnRow(
+        title = lift.name,
+        subtitle = change,
+        value = value,
+        modifier = modifier
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = spoken }
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 80.dp)
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(text = lift.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    text = change,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Line(lift.values)
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = archivo(800, 100f),
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 19.sp
-                ),
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                modifier = Modifier.widthIn(min = 74.dp)
-            )
-        }
-        HorizontalDivider(color = Control)
+        Line(lift.values)
     }
 }
 

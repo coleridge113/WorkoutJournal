@@ -5,16 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SetTextTest {
-    private val words = object : SetWords {
-        override fun weighted(weight: String, reps: Int) = "$weight × $reps"
-
-        override fun body(reps: Int) = "Body × $reps"
-
-        override fun bodyAdded(weight: String, reps: Int) = "Body + $weight × $reps"
-    }
-
     private fun text(grams: Long, reps: Int, share: Int?, unit: WeightUnit = WeightUnit.KG) =
-        setText(grams, reps, share, unit, words)
+        setText(grams, reps, share, unit, FakeSetWords)
 
     @Test
     fun `a set in pounds`() {

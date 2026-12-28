@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -37,7 +37,9 @@ fun NameDialog(
     onSave: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val field = rememberTextFieldState(form.name)
+    // Not saveable: text saved for a dialog that was gone when the app came back
+    // would fill the next one. The view model holds the text.
+    val field = remember { TextFieldState(form.name) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(field) {
         field.reportText(onNameChange)

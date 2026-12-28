@@ -115,7 +115,7 @@ fun appModule(
     single<AccountSettings> { get<AccountRepository>() }
     viewModel { AccountViewModel(get(), get()) }
     viewModel { SwitchQuestionViewModel(get()) }
-    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get(), get()) }
     viewModel { (exerciseId: String) -> LiftViewModel(exerciseId, get(), get()) }
     viewModel { (workoutId: String) ->
@@ -137,11 +137,10 @@ fun appModule(
             timer.watch(open.map { it?.id }.distinctUntilChanged(), get())
         }
     }
-    viewModel { PlaylistsViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { PlaylistsViewModel(get(), get(), get(), get(), get()) }
     viewModel { (playlistId: String) ->
         PlaylistViewModel(
             playlistId,
-            get(),
             get(),
             get(),
             get(),

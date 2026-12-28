@@ -342,7 +342,6 @@ class ResultRepositoryTest {
 
         val lift = lift()!!
 
-        assertEquals("bench", lift.exerciseId)
         assertEquals("Bench", lift.name)
         assertEquals(
             listOf("2026-12-01", "2026-12-02", "2026-12-03").map(LocalDate::parse),
@@ -486,7 +485,8 @@ class ResultRepositoryTest {
             ExerciseEntity("shrug", "Shrug", "traps", "barbell", 0, hiddenAt = 1)
         )
 
-        assertEquals(listOf("chest", "lats"), repository.muscleSets(december).first().muscles)
+        val muscles = repository.muscleSets(december).first().muscles
+        assertEquals(listOf("chest", "lats"), muscles.sorted())
     }
 
     @Test
