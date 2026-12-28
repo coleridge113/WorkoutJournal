@@ -279,7 +279,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
             "pull",
             LocalDate.of(2026, 12, 26).minusDays(daysBack),
             70_000,
-            listOf(MissedExercise("bench", plan, listOf(MissedSet(55_000, 10)))),
+            listOf(MissedExercise("bench", plan, listOf(MissedSet(55_000, 10)), 0)),
             emptyMap()
         )
         past.add(missed("earlier", 6, Plan(4, 6, 40_000)))
@@ -331,7 +331,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
             changesDuring { past.correctSet(first.id, 55_000, 11, false) }
         )
 
-        val added = changesDuring { assertTrue(past.addSet(target, "bench", 3, 1_000, 10)) }
+        val added = changesDuring { assertTrue(past.addSet(target, "bench", 3, 1_000, 10, 0)) }
         val third = setsOf(target).last()
         assertEquals(
             mapOf(
@@ -377,7 +377,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         val before = rows()
         listOf<suspend () -> Unit>(
             { past.correctSet(set, 55_000, 10, false) },
-            { past.addSet(target, "bench", 3, 55_000, 10) },
+            { past.addSet(target, "bench", 3, 55_000, 10, 0) },
             { past.removeSet(set) }
         ).forEach { fix ->
             assertTrue(runCatching { fix() }.isFailure)
@@ -413,7 +413,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         assertEquals(listOf(1 to 2L, 2 to 4L), numbered())
         assertTrue(past.removeSet(setsOf(target)[1].id))
         assertEquals(listOf(1 to 2L), numbered())
-        assertTrue(past.addSet(target, "bench", 2, 50_000, 10))
+        assertTrue(past.addSet(target, "bench", 2, 50_000, 10, 0))
         assertEquals(listOf(1 to 2L, 2 to 5L), numbered())
         assertEquals(700_000L, workouts.get(target)!!.volumeGrams)
     }
@@ -455,9 +455,9 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         repository.finish(target)
         later()
 
-        assertTrue(past.addSet(target, "pullup", 1, 5_000, 6))
-        assertFalse(past.addSet(target, "pullup", 1, 5_000, 6))
-        assertFalse(past.addSet(target, "pullup", 3, 5_000, 6))
+        assertTrue(past.addSet(target, "pullup", 1, 5_000, 6, 100))
+        assertFalse(past.addSet(target, "pullup", 1, 5_000, 6, 100))
+        assertFalse(past.addSet(target, "pullup", 3, 5_000, 6, 100))
 
         val added = setsOf(target, "pullup").single()
         assertEquals(3, added.sequence)
@@ -475,8 +475,8 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         database.settingsDao().updateBodyWeight(90_000)
         database.exerciseDao().setShare("bench", 50)
 
-        assertTrue(past.addSet(target, "bench", 2, 40_000, 10))
-        assertTrue(past.addSet(target, "pullup", 1, 0, 10))
+        assertTrue(past.addSet(target, "bench", 2, 40_000, 10, 0))
+        assertTrue(past.addSet(target, "pullup", 1, 0, 10, 100))
 
         // Bench as its set before; pull-up its share now, with the weight of then.
         val bench = setsOf(target).last()
@@ -500,10 +500,10 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
             emptyMap<String, Set<String>>(),
             changesDuring {
                 // No body weight anywhere, then an unknown share.
-                assertRefused { past.addSet(target, "pullup", 1, 0, 10) }
-                assertRefused { past.addSet(target, "row", 1, 0, 10) }
+                assertRefused { past.addSet(target, "pullup", 1, 0, 10, 100) }
+                assertRefused { past.addSet(target, "row", 1, 0, 10, 0) }
                 exercise("fly")
-                assertRefused { past.addSet(target, "fly", 1, 0, 10) }
+                assertRefused { past.addSet(target, "fly", 1, 0, 10, 0) }
                 database.exerciseDao().delete(database.exerciseDao().get("fly")!!)
             }
         )
@@ -519,8 +519,8 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
             changesDuring {
                 assertRefused { past.correctSet(set, 40_000, 0, false) }
                 assertRefused { past.correctSet(set, -1, 10, false) }
-                assertRefused { past.addSet(target, "bench", 2, 40_000, 0) }
-                assertRefused { past.addSet(target, "bench", 2, -1, 10) }
+                assertRefused { past.addSet(target, "bench", 2, 40_000, 0, 0) }
+                assertRefused { past.addSet(target, "bench", 2, -1, 10, 0) }
             }
         )
     }
@@ -537,7 +537,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
             changesDuring {
                 assertRefused { past.correctSet(set, 50_000, 10, false) }
                 assertRefused { past.correctSet(set, 40_000, 10, false) }
-                assertRefused { past.addSet(open, "bench", 3, 40_000, 10) }
+                assertRefused { past.addSet(open, "bench", 3, 40_000, 10, 0) }
                 assertRefused { past.removeSet(set) }
                 assertRefused { past.delete(open) }
             }
@@ -553,7 +553,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
             changesDuring {
                 assertRefused { past.correctSet("gone", 40_000, 10, false) }
                 assertRefused { past.removeSet("gone") }
-                assertRefused { past.addSet("gone", "bench", 1, 40_000, 10) }
+                assertRefused { past.addSet("gone", "bench", 1, 40_000, 10, 0) }
                 past.delete("gone")
             }
         )
@@ -793,8 +793,8 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         val target = benchSets(2)
         assertTrue(mark(target, 0))
 
-        assertFalse(past.addSet(target, "bench", 3, 40_000, 10))
-        assertTrue(past.addSet(target, "bench", 2, 40_000, 10))
+        assertFalse(past.addSet(target, "bench", 3, 40_000, 10, 0))
+        assertTrue(past.addSet(target, "bench", 2, 40_000, 10, 0))
 
         assertEquals("W1 S1 S2", shape(target))
     }
@@ -922,7 +922,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         assertEquals("Slept badly", note(id))
         assertTrue(past.correctSet(first.id, 45_000, 8, true))
         assertEquals("Slept badly", note(id))
-        assertTrue(past.addSet(id, "bench", 2, 40_000, 10))
+        assertTrue(past.addSet(id, "bench", 2, 40_000, 10, 0))
         assertEquals("Slept badly", note(id))
         assertTrue(past.removeSet(first.id))
         assertEquals("Slept badly", note(id))
@@ -986,5 +986,19 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
 
         assertEquals("Seat 4", seen.receive())
         collecting.cancel()
+    }
+
+    @Test
+    fun `a set added to an exercise with none takes the share the page showed`() = test {
+        val target = started()
+        include(target, "pullup")
+        log(target, "bench", 40_000, 10)
+        repository.finish(target)
+        database.exerciseDao().setShare("pullup", 0)
+
+        assertTrue(past.addSet(target, "pullup", 1, 5_000, 6, 100))
+
+        assertEquals(listOf(100), setsOf(target, "pullup").map { it.sharePercent })
+        assertEquals(listOf(70_000L), setsOf(target, "pullup").map { it.bodyWeightGrams })
     }
 }

@@ -52,7 +52,7 @@ An exercise you created can be corrected (name, main muscle, body weight use) or
 
 **Afterwards.** History, Workout detail, the lift page, last time's numbers and weekly counts keep it. A set can still be added to it in a past workout.
 
-**After body weight use changes between No and Yes.** "Last" reads each set as it was logged. The weight isn't filled in from a set of the other kind, in a workout or in a past one: blank, or nothing added where body weight now counts. Reps are still filled in. There is no "go heavier" hint, no weight change on the Finish page, in the History lift rows or on a lift's page. The lift page's chart, best set and estimate still take every session.
+**After body weight use changes between No and Yes.** "Last" reads each set as it was logged. The weight isn't filled in from a set of the other kind, in a workout or in a past one: blank, or nothing added where body weight now counts. Reps are still filled in. A weight already changed for the next set is dropped. While an exercise's share is unknown, a past workout's draft keeps what each set was logged under and compares once it is answered. There is no "go heavier" hint, no weight change on the Finish page, in the History lift rows or on a lift's page. The lift page's chart, best set and estimate still take every session.
 
 **Sync.** Editing marks the exercise; deleting marks it and each playlist it left. A workout already in the cloud isn't uploaded again after a rename.
 
@@ -65,7 +65,7 @@ An exercise you created can be corrected (name, main muscle, body weight use) or
 | Came back, and its name was reused | A new one not yet in the cloud, or an old one whose newer copy is on this phone, becomes "Cable Curl (2)"; two already there, neither newer here, stay alike |
 
 ## Out of scope
-Built-in exercises; merging two exercises; undo or a list of deleted ones; editing from the playlist panel or lift page; changing past sets' body weight use. A past-workout draft left open under a workout (opened from the rest notification) keeps the old name and body weight use until its exercise is removed and added again.
+Built-in exercises; merging two exercises; undo or a list of deleted ones; editing from the playlist panel or lift page; changing past sets' body weight use. A past-workout draft left open under a workout (opened from the rest notification) keeps the old name and body weight use until its exercise is removed and added again, and is saved with the body weight use it shows.
 
 ## Named risks
 

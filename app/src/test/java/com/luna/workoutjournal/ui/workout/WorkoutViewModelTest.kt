@@ -2091,4 +2091,40 @@ class WorkoutViewModelTest {
 
         assertNull(opened().numbers.first)
     }
+
+    @Test
+    fun `a changed weight goes when body weight use changes, the reps stay`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.heavier(KG)
+        viewModel.adjust(FewerReps)
+        val typed = viewModel.numbers
+
+        show(bench.copy(sharePercent = 50), bodyWeight = 70_000)
+
+        assertEquals(null to typed.second, viewModel.numbers)
+        viewModel.adjust(FewerReps)
+        assertNull(viewModel.numbers.first)
+
+        show(bench.copy(sharePercent = 100), bodyWeight = 70_000)
+        viewModel.heavier(KG)
+        val added = viewModel.numbers.first
+        show(bench.copy(sharePercent = 65), bodyWeight = 70_000)
+
+        assertEquals(added, viewModel.numbers.first)
+    }
+
+    @Test
+    fun `a weight being typed goes too when body weight use changes under it`() = test {
+        show(bench)
+        val viewModel = opened()
+        viewModel.startTyping(PlanField.Weight, KG)
+        viewModel.typed("62.5")
+
+        show(bench.copy(sharePercent = 50), bodyWeight = 70_000)
+
+        assertNull(viewModel.numbers.first)
+        viewModel.commitTyped()
+        assertNull(viewModel.numbers.first)
+    }
 }

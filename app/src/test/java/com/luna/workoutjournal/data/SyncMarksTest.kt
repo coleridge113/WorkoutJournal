@@ -422,7 +422,7 @@ private fun missed(
     playlistId,
     LocalDate.of(2026, 12, 20),
     70_000,
-    listOf(MissedExercise(exerciseId, Plan(), listOf(MissedSet(40_000, 8)))),
+    listOf(MissedExercise(exerciseId, Plan(), listOf(MissedSet(40_000, 8)), 0)),
     shares
 )
 
@@ -461,9 +461,9 @@ private fun pastWrites(): List<Write> {
             emptySet(),
             before = { past.removeSet("done-2") }
         ) { past.correctSet("done-1", 40_000, 10, true) },
-        Write("$r.addSet", "the next set", done) { past.addSet("done", "bench", 3, 40_000, 10) },
+        Write("$r.addSet", "the next set", done) { past.addSet("done", "bench", 3, 40_000, 10, 0) },
         Write("$r.addSet", "not the next", emptySet()) {
-            past.addSet("done", "bench", 5, 40_000, 10)
+            past.addSet("done", "bench", 5, 40_000, 10, 0)
         },
         Write("$r.removeSet", "one of two", done) { past.removeSet("done-1") },
         Write(

@@ -153,12 +153,16 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                 List(plan.sets) { draft.set(null, plan.reps ?: PLAIN_REPS) }
             } else {
                 logged.sortedBy { it.setNumber }.map {
-                    val share = exercise.bodyWeightSharePercent ?: 0
-                    if (sameWeightMeaning(it.sharePercent, share)) {
-                        DraftSet(it.weightGrams, it.reps)
-                    } else {
+                    val share = exercise.bodyWeightSharePercent
+                    when {
+                        // Compared once the share question is answered.
+                        share == null -> DraftSet(it.weightGrams, it.reps, it.sharePercent)
+
+                        sameWeightMeaning(it.sharePercent, share) ->
+                            DraftSet(it.weightGrams, it.reps)
+
                         // Blank, or nothing added where body weight counts now.
-                        draft.set(null, it.reps)
+                        else -> draft.set(null, it.reps)
                     }
                 }
             }

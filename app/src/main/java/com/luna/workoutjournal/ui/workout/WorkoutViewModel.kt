@@ -241,7 +241,8 @@ class WorkoutViewModel(
     /** [unit] is the one a weight box shows, so what is typed in it is read in it. */
     fun startTyping(field: PlanField, unit: WeightUnit? = null) {
         val id = screen.value.selected ?: return
-        screen.update { it.copy(typing = Typing(id, field, unit)) }
+        val share = saved?.exercises?.firstOrNull { it.exerciseId == id }?.sharePercent
+        screen.update { it.copy(typing = Typing(id, field, unit, share)) }
     }
 
     fun typed(text: String) {
@@ -254,6 +255,7 @@ class WorkoutViewModel(
         val text = typing.text ?: return
         val exercise = saved?.exercises?.firstOrNull { it.exerciseId == typing.exerciseId }
             ?: return
+        if (exercise.outdated(typing)) return
         // Read as last time's weight where it shows the same, as the boxes do.
         val earned = exercise.earnedBeforeFirstSet()
         change(exercise, typing.field) { it.typed(typing.field, text, typing.unit, earned) }
@@ -312,10 +314,10 @@ class WorkoutViewModel(
         }
         val next = exercise.nextNumber()
         screen.update {
-            val draft = it.drafts[exercise.exerciseId]?.takeIf { draft -> draft.setNumber == next }
-            val changed = draft?.changed.orEmpty() + (field to value)
+            val changed = exercise.changedNumbers(it) + (field to value)
+            val draft = Draft(next, changed, exercise.sharePercent)
             it.copy(
-                drafts = it.drafts + (exercise.exerciseId to Draft(next, changed)),
+                drafts = it.drafts + (exercise.exerciseId to draft),
                 saveFailed = false
             )
         }

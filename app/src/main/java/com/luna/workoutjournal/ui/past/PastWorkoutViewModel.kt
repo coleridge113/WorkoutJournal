@@ -235,7 +235,14 @@ class PastWorkoutViewModel(
         write({
             val setId = correction.setId
             if (setId == null) {
-                past.addSet(workoutId, panel.exerciseId, correction.setNumber, weight, reps)
+                past.addSet(
+                    workoutId,
+                    panel.exerciseId,
+                    correction.setNumber,
+                    weight,
+                    reps,
+                    correction.sharePercent
+                )
             } else {
                 past.correctSet(setId, weight, reps, correction.warmUp)
             }

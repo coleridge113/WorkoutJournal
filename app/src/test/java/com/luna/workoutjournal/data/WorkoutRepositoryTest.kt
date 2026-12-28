@@ -1108,7 +1108,7 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
         repository.finish(workout)
         exercises.deleteOwn("curl")
 
-        assertTrue(past.addSet(workout, "curl", 2, 20_000, 8))
+        assertTrue(past.addSet(workout, "curl", 2, 20_000, 8, 40))
         val set = workouts.sets(workout).last()
         assertTrue(past.correctSet(set.id, 22_500, 8, false))
         past.removeSet(set.id)

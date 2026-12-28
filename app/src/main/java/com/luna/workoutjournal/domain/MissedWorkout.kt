@@ -16,6 +16,12 @@ data class MissedWorkout(
     val shares: Map<String, Int> = emptyMap()
 )
 
-data class MissedExercise(val exerciseId: String, val plan: Plan, val sets: List<MissedSet>)
+/** [sharePercent] is the one its page showed, which its sets are saved with. */
+data class MissedExercise(
+    val exerciseId: String,
+    val plan: Plan,
+    val sets: List<MissedSet>,
+    val sharePercent: Int
+)
 
 data class MissedSet(val weightGrams: Long, val reps: Int)

@@ -1044,4 +1044,34 @@ class PastWorkoutViewModelTest {
         assertNull(viewModel.panel.weightGrams)
         assertEquals(8, viewModel.panel.reps)
     }
+
+    @Test
+    fun `a missed set is saved with the share its panel showed`() = test {
+        val viewModel = opened(workout(exercise("fly", plan = Plan(3, 12, 20_000))))
+        viewModel.addSet("fly")
+        past.past.emit(workout(exercise("fly", share = 50, plan = Plan(3, 12, 20_000))))
+
+        viewModel.save()
+
+        assertEquals(listOf(0), past.addShares)
+    }
+
+    @Test
+    fun `a missed set takes no weight from body weight to none, and carries between shares`() =
+        test {
+            fun counted(share: Int) = WorkoutSet("d$share", 1, 10_000, 8, 70_000, share, 0, 1)
+
+            val off = exercise("dip", counted(100), share = 0, basis = SetBasis(70_000, 0))
+            val viewModel = opened(workout(off))
+            viewModel.addSet("dip")
+            assertNull(viewModel.panel.weightGrams)
+
+            viewModel.closePanel()
+            past.past.emit(
+                workout(exercise("dip", counted(65), share = 100, basis = SetBasis(70_000, 100)))
+            )
+            viewModel.addSet("dip")
+
+            assertEquals(10_000L, viewModel.panel.weightGrams)
+        }
 }

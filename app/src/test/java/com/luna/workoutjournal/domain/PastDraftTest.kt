@@ -311,4 +311,30 @@ class PastDraftTest {
         assertEquals(millis(zone), pastStart(day, zone, early))
         assertEquals(millis(zone) + 1_000, pastStart(day, zone, millis(zone)))
     }
+
+    private fun unanswered(vararg sets: DraftSet) = draft(exercise("new", null, sets.toList()))
+
+    private fun PastDraft.newSets() = exercises.single().sets
+
+    @Test
+    fun `answering a share keeps only the weights logged under that kind of it`() {
+        val plain = unanswered(DraftSet(40_000, 8, loggedShare = 0))
+        val added = unanswered(DraftSet(10_000, 8, loggedShare = 65))
+
+        assertEquals(listOf(DraftSet(0, 8)), plain.answerShare("new", 65).newSets())
+        assertEquals(listOf(DraftSet(40_000, 8)), plain.answerShare("new", 0).newSets())
+        assertEquals(listOf(DraftSet(10_000, 8)), added.answerShare("new", 100).newSets())
+        assertEquals(listOf(DraftSet(null, 8)), added.answerShare("new", 0).newSets())
+    }
+
+    @Test
+    fun `a weight entered before the answer is the user's, one only copied is not`() {
+        val plain = unanswered(DraftSet(40_000, 8, loggedShare = 0))
+
+        val typed = plain.changeSet("new", 0, 15_000, 8).answerShare("new", 65)
+        assertEquals(listOf(DraftSet(15_000, 8)), typed.newSets())
+
+        val more = plain.changeSet("new", 0, 40_000, 9).addSet("new", 40_000, 9)
+        assertEquals(List(2) { DraftSet(0, 9) }, more.answerShare("new", 65).newSets())
+    }
 }

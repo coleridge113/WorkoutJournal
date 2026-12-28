@@ -166,7 +166,7 @@ class FillInViewModelTest {
         assertEquals(70_000L, workout.bodyWeightGrams)
         assertEquals(mapOf("row" to 60), workout.shares)
         assertEquals(
-            MissedExercise("bench", Plan(3, 8), listOf(MissedSet(40_000, 8))),
+            MissedExercise("bench", Plan(3, 8), listOf(MissedSet(40_000, 8)), 0),
             workout.exercises.first()
         )
         assertTrue(viewModel.state.goHome)
@@ -595,5 +595,16 @@ class FillInViewModelTest {
             listOf("bench", "pullup", "row"),
             again.draft.exercises.map { it.exerciseId }
         )
+    }
+
+    @Test
+    fun `each exercise is saved with the share its page shows`() = test {
+        results.filledIn = filled()
+        val viewModel = opened()
+        viewModel.tickAll()
+
+        viewModel.save()
+
+        assertEquals(listOf(0, 100), past.added.single().exercises.map { it.sharePercent })
     }
 }

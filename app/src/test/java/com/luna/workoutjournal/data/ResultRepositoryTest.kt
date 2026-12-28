@@ -572,13 +572,13 @@ class ResultRepositoryTest {
     fun `a past day's draft carries no weight from sets that used body weight otherwise`() = test {
         database.exerciseDao().setShare("bench", 100)
         database.settingsDao().save(SettingsEntity(bodyWeightGrams = 70_000))
-        bench("2026-12-01", 0)
+        bench("2026-12-01", 10_000)
         val day = LocalDate.parse("2026-12-05")
 
         suspend fun drafted() = repository.lastSets(listOf("bench"), day).single().sets
 
         database.exerciseDao().setShare("bench", 50)
-        assertEquals(listOf(DraftSet(0, 10)), drafted())
+        assertEquals(listOf(DraftSet(10_000, 10)), drafted())
         database.exerciseDao().setShare("bench", 0)
         assertEquals(listOf(DraftSet(null, 10)), drafted())
         assertEquals(
@@ -623,5 +623,18 @@ class ResultRepositoryTest {
         val open = logging.workout(start()).first()!!.exercises.first()
 
         assertEquals(listOf(SetValues(1, 10_000, 10, 65)), open.lastTimeSets)
+    }
+
+    @Test
+    fun `with the share unknown, a draft's set remembers the one it was logged with`() = test {
+        database.exerciseDao().setShare("bench", 65)
+        database.settingsDao().save(SettingsEntity(bodyWeightGrams = 70_000))
+        bench("2026-12-01", 10_000)
+        val exercises = database.exerciseDao()
+        exercises.update(exercises.get("bench")!!.copy(bodyWeightSharePercent = null))
+
+        val drafted = repository.lastSets(listOf("bench"), LocalDate.parse("2026-12-05"))
+
+        assertEquals(listOf(DraftSet(10_000, 10, loggedShare = 65)), drafted.single().sets)
     }
 }

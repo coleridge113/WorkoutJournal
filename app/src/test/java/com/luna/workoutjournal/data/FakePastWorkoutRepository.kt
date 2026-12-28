@@ -39,6 +39,9 @@ class FakePastWorkoutRepository : PastWorkoutRepository {
         laterReads ?: past
     }
 
+    /** The share each [addSet] was given. */
+    val addShares = mutableListOf<Int>()
+
     /** The workouts [add] was given. */
     val added = mutableListOf<MissedWorkout>()
 
@@ -62,8 +65,10 @@ class FakePastWorkoutRepository : PastWorkoutRepository {
         exerciseId: String,
         setNumber: Int,
         weightGrams: Long,
-        reps: Int
+        reps: Int,
+        sharePercent: Int
     ): Boolean {
+        addShares += sharePercent
         change("add $workoutId $exerciseId $setNumber $weightGrams $reps")
         return accepted
     }

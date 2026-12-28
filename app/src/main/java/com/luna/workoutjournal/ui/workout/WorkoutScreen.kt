@@ -173,7 +173,6 @@ fun WorkoutScreen(
             page.exercise.rows.forEach { row ->
                 SetLine(
                     row = row,
-                    sharePercent = page.exercise.sharePercent,
                     onCorrect = focus.tap { row.today?.let { viewModel.openCorrection(it.id) } }
                 )
             }
@@ -501,7 +500,7 @@ private fun WorkoutMenu(
 
 /** A set: last time's result and today's. A logged one can be tapped to correct it. */
 @Composable
-private fun SetLine(row: SetRow, sharePercent: Int?, onCorrect: () -> Unit) {
+private fun SetLine(row: SetRow, onCorrect: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val color = if (row.today != null || row.isNext) scheme.onSurface else scheme.onSurfaceVariant
     val logged = stringResource(R.string.set_logged)
