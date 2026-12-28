@@ -11,6 +11,7 @@ import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.HeatLevel
+import com.luna.workoutjournal.domain.Loading
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PreFill
@@ -601,7 +602,8 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
                                     )
                                 ),
                             lastTimeSets = listOf(SetValues(1, Weight(55_000), 10, 0)),
-                            lastTimePlan = Plan(3, 10)
+                            lastTimePlan = Plan(3, 10),
+                            loading = Loading(isBarbell = true)
                         ),
                         WorkoutExercise(
                             exerciseId = "pullup",

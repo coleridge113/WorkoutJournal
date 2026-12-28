@@ -18,7 +18,9 @@ data class WorkoutDetail(
     /** Of the finished workouts of this playlist, newest first. */
     val earlierVolumes: List<Long>,
     /** Today's list, in order. */
-    val exercises: List<WorkoutExercise>
+    val exercises: List<WorkoutExercise>,
+    /** The app's; an exercise may have its own. */
+    val unit: WeightUnit = WeightUnit.KG
 ) {
     /** Sets of both kinds. */
     val loggedCount: Int
@@ -55,7 +57,8 @@ data class WorkoutExercise(
      */
     val lastTimePlan: Plan? = null,
     /** The exercise's own; null is the app's. */
-    val unit: WeightUnit? = null
+    val unit: WeightUnit? = null,
+    val loading: Loading = Loading()
 )
 
 /** A set logged today, with the body weight and share it counts. */

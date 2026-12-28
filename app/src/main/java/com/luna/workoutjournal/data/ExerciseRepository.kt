@@ -7,6 +7,7 @@ import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.domain.BAR_GRAMS
 import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Exercise
+import com.luna.workoutjournal.domain.Loading
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.checkName
@@ -224,6 +225,10 @@ class RoomExerciseRepository(
         }
     }
 }
+
+/** How the exercise is loaded, as every read gives it. */
+internal fun ExerciseEntity.loading() =
+    Loading(perSide, barGrams, isBarbell = equipment == "barbell")
 
 private fun ExerciseEntity.toExercise() =
     Exercise(id, name, muscle, bodyWeightSharePercent, isCustom)

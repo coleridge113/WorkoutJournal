@@ -193,7 +193,9 @@ data class DraftExercise(
     /** The share was answered on the way here, so saving keeps it. */
     val shareAnswered: Boolean = false,
     /** The exercise's own when the draft was filled in; null is the app's. */
-    val unit: WeightUnit? = null
+    val unit: WeightUnit? = null,
+    /** As [unit]; a draft kept by an older app is typed in totals. */
+    val loading: Loading = Loading()
 ) {
     val countsBodyWeight: Boolean get() = (sharePercent ?: 0) > 0
 

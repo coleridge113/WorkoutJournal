@@ -148,7 +148,8 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                 exercise.bodyWeightSharePercent,
                 plan,
                 emptyList(),
-                unit = exercise.weightUnit
+                unit = exercise.weightUnit,
+                loading = exercise.loading()
             )
         val sets =
             if (logged.isEmpty()) {

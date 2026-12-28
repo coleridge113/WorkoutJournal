@@ -22,7 +22,8 @@ data class PastExercise(
     /** By their own numbers. */
     val warmUps: List<WorkoutSet> = emptyList(),
     /** The exercise's own; null is the app's. */
-    val unit: WeightUnit? = null
+    val unit: WeightUnit? = null,
+    val loading: Loading = Loading()
 )
 
 /** The body weight and share a missed set counts. */

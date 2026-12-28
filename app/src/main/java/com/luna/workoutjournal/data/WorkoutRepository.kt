@@ -281,7 +281,8 @@ class RoomWorkoutRepository(
                     warmUps = warmUps.map { it.toWorkoutSet() },
                     note = exercise.note,
                     lastTimePlan = listed?.toPlan(),
-                    unit = exercise.weightUnit
+                    unit = exercise.weightUnit,
+                    loading = exercise.loading()
                 )
             }
         return WorkoutDetail(
@@ -292,7 +293,8 @@ class RoomWorkoutRepository(
             lastActivity = logged.lastOrNull()?.loggedAt ?: workout.startedAt,
             bodyWeightGrams = saved.bodyWeightGrams,
             earlierVolumes = workouts.finishedVolumes(workout.playlistId),
-            exercises = exercises
+            exercises = exercises,
+            unit = saved.unit
         )
     }
 
