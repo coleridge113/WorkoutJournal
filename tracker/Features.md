@@ -4,7 +4,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F13 | Notes on exercises and workouts | Building | [Spec](../docs/specs/2026-12-28-notes-design.md) | [Plan](../docs/plans/2026-12-28-notes.md) | Next: `/freya:review-ship F13` (you reported on 2026-12-28 that tests seem good); reviewed at 9cafb3a; draft [PR #19](https://github.com/coleridge113/WorkoutJournal/pull/19) |
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
 | F16 | Lift page | Idea | – | – | `/freya:plan-feature F16` |
 | F17 | "Time to go heavier" hint | Idea | – | – | After F15: `/freya:plan-feature F17` |
