@@ -182,7 +182,7 @@ fun chartLabel(history: LiftHistory, unit: WeightUnit, today: LocalDate, words: 
         words.sessions(history.sessions.size),
         changeText(history, unit, today, words).orEmpty().replaceFirstChar { it.lowercase() },
         estimateText(history, unit, words) ?: bestSetText(history, unit, words)
-    )
+    ).replace(", . ", ". ")
 
 /** What the chart plots, under the heading. */
 @StringRes

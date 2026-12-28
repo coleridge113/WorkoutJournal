@@ -93,7 +93,14 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
                         earlierVolumes = detail.earlierVolumes,
                         sets =
                             detail.exercises.map { entry ->
-                                entry.sets.map { SetValues(it.setNumber, it.weightGrams, it.reps) }
+                                entry.sets.map {
+                                    SetValues(
+                                        it.setNumber,
+                                        it.weightGrams,
+                                        it.reps,
+                                        it.sharePercent
+                                    )
+                                }
                             },
                         lastTimeSets = detail.exercises.map { it.lastTimeSets },
                         lastTimePlan = detail.exercises.map { it.lastTimePlan },
@@ -108,7 +115,14 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
                         muscleSets = muscleSets,
                         pastSets =
                             shown.exercises.map { entry ->
-                                entry.sets.map { SetValues(it.setNumber, it.weightGrams, it.reps) }
+                                entry.sets.map {
+                                    SetValues(
+                                        it.setNumber,
+                                        it.weightGrams,
+                                        it.reps,
+                                        it.sharePercent
+                                    )
+                                }
                             },
                         correctedVolume = workouts.get(open)!!.volumeGrams!!
                     )
@@ -147,7 +161,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
 
         val bench = detail(started())!!.exercises.single()
 
-        assertEquals(listOf(SetValues(1, 40_000, 10)), bench.lastTimeSets)
+        assertEquals(listOf(SetValues(1, 40_000, 10, 0)), bench.lastTimeSets)
     }
 
     @Test
@@ -159,7 +173,7 @@ class WarmUpsDontCountTest : WorkoutRepositoryFixture() {
         val bench = detail(started())!!.exercises.single()
 
         assertNull(bench.lastTimePlan)
-        assertEquals(listOf(SetValues(1, 40_000, 10)), bench.lastTimeSets)
+        assertEquals(listOf(SetValues(1, 40_000, 10, 0)), bench.lastTimeSets)
     }
 
     @Test

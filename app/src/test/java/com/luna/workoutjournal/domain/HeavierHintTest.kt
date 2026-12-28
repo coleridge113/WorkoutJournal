@@ -7,11 +7,11 @@ import org.junit.Test
 class HeavierHintTest {
     private val plan = Plan(sets = 3, reps = 5)
 
-    private fun sets(vararg reps: Int, grams: Long = 60_000) =
-        reps.mapIndexed { index, count -> SetValues(index + 1, grams, count) }
+    private fun sets(vararg reps: Int, grams: Long = 60_000, share: Int = 0) =
+        reps.mapIndexed { index, count -> SetValues(index + 1, grams, count, share) }
 
     private fun hint(lastTime: List<SetValues>, lastTimePlan: Plan? = plan, today: Plan = plan) =
-        earnedWeight(lastTime, lastTimePlan, today)
+        earnedWeight(lastTime, lastTimePlan, today, 0)
 
     @Test
     fun `doing exactly the plan earns it`() {
@@ -35,21 +35,21 @@ class HeavierHintTest {
 
     @Test
     fun `two weights do not`() {
-        val lastTime = sets(5, 5) + SetValues(3, 62_500, 5)
+        val lastTime = sets(5, 5) + SetValues(3, 62_500, 5, 0)
 
         assertNull(hint(lastTime))
     }
 
     @Test
     fun `an extra lighter and shorter set after the planned ones is ignored`() {
-        val lastTime = sets(5, 5, 5) + SetValues(4, 40_000, 2)
+        val lastTime = sets(5, 5, 5) + SetValues(4, 40_000, 2, 0)
 
         assertEquals(60_000L, hint(lastTime))
     }
 
     @Test
     fun `a gap in the numbers does not`() {
-        val lastTime = sets(5, 5) + SetValues(4, 60_000, 5)
+        val lastTime = sets(5, 5) + SetValues(4, 60_000, 5, 0)
 
         assertNull(hint(lastTime))
     }
@@ -102,5 +102,12 @@ class HeavierHintTest {
     fun `with no last time there is none`() {
         assertNull(hint(emptyList()))
         assertNull(hint(sets(5, 5, 5), lastTimePlan = null))
+    }
+
+    @Test
+    fun `sets that used body weight otherwise earn nothing`() {
+        assertNull(earnedWeight(sets(5, 5, 5), plan, plan, 50))
+        assertNull(earnedWeight(sets(5, 5, 5, share = 100), plan, plan, 0))
+        assertEquals(60_000L, earnedWeight(sets(5, 5, 5, share = 100), plan, plan, 50))
     }
 }

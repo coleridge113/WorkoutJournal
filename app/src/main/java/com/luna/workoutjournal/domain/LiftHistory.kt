@@ -70,7 +70,8 @@ data class LiftHistory(val name: String, val sessions: List<LiftSession>) {
     /**
      * The best of the 30 days ending on the latest session against the best of
      * the 30 days ending 90 days before it, else the last session before those.
-     * With nothing that old, the latest session against the first. Null with one.
+     * With nothing that old, the latest session against the first. Null with one,
+     * and where the two used body weight otherwise.
      */
     fun change(): LiftChange? = latestChange
 
@@ -81,11 +82,19 @@ data class LiftHistory(val name: String, val sessions: List<LiftSession>) {
         val old = sessions.filter { it.date <= then }
         if (old.isEmpty()) {
             val first = sessions.first()
+            if (!comparable(listOf(first, latest))) return null
             return LiftChange(value(latest) - value(first), first.date)
         }
         val now = sessions.filter { it.date > latest.date.minusDays(NOW_DAYS) }
         val before =
             old.filter { it.date > then.minusDays(NOW_DAYS) }.ifEmpty { listOf(old.last()) }
+        if (!comparable(now + before)) return null
         return LiftChange(now.maxOf(::value) - before.maxOf(::value), null)
     }
+
+    /** Whether the best sets of these estimate the same kind of weight. */
+    private fun comparable(among: List<LiftSession>): Boolean = countsReps ||
+        among.map { bestSet(it).sharePercent }.let { shares ->
+            shares.all { sameWeightMeaning(it, shares.first()) }
+        }
 }

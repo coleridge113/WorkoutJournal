@@ -68,7 +68,7 @@ class WorkoutViewModelTest {
 
     private val bench = exercise(
         "bench",
-        lastTime = listOf(SetValues(1, 60_000, 10), SetValues(2, 60_000, 8))
+        lastTime = listOf(SetValues(1, 60_000, 10, 0), SetValues(2, 60_000, 8, 0))
     )
     private val fly = exercise("fly", plan = Plan(sets = 2, reps = 12, weightGrams = 15_000))
     private val dip = exercise("dip", share = 100, plan = Plan(sets = 2, reps = 8))
@@ -605,8 +605,8 @@ class WorkoutViewModelTest {
 
         assertEquals(
             listOf(
-                SetRow(1, SetValues(1, 60_000, 10), first, isNext = false),
-                SetRow(2, SetValues(2, 60_000, 8), null, isNext = true),
+                SetRow(1, SetValues(1, 60_000, 10, 0), first, isNext = false),
+                SetRow(2, SetValues(2, 60_000, 8, 0), null, isNext = true),
                 SetRow(3, null, null, isNext = false)
             ),
             viewModel.shown.rows
@@ -1860,7 +1860,7 @@ class WorkoutViewModelTest {
         id,
         share = share,
         plan = Plan(sets = 3, reps = 5),
-        lastTime = (1..3).map { SetValues(it, grams, 5) }
+        lastTime = (1..3).map { SetValues(it, grams, 5, share) }
     ).copy(lastTimePlan = Plan(sets = 3, reps = 5))
 
     @Test
@@ -2072,5 +2072,23 @@ class WorkoutViewModelTest {
         val viewModel = opened()
 
         assertNull(viewModel.shown.heavierFrom)
+    }
+
+    @Test
+    fun `a last time that used body weight otherwise reads as logged, its weight blank`() = test {
+        val changed = earned("bench").copy(sharePercent = 50)
+        show(changed, bodyWeight = 70_000)
+        val viewModel = opened()
+
+        assertEquals(null to 5, viewModel.numbers)
+        assertNull(viewModel.shown.heavierFrom)
+        assertEquals(0, viewModel.shown.rows.first().lastTime?.sharePercent)
+    }
+
+    @Test
+    fun `today's set from before body weight use changed isn't carried on`() = test {
+        show(fly.copy(sharePercent = 50).logged(set(1, 40_000, 10)), bodyWeight = 70_000)
+
+        assertNull(opened().numbers.first)
     }
 }

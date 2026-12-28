@@ -7,6 +7,7 @@ import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.PastWorkout
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
+import com.luna.workoutjournal.domain.sameWeightMeaning
 import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.workout.Correction
@@ -177,7 +178,13 @@ class PastWorkoutViewModel(
             return
         }
         val previous = exercise.sets.maxByOrNull { it.setNumber }
-        val weight = if (previous == null) exercise.plan.weightGrams else previous.weightGrams
+        val weight = if (previous == null) {
+            exercise.plan.weightGrams
+        } else {
+            previous.weightGrams.takeIf {
+                sameWeightMeaning(previous.sharePercent, basis.sharePercent)
+            }
+        }
         open(
             exercise,
             Correction(

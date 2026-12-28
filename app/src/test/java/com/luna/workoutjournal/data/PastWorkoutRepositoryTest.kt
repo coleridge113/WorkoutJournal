@@ -584,14 +584,14 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         correct(last, 65_000, 8)
 
         val entry = detail(open)!!.exercises.single()
-        assertEquals(listOf(SetValues(1, 65_000, 8)), entry.lastTimeSets)
+        assertEquals(listOf(SetValues(1, 65_000, 8, 0)), entry.lastTimeSets)
         assertEquals(520_000L, detail(open)!!.earlierVolumes.first())
         assertEquals(listOf(20_000L), entry.sets.map { it.weightGrams })
         later(60)
         repository.finish(open)
         val result = results.result(open)!!
         assertEquals(520_000L, result.previousVolumeGrams)
-        assertEquals(listOf(SetValues(1, 65_000, 8)), result.exercises.single().lastTimeSets)
+        assertEquals(listOf(SetValues(1, 65_000, 8, 0)), result.exercises.single().lastTimeSets)
     }
 
     @Test
@@ -609,7 +609,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         assertEquals(600_000L, results.records.first().getValue("pull").bestGrams)
         assertEquals(45_000L, results.lifts.first().single().values.last())
         assertEquals(
-            listOf(SetValues(1, 45_000, 10)),
+            listOf(SetValues(1, 45_000, 10, 0)),
             detail(open)!!.exercises.single().lastTimeSets
         )
         assertEquals(450_000L, detail(open)!!.earlierVolumes.first())
@@ -851,7 +851,7 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
             }
         )
         assertEquals(listOf(1 to 10_000L), bench.warmUps.map { it.setNumber to it.weightGrams })
-        val working = listOf(SetValues(1, 20_000, 10), SetValues(2, 30_000, 10))
+        val working = listOf(SetValues(1, 20_000, 10, 0), SetValues(2, 30_000, 10, 0))
         assertEquals(working, results.result(target)!!.exercises.first().sets)
         later()
         assertEquals(working, detail(started())!!.exercises.single().lastTimeSets)

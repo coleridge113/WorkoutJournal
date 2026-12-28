@@ -524,7 +524,7 @@ internal fun List<LoggedSetEntity>.volumeGrams() = filterNot { it.isWarmUp }.sum
     setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
 }
 
-private fun LoggedSetEntity.toValues() = SetValues(setNumber, weightGrams, reps)
+private fun LoggedSetEntity.toValues() = SetValues(setNumber, weightGrams, reps, sharePercent)
 
 internal fun LoggedSetEntity.toWorkoutSet() = WorkoutSet(
     id = id,

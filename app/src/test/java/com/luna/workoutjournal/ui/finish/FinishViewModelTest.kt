@@ -65,14 +65,14 @@ class FinishViewModelTest {
             ResultExercise(
                 "row",
                 "Barbell row",
-                listOf(SetValues(1, 42_500, 8)),
-                listOf(SetValues(1, 40_000, 8))
+                listOf(SetValues(1, 42_500, 8, 0)),
+                listOf(SetValues(1, 40_000, 8, 0))
             ),
             ResultExercise(
                 "curl",
                 "Curl",
-                listOf(SetValues(1, 10_000, 8)),
-                listOf(SetValues(1, 10_000, 8))
+                listOf(SetValues(1, 10_000, 8, 0)),
+                listOf(SetValues(1, 10_000, 8, 0))
             )
         )
     )

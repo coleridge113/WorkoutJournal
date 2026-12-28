@@ -937,4 +937,30 @@ class PickerViewModelTest {
             viewModel.state.headings
         )
     }
+
+    @Test
+    fun `the unread playlists message goes on Edit, Create and Add`() = test {
+        val viewModel = withCable()
+        viewModel.toggle("bench")
+        fun fail() {
+            exercises.failing = true
+            viewModel.askDelete("cable")
+            assertTrue(viewModel.state.askFailed)
+            exercises.failing = false
+        }
+
+        fail()
+        viewModel.editOwn("cable")
+        assertFalse(viewModel.state.askFailed)
+        viewModel.closeOwn()
+
+        fail()
+        viewModel.newExercise()
+        assertFalse(viewModel.state.askFailed)
+        viewModel.closeOwn()
+
+        fail()
+        viewModel.add()
+        assertFalse(viewModel.state.askFailed)
+    }
 }

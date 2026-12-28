@@ -145,8 +145,11 @@ internal fun WorkoutExercise.numbers(screen: Screen): PreFill {
     val filled = preFill(
         setNumber = next,
         lastTimeSets = lastTimeSets,
-        todaySets = sets.map { SetValues(it.setNumber, it.weightGrams, it.reps) },
-        planned = PreFill(plan.weightGrams, plan.reps)
+        todaySets = sets.map {
+            SetValues(it.setNumber, it.weightGrams, it.reps, it.sharePercent)
+        },
+        planned = PreFill(plan.weightGrams, plan.reps),
+        sharePercent = sharePercent
     )
     val changed = screen.drafts[exerciseId]?.takeIf { it.setNumber == next }?.changed.orEmpty()
     val numbers = PreFill(
@@ -167,7 +170,7 @@ internal fun WorkoutExercise.numbers(screen: Screen): PreFill {
 /** Last time's weight if it has earned a heavier one, before the first set only. */
 internal fun WorkoutExercise.earnedBeforeFirstSet(): Long? {
     if (nextNumber() != 1 || plannedDone()) return null
-    return earnedWeight(lastTimeSets, lastTimePlan, plan)
+    return earnedWeight(lastTimeSets, lastTimePlan, plan, sharePercent)
 }
 
 /** The weight the "go heavier" hint steps up from, while the box holds it. */

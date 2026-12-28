@@ -13,6 +13,7 @@ import com.luna.workoutjournal.ui.workout.FakeSetWords
 import com.luna.workoutjournal.ui.workout.SetWords
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -65,7 +66,8 @@ class LiftTextTest {
     private fun history(vararg sessions: LiftSession) =
         LiftHistory("Bench press", sessions.toList())
 
-    private fun set(grams: Long, reps: Int) = LiftHistorySet(grams, reps, 70_000, 0)
+    private fun set(grams: Long, reps: Int, share: Int = 0) =
+        LiftHistorySet(grams, reps, 70_000, share)
 
     private fun onBody(grams: Long, reps: Int) = LiftHistorySet(grams, reps, 70_000, 100)
 
@@ -230,5 +232,15 @@ class LiftTextTest {
             "Body\u00A0×\u00A012, Body\u00A0+\u00A010\u00A0×\u00A08",
             sessionSetsText(body, KG, words)
         )
+    }
+
+    @Test
+    fun `the chart's label leaves out a change that can't be given`() {
+        val crossed = history(
+            session("2026-12-16", set(10_000, 5, 100)),
+            session("2026-12-23", set(40_000, 5))
+        )
+
+        assertFalse(", ." in chartLabel(crossed, KG, today, words))
     }
 }

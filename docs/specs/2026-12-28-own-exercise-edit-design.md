@@ -27,6 +27,7 @@ An exercise you created can be corrected (name, main muscle, body weight use) or
 8. Auto-decided: saving an edit of an exercise deleted meanwhile changes nothing and closes the sheet. Rejected: bringing it back.
 9. Auto-decided: an unchanged name is always accepted. Rejected: checking it again, because two items from the cloud may already share a name, and then the muscle couldn't be changed.
 10. Auto-decided: two cloud exercises with one name stay as they are, as decided for sync (`SyncMergeTest`). This can now happen when a deleted exercise comes back after its name was reused, if neither copy is newer on this phone. Where an out-of-date phone's edited copy wins, the existing rule numbers it "(2)", which is wanted. You can rename one. Rejected: numbering them, because it changes playlists too. Low confidence.
+11. Auto-decided: a past set is read with its own saved share. A weight isn't carried or compared between sets or sessions that differ on share above 0; two shares both above 0 mean the same weight. Rejected: keep showing and carrying old weights under the current share, because it changes what a past set means.
 
 ## Behaviour
 
@@ -50,6 +51,8 @@ An exercise you created can be corrected (name, main muscle, body weight use) or
 **An unfinished workout that holds a deleted exercise.** Everything there still works: logging, warm-ups, correcting, undo, extra sets, writing its note, swapping it out, removing it, finishing. The swap list still starts at its muscle and movement. Once swapped out or removed it can't be added again. Nothing in the app saves today's list back to a playlist, so it can't return that way.
 
 **Afterwards.** History, Workout detail, the lift page, last time's numbers and weekly counts keep it. A set can still be added to it in a past workout.
+
+**After body weight use changes between No and Yes.** "Last" reads each set as it was logged. The weight isn't filled in from a set of the other kind, in a workout or in a past one: blank, or nothing added where body weight now counts. Reps are still filled in. There is no "go heavier" hint, no weight change on the Finish page, in the History lift rows or on a lift's page. The lift page's chart, best set and estimate still take every session.
 
 **Sync.** Editing marks the exercise; deleting marks it and each playlist it left. A workout already in the cloud isn't uploaded again after a rename.
 
@@ -80,6 +83,7 @@ Built-in exercises; merging two exercises; undo or a list of deleted ones; editi
 | R8 | An edit changes the past: a set's share, a volume, color or note | Every other row compared; the note kept; the next set has the new share and earlier ones the old | Update `logged_set.sharePercent` with the edit; then empty the note |
 | R9 | An edit or delete hits a built-in exercise, or an edit changes a deleted one | Tests: each is refused, every row as before | Drop `isCustom`, then `hiddenAt IS NULL` |
 | R10 | A name is refused or doubled wrongly | Tests: own name in other capitals, a taken one, an unchanged one with a twin, a deleted one reused, the last merge case above | Check against the exercise's own name too |
+| R11 | A past weight is read, carried or compared under another kind of body weight use | Tests: "Last", pre-fill, the hint, past-workout filling, the missed set, Finish and the trends, both ways; two shares above 0 still carry | Use the current share for a past set; drop each check |
 
 ## Actions that can't be undone
 - **Deleting an exercise**: the app has no way back. The row and history stay, on the phone and in the cloud.
@@ -98,6 +102,7 @@ Debug build, made-up data.
 6. After deleting: gone from both playlists and the picker. The workout still has it: log a set, write a note, undo, finish. History shows it.
 7. Create "Cable Curl" again: it is accepted and has no last-time numbers.
 8. Signed in: Settings ends at "Everything is uploaded".
+9. Log an exercise without body weight and finish. Edit body weight use to Yes and start again: "Last" reads as logged, the weight is blank and the reps are filled in.
 
 **Failure cases** (the agent runs these on `Workout_Test`, on exercises made for it, without clearing the app's data or signing out; save a copy of the database first)
 

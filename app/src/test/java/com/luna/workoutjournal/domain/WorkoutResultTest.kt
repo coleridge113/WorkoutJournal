@@ -52,8 +52,8 @@ class WorkoutResultTest {
         assertEquals(ResultLine.SameAsUsual, line(5, List(8) { 0L } + 10L))
     }
 
-    private fun set(weightGrams: Long, reps: Int, number: Int = 1) =
-        SetValues(number, weightGrams, reps)
+    private fun set(weightGrams: Long, reps: Int, number: Int = 1, share: Int = 0) =
+        SetValues(number, weightGrams, reps, share)
 
     private fun change(today: List<SetValues>, lastTime: List<SetValues>) =
         exerciseChange(today, lastTime, WeightUnit.KG)
@@ -116,6 +116,18 @@ class WorkoutResultTest {
         assertEquals(
             ExerciseChange.Weight(22),
             exerciseChange(listOf(set(63_503, 8)), listOf(set(62_500, 8)), WeightUnit.LBS)
+        )
+    }
+
+    @Test
+    fun `weights that used body weight otherwise aren't compared, reps are`() {
+        val onBody = listOf(set(10_000, 8, share = 100))
+
+        assertNull(change(listOf(set(40_000, 8)), onBody))
+        assertEquals(ExerciseChange.Reps(2), change(listOf(set(40_000, 10)), onBody))
+        assertEquals(
+            ExerciseChange.Weight(250),
+            change(listOf(set(12_500, 8, share = 50)), onBody)
         )
     }
 }

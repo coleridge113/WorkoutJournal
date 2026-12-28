@@ -9,6 +9,7 @@ import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.data.db.rows
 import com.luna.workoutjournal.data.db.testDatabase
+import com.luna.workoutjournal.domain.DraftSet
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.LiftHistorySet
 import com.luna.workoutjournal.domain.LiftTrend
@@ -93,8 +94,8 @@ class ResultRepositoryTest {
                 ResultExercise(
                     "bench",
                     "Bench",
-                    listOf(SetValues(1, 45_000, 10)),
-                    listOf(SetValues(1, 50_000, 10))
+                    listOf(SetValues(1, 45_000, 10, 0)),
+                    listOf(SetValues(1, 50_000, 10, 0))
                 ),
                 ResultExercise("row", "Row", emptyList(), emptyList())
             ),
@@ -565,5 +566,50 @@ class ResultRepositoryTest {
         assertTrue(logging.logSet(open, "bench", 2, 10_000, 10))
         assertEquals(listOf(0, 50), database.workoutDao().sets(open).map { it.sharePercent })
         assertEquals(listOf(0), database.workoutDao().sets(done).map { it.sharePercent })
+    }
+
+    @Test
+    fun `a past day's draft carries no weight from sets that used body weight otherwise`() = test {
+        database.exerciseDao().setShare("bench", 100)
+        database.settingsDao().save(SettingsEntity(bodyWeightGrams = 70_000))
+        bench("2026-12-01", 0)
+        val day = LocalDate.parse("2026-12-05")
+
+        suspend fun drafted() = repository.lastSets(listOf("bench"), day).single().sets
+
+        database.exerciseDao().setShare("bench", 50)
+        assertEquals(listOf(DraftSet(0, 10)), drafted())
+        database.exerciseDao().setShare("bench", 0)
+        assertEquals(listOf(DraftSet(null, 10)), drafted())
+        assertEquals(
+            listOf(DraftSet(null, 10)),
+            repository.fillIn("pull", day, "new")!!.exercises.first().sets
+        )
+    }
+
+    @Test
+    fun `nor from added weight to one now on body weight`() = test {
+        bench("2026-12-01", 40_000)
+        database.exerciseDao().setShare("bench", 100)
+
+        val drafted = repository.lastSets(listOf("bench"), LocalDate.parse("2026-12-05"))
+
+        assertEquals(listOf(DraftSet(0, 10)), drafted.single().sets)
+    }
+
+    @Test
+    fun `last time's sets keep the share they were logged with`() = test {
+        database.exerciseDao().setShare("bench", 65)
+        database.settingsDao().save(SettingsEntity(bodyWeightGrams = 70_000))
+        bench("2026-12-01", 10_000)
+        database.exerciseDao().setShare("bench", 0)
+        val last = bench("2026-12-02", 40_000)
+
+        val bench = repository.result(last)!!.exercises.first()
+
+        assertEquals(listOf(SetValues(1, 10_000, 10, 65)), bench.lastTimeSets)
+        assertEquals(listOf(SetValues(1, 40_000, 10, 0)), bench.sets)
+        val open = logging.workout(start()).first()!!.exercises.first()
+        assertEquals(listOf(SetValues(1, 40_000, 10, 0)), open.lastTimeSets)
     }
 }

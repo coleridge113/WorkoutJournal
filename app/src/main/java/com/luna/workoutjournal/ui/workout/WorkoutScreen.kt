@@ -528,7 +528,7 @@ private fun SetLine(row: SetRow, sharePercent: Int?, onCorrect: () -> Unit) {
                 text = row.lastTime?.let {
                     stringResource(
                         R.string.last_set,
-                        setText(it.weightGrams, it.reps, sharePercent)
+                        setText(it.weightGrams, it.reps, it.sharePercent)
                     )
                 }.orEmpty(),
                 style = MaterialTheme.typography.labelSmall,

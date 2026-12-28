@@ -138,7 +138,7 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 - Order: yours, then 40 common ones, then the rest A to Z. Exercises already in the playlist can't be ticked.
 - Ticking an exercise with an unknown body-weight share asks for it. Cancelling leaves it unticked.
 - **Create an exercise** asks name, main muscle and whether it uses your body weight. It is saved at once and comes back ticked.
-- **Your own exercises** have a menu (⋮, **Edit** and **Delete**) in the picker, except when filling in a past workout. Built-in ones have none. **Edit** changes the name, main muscle and body weight use: the name and muscle apply to past workouts too, body weight use to new sets only. **Delete** asks first and names the playlists the exercise is taken out of. Workouts that have it keep it, and its name can be used again. Details: [own exercise edit](../specs/2026-12-28-own-exercise-edit-design.md).
+- **Your own exercises** have a menu (⋮, **Edit** and **Delete**) in the picker, except when filling in a past workout. Built-in ones have none. **Edit** changes the name, main muscle and body weight use: the name and muscle apply to past workouts too, body weight use to new sets only, and a weight isn't carried or compared between sets that used body weight and sets that didn't. **Delete** asks first and names the playlists the exercise is taken out of. Workouts that have it keep it, and its name can be used again. Details: [own exercise edit](../specs/2026-12-28-own-exercise-edit-design.md).
 
 ### Filling in weight and reps
 

@@ -5,6 +5,7 @@ import com.luna.workoutjournal.domain.WeightUnit.LBS
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -206,5 +207,19 @@ class LiftHistoryTest {
             listOf(BestReps(6_001, false, 10), BestReps(6_000, false, 8)),
             history.bestReps(KG)
         )
+    }
+
+    @Test
+    fun `sessions that used body weight otherwise give no change`() {
+        val onBody = session(latest.minusDays(7), set(10_000, 5, share = 100))
+
+        assertNull(history(onBody, session(latest, set(40_000, 5))).change())
+        assertNull(
+            history(
+                session(latest.minusDays(100), set(10_000, 5, share = 100)),
+                session(latest, set(40_000, 5))
+            ).change()
+        )
+        assertNotNull(history(onBody, session(latest, set(12_500, 5, share = 50))).change())
     }
 }

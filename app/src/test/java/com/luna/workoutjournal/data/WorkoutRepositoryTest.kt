@@ -598,7 +598,7 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
                                         1
                                     )
                                 ),
-                            lastTimeSets = listOf(SetValues(1, 55_000, 10)),
+                            lastTimeSets = listOf(SetValues(1, 55_000, 10, 0)),
                             lastTimePlan = Plan(3, 10)
                         ),
                         WorkoutExercise(
@@ -936,7 +936,7 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
         val bench = benchIn(workout)
 
         assertEquals(Plan(3, 10), bench.lastTimePlan)
-        assertEquals(listOf(SetValues(1, 50_000, 10)), bench.lastTimeSets)
+        assertEquals(listOf(SetValues(1, 50_000, 10, 0)), bench.lastTimeSets)
         database.playlistDao().savePlan("push", "bench", 5, 5, 100_000, 45)
         assertEquals(Plan(3, 10), benchIn(workout).lastTimePlan)
     }
@@ -951,7 +951,7 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
         val bench = benchIn(workout)
 
         assertNull(bench.lastTimePlan)
-        assertEquals(listOf(SetValues(1, 40_000, 10)), bench.lastTimeSets)
+        assertEquals(listOf(SetValues(1, 40_000, 10, 0)), bench.lastTimeSets)
         log(workout, "bench", 40_000, 10)
         repository.finish(workout)
         later()

@@ -309,7 +309,7 @@ class PickerViewModel(
     fun add() {
         val state = picking.value
         if (state.saving || state.removing || state.ticked.isEmpty()) return
-        picking.update { it.copy(saving = true, saveFailed = false) }
+        picking.update { it.copy(saving = true, saveFailed = false, askFailed = false) }
         save(
             appScope,
             write = { write(state.ticked, state.shares) },
@@ -367,7 +367,10 @@ class PickerViewModel(
     /** Opens the form for your own exercise, named after the search. */
     fun newExercise() {
         if (!uiState.value.canCreate) return
-        picking.update { it.copy(own = OwnForm(it.search.query.trim()), saveFailed = false) }
+        picking.update {
+            val form = OwnForm(it.search.query.trim())
+            it.copy(own = form, saveFailed = false, askFailed = false)
+        }
     }
 
     /** Opens the form filled in with your own exercise. */
@@ -382,7 +385,7 @@ class PickerViewModel(
             sharePercent = share,
             editing = id
         )
-        picking.update { it.copy(own = form, saveFailed = false) }
+        picking.update { it.copy(own = form, saveFailed = false, askFailed = false) }
     }
 
     /** Asks with the names of the playlists it would leave. */

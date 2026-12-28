@@ -1032,4 +1032,16 @@ class PastWorkoutViewModelTest {
         assertNull(viewModel.state.panel)
         assertNull(viewModel.state.needsBodyWeight)
     }
+
+    @Test
+    fun `a missed set takes no weight from one that used body weight otherwise`() = test {
+        // The last one logged, a warm-up, counted body weight; the working set didn't.
+        val dip = exercise("dip", set("d1", 1, 40_000, 8), basis = SetBasis(70_000, 100))
+        val viewModel = opened(workout(dip))
+
+        viewModel.addSet("dip")
+
+        assertNull(viewModel.panel.weightGrams)
+        assertEquals(8, viewModel.panel.reps)
+    }
 }
