@@ -34,6 +34,7 @@ import com.luna.workoutjournal.ui.components.TabBarMargin
 import com.luna.workoutjournal.ui.components.tabSwitchSpec
 import com.luna.workoutjournal.ui.finish.FinishScreen
 import com.luna.workoutjournal.ui.history.HistoryScreen
+import com.luna.workoutjournal.ui.history.LiftScreen
 import com.luna.workoutjournal.ui.home.HomeScreen
 import com.luna.workoutjournal.ui.navigation.AccountKey
 import com.luna.workoutjournal.ui.navigation.ChoosePlaylistKey
@@ -41,6 +42,7 @@ import com.luna.workoutjournal.ui.navigation.FillInKey
 import com.luna.workoutjournal.ui.navigation.FinishKey
 import com.luna.workoutjournal.ui.navigation.HistoryKey
 import com.luna.workoutjournal.ui.navigation.HomeKey
+import com.luna.workoutjournal.ui.navigation.LiftKey
 import com.luna.workoutjournal.ui.navigation.Navigator
 import com.luna.workoutjournal.ui.navigation.PastWorkoutKey
 import com.luna.workoutjournal.ui.navigation.PickerKey
@@ -129,6 +131,9 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                                 HistoryScreen(
                                     onOpenWorkout = {
                                         navigator.navigateFrom(HistoryKey, PastWorkoutKey(it))
+                                    },
+                                    onOpenLift = {
+                                        navigator.navigateFrom(HistoryKey, LiftKey(it))
                                     }
                                 )
                             }
@@ -171,6 +176,19 @@ fun AppShell(openWorkoutId: String?, modifier: Modifier = Modifier) {
                             PastWorkoutScreen(
                                 workoutId = key.workoutId,
                                 onBack = { navigator.goBackFrom(key) }
+                            )
+                        }
+                    }
+                    entry<LiftKey>(metadata = slideOutOnBack) { key ->
+                        val onTop = state.currentStack.lastOrNull() == key
+                        PushedPage(onTop, navigator) {
+                            LiftScreen(
+                                exerciseId = key.exerciseId,
+                                onTop = onTop,
+                                onBack = { navigator.goBackFrom(key) },
+                                onOpenWorkout = {
+                                    navigator.navigateFrom(key, PastWorkoutKey(it))
+                                }
                             )
                         }
                     }

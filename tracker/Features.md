@@ -5,7 +5,6 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
-| F16 | Lift page | Idea | – | – | `/freya:plan-feature F16` |
 | F17 | "Time to go heavier" hint | Idea | – | – | `/freya:plan-feature F17` |
 | F18 | Weekly sets per muscle | Idea | – | – | `/freya:plan-feature F18` |
 | F20 | Mixed kg and lb weights | Idea | – | – | `/freya:plan-feature F20` |
@@ -15,19 +14,6 @@ Picked 2026-12-28. Today an exercise you create can't be renamed or deleted, so 
 - To settle: what can be edited (name, main muscle, whether it uses body weight); whether a rename also shows in past workouts; what deleting does to playlists and an unfinished workout that hold it; whether a deleted name can be reused.
 - Past sets must stay, with their volume and level. Deleting probably hides the exercise, as deleting a playlist does. The change must reach the cloud copy.
 - In a merge only a deleted workout stays deleted; for anything else the newer edit wins, so a stale phone can bring a hidden exercise back. Settle whether that is all right.
-
-## F16 seed notes
-Picked 2026-12-28. Tap an exercise in History → Lifts for its full history, best set, best reps at each weight and estimated one-rep max. Lifts shows only the last five sessions today.
-- **Design accepted 2026-12-28** ("Layout 1, Trend first"), read-only: https://claude.ai/code/artifact/7ed38c2f-2a43-40d9-badb-cdade95a083f.
-  - **Handover:** `LIFT_PAGE.md` in `docs/design/lift-page-handoff.zip` (not in git), with screenshots, exact sizes, wording, chart rules, example estimates and a done-when list. It decides behavior and wording, the design decides looks. Read it before planning.
-  - Use `LiftTrend`, `LiftTrendFull`, `LiftOneSession`, `LiftPullUp`, `LiftLongName`, `LiftChartSizes`. Rejected: `LiftRecords`, `LiftRecordsFull`. The canvas holds other features and rejected options too.
-- To confirm with the user (the handover's own list):
-  - "Best set" is the one with the highest estimated one-rep max, so it can differ from the heaviest set in Lifts.
-  - The estimate is weight × (1 + reps ÷ 30); one rep counts as the weight itself, more than 12 reps count as 12.
-  - "In 3 months" compares the best of two 30-day periods, counted from the latest session.
-  - A body-weight exercise switches from reps to an estimate once any set has added weight.
-- Opens from Lifts only; a session opens its Workout detail.
-- Probably no schema change. Warm-ups (F15) came after the design: they stay out of every figure, and whether a session's row shows them is to settle.
 
 ## F17 seed notes
 Picked 2026-12-28. When last time went well enough, suggest the next weight up. Pre-fill repeats last time's weight, so nothing nudges progress.

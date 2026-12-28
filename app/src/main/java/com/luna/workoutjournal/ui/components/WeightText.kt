@@ -47,6 +47,10 @@ fun weightLabel(unit: WeightUnit): Int = unit.pick(R.string.weight_kg, R.string.
 fun dayBodyWeightLabel(unit: WeightUnit): Int =
     unit.pick(R.string.past_body_weight_kg, R.string.past_body_weight_lb)
 
+/** Says how the sets under it are written. */
+@StringRes
+fun setsHeading(unit: WeightUnit): Int = unit.pick(R.string.lift_sets_kg, R.string.lift_sets_lb)
+
 /** For a weight added to the body's. */
 @StringRes
 fun addedWeightLabel(unit: WeightUnit): Int = unit.pick(R.string.added_kg, R.string.added_lb)

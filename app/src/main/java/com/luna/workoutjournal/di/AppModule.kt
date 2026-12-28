@@ -33,6 +33,7 @@ import com.luna.workoutjournal.ui.account.AccountViewModel
 import com.luna.workoutjournal.ui.account.SwitchQuestionViewModel
 import com.luna.workoutjournal.ui.finish.FinishViewModel
 import com.luna.workoutjournal.ui.history.HistoryViewModel
+import com.luna.workoutjournal.ui.history.LiftViewModel
 import com.luna.workoutjournal.ui.home.HomeSource
 import com.luna.workoutjournal.ui.home.HomeViewModel
 import com.luna.workoutjournal.ui.navigation.FillInKey
@@ -116,6 +117,7 @@ fun appModule(
     viewModel { SwitchQuestionViewModel(get()) }
     viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { HistoryViewModel(get(), get(), get()) }
+    viewModel { (exerciseId: String) -> LiftViewModel(exerciseId, get(), get()) }
     viewModel { (workoutId: String) ->
         FinishViewModel(
             workoutId,

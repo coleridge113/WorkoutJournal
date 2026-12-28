@@ -15,6 +15,18 @@ import kotlinx.coroutines.flow.Flow
 
 data class PlaylistWorkoutRow(val playlistId: String, @Embedded val workout: DayWorkout)
 
+/** One working set of a finished workout, for the page of one exercise. */
+data class LiftSetRow(
+    val workoutId: String,
+    val date: LocalDate,
+    val playlistName: String,
+    val exerciseName: String,
+    val weightGrams: Long,
+    val reps: Int,
+    val bodyWeightGrams: Long,
+    val sharePercent: Int
+)
+
 @Dao
 interface WorkoutDao {
     @Insert
@@ -227,6 +239,24 @@ interface WorkoutDao {
             "WHERE recency <= 5"
     )
     fun recentLiftSets(): Flow<List<LiftSet>>
+
+    /**
+     * The working sets of one exercise in every finished workout, the oldest
+     * workout first and each one's sets by number.
+     */
+    @Query(
+        "SELECT logged_set.workoutId, workout.date, playlist.name AS playlistName, " +
+            "exercise.name AS exerciseName, logged_set.weightGrams, logged_set.reps, " +
+            "logged_set.bodyWeightGrams, logged_set.sharePercent " +
+            "FROM logged_set " +
+            "JOIN workout ON workout.id = logged_set.workoutId " +
+            "JOIN playlist ON playlist.id = workout.playlistId " +
+            "JOIN exercise ON exercise.id = logged_set.exerciseId " +
+            "WHERE logged_set.exerciseId = :exerciseId AND logged_set.isWarmUp = 0 " +
+            "AND workout.finishedAt IS NOT NULL " +
+            "ORDER BY workout.date, workout.startedAt, workout.id, logged_set.setNumber"
+    )
+    fun liftSets(exerciseId: String): Flow<List<LiftSetRow>>
 
     /** The finished workouts of one playlist, the latest start first. */
     @Query(

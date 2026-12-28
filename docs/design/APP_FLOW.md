@@ -42,13 +42,14 @@ This document describes how the app should behave. The screens in `screens/` sho
 | Playlist detail | `PullDay.dc.html` | Playlists | Workout, Playlists, Exercise picker |
 | Exercise picker | none | Playlist detail, Fill-in | Back to where it was opened |
 | Edit rotation | `Rotation.dc.html` | "Edit" on Playlists, "Edit rotation" on Home | Playlists |
-| History | `History.dc.html` | Tab bar | Workout detail |
-| Workout detail | none | A day's line on Home, a row in History | Home, History |
+| History | `History.dc.html` | Tab bar | Workout detail, Lift page |
+| Lift page | [handover](lift-page/LIFT_PAGE.md) | A row in History → Lifts | Workout detail, History |
+| Workout detail | none | A day's line on Home, a row in History, a session on the Lift page | Home, History, Lift page |
 | Settings | none | The gear on Home | Home |
 | Which playlist? | none | A past day's line on Home | Fill-in, Playlists, Home |
 | Fill-in | none | Which playlist? | Exercise picker, Home |
 
-The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout, Finish, Playlist detail, Exercise picker, Edit rotation, Workout detail, Settings, Which playlist? and Fill-in.
+The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout, Finish, Playlist detail, Exercise picker, Edit rotation, Workout detail, Lift page, Settings, Which playlist? and Fill-in.
 
 ## Rules
 
@@ -62,6 +63,7 @@ The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout
 - Weights show in kg or lbs, set by the user. Switching units changes only what is shown and typed, never saved history.
 - A weight shows at most two decimals in kg and one in lbs (1 lb = 453.59237 g), rounded half up. Volumes are whole kg or lb.
 - Differences and lift figures are between the numbers shown, so a change too small to show is no change. Colors, percents and "New best" are worked out from what is saved.
+- The Lift page is the exception: it rounds the exact change of its estimate, not the difference of the two numbers shown.
 
 ### Heatmap color
 
@@ -241,6 +243,7 @@ Details: [history design](../specs/2026-12-27-history-design.md).
 - **Workouts:** newest first, each with its heat square, volume and comparison. A scrolling filter row ("All", then playlists A to Z) shows once workouts come from two playlists. A deleted playlist's workouts stay under "All".
 - A workout with a note has a small note icon after its date ([notes design](../specs/2026-12-28-notes-design.md)).
 - **Lifts:** the heaviest set per exercise over its last five sessions, as a small line, the most recently trained first. An exercise with no weight in any of them shows the most reps in one set.
+- **Lift page:** a tap on a row in Lifts shows that exercise over time: best set, estimated one-rep max, a chart of every session, the most reps at each weight and every session, each opening its workout ([lift page design](../specs/2026-12-28-lift-page-design.md)).
 
 A note anywhere shows two lines; a tap on a longer one shows all of it. It is written in a dialog with **Save** and **Cancel**, and tapping outside doesn't close it.
 

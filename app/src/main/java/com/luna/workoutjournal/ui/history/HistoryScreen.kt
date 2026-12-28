@@ -50,6 +50,7 @@ private val PILL = RoundedCornerShape(percent = 50)
 @Composable
 fun HistoryScreen(
     onOpenWorkout: (String) -> Unit,
+    onOpenLift: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HistoryViewModel = koinViewModel()
 ) {
@@ -74,6 +75,7 @@ fun HistoryScreen(
             onShow = viewModel::show,
             onFilter = viewModel::filter,
             onOpenWorkout = onOpenWorkout,
+            onOpenLift = onOpenLift,
             modifier = modifier
         )
     }
@@ -88,6 +90,7 @@ private fun Page(
     onShow: (HistoryView) -> Unit,
     onFilter: (String?) -> Unit,
     onOpenWorkout: (String) -> Unit,
+    onOpenLift: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val navigationBar =
@@ -114,13 +117,18 @@ private fun Page(
                 Workouts(page, workoutList, listPadding, onOpenWorkout)
             }
 
-            HistoryView.LIFTS -> Lifts(page, liftList, listPadding)
+            HistoryView.LIFTS -> Lifts(page, liftList, listPadding, onOpenLift)
         }
     }
 }
 
 @Composable
-private fun Lifts(page: HistoryUiState.Page, list: LazyListState, padding: PaddingValues) {
+private fun Lifts(
+    page: HistoryUiState.Page,
+    list: LazyListState,
+    padding: PaddingValues,
+    onOpen: (String) -> Unit
+) {
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding) {
         // Always first, so a list at the top shows a newly trained exercise.
         item {
@@ -131,7 +139,9 @@ private fun Lifts(page: HistoryUiState.Page, list: LazyListState, padding: Paddi
                 modifier = Modifier.padding(bottom = 6.dp)
             )
         }
-        items(page.lifts, key = { it.exerciseId }) { LiftRow(it) }
+        items(page.lifts, key = { it.exerciseId }) {
+            LiftRow(it, onClick = { onOpen(it.exerciseId) })
+        }
     }
 }
 

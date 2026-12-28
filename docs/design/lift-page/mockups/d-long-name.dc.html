@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lift page, long name</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<style>
+body{margin:0}
+*{scrollbar-width:none}
+a{color:#fff;text-decoration:none}a:hover{color:#d6d6d6}
+button{font:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #000; color: #fff; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; display: flex; flex-direction: column">
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 34px 20px 44px">
+<a href="History.dc.html" aria-label="Back" style="width: 48px; height: 48px; margin-left: -12px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1 style="margin: 16px 0 0; font-size: 24px; line-height: 28px; font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em">Single-arm dumbbell overhead triceps extension</h1>
+<div style="margin-top: 4px; font-size: 14px; line-height: 20px; color: #a3a3a3">9 sessions since October 2026</div>
+<div style="margin-top: 14px; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px"><span style="display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 22px">Best set</span><span style="font-size: 14px; line-height: 20px; color: #a3a3a3">Tue 22 Dec</span></span><span style="font-size: 24px; line-height: 28px; font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; white-space: nowrap">12.5 kg × 9</span></div><div style="min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px"><span style="display: flex; flex-direction: column"><span style="font-size: 16px; line-height: 22px">Estimated one-rep max</span></span><span style="font-size: 24px; line-height: 28px; font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; white-space: nowrap">16.5 kg</span></div><section style="border-top: 1px solid #242424; padding-top: 14px; margin-top: 16px">
+<h2 style="margin: 0; font-size: 17px; line-height: 23px; font-weight: 700">Up 3 kg since October</h2>
+<div aria-live="polite" style="font-size: 14px; line-height: 20px; color: #a3a3a3; margin-top: 2px">{{ readout }}</div>
+<div style="position: relative; height: 220px; margin-top: 12px">
+<svg role="img" aria-label="Line chart of the estimated one-rep max in 9 sessions, from 13.5 kg in October to 16.5 kg in December" width="350" height="220" viewBox="0 0 350 220" style="display: block; font-family: inherit">
+<line x1="38" x2="350" y1="150.1" y2="150.1" stroke="#242424"/><text x="0" y="154.6" fill="#a3a3a3" font-size="13">14</text>
+<line x1="38" x2="350" y1="93.1" y2="93.1" stroke="#242424"/><text x="0" y="97.6" fill="#a3a3a3" font-size="13">15</text>
+<line x1="38" x2="350" y1="22" y2="22" stroke="#a3a3a3" stroke-dasharray="3 4"/><text x="0" y="26.5" fill="#fff" font-size="13" font-weight="700">16.5</text><text x="38" y="15" fill="#a3a3a3" font-size="13">Best</text>
+<text x="44.0" y="216" fill="#a3a3a3" font-size="13" text-anchor="start">Oct</text>
+<text x="145.0" y="216" fill="#a3a3a3" font-size="13" text-anchor="middle">Nov</text>
+<text x="261.5" y="216" fill="#a3a3a3" font-size="13" text-anchor="middle">Dec</text>
+<polyline points="44.0,188.0 78.9,169.0 113.9,150.1 152.7,150.1 191.6,93.1 234.3,69.4 273.1,45.7 311.9,45.7 343.0,22.0" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="44.0" cy="188.0" r="2.75" fill="#fff"/><circle cx="78.9" cy="169.0" r="2.75" fill="#fff"/><circle cx="113.9" cy="150.1" r="2.75" fill="#fff"/><circle cx="152.7" cy="150.1" r="2.75" fill="#fff"/><circle cx="191.6" cy="93.1" r="2.75" fill="#fff"/><circle cx="234.3" cy="69.4" r="2.75" fill="#fff"/><circle cx="273.1" cy="45.7" r="2.75" fill="#fff"/><circle cx="311.9" cy="45.7" r="2.75" fill="#fff"/><circle cx="343.0" cy="22.0" r="5" fill="#fff"/></svg>
+<sc-if value="{{ picked }}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="position: absolute; left: {{ px }}; top: 22px; width: 1px; height: 172px; background: #a3a3a3"></div>
+<div aria-hidden="true" style="position: absolute; left: {{ px }}; top: {{ py }}; width: 16px; height: 16px; margin: -8px 0 0 -8px; box-sizing: border-box; border-radius: 8px; background: #000; border: 4px solid #fff"></div>
+</sc-if>
+<input type="range" min="0" max="77" step="1" value="{{ day }}" onChange="{{ pick }}" onInput="{{ pick }}" aria-label="Session" aria-valuetext="{{ readout }}" style="position: absolute; left: 36px; top: 0; width: 314px; height: 220px; margin: 0; opacity: 0; cursor: pointer; touch-action: pan-y">
+</div>
+</section><section style="border-top: 1px solid #242424; padding-top: 14px; margin-top: 16px">
+<h2 style="margin: 0; font-size: 17px; line-height: 23px; font-weight: 700; margin-bottom: 4px">Best reps at each weight</h2>
+<div style="min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 17px; line-height: 23px"><span>12.5 kg</span><span style="font-weight: 700">9 reps</span></div>
+<div style="min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 17px; line-height: 23px"><span>10 kg</span><span style="font-weight: 700">12 reps</span></div>
+</section><section style="border-top: 1px solid #242424; padding-top: 14px; margin-top: 16px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 4px"><h2 style="margin: 0; font-size: 17px; line-height: 23px; font-weight: 700">Sessions</h2><span style="font-size: 13px; line-height: 18px; color: #a3a3a3">kg × reps</span></div>
+<a href="WorkoutDetail.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 11px 0"><span style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; color: #a3a3a3"><span>Tue 22 Dec</span><span>Arms</span></span><span style="font-size: 17px; line-height: 23px; font-weight: 700">12.5 × 9, 12.5 × 8, 12.5 × 7</span></a>
+<a href="WorkoutDetail.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 11px 0"><span style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; color: #a3a3a3"><span>Mon 14 Dec</span><span>Arms</span></span><span style="font-size: 17px; line-height: 23px; font-weight: 700">12.5 × 8, 12.5 × 7, 12.5 × 7</span></a>
+<a href="WorkoutDetail.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 11px 0"><span style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; color: #a3a3a3"><span>Fri 4 Dec</span><span>Arms</span></span><span style="font-size: 17px; line-height: 23px; font-weight: 700">12.5 × 8, 12.5 × 7, 12.5 × 7</span></a>
+<a href="WorkoutDetail.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 11px 0"><span style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; color: #a3a3a3"><span>Tue 24 Nov</span><span>Arms</span></span><span style="font-size: 17px; line-height: 23px; font-weight: 700">12.5 × 7, 12.5 × 6, 12.5 × 6</span></a>
+<a href="WorkoutDetail.dc.html" style="display: flex; flex-direction: column; gap: 2px; padding: 11px 0"><span style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; color: #a3a3a3"><span>Fri 13 Nov</span><span>Arms</span></span><span style="font-size: 17px; line-height: 23px; font-weight: 700">12.5 × 6, 12.5 × 5, 12.5 × 5</span></a>
+<button type="button" style="width: 100%; height: 48px; padding: 0; border: 0; background: transparent; text-align: left; font-size: 15px; line-height: 20px; font-weight: 700">Show all 9 sessions</button>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { day: 77, picked: false }; }
+renderVals() {
+const data = [[0, 44.0, 188.0, "Tue 6 Oct: 10 kg \u00d7 10, estimate 13.5 kg"], [9, 78.9, 169.0, "Thu 15 Oct: 10 kg \u00d7 11, estimate 13.5 kg"], [18, 113.9, 150.1, "Sat 24 Oct: 10 kg \u00d7 12, estimate 14 kg"], [28, 152.7, 150.1, "Tue 3 Nov: 10 kg \u00d7 12, estimate 14 kg"], [38, 191.6, 93.1, "Fri 13 Nov: 12.5 kg \u00d7 6, estimate 15 kg"], [49, 234.3, 69.4, "Tue 24 Nov: 12.5 kg \u00d7 7, estimate 15.5 kg"], [59, 273.1, 45.7, "Fri 4 Dec: 12.5 kg \u00d7 8, estimate 16 kg"], [69, 311.9, 45.7, "Mon 14 Dec: 12.5 kg \u00d7 8, estimate 16 kg"], [77, 343.0, 22.0, "Tue 22 Dec: 12.5 kg \u00d7 9, estimate 16.5 kg"]];
+const s = this.state;
+const p = data.reduce((a, b) => Math.abs(b[0] - s.day) < Math.abs(a[0] - s.day) ? b : a);
+return {
+day: s.day, picked: s.picked, px: p[1] + 'px', py: p[2] + 'px',
+readout: s.picked ? p[3] : "Estimated one-rep max, every session",
+pick: (e) => this.setState({ day: Number(e.target.value), picked: true })
+};
+}
+}
+</script>
+</body>
+</html>

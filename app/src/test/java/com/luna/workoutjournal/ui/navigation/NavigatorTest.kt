@@ -313,4 +313,22 @@ class NavigatorTest {
         assertEquals(PlaylistsKey, state.currentTab)
         assertEquals(listOf(HomeKey), stack(HomeKey))
     }
+
+    @Test
+    fun `a lift and its workout open from History and close back to it`() {
+        navigator.selectTab(HistoryKey)
+        val lift = LiftKey("bench")
+        val workout = PastWorkoutKey("w")
+
+        navigator.navigateFrom(HistoryKey, lift)
+        navigator.navigateFrom(HistoryKey, lift)
+        navigator.navigateFrom(lift, workout)
+        navigator.navigateFrom(lift, workout)
+
+        assertEquals(listOf(HistoryKey, lift, workout), stack(HistoryKey))
+        navigator.goBackFrom(workout)
+        assertEquals(listOf(HistoryKey, lift), stack(HistoryKey))
+        navigator.goBackFrom(lift)
+        assertEquals(listOf(HistoryKey), stack(HistoryKey))
+    }
 }
