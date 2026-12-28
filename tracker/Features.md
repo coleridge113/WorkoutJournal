@@ -6,19 +6,11 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 |---|---|---|---|---|---|
 | F15 | Warm-up sets | Building | [Spec](../docs/specs/2026-12-28-warm-up-sets-design.md) | [Plan](../docs/plans/2026-12-28-warm-up-sets.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship F15`; reviewed at 1aeaa43; draft [PR #17](https://github.com/coleridge113/WorkoutJournal/pull/17) |
 | F19 | Add a workout to a past day | Building | [Spec](../docs/specs/2026-12-28-past-workout-design.md) | [Plan](../docs/plans/2026-12-28-past-workout.md) | Your call: try it (trial checklist in the spec), then `/freya:review-ship F19`; reviewed at eae2352, 00a6d91 checked by the conductor; draft [PR #18](https://github.com/coleridge113/WorkoutJournal/pull/18) |
-| F13 | Notes on exercises and workouts | Idea | – | – | `/freya:plan-feature F13` |
+| F13 | Notes on exercises and workouts | Planned | [Spec](../docs/specs/2026-12-28-notes-design.md) | [Plan](../docs/plans/2026-12-28-notes.md) | Build on Sonnet: `/freya:build-plan` |
 | F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
 | F16 | Lift page | Idea | – | – | `/freya:plan-feature F16` |
 | F17 | "Time to go heavier" hint | Idea | – | – | After F15: `/freya:plan-feature F17` |
 | F18 | Weekly sets per muscle | Idea | – | – | After F15: `/freya:plan-feature F18` |
-
-## F13 seed notes
-Agreed 2026-12-28: both kinds, as one feature.
-- **Exercise note:** a reminder that stays until changed ("seat at 4"). Belongs to the exercise, so it is the same in every playlist. Shows during a workout, and in the playlist's exercise panel.
-- **Workout note:** about one day ("slept badly"). Written on Finish; shown and edited on Workout detail.
-- Proposed, not yet agreed: optional plain text; about 200 characters for an exercise, more for a workout; long notes cut to two lines until tapped; a small mark in History on workouts with a note; no mockup, built from existing parts.
-- Needs a Room version with a migration and its test, and both notes in the cloud copy, built-in exercises included.
-- The cloud copy holds only a share for a built-in exercise (`BuiltInShare`); a note needs that widened, and a choice on whether the newer copy wins the whole item.
 
 ## F14 seed notes
 Picked 2026-12-28. Today an exercise you create can't be renamed or deleted, so a typo stays. Built-in exercises are out of scope.
