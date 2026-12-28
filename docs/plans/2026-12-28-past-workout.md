@@ -1,7 +1,14 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/past-workout`, from `feat/warm-up-sets`. Local, not pushed.
-State: tasks 1 to 6 done, all four checks green. The worked example totals 5,586 kg, as the handover says; the 5,585.5 below is a typo.
-NEXT: task 7, docs and the walk.
+State: all tasks done, checks green (1149 tests), `assembleRelease` builds (not installed). NEXT: user trial.
+
+Try it: the trial checklist in the spec, on the phone.
+
+Walked on `Workout_Test`: trial steps 1 to 8 and every failure case; a six-week month (May 2027); `am kill` on the page and with the picker on top. The database ended as it began.
+
+Not checked: TalkBack; back by swipe (the back key only); the share question; no body weight in Settings; "Create a playlist first."; long names and four or more sets; an exercise created in the picker.
+
+The 5,585.5 below is a typo for 5,586.
 
 # Past workout plan
 Spec: [past workout design](../specs/2026-12-28-past-workout-design.md). Execution: main session, 7 tasks in order. Read the spec first: decisions, copy and risks (R1 to R12) are there and not repeated here. Sizes and colors: `PAST_WORKOUT.md` in `docs/design/past-workout-handoff.zip` (unzip it outside the repo) and its screenshots.
@@ -109,3 +116,31 @@ Done when: checks pass and the branch is ready to try. Review: no
 
 ## Where each risk is caught
 R9, and part of R7 and R11: task 1. R1 to R7, R10, R11: task 2. R8: task 3. R2, R12: task 4. On a device (R1, R2, R12): task 7.
+
+## Proven breaks
+Each was made on purpose, failed the named test, and was undone.
+
+| Risk | Break | Failing test |
+|---|---|---|
+| R1 | `add` without its transaction | `when any part can't be saved, nothing is` |
+| R2 | a new id inside `add` | `the same id again saves and marks nothing` |
+| R2 | no saving check in the view model | `a double tap on Save writes once` |
+| R2 | stay on a page already saved | `opened again after it was saved, it leaves` |
+| R3 | `finishedVolumes` for `volumesBefore` | `it is rated against the earlier workouts of its playlist only` |
+| R3 | the added workout counts itself | the same |
+| R4 | `setOpenBodyWeight`; then the body weight to Settings | `no other saved data changes` |
+| R5 | no "later" check | both `a later finished workout of ... leaves the rotation` |
+| R5 | "later" in the same playlist only | `a later finished workout of another playlist leaves the rotation` |
+| R6 | no workout mark; then no settings mark | `SyncMarksTest`, `every document a write changes is pending` |
+| R7 | noon in UTC | `it starts at noon on its day where the phone is` |
+| R7 | always noon | `it goes after a late workout that day` |
+| R8 | no date limit, unfinished too, warm-ups too (page read) | `it is filled in from the last finished workout before the day` |
+| R8 | the same three (picker read), and the inner warm-up filter alone | `a picked exercise is filled from its last time before the day, anywhere` |
+| R9 | keep the number shown (draft) | `weights nothing was changed in stay to the gram` |
+| R9 | Done, then save, with the number shown | `weights seen and left alone are saved to the gram` |
+| R10 | body weight from Settings in `add` | `the body weight and shares of the page are what is counted` |
+| R11 | no untick | `every change to a ticked exercise's numbers unticks it` |
+| R11 | no blank check on tick; then on the save bar | `a blank weight blocks the tick and the save` |
+| R11 | the view model saves while not ready | `save does nothing until the bar says Save` |
+| R11 | no refusals in `add`; then no body-weight check | `what can't be counted is refused` |
+| R12 | ticks left out of saved state | `a page built again from saved state is the same, ticks included` |
