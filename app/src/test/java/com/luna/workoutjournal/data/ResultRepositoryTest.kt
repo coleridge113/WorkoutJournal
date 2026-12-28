@@ -612,4 +612,16 @@ class ResultRepositoryTest {
         val open = logging.workout(start()).first()!!.exercises.first()
         assertEquals(listOf(SetValues(1, 40_000, 10, 0)), open.lastTimeSets)
     }
+
+    @Test
+    fun `an open workout's last time keeps the share it was logged with`() = test {
+        database.exerciseDao().setShare("bench", 65)
+        database.settingsDao().save(SettingsEntity(bodyWeightGrams = 70_000))
+        bench("2026-12-01", 10_000)
+        database.exerciseDao().setShare("bench", 0)
+
+        val open = logging.workout(start()).first()!!.exercises.first()
+
+        assertEquals(listOf(SetValues(1, 10_000, 10, 65)), open.lastTimeSets)
+    }
 }
