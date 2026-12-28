@@ -25,7 +25,7 @@ The app keeps working offline and as a guest. Signing in keeps a cloud copy of y
 ## Behaviour
 
 ### What syncs
-All under `users/{uid}/`. Every document has `format` (1), `changedAt` and `deleted`.
+All under `users/{uid}/`. Every document has `format` (2 since [warm-up sets](2026-12-28-warm-up-sets-design.md); 1 before), `changedAt` and `deleted`. The rules refuse to replace a document with one of a lower format, so an older app can't drop the fields it doesn't know.
 
 | Collection | Holds |
 |---|---|

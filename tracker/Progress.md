@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F15 build | All 8 tasks done; 1060 tests, each named risk proven by breaking the code. Local only, not pushed; the new rules are in the dev project, not production. On `Workout_Test`: trial steps 1 to 7 and the failure cases that keep the app's data. Not tested: a kill during the upgrade itself, restore on a cleared app, a merge stopping halfway, a real phone. P72, P76, P77 done. |
 | 2026-12-28 | F15 plan | Planned in an autopilot run, with the user's kickoff answers. Three auto-decisions have low confidence: a warm-up starts the rest timer, warm-up 2 doesn't start from warm-up 1's weight, and a set can't be marked while the workout is running. 8 tasks, subagent-driven; tasks 1 to 5 and 7 get their own review. Nothing built; the rules check needs Firebase's local emulator, which isn't downloaded yet. |
 | 2026-12-28 | Polish run review & ship | 975 tests. The user tried it and reported all good. Review: no blockers; fixed that "Couldn't save" stayed after a body weight retry that worked (not tried on a device). Not tried: parallel cloud reads with real data or offline, merge time with many workouts. P88 to P92 filed. |
 | 2026-12-28 | Polish run | 37 tickets fixed by parallel task runners in two waves with separate files; checks run once per wave, 975 tests. Not tried on a device, not reviewed. P59 narrowed; P70 left for its own branch; P72, P76, P77 go with F15. |
