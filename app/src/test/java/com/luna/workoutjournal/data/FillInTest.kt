@@ -107,6 +107,8 @@ class FillInTest : WorkoutRepositoryFixture() {
         logged("on the day", DAY, 50_000, hour = 8)
         logged("after", DAY.plusDays(2), 60_000)
         logged("unfinished", DAY.minusDays(1), 70_000, finished = false)
+        // Only warm-ups of it, after its last working set.
+        logged("warm-ups", DAY.minusDays(2), warmUp = 90_000)
 
         val picked = results.lastSets(listOf("bench"), DAY).single()
 

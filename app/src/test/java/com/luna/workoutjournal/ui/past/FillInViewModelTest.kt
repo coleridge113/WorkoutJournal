@@ -288,6 +288,50 @@ class FillInViewModelTest {
     }
 
     @Test
+    fun `the message of a failed save goes with the next change`() = test {
+        val viewModel = opened()
+        viewModel.tickAll()
+        past.failing = true
+        viewModel.save()
+
+        viewModel.doneUnchanged("bench", 0)
+        assertTrue("nothing changed", viewModel.state.saveFailed)
+        viewModel.tick("bench")
+
+        assertFalse(viewModel.state.saveFailed)
+    }
+
+    @Test
+    fun `a failed check for a saved workout says so and can be tried again`() = test {
+        past.readFailing = true
+        val viewModel = opened()
+
+        assertTrue(viewModel.state.failed)
+        assertNull(viewModel.state.page)
+        assertFalse(viewModel.state.goHome)
+
+        past.readFailing = false
+        viewModel.retry()
+
+        assertFalse(viewModel.state.failed)
+        assertEquals("Pull day", viewModel.state.page?.playlistName)
+    }
+
+    @Test
+    fun `entries outlast a failed load and come back on the next try`() = test {
+        val first = opened()
+        first.tick("bench")
+        results.failing = true
+        val again = opened(saved.restored())
+        assertTrue(again.state.failed)
+
+        results.failing = false
+        again.retry()
+
+        assertEquals(first.draft, again.draft)
+    }
+
+    @Test
     fun `only a changed page asks before leaving`() = test {
         val viewModel = opened()
         assertFalse(viewModel.draft.changed)

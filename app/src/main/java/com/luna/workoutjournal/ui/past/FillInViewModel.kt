@@ -205,7 +205,7 @@ class FillInViewModel(
         val changed = change(draft)
         if (changed == draft) return
         saved[DRAFT] = Json.encodeToString(PastDraft.serializer(), changed)
-        screen.update { it.copy(draft = changed) }
+        screen.update { it.copy(draft = changed, saveFailed = false) }
     }
 
     private fun takePicks() {
