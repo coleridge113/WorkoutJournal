@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,7 +28,9 @@ fun NoteDialog(
     onSave: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val field = rememberTextFieldState(form.text)
+    // Not saveable: text saved for a dialog that was gone when the app came back
+    // would fill the next one, for another note. The view model holds the text.
+    val field = remember(form.id) { TextFieldState(form.text) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(field) {
         field.reportText(onType)
@@ -63,6 +65,8 @@ fun NoteDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focus),
+            // What is typed during a save would be lost with it.
+            readOnly = form.saving,
             isError = form.length > form.limit,
             supportingText = {
                 Text(stringResource(R.string.note_counter, form.length, form.limit))

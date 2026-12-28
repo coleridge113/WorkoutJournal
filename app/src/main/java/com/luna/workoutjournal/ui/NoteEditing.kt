@@ -44,7 +44,8 @@ class NoteEditing(
         form.update { it ?: NoteForm(id, name, limit, note.orEmpty()) }
     }
 
-    fun typed(text: String) = form.update { it?.copy(text = text) }
+    /** Ignored while saving: the dialog closes on what was saved. */
+    fun typed(text: String) = form.update { if (it?.saving == false) it.copy(text = text) else it }
 
     /** Not while it is being saved. */
     fun close() = form.update { it?.takeIf { open -> open.saving } }

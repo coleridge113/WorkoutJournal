@@ -92,6 +92,23 @@ class NoteEditingTest {
     }
 
     @Test
+    fun `nothing typed during a save is taken`() {
+        gate = CompletableDeferred()
+        failing = true
+        open()
+        notes.typed("Seat 4")
+        save()
+
+        notes.typed("Seat 4 and pin 7")
+        assertEquals("Seat 4", form.text)
+
+        // After a failed save it is typed into again.
+        gate!!.complete(Unit)
+        notes.typed("Pin 7")
+        assertEquals("Pin 7", form.text)
+    }
+
+    @Test
     fun `close drops what was typed`() {
         open(note = "Seat 4")
         notes.typed("Pin 7")
