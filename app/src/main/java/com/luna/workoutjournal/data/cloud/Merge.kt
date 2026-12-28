@@ -47,13 +47,15 @@ internal class Merge(
 
         val marks = sync.all().associateBy { it.kind to it.itemId }
         val mine = phone.associateBy { it.key }
-        val open = workouts.open()
+        // An open workout is never touched, unless the cloud has it. Then it has
+        // ended, and this phone was restored from a backup made while it was open.
+        val open = workouts.open()?.takeIf { open ->
+            cloud.none { it.kind == SyncKind.WORKOUT && it.id == open.id }
+        }
 
         // Each may refer to those before it. The settings are merged last, on their own.
         for (kind in UPLOAD_ORDER - SyncKind.SETTINGS) {
             for (theirs in cloud.filter { it.kind == kind }) {
-                // An open workout is never touched.
-                if (kind == SyncKind.WORKOUT && theirs.id == open?.id) continue
                 take(theirs, mine[theirs.key], marks[theirs.key], open)
             }
         }

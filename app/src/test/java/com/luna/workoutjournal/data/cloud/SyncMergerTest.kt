@@ -611,22 +611,46 @@ class SyncMergerTest {
         assertEquals(rows, openRows())
     }
 
+    // A workout in the cloud has ended. It is open here only on a phone restored
+    // from a backup made while it was.
     @Test
-    fun `the cloud's copy of the open workout doesn't touch it`() = runTest {
-        // As on a phone restored from a backup made while it was open.
+    fun `the cloud's finished copy of the open workout replaces it`() = runTest {
         onPhone(playlist("pull"))
         workouts.insert(WorkoutEntity("open", "pull", LocalDate.of(2026, 12, 2), 300))
         workouts.insert(WorkoutExerciseEntity("open-list", "open", "bench", 0, 3, 8))
-        val rows = openRows()
+        val theirs = workout("open")
+        inCloud(playlist("pull"), theirs)
 
-        for (theirs in listOf(workout("open"), CloudItem.DeletedWorkout("open", 100))) {
-            inCloud(playlist("pull"), theirs)
+        merged()
 
-            merged()
+        assertNull(workouts.open())
+        assertEquals(theirs, phoneWorkout("open"))
+        assertEquals(false, isPending(SyncKind.WORKOUT, "open"))
+    }
 
-            assertEquals(rows, openRows())
-            assertNull(sync.get(SyncKind.WORKOUT, "open"))
-        }
+    @Test
+    fun `a cloud deletion of the open workout removes it`() = runTest {
+        onPhone(playlist("pull"))
+        workouts.insert(WorkoutEntity("open", "pull", LocalDate.of(2026, 12, 2), 300))
+        workouts.insert(WorkoutExerciseEntity("open-list", "open", "bench", 0, 3, 8))
+        inCloud(playlist("pull"), CloudItem.DeletedWorkout("open", 100))
+
+        merged()
+
+        assertNull(workouts.get("open"))
+        assertEquals(true, sync.get(SyncKind.WORKOUT, "open")?.deleted)
+        assertEquals(false, isPending(SyncKind.WORKOUT, "open"))
+    }
+
+    @Test
+    fun `a playlist deleted in the cloud isn't kept for a workout that has ended`() = runTest {
+        onPhone(playlist("pull"))
+        workouts.insert(WorkoutEntity("open", "pull", LocalDate.of(2026, 12, 2), 300))
+        inCloud(playlist("pull", changedAt = 500, hiddenAt = 400), workout("open"))
+
+        merged()
+
+        assertEquals(400L, playlists.get("pull")?.hiddenAt)
     }
 
     @Test

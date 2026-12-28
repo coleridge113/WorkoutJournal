@@ -53,7 +53,7 @@ The merged account is saved in preferences, outside the backup, so a restored ph
 - Settings and rotation, first merge with this account on this phone: the cloud's win, and the phone's playlists the cloud didn't have go at the end if they were in the rotation. The phone's body weight fills an empty one. Later merges: the newer wins whole.
 - After merging, places of deleted playlists are dropped, and if what is next is gone, the first place is next.
 - Name clash between visible playlists or exercises: the phone's gets " (2)", or the next free number, and is uploaded.
-- An open workout is never touched. If the cloud deleted its playlist, the playlist stays visible and is uploaded again.
+- An open workout is never touched. If the cloud deleted its playlist, the playlist stays visible and is uploaded again. The one exception: if the cloud has that same workout, finished or deleted, it has ended and the cloud's version replaces the open one. That is a phone restored from a backup made mid-workout.
 - Saved results and heat levels are kept as they are, not worked out again.
 - A document with a higher `format`, or an exercise this app doesn't have, stops the merge: "Update the app to sync."
 
