@@ -32,8 +32,9 @@ fun NoteDialog(
     // would fill the next one, for another note. The view model holds the text.
     val field = remember(form.id) { TextFieldState(form.text) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(field) {
-        field.reportText(onType)
+    // Started again after a save, so a character the save missed is reported then.
+    LaunchedEffect(field, form.saving) {
+        if (!form.saving) field.reportText(onType)
     }
 
     KeyboardSafeDialog(
@@ -65,7 +66,7 @@ fun NoteDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focus),
-            // What is typed during a save would be lost with it.
+            // The dialog closes on what was saved, so typing now would be lost.
             readOnly = form.saving,
             isError = form.length > form.limit,
             supportingText = {
