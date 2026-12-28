@@ -46,11 +46,12 @@ fun planText(plan: Plan, sharePercent: Int?, unit: WeightUnit, words: PlanWords)
     }
 }
 
+/** [unit] is the exercise's own, or null for the app's. */
 @Composable
-fun planText(plan: Plan, sharePercent: Int?): String = planText(
+fun planText(plan: Plan, sharePercent: Int?, unit: WeightUnit?): String = planText(
     plan,
     sharePercent,
-    LocalWeightUnit.current,
+    unit ?: LocalWeightUnit.current,
     ResourcePlanWords(LocalResources.current)
 )
 
@@ -78,16 +79,10 @@ enum class PlanField { Sets, Reps, Weight }
 /**
  * [plan] with a typed number, taken to the nearest limit. An empty weight is
  * blank; empty sets or reps, and anything unreadable, change nothing. A weight
- * is read in [unit], which only a weight needs, and one that reads as [logged] or
- * the present weight does is that weight.
+ * is read in [unit], which only a weight needs, and one that reads as the present
+ * weight does is that weight.
  */
-fun typedPlan(
-    plan: Plan,
-    field: PlanField,
-    text: String,
-    unit: WeightUnit?,
-    logged: Long? = null
-): Plan = when (field) {
+fun typedPlan(plan: Plan, field: PlanField, text: String, unit: WeightUnit?): Plan = when (field) {
     PlanField.Sets -> wholeNumber(text)?.let(plan::withSets) ?: plan
 
     PlanField.Reps -> wholeNumber(text)?.let(plan::withReps) ?: plan
@@ -96,7 +91,7 @@ fun typedPlan(
         if (text.isBlank()) {
             plan.withWeight(null)
         } else {
-            readWeight(text, checkNotNull(unit), logged, plan.weightGrams)
+            readWeight(text, checkNotNull(unit), plan.weightGrams)
                 ?.let(plan::withWeight)
                 ?: plan
         }

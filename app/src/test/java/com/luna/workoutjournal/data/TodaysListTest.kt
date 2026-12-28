@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteException
 import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.rows
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.ui.workout.replacement
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
@@ -198,7 +199,7 @@ class TodaysListTest : WorkoutRepositoryFixture() {
     @Test
     fun `swapping after warm-ups keeps the old one with no sets planned`() = test {
         val workout = three()
-        assertTrue(repository.logSet(workout, "pullup", 1, 0, 5, warmUp = true))
+        assertTrue(repository.logSet(workout, "pullup", 1, Weight(0), 5, warmUp = true))
         val before = detail(workout)!!
 
         assertTrue(repository.swapExercise(workout, "pullup", "dip", emptyMap()))
@@ -217,7 +218,7 @@ class TodaysListTest : WorkoutRepositoryFixture() {
     @Test
     fun `a swap counts the working sets, and warm-ups stay with the old one`() = test {
         val workout = three()
-        assertTrue(repository.logSet(workout, "pullup", 1, 0, 5, warmUp = true))
+        assertTrue(repository.logSet(workout, "pullup", 1, Weight(0), 5, warmUp = true))
         log(workout, "pullup", 0, 8)
 
         assertTrue(repository.swapExercise(workout, "pullup", "dip", emptyMap()))

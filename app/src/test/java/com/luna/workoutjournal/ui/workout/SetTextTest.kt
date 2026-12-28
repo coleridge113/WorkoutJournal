@@ -1,12 +1,22 @@
 package com.luna.workoutjournal.ui.workout
 
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.domain.WeightUnit.KG
+import com.luna.workoutjournal.domain.WeightUnit.LBS
+import com.luna.workoutjournal.ui.components.spokenWeight
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SetTextTest {
     private fun text(grams: Long, reps: Int, share: Int?, unit: WeightUnit = WeightUnit.KG) =
-        setText(grams, reps, share, unit, FakeSetWords)
+        setText(Weight(grams), reps, share, null, unit, FakeSetWords)
+
+    /** 20 kg and 45 lb. */
+    private val both = Weight(40_412, 20_412)
+
+    private fun text(weight: Weight, own: WeightUnit?, app: WeightUnit, share: Int = 0) =
+        setText(weight, 8, share, own, app, FakeSetWords)
 
     @Test
     fun `a set in pounds`() {
@@ -39,5 +49,42 @@ class SetTextTest {
     @Test
     fun `an unknown share reads as a weighted set`() {
         assertEquals("20 × 5", text(20_000, 5, null))
+    }
+
+    @Test
+    fun `a mixed set is one total with a mark`() {
+        assertEquals("40.41* × 8", text(both, null, KG))
+        assertEquals("89.1* × 8", text(both, null, LBS))
+        assertEquals("Body + 40.41* × 8", text(both, null, KG, share = 100))
+    }
+
+    @Test
+    fun `all lb is mixed only where kg is shown`() {
+        val allLb = Weight(20_412, 20_412)
+
+        assertEquals("20.41* × 8", text(allLb, null, KG))
+        assertEquals("45 × 8", text(allLb, null, LBS))
+    }
+
+    @Test
+    fun `an exercise's own unit is named where it differs from the app's`() {
+        val plain = Weight(61_235)
+
+        assertEquals("135 lb × 8", text(plain, LBS, KG))
+        assertEquals("135 × 8", text(plain, LBS, LBS))
+        assertEquals("135 × 8", text(plain, null, LBS))
+        assertEquals("61.24 kg × 8", text(plain, KG, LBS))
+        assertEquals("89.1* lb × 8", text(both, LBS, KG))
+        assertEquals("Body + 135 lb × 8", text(plain, LBS, KG, share = 100))
+        assertEquals("Body × 8", text(Weight(0), LBS, KG, share = 100))
+    }
+
+    @Test
+    fun `the mark is read out in words, after the unit`() {
+        fun spoken(text: String) = spokenWeight(text, "mixed weight")
+
+        assertEquals("40.41 mixed weight × 8", spoken("40.41* × 8"))
+        assertEquals("89.1 lb mixed weight × 8", spoken("89.1* lb × 8"))
+        assertEquals("135 lb × 8", spoken("135 lb × 8"))
     }
 }

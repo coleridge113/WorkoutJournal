@@ -12,7 +12,7 @@ import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.domain.WeightUnit
 
 /** The newest shape of document this app writes and understands. */
-const val DOCUMENT_FORMAT = 3L
+const val DOCUMENT_FORMAT = 4L
 
 /**
  * One item as the cloud holds it. [id] is the item's `sync_item.itemId`. [fields]
@@ -68,6 +68,7 @@ sealed interface CloudItem {
         override val id: String,
         val sharePercent: Int?,
         val note: String?,
+        val weightUnit: WeightUnit?,
         override val changedAt: Long
     ) : CloudItem
 
@@ -136,11 +137,17 @@ private fun CloudItem.content(): Map<String, Any?> = when (this) {
             "equipment" to exercise.equipment,
             "sharePercent" to exercise.bodyWeightSharePercent?.toLong(),
             "hiddenAt" to exercise.hiddenAt,
-            "note" to exercise.note
+            "note" to exercise.note,
+            "weightUnit" to exercise.weightUnit?.name
         )
 
     is CloudItem.BuiltInExercise ->
-        mapOf("isCustom" to false, "sharePercent" to sharePercent?.toLong(), "note" to note)
+        mapOf(
+            "isCustom" to false,
+            "sharePercent" to sharePercent?.toLong(),
+            "note" to note,
+            "weightUnit" to weightUnit?.name
+        )
 
     is CloudItem.Settings ->
         mapOf(
@@ -187,7 +194,8 @@ private fun LoggedSetEntity.toFields() = mapOf(
     "sharePercent" to sharePercent.toLong(),
     "loggedAt" to loggedAt,
     "sequence" to sequence.toLong(),
-    "isWarmUp" to isWarmUp
+    "isWarmUp" to isWarmUp,
+    "lbPartGrams" to lbPartGrams
 )
 
 private fun RotationItemEntity.toFields() =

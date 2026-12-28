@@ -1,5 +1,7 @@
 package com.luna.workoutjournal.ui.playlists
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -30,9 +33,11 @@ import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NoteSection
 import com.luna.workoutjournal.ui.components.NumberRow
 import com.luna.workoutjournal.ui.components.PerUnit
+import com.luna.workoutjournal.ui.components.PillSwitch
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepRow
 import com.luna.workoutjournal.ui.components.tap
+import com.luna.workoutjournal.ui.components.unitChoice
 import com.luna.workoutjournal.ui.components.weightLabel
 import com.luna.workoutjournal.ui.theme.Destructive
 import com.luna.workoutjournal.ui.workout.formatRest
@@ -46,7 +51,7 @@ fun ExercisePanel(
     viewModel: PlaylistViewModel
 ) {
     val plan = exercise.plan
-    val unit = LocalWeightUnit.current
+    val unit = exercise.unit ?: LocalWeightUnit.current
     AppSheet(title = exercise.name, onDismiss = viewModel::closePanel) {
         // The sheet is its own window, so it has its own focus.
         val focus = LocalFocusManager.current
@@ -102,6 +107,8 @@ fun ExercisePanel(
         NoteSection(exercise.note, focus.tap(viewModel::editNote))
         Caption(stringResource(R.string.exercise_note_caption))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        UnitChoice(exercise.unit) { chosen -> focus.tap { viewModel.setUnit(chosen) }() }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = exercise.sharePercent
@@ -131,6 +138,25 @@ fun ExercisePanel(
         ) {
             Text(stringResource(R.string.remove_from_playlist), textAlign = TextAlign.Center)
         }
+    }
+}
+
+/** The unit the exercise's weights are shown and typed in; null is the app's. */
+@Composable
+private fun UnitChoice(unit: WeightUnit?, onChoose: (WeightUnit?) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.exercise_unit),
+            style = MaterialTheme.typography.bodyLarge
+        )
+        PillSwitch(
+            choices = listOf(null) + WeightUnit.entries,
+            chosen = unit,
+            label = { stringResource(it?.let(::unitChoice) ?: R.string.same_as_app) },
+            role = Role.RadioButton,
+            onChoose = onChoose
+        )
+        Caption(stringResource(R.string.exercise_unit_caption))
     }
 }
 

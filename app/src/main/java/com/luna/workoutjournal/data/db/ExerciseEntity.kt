@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data.db
 
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
+import com.luna.workoutjournal.domain.WeightUnit
 
 @Entity(tableName = "exercise")
 data class ExerciseEntity(
@@ -14,5 +15,7 @@ data class ExerciseEntity(
     val isCustom: Boolean = false,
     val hiddenAt: Long? = null,
     /** A reminder that stays until changed, the same in every playlist. */
-    val note: String? = null
+    val note: String? = null,
+    /** The unit its weights are shown and typed in; null is the app's. */
+    val weightUnit: WeightUnit? = null
 )

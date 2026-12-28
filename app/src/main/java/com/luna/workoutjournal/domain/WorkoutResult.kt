@@ -26,7 +26,9 @@ data class ResultExercise(
     val exerciseId: String,
     val name: String,
     val sets: List<SetValues>,
-    val lastTimeSets: List<SetValues>
+    val lastTimeSets: List<SetValues>,
+    /** The exercise's own; null is the app's. */
+    val unit: WeightUnit? = null
 )
 
 /** How a finished workout compares, in one line. */
@@ -103,8 +105,8 @@ fun exerciseChange(
     val weight = if (!comparable) {
         0L
     } else {
-        shownAmount(today.maxOf { it.weightGrams }, unit) -
-            shownAmount(lastTime.maxOf { it.weightGrams }, unit)
+        shownAmount(today.maxOf { it.weight.grams }, unit) -
+            shownAmount(lastTime.maxOf { it.weight.grams }, unit)
     }
     if (weight != 0L) return ExerciseChange.Weight(weight)
     val reps = today.sumOf { it.reps } - lastTime.sumOf { it.reps }

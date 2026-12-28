@@ -31,7 +31,7 @@ data class WorkoutDetail(
                 .flatMap { it.sets }
                 .takeIf { it.isNotEmpty() }
                 ?.sumOf {
-                    setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
+                    setVolumeGrams(it.weight.grams, it.reps, it.bodyWeightGrams, it.sharePercent)
                 }
 }
 
@@ -53,14 +53,16 @@ data class WorkoutExercise(
      * What was planned in the workout [lastTimeSets] is from; null if a later one
      * missed the exercise.
      */
-    val lastTimePlan: Plan? = null
+    val lastTimePlan: Plan? = null,
+    /** The exercise's own; null is the app's. */
+    val unit: WeightUnit? = null
 )
 
 /** A set logged today, with the body weight and share it counts. */
 data class WorkoutSet(
     val id: String,
     val setNumber: Int,
-    val weightGrams: Long,
+    val weight: Weight,
     val reps: Int,
     val bodyWeightGrams: Long,
     val sharePercent: Int,

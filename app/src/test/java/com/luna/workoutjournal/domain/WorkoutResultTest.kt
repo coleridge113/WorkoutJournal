@@ -53,7 +53,7 @@ class WorkoutResultTest {
     }
 
     private fun set(weightGrams: Long, reps: Int, number: Int = 1, share: Int = 0) =
-        SetValues(number, weightGrams, reps, share)
+        SetValues(number, Weight(weightGrams), reps, share)
 
     private fun change(today: List<SetValues>, lastTime: List<SetValues>) =
         exerciseChange(today, lastTime, WeightUnit.KG)

@@ -65,9 +65,16 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.PreFill
+import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.WeightBox
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.domain.isMixed
+import com.luna.workoutjournal.domain.other
+import com.luna.workoutjournal.domain.part
 import com.luna.workoutjournal.ui.components.BackButton
+import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.LoadFailed
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.MenuAction
@@ -79,11 +86,16 @@ import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepButton
 import com.luna.workoutjournal.ui.components.SwitchRow
+import com.luna.workoutjournal.ui.components.addUnitLabel
 import com.luna.workoutjournal.ui.components.addedWeightLabel
+import com.luna.workoutjournal.ui.components.lessUnitLabel
+import com.luna.workoutjournal.ui.components.markedWeight
+import com.luna.workoutjournal.ui.components.moreUnitLabel
+import com.luna.workoutjournal.ui.components.readsMixed
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.components.unitLabel
 import com.luna.workoutjournal.ui.components.weightWithUnit
-import com.luna.workoutjournal.ui.playlists.PlanField
+import com.luna.workoutjournal.ui.components.withUnit
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -168,11 +180,16 @@ fun WorkoutScreen(
                 modifier = Modifier.padding(top = 22.dp, bottom = 12.dp)
             )
             page.exercise.warmUps.forEach { set ->
-                WarmUpLine(set, onCorrect = focus.tap { viewModel.openCorrection(set.id) })
+                WarmUpLine(
+                    set,
+                    page.exercise.unit,
+                    onCorrect = focus.tap { viewModel.openCorrection(set.id) }
+                )
             }
             page.exercise.rows.forEach { row ->
                 SetLine(
                     row = row,
+                    unit = page.exercise.unit,
                     onCorrect = focus.tap { row.today?.let { viewModel.openCorrection(it.id) } }
                 )
             }
@@ -189,9 +206,10 @@ fun WorkoutScreen(
                 key(page.exercise.id) {
                     Dials(page.exercise, viewModel, focus::tap, Modifier.padding(top = 18.dp))
                     page.exercise.heavierFrom?.let { from ->
-                        val unit = LocalWeightUnit.current
+                        val unit = page.exercise.unit ?: LocalWeightUnit.current
                         HeavierLine(
                             from = from,
+                            unit = unit,
                             bodyWeight = page.exercise.countsBodyWeight,
                             onClick = focus.tap { viewModel.goHeavier(unit) }
                         )
@@ -343,15 +361,18 @@ private fun UnderlinedButton(label: String, onClick: () -> Unit, modifier: Modif
 
 /** Offers the weight above [from], after a time when every set was done. */
 @Composable
-private fun HeavierLine(from: Long, bodyWeight: Boolean, onClick: () -> Unit) {
-    val next = weightAbove(from, LocalWeightUnit.current)
+private fun HeavierLine(from: Weight, unit: WeightUnit, bodyWeight: Boolean, onClick: () -> Unit) {
+    val next = weightAbove(from, unit)
+    val text = stringResource(
+        if (bodyWeight) R.string.heavier_hint_body else R.string.heavier_hint,
+        withUnit(markedWeight(next, unit), unit)
+    )
     UnderlinedButton(
-        stringResource(
-            if (bodyWeight) R.string.heavier_hint_body else R.string.heavier_hint,
-            weightWithUnit(next)
-        ),
+        text,
         onClick,
-        Modifier.offset(x = (-12).dp)
+        Modifier
+            .offset(x = (-12).dp)
+            .readsMixed(text)
     )
 }
 
@@ -450,7 +471,7 @@ private fun ExerciseTitle(
             val change = stringResource(R.string.change_body_weight)
             Text(
                 text = bodyWeight
-                    ?.let { stringResource(R.string.counts_body_weight, weightWithUnit(it)) }
+                    ?.let { stringResource(R.string.counts_body_weight, weightWithUnit(it, null)) }
                     ?: stringResource(R.string.exercise_place, exercise.number, exercise.count),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -500,7 +521,7 @@ private fun WorkoutMenu(
 
 /** A set: last time's result and today's. A logged one can be tapped to correct it. */
 @Composable
-private fun SetLine(row: SetRow, onCorrect: () -> Unit) {
+private fun SetLine(row: SetRow, unit: WeightUnit?, onCorrect: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val color = if (row.today != null || row.isNext) scheme.onSurface else scheme.onSurfaceVariant
     val logged = stringResource(R.string.set_logged)
@@ -523,28 +544,34 @@ private fun SetLine(row: SetRow, onCorrect: () -> Unit) {
                 color = color,
                 modifier = Modifier.width(56.dp)
             )
+            val last = row.lastTime?.let {
+                stringResource(
+                    R.string.last_set,
+                    setText(it.weight, it.reps, it.sharePercent, unit)
+                )
+            }.orEmpty()
             Text(
-                text = row.lastTime?.let {
-                    stringResource(
-                        R.string.last_set,
-                        setText(it.weightGrams, it.reps, it.sharePercent)
-                    )
-                }.orEmpty(),
+                text = last,
                 style = MaterialTheme.typography.labelSmall,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .readsMixed(last)
             )
             val today = row.today
+            val done = when {
+                today != null -> setText(today.weight, today.reps, today.sharePercent, unit)
+                row.isNext -> stringResource(R.string.set_now)
+                else -> ""
+            }
             Text(
-                text = when {
-                    today != null -> setText(today.weightGrams, today.reps, today.sharePercent)
-                    row.isNext -> stringResource(R.string.set_now)
-                    else -> ""
-                },
+                text = done,
                 style = MaterialTheme.typography.titleMedium,
                 color = color,
                 textAlign = TextAlign.End,
-                modifier = Modifier.padding(end = 12.dp)
+                modifier = Modifier
+                    .padding(end = 12.dp)
+                    .readsMixed(done)
             )
             Box(Modifier.size(22.dp)) {
                 if (today != null) {
@@ -561,7 +588,7 @@ private fun SetLine(row: SetRow, onCorrect: () -> Unit) {
 
 /** A warm-up logged today, which there is no last time to compare with. */
 @Composable
-private fun WarmUpLine(set: WorkoutSet, onCorrect: () -> Unit) {
+private fun WarmUpLine(set: WorkoutSet, unit: WeightUnit?, onCorrect: () -> Unit) {
     val correct = stringResource(R.string.correct_set)
     Column(Modifier.clickable(onClickLabel = correct, onClick = onCorrect)) {
         Row(
@@ -575,10 +602,13 @@ private fun WarmUpLine(set: WorkoutSet, onCorrect: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f)
             )
+            val text = setText(set.weight, set.reps, set.sharePercent, unit)
             Text(
-                text = setText(set.weightGrams, set.reps, set.sharePercent),
+                text = text,
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(end = 12.dp)
+                modifier = Modifier
+                    .padding(end = 12.dp)
+                    .readsMixed(text)
             )
             Icon(
                 painter = painterResource(R.drawable.ic_check),
@@ -590,7 +620,7 @@ private fun WarmUpLine(set: WorkoutSet, onCorrect: () -> Unit) {
     }
 }
 
-/** The next set's weight and reps. */
+/** The next set's weight and reps, with the other unit's box under them. */
 @Composable
 private fun Dials(
     exercise: ShownExercise,
@@ -598,46 +628,78 @@ private fun Dials(
     tap: (() -> Unit) -> () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val weight = exercise.weightGrams
+    val weight = exercise.weight
     val reps = exercise.reps
     val numbers = PreFill(weight, reps)
-    val unit = LocalWeightUnit.current
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PerUnit(unit) {
+    val unit = exercise.unit ?: LocalWeightUnit.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            WeightDial(exercise, unit.mainBox, viewModel, tap, Modifier.weight(1f))
             Dial(
-                label = stringResource(
-                    if (exercise.countsBodyWeight) {
-                        addedWeightLabel(unit)
-                    } else {
-                        unitLabel(unit)
-                    }
-                ),
-                value = weight?.let { formatWeight(it, unit) }.orEmpty(),
-                keyboard = KeyboardType.Decimal,
-                fewerLabel = stringResource(R.string.less_weight),
-                moreLabel = stringResource(R.string.more_weight),
-                canLower = numbers.lighter(unit) != numbers,
-                canRaise = numbers.heavier(unit) != numbers,
-                onFewer = tap { viewModel.lighter(unit) },
-                onMore = tap { viewModel.heavier(unit) },
-                onStart = { viewModel.startTyping(PlanField.Weight, unit) },
+                label = stringResource(R.string.reps),
+                value = reps?.toString().orEmpty(),
+                keyboard = KeyboardType.Number,
+                fewerLabel = stringResource(R.string.fewer_reps),
+                moreLabel = stringResource(R.string.more_reps),
+                canLower = reps == null || numbers.withReps(reps - 1) != numbers,
+                canRaise = reps == null || numbers.withReps(reps + 1) != numbers,
+                onFewer = tap(viewModel::fewerReps),
+                onMore = tap(viewModel::moreReps),
+                onStart = { viewModel.startTypingReps() },
                 viewModel = viewModel,
                 modifier = Modifier.weight(1f)
             )
         }
+        val other = WeightBox(unit.other, unit)
+        if (exercise.showsOther(unit)) {
+            WeightDial(exercise, other, viewModel, tap, Modifier.fillMaxWidth())
+            if (weight?.isMixed(unit) == true) {
+                Caption(
+                    stringResource(
+                        R.string.weight_total,
+                        withUnit(formatWeight(weight.grams, unit), unit)
+                    )
+                )
+            }
+        } else {
+            TextButton(onClick = tap(viewModel::mix), modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(addUnitLabel(other.unit)))
+            }
+        }
+    }
+}
+
+/** The box of one unit, with its own steps. */
+@Composable
+private fun WeightDial(
+    exercise: ShownExercise,
+    box: WeightBox,
+    viewModel: WorkoutViewModel,
+    tap: (() -> Unit) -> () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val unit = box.unit
+    val numbers = PreFill(exercise.weight)
+    PerUnit(unit) {
         Dial(
-            label = stringResource(R.string.reps),
-            value = reps?.toString().orEmpty(),
-            keyboard = KeyboardType.Number,
-            fewerLabel = stringResource(R.string.fewer_reps),
-            moreLabel = stringResource(R.string.more_reps),
-            canLower = reps == null || numbers.withReps(reps - 1) != numbers,
-            canRaise = reps == null || numbers.withReps(reps + 1) != numbers,
-            onFewer = tap(viewModel::fewerReps),
-            onMore = tap(viewModel::moreReps),
-            onStart = { viewModel.startTyping(PlanField.Reps) },
+            label = stringResource(
+                if (exercise.countsBodyWeight) addedWeightLabel(unit) else unitLabel(unit)
+            ),
+            value = exercise.weight?.let { formatWeight(it.part(box), unit) }.orEmpty(),
+            keyboard = KeyboardType.Decimal,
+            fewerLabel = stringResource(
+                if (box.isMain) R.string.less_weight else lessUnitLabel(unit)
+            ),
+            moreLabel = stringResource(
+                if (box.isMain) R.string.more_weight else moreUnitLabel(unit)
+            ),
+            canLower = numbers.lighter(box) != numbers,
+            canRaise = numbers.heavier(box) != numbers,
+            onFewer = tap { viewModel.lighter(box) },
+            onMore = tap { viewModel.heavier(box) },
+            onStart = { viewModel.startTyping(box) },
             viewModel = viewModel,
-            modifier = Modifier.weight(1f)
+            modifier = modifier
         )
     }
 }

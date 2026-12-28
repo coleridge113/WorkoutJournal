@@ -13,6 +13,7 @@ import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistSummary
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.StarterPlaylists
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.checkName
 import com.luna.workoutjournal.domain.nextAfterRemoving
 import com.luna.workoutjournal.domain.nextAfterRemovingPlaylist
@@ -31,7 +32,9 @@ data class PlaylistEntry(
     val sharePercent: Int?,
     val plan: Plan,
     /** The exercise's, so the same in every playlist. */
-    val note: String? = null
+    val note: String? = null,
+    /** The exercise's own; null is the app's. */
+    val unit: WeightUnit? = null
 )
 
 interface PlaylistRepository {
@@ -309,6 +312,7 @@ private fun PlaylistDetailRow.toEntry(): PlaylistEntry? {
         name = checkNotNull(exerciseName),
         sharePercent = sharePercent,
         plan = Plan(checkNotNull(plannedSets), plannedReps, plannedWeightGrams, restSeconds),
-        note = note
+        note = note,
+        unit = weightUnit
     )
 }

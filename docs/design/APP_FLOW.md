@@ -62,6 +62,8 @@ The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout
 - **[Proposed]** Save the body weight and share used with each set, so changing them later doesn't alter past workouts.
 - Weights show in kg or lbs, set by the user. Switching units changes only what is shown and typed, never saved history.
 - A weight shows at most two decimals in kg and one in lbs (1 lb = 453.59237 g), rounded half up. Volumes are whole kg or lb.
+- **An exercise's own unit:** any exercise, built-in too, can be set to kg or lbs in a playlist's exercise panel, or left at **Same as app**. Its weights show and step in that unit everywhere, the same in every playlist, and a set written without its unit gets it when it differs from the app's. Volumes and body weight stay in the app's unit. Changing it converts nothing.
+- **Mixed weights:** a set can be loaded with kg and lb plates. Each unit has its own box, holding the total of that unit on both sides; the second opens with **Add lb** or **Add kg**, and the total is shown under them. Both parts are saved, the total in grams, and both are filled in next time. A mixed weight is written as one total with `*` ("40.41* × 8", read aloud as "mixed weight") wherever one set's weight is written. Volume and comparisons use the total. Playlist plans keep one unit. Details: [mixed units design](../specs/2026-12-28-mixed-units-design.md).
 - Differences and lift figures are between the numbers shown, so a change too small to show is no change. Colors, percents and "New best" are worked out from what is saved.
 - The Lift page is the exception: it rounds the exact change of its estimate, not the difference of the two numbers shown.
 
@@ -148,8 +150,10 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 - "Previous set" and "last time" mean sets that aren't warm-ups. After a warm-up is logged, the boxes go back to what the next set starts from.
 - The weight buttons step from the number shown: 2.5 kg, or in lbs to the next multiple of 5 (137.8 → 140 or 135). The rep buttons change by 1. Weight can't go below 0 and reps can't go below 1.
 - A weight is typed in the unit shown and saved to the nearest gram. Text that reads the same as the weight it replaces changes nothing, so a saved weight changes only when you change it.
-- One exception: before the first set, where last time has earned a heavier weight, typing text that reads as last time's weight gives that exact weight, even if the box held another. So does stepping onto it with the weight buttons.
-- **Time to go heavier:** if last time did every planned set and rep at one weight (today's plan too, where it asks for more), and no session since missed the exercise, a line under the boxes offers the next weight up before the first set. Tapping it only fills the weight box ([heavier hint design](../specs/2026-12-28-heavier-hint-design.md)).
+- One exception: before the first set, where last time has earned a heavier weight, typing text that reads as last time's weight gives that exact weight, even if the box held another. So does stepping onto it with the weight buttons. With a mixed weight, typed text that reads as that box's part of last time's gives the part's exact grams, whatever the other box holds; a step gives last time's exact weight only where both boxes then read the same as it.
+- Each box steps and is typed on its own, and the other part stays as it was. The parts are filled in and carried together, and blanked together. An empty box counts as 0 while the other holds something. The 1,000 kg limit is for the total.
+- If body weight use changes under a weight being typed, the text is dropped, and Log does nothing for a moment so that the number then shown isn't saved by the same tap.
+- **Time to go heavier:** if last time did every planned set and rep at one weight (today's plan too, where it asks for more), and no session since missed the exercise, a line under the boxes offers the next weight up before the first set. For a mixed weight it steps the part in the exercise's unit, or the other if that one is 0, and shows the new total. Tapping it only fills the weight box ([heavier hint design](../specs/2026-12-28-heavier-hint-design.md)).
 
 ### During a workout
 
@@ -258,7 +262,7 @@ A note anywhere shows two lines; a tap on a longer one shows all of it. It is wr
 Short form; the [settings design](../specs/2026-12-27-settings-design.md) has the exact wording and rules.
 
 - Opens from a gear on Home. Every change saves at once.
-- **Weight unit:** kg or lbs, changing every weight in the app.
+- **Weight unit:** kg or lbs, changing every weight in the app, except those of an exercise with its own unit.
 - **Body weight:** saving it also corrects an unfinished workout's sets. Past workouts keep the old value.
 - **Default rest:** for exercises without a rest of their own, in steps of 15 seconds from off to 10 minutes.
 
@@ -267,13 +271,13 @@ Short form; the [settings design](../specs/2026-12-27-settings-design.md) has th
 | Record | Fields |
 | --- | --- |
 | Settings | body weight, default rest in seconds, display unit (kg or lbs) |
-| Exercise | id, name, body-weight share (0% when it doesn't use body weight), note (optional) |
+| Exercise | id, name, body-weight share (0% when it doesn't use body weight), note (optional), own unit (optional: kg or lbs) |
 | Playlist | id, name |
 | Playlist exercise | playlist id, exercise id, position, planned sets, reps and weight |
 | Rotation | ordered playlist ids, id of the next item |
 | Workout | id, playlist id, started at, finished at, volume, usual at the time, level, note (optional) |
 | Workout exercise | workout id, exercise id, position, planned sets, reps and weight, rest |
-| Logged set | workout id, exercise id, set number, order logged in the workout, weight, reps, body weight and share used, logged at, warm-up or not (numbered apart) |
+| Logged set | workout id, exercise id, set number, order logged in the workout, weight (total, and the lb part when both boxes were used), reps, body weight and share used, logged at, warm-up or not (numbered apart) |
 
 Every record's id is a UUID, so the cloud copy can use the same id. Weights are stored as whole grams.
 

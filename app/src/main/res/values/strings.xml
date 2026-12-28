@@ -495,4 +495,15 @@
     <string name="note_counter">%1$d/%2$d</string>
     <string name="has_note">has a note</string>
     <string name="exercise_note_caption">Shown during a workout, in every playlist.</string>
+    <string name="mixed_weight">mixed weight</string>
+    <string name="exercise_unit">Unit for this exercise</string>
+    <string name="same_as_app">Same as app</string>
+    <string name="exercise_unit_caption">Its weights show in this unit everywhere. Volume totals stay in the app\'s.</string>
+    <string name="add_kg">Add kg</string>
+    <string name="add_lb">Add lb</string>
+    <string name="less_kg">Less kg</string>
+    <string name="less_lb">Less lb</string>
+    <string name="more_kg">More kg</string>
+    <string name="more_lb">More lb</string>
+    <string name="weight_total">Total: %1$s</string>
 </resources>

@@ -9,22 +9,32 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.PreFill
+import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.domain.isMixed
+import com.luna.workoutjournal.domain.other
+import com.luna.workoutjournal.domain.part
 import com.luna.workoutjournal.ui.components.AppSheet
+import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NumberRow
 import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.SwitchRow
+import com.luna.workoutjournal.ui.components.addUnitLabel
 import com.luna.workoutjournal.ui.components.addedWeightLabel
+import com.luna.workoutjournal.ui.components.lessUnitLabel
+import com.luna.workoutjournal.ui.components.moreUnitLabel
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.components.weightLabel
+import com.luna.workoutjournal.ui.components.withUnit
 import com.luna.workoutjournal.ui.theme.Destructive
 
 /**
@@ -45,10 +55,11 @@ fun SetPanel(
     @StringRes saveLabel: Int = R.string.save,
     canSave: Boolean = correction.canSave
 ) {
-    val weight = correction.weightGrams
+    val weight = correction.weight
     val reps = correction.reps
     val numbers = PreFill(weight, reps)
-    val unit = LocalWeightUnit.current
+    val unit = correction.unit ?: LocalWeightUnit.current
+    val box = unit.mainBox
     AppSheet(
         title = stringResource(
             if (correction.savedAsWarmUp) R.string.warm_up_number else R.string.set_number,
@@ -60,27 +71,25 @@ fun SetPanel(
         // The sheet is its own window, so it has its own focus.
         val focus = LocalFocusManager.current
 
-        PerUnit(unit) {
-            NumberRow(
-                label = stringResource(
-                    if (correction.sharePercent > 0) {
-                        addedWeightLabel(unit)
-                    } else {
-                        weightLabel(unit)
-                    }
-                ),
-                value = weight?.let { formatWeight(it, unit) }.orEmpty(),
-                keyboard = KeyboardType.Decimal,
-                fewerLabel = stringResource(R.string.less_weight),
-                moreLabel = stringResource(R.string.more_weight),
-                canLower = numbers.lighter(unit) != numbers,
-                canRaise = numbers.heavier(unit) != numbers,
-                onFewer = focus.tap { onChange(SetChange.Lighter(unit)) },
-                onMore = focus.tap { onChange(SetChange.Heavier(unit)) },
-                onStart = {},
-                onType = { onChange(SetChange.TypedWeight(it, unit)) },
-                onCommit = {}
-            )
+        WeightRow(correction, numbers, box, focus, onChange)
+        val other = WeightBox(unit.other, unit)
+        if (correction.showsOther(unit)) {
+            WeightRow(correction, numbers, other, focus, onChange)
+            if (weight?.isMixed(unit) == true) {
+                Caption(
+                    stringResource(
+                        R.string.weight_total,
+                        withUnit(formatWeight(weight.grams, unit), unit)
+                    )
+                )
+            }
+        } else {
+            TextButton(
+                onClick = focus.tap { onChange(SetChange.Mix) },
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(addUnitLabel(other.unit)))
+            }
         }
         NumberRow(
             label = stringResource(R.string.reps),
@@ -131,5 +140,39 @@ fun SetPanel(
                 Text(stringResource(R.string.remove_set))
             }
         }
+    }
+}
+
+/** The box of one unit, with its own steps. */
+@Composable
+private fun WeightRow(
+    correction: Correction,
+    numbers: PreFill,
+    box: WeightBox,
+    focus: FocusManager,
+    onChange: (SetChange) -> Unit
+) {
+    val unit = box.unit
+    PerUnit(unit) {
+        NumberRow(
+            label = stringResource(
+                if (correction.sharePercent > 0) addedWeightLabel(unit) else weightLabel(unit)
+            ),
+            value = correction.weight?.let { formatWeight(it.part(box), unit) }.orEmpty(),
+            keyboard = KeyboardType.Decimal,
+            fewerLabel = stringResource(
+                if (box.isMain) R.string.less_weight else lessUnitLabel(unit)
+            ),
+            moreLabel = stringResource(
+                if (box.isMain) R.string.more_weight else moreUnitLabel(unit)
+            ),
+            canLower = numbers.lighter(box) != numbers,
+            canRaise = numbers.heavier(box) != numbers,
+            onFewer = focus.tap { onChange(SetChange.Lighter(box)) },
+            onMore = focus.tap { onChange(SetChange.Heavier(box)) },
+            onStart = {},
+            onType = { onChange(SetChange.TypedWeight(it, box)) },
+            onCommit = {}
+        )
     }
 }

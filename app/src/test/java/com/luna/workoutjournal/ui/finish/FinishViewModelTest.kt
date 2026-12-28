@@ -13,6 +13,7 @@ import com.luna.workoutjournal.domain.ResultLine
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.Instant
@@ -65,14 +66,14 @@ class FinishViewModelTest {
             ResultExercise(
                 "row",
                 "Barbell row",
-                listOf(SetValues(1, 42_500, 8, 0)),
-                listOf(SetValues(1, 40_000, 8, 0))
+                listOf(SetValues(1, Weight(42_500), 8, 0)),
+                listOf(SetValues(1, Weight(40_000), 8, 0))
             ),
             ResultExercise(
                 "curl",
                 "Curl",
-                listOf(SetValues(1, 10_000, 8, 0)),
-                listOf(SetValues(1, 10_000, 8, 0))
+                listOf(SetValues(1, Weight(10_000), 8, 0)),
+                listOf(SetValues(1, Weight(10_000), 8, 0))
             )
         )
     )
@@ -234,5 +235,14 @@ class FinishViewModelTest {
     @Test
     fun `a missing workout`() {
         assertEquals(FinishUiState.Gone, state())
+    }
+
+    @Test
+    fun `an exercise with its own unit is compared and written in it`() {
+        val exercises = finished().exercises.map { it.copy(unit = WeightUnit.LBS) }
+        results.finished = finished().copy(exercises = exercises)
+
+        val row = ChangeRow("row", "Barbell row", ExerciseChange.Weight(55), WeightUnit.LBS)
+        assertEquals(listOf(row), page().sinceLast!!.changes(WeightUnit.KG))
     }
 }

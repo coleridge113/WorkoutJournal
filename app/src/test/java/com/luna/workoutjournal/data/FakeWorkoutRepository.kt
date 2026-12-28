@@ -5,6 +5,7 @@ import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.OpenWorkout
 import com.luna.workoutjournal.domain.Rating
 import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WorkoutDetail
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -59,16 +60,16 @@ class FakeWorkoutRepository : WorkoutRepository {
         workoutId: String,
         exerciseId: String,
         setNumber: Int,
-        weightGrams: Long,
+        weight: Weight,
         reps: Int,
         warmUp: Boolean
     ) = answer(
-        "logSet $workoutId $exerciseId $setNumber $weightGrams $reps" +
+        "logSet $workoutId $exerciseId $setNumber ${weight.written()} $reps" +
             if (warmUp) " warm-up" else ""
     )
 
-    override suspend fun correctSet(setId: String, weightGrams: Long, reps: Int) =
-        write("correctSet $setId $weightGrams $reps")
+    override suspend fun correctSet(setId: String, weight: Weight, reps: Int) =
+        write("correctSet $setId ${weight.written()} $reps")
 
     override suspend fun addExercises(
         workoutId: String,
@@ -110,3 +111,6 @@ class FakeWorkoutRepository : WorkoutRepository {
         if (record) writes += call
     }
 }
+
+/** As a write is noted down: the grams, and the lb part where there is one. */
+internal fun Weight.written() = "$grams" + lbPartGrams?.let { " lb $it" }.orEmpty()

@@ -6,6 +6,7 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Update
 import com.luna.workoutjournal.domain.PlaylistSummary
+import com.luna.workoutjournal.domain.WeightUnit
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -76,7 +77,7 @@ interface PlaylistDao {
             "exercise.name AS exerciseName, " +
             "exercise.bodyWeightSharePercent AS sharePercent, " +
             "entry.plannedSets, entry.plannedReps, entry.plannedWeightGrams, " +
-            "entry.restSeconds, exercise.note " +
+            "entry.restSeconds, exercise.note, exercise.weightUnit " +
             "FROM playlist " +
             "LEFT JOIN playlist_exercise AS entry ON entry.playlistId = playlist.id " +
             "LEFT JOIN exercise ON exercise.id = entry.exerciseId " +
@@ -140,5 +141,6 @@ data class PlaylistDetailRow(
     val plannedReps: Int?,
     val plannedWeightGrams: Long?,
     val restSeconds: Int?,
-    val note: String? = null
+    val note: String? = null,
+    val weightUnit: WeightUnit? = null
 )

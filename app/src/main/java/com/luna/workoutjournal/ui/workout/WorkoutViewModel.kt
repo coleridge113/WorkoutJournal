@@ -7,6 +7,8 @@ import com.luna.workoutjournal.data.WorkoutRepository
 import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.PreFill
+import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
@@ -16,6 +18,7 @@ import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.playlists.PlanField
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,6 +73,9 @@ class WorkoutViewModel(
 
     /** A set is being saved, or has only just been. */
     private var settling = false
+
+    /** Active for a moment after a typed weight was dropped. */
+    private var dropped: Job? = null
 
     /** When Keep going was last answered. */
     private var keptAt = 0L
@@ -238,11 +244,16 @@ class WorkoutViewModel(
         }
     }
 
-    /** [unit] is the one a weight box shows, so what is typed in it is read in it. */
-    fun startTyping(field: PlanField, unit: WeightUnit? = null) {
+    /** What is typed in [box] is read in it, whatever the unit is by then. */
+    fun startTyping(box: WeightBox) = startTyping(PlanField.Weight, box)
+
+    fun startTypingReps() = startTyping(PlanField.Reps, box = null)
+
+    private fun startTyping(field: PlanField, box: WeightBox?) {
         val id = screen.value.selected ?: return
+        keepOpen(box)
         val share = saved?.exercises?.firstOrNull { it.exerciseId == id }?.sharePercent
-        screen.update { it.copy(typing = Typing(id, field, unit, share)) }
+        screen.update { it.copy(typing = Typing(id, field, box, share)) }
     }
 
     fun typed(text: String) {
@@ -255,25 +266,53 @@ class WorkoutViewModel(
         val text = typing.text ?: return
         val exercise = saved?.exercises?.firstOrNull { it.exerciseId == typing.exerciseId }
             ?: return
-        if (exercise.outdated(typing)) return
+        if (exercise.outdated(typing)) return ignoreLogForAMoment()
         // Read as last time's weight where it shows the same, as the boxes do.
         val earned = exercise.earnedBeforeFirstSet()
-        change(exercise, typing.field) { it.typed(typing.field, text, typing.unit, earned) }
+        change(exercise, typing.field) {
+            it.typed(typing.field, text, typing.box, earned)
+        }
     }
 
-    fun lighter(unit: WeightUnit) = stepWeight(unit) { it.lighter(unit) }
+    /**
+     * What was dropped may still be in the box as Log is tapped, or tapped again,
+     * so neither tap saves what is there now.
+     */
+    private fun ignoreLogForAMoment() {
+        dropped?.cancel()
+        dropped = viewModelScope.launch { delay(SETTLE_MILLIS) }
+    }
 
-    fun heavier(unit: WeightUnit) = stepWeight(unit) { it.heavier(unit) }
+    fun lighter(box: WeightBox) = stepWeight(box) { it.lighter(box) }
+
+    fun heavier(box: WeightBox) = stepWeight(box) { it.heavier(box) }
+
+    /** Opens the box in the other unit for the next set of the shown exercise. */
+    fun mix() {
+        commitTyped()
+        openOtherBox()
+    }
+
+    /** A box in the other unit stays while it is changed, down to 0 too. */
+    private fun keepOpen(box: WeightBox?) {
+        if (box?.isMain == false) openOtherBox()
+    }
+
+    private fun openOtherBox() {
+        val exercise = selectedExercise() ?: return
+        screen.update { it.copy(otherBox = exercise.otherBoxOn()) }
+    }
 
     /**
      * A step that lands on what last time's earned weight shows as gives its exact
      * grams, which pounds would otherwise miss, and the hint with them.
      */
-    private fun stepWeight(unit: WeightUnit, edit: (PreFill) -> PreFill) {
+    private fun stepWeight(box: WeightBox, edit: (PreFill) -> PreFill) {
         commitTyped()
+        keepOpen(box)
         val exercise = selectedExercise() ?: return
         val earned = exercise.earnedBeforeFirstSet()
-        change(exercise, PlanField.Weight) { edit(it).readingAs(earned, unit) }
+        change(exercise, PlanField.Weight) { edit(it).readingAs(earned, box.shown) }
     }
 
     /** The hint's tap. It hides the hint, so a second one changes nothing. */
@@ -281,7 +320,7 @@ class WorkoutViewModel(
         commitTyped()
         val exercise = selectedExercise() ?: return
         val from = exercise.heavierFrom(screen.value) ?: return
-        change(exercise, PlanField.Weight) { it.copy(weightGrams = weightAbove(from, unit)) }
+        change(exercise, PlanField.Weight) { it.copy(weight = weightAbove(from, unit)) }
     }
 
     fun fewerReps() = stepReps(-1)
@@ -307,15 +346,10 @@ class WorkoutViewModel(
         val new = edit(old)
         if (new == old) return
 
-        val value = when (field) {
-            PlanField.Weight -> new.weightGrams
-            PlanField.Reps -> new.reps?.toLong()
-            PlanField.Sets -> return
-        }
         val next = exercise.nextNumber()
         screen.update {
-            val changed = exercise.changedNumbers(it) + (field to value)
-            val draft = Draft(next, changed, exercise.sharePercent)
+            val changed = exercise.changedNumbers(it) + field
+            val draft = Draft(next, changed, new, exercise.sharePercent)
             it.copy(
                 drafts = it.drafts + (exercise.exerciseId to draft),
                 saveFailed = false
@@ -325,7 +359,8 @@ class WorkoutViewModel(
 
     fun log() {
         commitTyped()
-        if (settling || screen.value.ending || screen.value.left) return
+        if (settling || dropped?.isActive == true) return
+        if (screen.value.ending || screen.value.left) return
         val detail = saved ?: return
         val exercise = selectedExercise() ?: return
         val numbers = exercise.numbers(screen.value)
@@ -344,7 +379,7 @@ class WorkoutViewModel(
                 workoutId = workoutId,
                 exerciseId = exercise.exerciseId,
                 setNumber = button.setNumber,
-                weightGrams = numbers.weightGrams ?: 0,
+                weight = numbers.weight ?: Weight(0),
                 reps = checkNotNull(numbers.reps),
                 warmUp = button.warmUp
             ).also { if (it) startRest(exercise, button) }
@@ -403,7 +438,7 @@ class WorkoutViewModel(
         if (saving || screen.value.ending || screen.value.left) return
         val exercise = selectedExercise() ?: return
         val set = exercise.logged().firstOrNull { it.id == setId } ?: return
-        val correction = set.toCorrection()
+        val correction = set.toCorrection(exercise.unit)
         screen.update { it.copy(correction = correction, saveFailed = false) }
     }
 
@@ -415,7 +450,7 @@ class WorkoutViewModel(
         val correction = screen.value.correction?.takeIf { it.canSave } ?: return
         // Only a logged set is opened here.
         val setId = checkNotNull(correction.setId)
-        val weight = checkNotNull(correction.savedWeightGrams)
+        val weight = checkNotNull(correction.savedWeight)
         val reps = checkNotNull(correction.reps)
         screen.update { it.copy(correction = correction.copy(saving = true, failed = false)) }
         val saved = queue.submit { workouts.correctSet(setId, weight, reps) }

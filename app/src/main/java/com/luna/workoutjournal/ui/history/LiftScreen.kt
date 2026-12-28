@@ -53,7 +53,9 @@ import com.luna.workoutjournal.domain.plotted
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.LoadFailed
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
+import com.luna.workoutjournal.ui.components.readsMixed
 import com.luna.workoutjournal.ui.components.setsHeading
+import com.luna.workoutjournal.ui.components.spokenWeight
 import com.luna.workoutjournal.ui.components.workoutDate
 import com.luna.workoutjournal.ui.theme.Control
 import java.time.LocalDate
@@ -118,7 +120,7 @@ private fun Lift(
     var allWeights by rememberSaveable { mutableStateOf(false) }
     var allSessions by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    val unit = LocalWeightUnit.current
+    val unit = lift.unit ?: LocalWeightUnit.current
     val words = liftWords()
 
     LazyColumn(
@@ -217,7 +219,8 @@ private fun Figure(
             text = value,
             style = MaterialTheme.typography.headlineSmall,
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            modifier = Modifier.readsMixed(value)
         )
     }
 }
@@ -279,7 +282,7 @@ private fun Progress(
                 selected = selected,
                 onSelect = { onSelect(plotted.points[it].session.workoutId) },
                 label = chartLabel(lift, unit, today, words),
-                stateText = point,
+                stateText = spokenWeight(point),
                 modifier = Modifier.padding(top = 12.dp)
             )
         }
@@ -297,7 +300,9 @@ private fun ChartNote(text: String, picked: Boolean) {
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        modifier = Modifier.padding(top = 2.dp)
+        modifier = Modifier
+            .padding(top = 2.dp)
+            .readsMixed(text)
     )
 }
 
@@ -405,7 +410,7 @@ private fun SessionRow(
 ) {
     val date = workoutDate(session.date, today)
     val sets = sessionSetsText(session, unit, words)
-    val spoken = listOf(date, session.playlistName, sets).joinToString(", ")
+    val spoken = listOf(date, session.playlistName, spokenWeight(sets)).joinToString(", ")
 
     // The click is set outside, so the one sentence doesn't swallow it.
     Column(

@@ -4,6 +4,8 @@ import com.luna.workoutjournal.domain.ExerciseProgress
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
+import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
@@ -12,9 +14,11 @@ import com.luna.workoutjournal.domain.earnedWeight
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.nextUnfinished
 import com.luna.workoutjournal.domain.preFill
+import com.luna.workoutjournal.domain.readsAs
 import com.luna.workoutjournal.domain.sameWeightMeaning
-import com.luna.workoutjournal.domain.shownAmount
 import com.luna.workoutjournal.domain.stayOrNext
+import com.luna.workoutjournal.domain.stepUp
+import com.luna.workoutjournal.domain.typed
 import com.luna.workoutjournal.domain.volumeGoal
 import com.luna.workoutjournal.ui.playlists.PlanField
 import com.luna.workoutjournal.ui.playlists.typedPlan
@@ -132,6 +136,8 @@ internal fun WorkoutExercise.nextWarmUpNumber() = warmUps.nextNumber()
 internal fun WorkoutExercise.warmUpOn(screen: Screen) =
     screen.warmUp == WarmUpOn(exerciseId, nextWarmUpNumber())
 
+internal fun WorkoutExercise.otherBoxOn() = OtherBoxOn(exerciseId, logged().size)
+
 /** The number an exercise's next set takes, after these. */
 internal fun List<WorkoutSet>.nextNumber() = nextSetNumber(map { it.setNumber })
 
@@ -144,11 +150,13 @@ internal fun WorkoutExercise.extraOpen(screen: Screen) =
  * What was changed here for the next set. A weight changed before body weight
  * use did isn't one of them.
  */
-internal fun WorkoutExercise.changedNumbers(screen: Screen): Map<PlanField, Long?> {
-    val draft = screen.drafts[exerciseId]?.takeIf { it.setNumber == nextNumber() }
-        ?: return emptyMap()
+internal fun WorkoutExercise.changedNumbers(screen: Screen): Set<PlanField> {
+    val draft = draft(screen) ?: return emptySet()
     return if (meantFor(draft.sharePercent)) draft.changed else draft.changed - PlanField.Weight
 }
+
+private fun WorkoutExercise.draft(screen: Screen) =
+    screen.drafts[exerciseId]?.takeIf { it.setNumber == nextNumber() }
 
 /** A weight being typed since before body weight use changed. */
 internal fun WorkoutExercise.outdated(typing: Typing) =
@@ -163,59 +171,62 @@ internal fun WorkoutExercise.numbers(screen: Screen): PreFill {
         setNumber = next,
         lastTimeSets = lastTimeSets,
         todaySets = sets.map {
-            SetValues(it.setNumber, it.weightGrams, it.reps, it.sharePercent)
+            SetValues(it.setNumber, it.weight, it.reps, it.sharePercent)
         },
-        planned = PreFill(plan.weightGrams, plan.reps),
+        planned = PreFill(plan.weightGrams?.let(::Weight), plan.reps),
         sharePercent = sharePercent
     )
     val changed = changedNumbers(screen)
+    val draft = draft(screen)?.numbers
     val numbers = PreFill(
-        weightGrams = if (PlanField.Weight in changed) {
-            changed[PlanField.Weight]
-        } else {
-            filled.weightGrams
-        },
-        reps = if (PlanField.Reps in changed) changed[PlanField.Reps]?.toInt() else filled.reps
+        weight = if (PlanField.Weight in changed) draft?.weight else filled.weight,
+        reps = if (PlanField.Reps in changed) draft?.reps else filled.reps
     )
     // What is in a box being typed counts already, so the log button follows it.
     val typing = screen.typing?.takeIf { it.exerciseId == exerciseId && !outdated(it) }
     return typing?.text?.let {
-        numbers.typed(typing.field, it, typing.unit, logged = earnedBeforeFirstSet())
+        numbers.typed(typing.field, it, typing.box, logged = earnedBeforeFirstSet())
     } ?: numbers
 }
 
 /** Last time's weight if it has earned a heavier one, before the first set only. */
-internal fun WorkoutExercise.earnedBeforeFirstSet(): Long? {
+internal fun WorkoutExercise.earnedBeforeFirstSet(): Weight? {
     if (nextNumber() != 1 || plannedDone()) return null
     return earnedWeight(lastTimeSets, lastTimePlan, plan, sharePercent)
 }
 
 /** The weight the "go heavier" hint steps up from, while the box holds it. */
-internal fun WorkoutExercise.heavierFrom(screen: Screen): Long? {
+internal fun WorkoutExercise.heavierFrom(screen: Screen): Weight? {
     if (warmUpOn(screen)) return null
-    return earnedBeforeFirstSet()?.takeIf { it == numbers(screen).weightGrams }
+    return earnedBeforeFirstSet()?.takeIf { it == numbers(screen).weight }
 }
 
 /** The weight the hint offers, one step up from [from]. */
-internal fun weightAbove(from: Long, unit: WeightUnit): Long =
-    checkNotNull(PreFill(from).heavier(unit).weightGrams)
+internal fun weightAbove(from: Weight, unit: WeightUnit): Weight = from.stepUp(unit)
 
-/** These numbers, with [grams] exactly where the weight shows the same in [unit]. */
-internal fun PreFill.readingAs(grams: Long?, unit: WeightUnit): PreFill {
-    val weight = weightGrams ?: return this
-    if (grams == null || shownAmount(weight, unit) != shownAmount(grams, unit)) return this
-    return copy(weightGrams = grams)
+/** The box that is typed and stepped where there is one box only. */
+internal val WeightUnit.mainBox: WeightBox get() = WeightBox(this, this)
+
+/** These numbers, with [other] exactly where the weight reads the same as it. */
+internal fun PreFill.readingAs(other: Weight?, shown: WeightUnit): PreFill {
+    if (other == null || weight?.readsAs(other, shown) != true) return this
+    return copy(weight = other)
 }
 
-/** What [text], typed into [field] in [unit], makes of these numbers. */
+/**
+ * What [text], typed into [field], makes of these numbers. A weight goes into
+ * [box], which only a weight needs, and one that reads as [logged] is that weight.
+ */
 internal fun PreFill.typed(
     field: PlanField,
     text: String,
-    unit: WeightUnit?,
-    logged: Long? = null
-): PreFill {
-    val plan = typedPlan(Plan(reps = reps, weightGrams = weightGrams), field, text, unit, logged)
-    return PreFill(plan.weightGrams, plan.reps)
+    box: WeightBox?,
+    logged: Weight? = null
+): PreFill = if (field == PlanField.Weight) {
+    val into = checkNotNull(box)
+    copy(weight = weight.typed(into, text, logged)).readingAs(logged, into.shown)
+} else {
+    copy(reps = typedPlan(Plan(reps = reps), field, text, unit = null).reps)
 }
 
 internal fun page(detail: WorkoutDetail, screen: Screen): WorkoutPage? {
@@ -269,7 +280,7 @@ internal fun shown(
                 isNext = logging && !warmUp && number == next
             )
         },
-        weightGrams = numbers.weightGrams,
+        weight = numbers.weight,
         reps = numbers.reps,
         button = button,
         canAddSet = exercise.plannedDone() && !extra,
@@ -278,7 +289,9 @@ internal fun shown(
         warmUps = exercise.warmUps,
         warmUp = warmUp,
         note = exercise.note,
-        heavierFrom = exercise.heavierFrom(screen)
+        heavierFrom = exercise.heavierFrom(screen),
+        unit = exercise.unit,
+        mixing = screen.otherBox == exercise.otherBoxOn()
     )
 }
 
@@ -301,7 +314,7 @@ internal fun button(
     val enabled = share != null &&
         numbers.reps != null &&
         // A blank weight is nothing added to the body's.
-        (numbers.weightGrams != null || share > 0)
+        (numbers.weight != null || share > 0)
     val number = if (warmUp) exercise.nextWarmUpNumber() else exercise.nextNumber()
     return MainButton.Log(number, enabled, warmUp)
 }

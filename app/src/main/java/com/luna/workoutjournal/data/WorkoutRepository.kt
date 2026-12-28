@@ -11,6 +11,7 @@ import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.data.db.current
 import com.luna.workoutjournal.data.db.getVisible
+import com.luna.workoutjournal.data.db.weight
 import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
 import com.luna.workoutjournal.domain.FinishResult
 import com.luna.workoutjournal.domain.OpenWorkout
@@ -18,6 +19,7 @@ import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.Rating
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.StartResult
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
@@ -69,13 +71,13 @@ interface WorkoutRepository {
         workoutId: String,
         exerciseId: String,
         setNumber: Int,
-        weightGrams: Long,
+        weight: Weight,
         reps: Int,
         warmUp: Boolean = false
     ): Boolean
 
     /** Changes the weight and reps of a set in an unfinished workout, and nothing else. */
-    suspend fun correctSet(setId: String, weightGrams: Long, reps: Int)
+    suspend fun correctSet(setId: String, weight: Weight, reps: Int)
 
     /**
      * Saves the answered [shares] and adds [exerciseIds] to the end of today's
@@ -278,7 +280,8 @@ class RoomWorkoutRepository(
                     lastTimeSets = lastTime.map { it.toValues() },
                     warmUps = warmUps.map { it.toWorkoutSet() },
                     note = exercise.note,
-                    lastTimePlan = listed?.toPlan()
+                    lastTimePlan = listed?.toPlan(),
+                    unit = exercise.weightUnit
                 )
             }
         return WorkoutDetail(
@@ -297,11 +300,11 @@ class RoomWorkoutRepository(
         workoutId: String,
         exerciseId: String,
         setNumber: Int,
-        weightGrams: Long,
+        weight: Weight,
         reps: Int,
         warmUp: Boolean
     ): Boolean {
-        requireSetValues(weightGrams, reps)
+        requireSetValues(weight, reps)
         return database.withWriteTransaction {
             unfinished(workoutId)
             require(workouts.exercises(workoutId).any { it.exerciseId == exerciseId }) {
@@ -323,7 +326,8 @@ class RoomWorkoutRepository(
                         workoutId = workoutId,
                         exerciseId = exerciseId,
                         setNumber = setNumber,
-                        weightGrams = weightGrams,
+                        weightGrams = weight.grams,
+                        lbPartGrams = weight.lbPartGrams,
                         reps = reps,
                         bodyWeightGrams = bodyWeight ?: 0,
                         sharePercent = share,
@@ -337,9 +341,10 @@ class RoomWorkoutRepository(
         }
     }
 
-    override suspend fun correctSet(setId: String, weightGrams: Long, reps: Int) {
-        requireSetValues(weightGrams, reps)
-        val corrected = workouts.correctOpenSet(setId, weightGrams, reps)
+    override suspend fun correctSet(setId: String, weight: Weight, reps: Int) {
+        requireSetValues(weight, reps)
+        val corrected =
+            workouts.correctOpenSet(setId, weight.grams, weight.lbPartGrams, reps)
         require(corrected == 1) { "No set of an unfinished workout" }
     }
 
@@ -511,9 +516,12 @@ internal fun WorkoutExerciseEntity.toPlan() =
 internal fun PlaylistExerciseEntity.toPlan() =
     Plan(plannedSets, plannedReps, plannedWeightGrams, restSeconds)
 
-internal fun requireSetValues(weightGrams: Long, reps: Int) {
+internal fun requireSetValues(weight: Weight, reps: Int) {
     require(reps >= 1) { "A set needs at least one rep" }
-    require(weightGrams >= 0) { "Weight can't be below 0" }
+    require(weight.grams >= 0) { "Weight can't be below 0" }
+    require(weight.lbPartGrams.let { it == null || it in 0..weight.grams }) {
+        "The lb part is within the weight"
+    }
 }
 
 /** A workout without one can't be finished, and a finished one must keep one. */
@@ -524,12 +532,12 @@ internal fun List<LoggedSetEntity>.volumeGrams() = filterNot { it.isWarmUp }.sum
     setVolumeGrams(it.weightGrams, it.reps, it.bodyWeightGrams, it.sharePercent)
 }
 
-private fun LoggedSetEntity.toValues() = SetValues(setNumber, weightGrams, reps, sharePercent)
+private fun LoggedSetEntity.toValues() = SetValues(setNumber, weight, reps, sharePercent)
 
 internal fun LoggedSetEntity.toWorkoutSet() = WorkoutSet(
     id = id,
     setNumber = setNumber,
-    weightGrams = weightGrams,
+    weight = weight,
     reps = reps,
     bodyWeightGrams = bodyWeightGrams,
     sharePercent = sharePercent,

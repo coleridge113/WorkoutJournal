@@ -15,6 +15,7 @@ import com.luna.workoutjournal.domain.MissedExercise
 import com.luna.workoutjournal.domain.MissedSet
 import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.Weight
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -27,7 +28,7 @@ import org.junit.Test
 
 private val DAY = LocalDate.of(2026, 12, 20)
 
-private fun sets(vararg sets: Pair<Long, Int>) = sets.map { MissedSet(it.first, it.second) }
+private fun sets(vararg sets: Pair<Long, Int>) = sets.map { MissedSet(Weight(it.first), it.second) }
 
 private fun missed(
     id: String = "added",
@@ -179,7 +180,7 @@ class AddPastWorkoutTest : WorkoutRepositoryFixture() {
 
         assertEquals(Triple(580_000L, 550_000L, HeatLevel.FOUR), rating())
         // A later fix that leaves the volume as it was rates it the same.
-        assertTrue(past.correctSet(workouts.sets("added").single().id, 29_000, 20, false))
+        assertTrue(past.correctSet(workouts.sets("added").single().id, Weight(29_000), 20, false))
         assertEquals(Triple(580_000L, 550_000L, HeatLevel.FOUR), rating())
     }
 

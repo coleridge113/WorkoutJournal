@@ -121,7 +121,7 @@ class DocumentReaderTest {
             CloudDocument(
                 SyncKind.WORKOUT,
                 "gone",
-                mapOf("format" to 3L, "changedAt" to 3_000L, "deleted" to true)
+                mapOf("format" to 4L, "changedAt" to 3_000L, "deleted" to true)
             )
         assertEquals(expected, reader.read(SyncKind.WORKOUT, "gone"))
         assertEquals(listOf(expected), reader.readAll().filter { it.kind == SyncKind.WORKOUT })
@@ -162,7 +162,7 @@ class DocumentReaderTest {
         exercises.setShare("dips", 100)
 
         assertEquals(
-            CloudItem.BuiltInExercise("pull-up", 90, null, 0),
+            CloudItem.BuiltInExercise("pull-up", 90, null, null, 0),
             item(SyncKind.EXERCISE, "pull-up")
         )
         assertEquals(setOf("mine", "pull-up", "dips"), ids(SyncKind.EXERCISE).toSet())
@@ -174,7 +174,7 @@ class DocumentReaderTest {
         sync.mark(SyncKind.EXERCISE, "pull-up", now = 5_000)
 
         assertEquals(
-            CloudItem.BuiltInExercise("pull-up", 100, null, 5_000),
+            CloudItem.BuiltInExercise("pull-up", 100, null, null, 5_000),
             item(SyncKind.EXERCISE, "pull-up")
         )
         assertEquals(setOf("mine", "pull-up"), ids(SyncKind.EXERCISE).toSet())
@@ -186,10 +186,37 @@ class DocumentReaderTest {
         exercises.update(checkNotNull(exercises.get("pull-up")).copy(note = "Seat 4"))
 
         assertEquals(
-            CloudItem.BuiltInExercise("pull-up", 100, "Seat 4", 0),
+            CloudItem.BuiltInExercise("pull-up", 100, "Seat 4", null, 0),
             item(SyncKind.EXERCISE, "pull-up")
         )
         assertEquals(setOf("mine", "pull-up"), ids(SyncKind.EXERCISE).toSet())
+    }
+
+    @Test
+    fun `a built-in exercise with only a unit is a document`() = runTest {
+        fill()
+        val saved = checkNotNull(exercises.get("pull-up"))
+        exercises.update(saved.copy(weightUnit = WeightUnit.LBS))
+
+        assertEquals(
+            CloudItem.BuiltInExercise("pull-up", 100, null, WeightUnit.LBS, 0),
+            item(SyncKind.EXERCISE, "pull-up")
+        )
+        assertEquals(setOf("mine", "pull-up"), ids(SyncKind.EXERCISE).toSet())
+    }
+
+    @Test
+    fun `a unit set back to the app's is still copied once marked`() = runTest {
+        fill()
+        val saved = checkNotNull(exercises.get("pull-up"))
+        exercises.update(saved.copy(weightUnit = WeightUnit.LBS))
+        exercises.update(saved)
+        sync.mark(SyncKind.EXERCISE, "pull-up", now = 5_000)
+
+        assertEquals(
+            CloudItem.BuiltInExercise("pull-up", 100, null, null, 5_000),
+            item(SyncKind.EXERCISE, "pull-up")
+        )
     }
 
     @Test

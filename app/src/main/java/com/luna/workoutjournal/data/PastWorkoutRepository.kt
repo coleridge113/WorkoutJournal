@@ -7,12 +7,14 @@ import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
+import com.luna.workoutjournal.data.db.weight
 import com.luna.workoutjournal.domain.BODY_WEIGHT_GRAMS
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.MissedWorkout
 import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.PastWorkout
 import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.cleanNote
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.pastStart
@@ -49,7 +51,7 @@ interface PastWorkoutRepository {
      * keeps its level. False, changing nothing, if it would leave the workout
      * without a working set.
      */
-    suspend fun correctSet(setId: String, weightGrams: Long, reps: Int, warmUp: Boolean): Boolean
+    suspend fun correctSet(setId: String, weight: Weight, reps: Int, warmUp: Boolean): Boolean
 
     /**
      * Adds a missed working set, with [sharePercent] if the exercise has no set in
@@ -61,7 +63,7 @@ interface PastWorkoutRepository {
         workoutId: String,
         exerciseId: String,
         setNumber: Int,
-        weightGrams: Long,
+        weight: Weight,
         reps: Int,
         sharePercent: Int
     ): Boolean
@@ -128,7 +130,7 @@ class RoomPastWorkoutRepository(
         require(workout.date < now().atZone(zone()).toLocalDate()) { "Not a past day" }
         require(workout.exercises.isNotEmpty()) { "No exercises" }
         require(workout.exercises.all { it.sets.isNotEmpty() }) { "An exercise without sets" }
-        workout.exercises.flatMap { it.sets }.forEach { requireSetValues(it.weightGrams, it.reps) }
+        workout.exercises.flatMap { it.sets }.forEach { requireSetValues(it.weight, it.reps) }
         require(workout.exercises.all { it.sharePercent in 0..100 }) { "A share is 0 to 100" }
         workout.bodyWeightGrams?.let {
             require(it in BODY_WEIGHT_GRAMS) { "A body weight is 20 to 300 kg" }
@@ -169,7 +171,8 @@ class RoomPastWorkoutRepository(
                         workoutId = saved.id,
                         exerciseId = exercise.exerciseId,
                         setNumber = place + 1,
-                        weightGrams = set.weightGrams,
+                        weightGrams = set.weight.grams,
+                        lbPartGrams = set.weight.lbPartGrams,
                         reps = set.reps,
                         bodyWeightGrams = workout.bodyWeightGrams ?: 0,
                         sharePercent = exercise.sharePercent,
@@ -183,23 +186,29 @@ class RoomPastWorkoutRepository(
 
     override suspend fun correctSet(
         setId: String,
-        weightGrams: Long,
+        weight: Weight,
         reps: Int,
         warmUp: Boolean
     ): Boolean {
-        requireSetValues(weightGrams, reps)
+        requireSetValues(weight, reps)
         return database.withWriteTransaction {
             val set = requireNotNull(workouts.set(setId)) { "No set" }
             val workout = finished(set.workoutId)
             val moves = set.isWarmUp != warmUp
-            if (!moves && set.weightGrams == weightGrams && set.reps == reps) {
+            if (!moves && set.weight == weight && set.reps == reps) {
                 return@withWriteTransaction true
             }
             if (moves && warmUp && !othersHaveWorkingSet(set)) {
                 return@withWriteTransaction false
             }
             if (moves) freeNumbers(workout.id, set.exerciseId)
-            workouts.correctFinishedSet(setId, weightGrams, reps, warmUp)
+            workouts.correctFinishedSet(
+                setId,
+                weight.grams,
+                weight.lbPartGrams,
+                reps,
+                warmUp
+            )
             if (moves) number(workout.id, set.exerciseId)
             rate(workout)
             true
@@ -232,11 +241,11 @@ class RoomPastWorkoutRepository(
         workoutId: String,
         exerciseId: String,
         setNumber: Int,
-        weightGrams: Long,
+        weight: Weight,
         reps: Int,
         sharePercent: Int
     ): Boolean {
-        requireSetValues(weightGrams, reps)
+        requireSetValues(weight, reps)
         return database.withWriteTransaction {
             val workout = finished(workoutId)
             require(workouts.exercises(workoutId).any { it.exerciseId == exerciseId }) {
@@ -264,7 +273,8 @@ class RoomPastWorkoutRepository(
                         workoutId = workoutId,
                         exerciseId = exerciseId,
                         setNumber = setNumber,
-                        weightGrams = weightGrams,
+                        weightGrams = weight.grams,
+                        lbPartGrams = weight.lbPartGrams,
                         reps = reps,
                         bodyWeightGrams = basis.bodyWeightGrams,
                         sharePercent = basis.sharePercent,
@@ -377,7 +387,8 @@ class RoomPastWorkoutRepository(
                                 exercise.bodyWeightSharePercent,
                                 savedBodyWeight
                             ),
-                        warmUps = warmUps.map { it.toWorkoutSet() }
+                        warmUps = warmUps.map { it.toWorkoutSet() },
+                        unit = exercise.weightUnit
                     )
                 },
             note = workout.note

@@ -3,7 +3,9 @@ package com.luna.workoutjournal.domain
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WeightTest {
@@ -204,5 +206,200 @@ class WeightTest {
             assertEquals(20_000L, lighterBody(20_000, unit))
             assertEquals(300_000L, heavierBody(300_000, unit))
         }
+    }
+
+    private fun main(shown: WeightUnit) = WeightBox(shown, shown)
+
+    private fun added(shown: WeightUnit) = WeightBox(shown.other, shown)
+
+    /** 20 kg and 45 lb. */
+    private val both = Weight(40_412, 20_412)
+
+    @Test
+    fun `a weight has a part in each box, one without parts all in the main one`() {
+        listOf(KG, LBS).forEach { shown ->
+            assertEquals(20_000L, both.part(WeightBox(KG, shown)))
+            assertEquals(20_412L, both.part(WeightBox(LBS, shown)))
+            assertEquals(60_000L, Weight(60_000).part(main(shown)))
+            assertEquals(0L, Weight(60_000).part(added(shown)))
+            assertTrue(both.isMixed(shown))
+            assertFalse(Weight(60_000).isMixed(shown))
+        }
+        assertFalse(Weight(60_000, 0).isMixed(KG))
+        assertTrue(Weight(60_000, 0).isMixed(LBS))
+        assertTrue(Weight(20_412, 20_412).isMixed(KG))
+        assertFalse(Weight(20_412, 20_412).isMixed(LBS))
+    }
+
+    @Test
+    fun `a part outside the total is dropped and the total kept`() {
+        assertEquals(both, weightOf(40_412, 20_412))
+        assertEquals(Weight(40_412, 0), weightOf(40_412, 0))
+        assertEquals(Weight(40_412, 40_412), weightOf(40_412, 40_412))
+        assertEquals(Weight(40_412), weightOf(40_412, -1))
+        assertEquals(Weight(40_412), weightOf(40_412, 40_413))
+        assertEquals(Weight(40_412), weightOf(40_412, null))
+    }
+
+    @Test
+    fun `45 pounds alone in kg and 20 kg alone in pounds keep their unit`() {
+        assertEquals(Weight(20_412, 20_412), null.typed(added(KG), "45"))
+        assertEquals(Weight(20_000, 0), null.typed(added(LBS), "20"))
+    }
+
+    @Test
+    fun `adding the other unit keeps the grams of the first`() {
+        assertEquals(both, Weight(20_000).typed(added(KG), "45"))
+        assertEquals(both, Weight(20_412).typed(added(LBS), "20"))
+        // Grams that no typed text gives.
+        assertEquals(Weight(40_415, 20_412), Weight(20_003).typed(added(KG), "45"))
+        assertEquals(Weight(40_413, 20_413), Weight(20_413).typed(added(LBS), "20"))
+    }
+
+    @Test
+    fun `going back to one box leaves no part`() {
+        assertEquals(Weight(20_000), both.typed(added(KG), "0"))
+        assertEquals(Weight(20_000), both.typed(added(KG), ""))
+        assertEquals(Weight(20_412), both.typed(added(LBS), "0"))
+        assertEquals(Weight(20_000), Weight(22_268, 2_268).lighter(added(KG)))
+        assertEquals(Weight(22_500), Weight(20_000, 0).heavier(main(KG)))
+    }
+
+    @Test
+    fun `total is the two parts, and changing one leaves the other to the gram`() {
+        val parts = listOf(0L, 1L, 999L, 2_268L, 20_003L, 20_412L, 62_505L, 100_000L)
+        val texts = listOf("0", "0.01", "1.1", "2,5", "45", "62.5", "137.8")
+        listOf(KG, LBS).forEach { shown ->
+            parts.forEach { kg ->
+                parts.forEach { lb ->
+                    val weight = Weight(kg + lb, lb)
+                    listOf(main(shown), added(shown)).forEach { box ->
+                        val other = WeightBox(box.unit.other, shown)
+                        val changed =
+                            texts.map { weight.typed(box, it)!! } +
+                                weight.heavier(box) + weight.lighter(box)!!
+                        changed.forEach {
+                            assertEquals(
+                                "$weight $box $it",
+                                it.grams,
+                                it.part(box) + it.part(other)
+                            )
+                            assertEquals("$weight $box $it", weight.part(other), it.part(other))
+                        }
+                        val text = formatWeight(weight.part(box), box.unit)
+                        assertEquals("$weight $box", weight, weight.typed(box, text))
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `typing back what is shown keeps a weight without parts to the gram`() {
+        // 60.003 kg shows as 60 kg or 132.3 lb, neither of which reads as those grams.
+        val weight = Weight(60_003)
+
+        assertEquals(weight, weight.typed(main(KG), "60"))
+        assertEquals(weight, weight.typed(main(LBS), "132.3"))
+        assertEquals(weight, weight.typed(added(KG), "0"))
+        assertEquals(weight, weight.typed(added(LBS), "0"))
+    }
+
+    @Test
+    fun `typed text gives back the exact part of a replaced weight`() {
+        val logged = Weight(40_415, 20_412)
+
+        assertEquals(logged, both.typed(main(KG), "20", logged))
+        assertEquals(both, both.typed(main(KG), "20", logged.copy(grams = 45_000)))
+        assertEquals(
+            Weight(42_915, 20_412),
+            Weight(42_912, 20_412).typed(
+                main(KG),
+                "22.5",
+                Weight(42_915, 20_412)
+            )
+        )
+        assertEquals(
+            both,
+            Weight(22_500).typed(main(KG), "20", null, Weight(20_000)).let {
+                it.typed(added(KG), "45")
+            }
+        )
+    }
+
+    @Test
+    fun `text that is no number changes nothing`() {
+        listOf("abc", ".", "-5", "1e3").forEach {
+            assertEquals(both, both.typed(main(KG), it))
+            assertEquals(both, both.typed(added(KG), it, Weight(1_000)))
+            assertNull(null.typed(main(KG), it))
+        }
+    }
+
+    @Test
+    fun `the limit is for the total, and the part being changed gives way`() {
+        listOf(KG, LBS).forEach { shown ->
+            listOf(main(shown), added(shown)).forEach { box ->
+                val other = WeightBox(box.unit.other, shown)
+                val typed = both.typed(box, "9".repeat(40))!!
+                assertEquals(1_000_000L, typed.grams)
+                assertEquals(both.part(other), typed.part(other))
+                val full = Weight(1_000_000, 20_412)
+                assertEquals(full, full.heavier(box))
+            }
+        }
+        assertEquals(Weight(1_000_000, 900_000), Weight(999_000, 900_000).heavier(main(KG)))
+        assertEquals(Weight(1_000_000, 99_100), Weight(999_900, 99_000).heavier(added(KG)))
+    }
+
+    @Test
+    fun `an empty box is 0, and the whole weight is blank only with both empty`() {
+        listOf(KG, LBS).forEach { shown ->
+            val main = main(shown)
+            val added = added(shown)
+            val alone = null.withPart(added, 10_000)!!
+            // The main box empty beside a part in the other one is 0.
+            assertEquals(alone, alone.typed(main, ""))
+            val mixed = alone.withPart(main, 5_000)!!
+            assertEquals(alone, mixed.typed(main, " "))
+            assertNull(Weight(5_000).typed(main, ""))
+            assertNull(null.typed(main, ""))
+            assertNull(null.typed(added, ""))
+            assertNull(null.typed(added, "0"))
+            assertNull(null.lighter(main))
+            assertNull(null.lighter(added))
+            assertEquals(Weight(0), Weight(0).typed(added, ""))
+        }
+        assertEquals(Weight(0), null.typed(main(KG), "0"))
+    }
+
+    @Test
+    fun `each box steps on its own, by its own unit`() {
+        assertEquals(Weight(42_912, 20_412), both.heavier(main(KG)))
+        assertEquals("50", formatWeight(both.heavier(added(KG)).part(added(KG)), LBS))
+        assertEquals("40", formatWeight(both.lighter(added(KG))!!.part(added(KG)), LBS))
+        assertEquals(Weight(2_500), null.heavier(main(KG)))
+        assertEquals(Weight(2_268, 2_268), null.heavier(added(KG)))
+        assertEquals(Weight(2_500, 0), null.heavier(added(LBS)))
+    }
+
+    @Test
+    fun `the hint steps the main part, or the other when the main one is 0`() {
+        assertEquals(both.heavier(main(KG)), both.stepUp(KG))
+        assertEquals(both.heavier(main(LBS)), both.stepUp(LBS))
+        assertEquals(Weight(65_000), Weight(62_500).stepUp(KG))
+        val pounds = Weight(20_412, 20_412)
+        assertEquals(pounds.heavier(added(KG)), pounds.stepUp(KG))
+    }
+
+    @Test
+    fun `two weights read the same only if both boxes do`() {
+        listOf(KG, LBS).forEach { shown ->
+            assertTrue(both.readsAs(Weight(40_414, 20_413), shown))
+            assertFalse(both.readsAs(Weight(40_412), shown))
+            assertFalse(both.readsAs(Weight(40_412, 15_412), shown))
+        }
+        assertTrue(Weight(60_000).readsAs(Weight(60_000, 0), KG))
+        assertFalse(Weight(60_000).readsAs(Weight(60_000, 0), LBS))
     }
 }

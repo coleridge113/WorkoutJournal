@@ -310,7 +310,7 @@ private fun ReorderableCollectionItemScope.ExerciseRow(
                 ) {
                     Text(text = exercise.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = planText(exercise.plan, exercise.sharePercent),
+                        text = planText(exercise.plan, exercise.sharePercent, exercise.unit),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

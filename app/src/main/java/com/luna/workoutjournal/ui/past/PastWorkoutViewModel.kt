@@ -7,6 +7,7 @@ import com.luna.workoutjournal.domain.PastExercise
 import com.luna.workoutjournal.domain.PastWorkout
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
+import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.sameWeightMeaning
 import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.NoteForm
@@ -163,7 +164,7 @@ class PastWorkoutViewModel(
             val set =
                 (exercise.sets + exercise.warmUps).firstOrNull { it.id == setId }
                     ?: return@forEach
-            open(exercise, set.toCorrection())
+            open(exercise, set.toCorrection(exercise.unit))
         }
     }
 
@@ -179,9 +180,9 @@ class PastWorkoutViewModel(
         }
         val previous = exercise.sets.maxByOrNull { it.setNumber }
         val weight = if (previous == null) {
-            exercise.plan.weightGrams
+            exercise.plan.weightGrams?.let(::Weight)
         } else {
-            previous.weightGrams.takeIf {
+            previous.weight.takeIf {
                 sameWeightMeaning(previous.sharePercent, basis.sharePercent)
             }
         }
@@ -191,9 +192,10 @@ class PastWorkoutViewModel(
                 setId = null,
                 setNumber = exercise.sets.nextNumber(),
                 sharePercent = basis.sharePercent,
-                weightGrams = weight,
+                weight = weight,
                 reps = previous?.reps ?: exercise.plan.reps,
-                loggedWeightGrams = weight
+                loggedWeight = weight,
+                unit = exercise.unit
             )
         )
     }
@@ -228,7 +230,7 @@ class PastWorkoutViewModel(
         if (writing) return
         val panel = screen.value.panel ?: return
         val correction = panel.correction.takeIf { it.canSave } ?: return
-        val weight = checkNotNull(correction.savedWeightGrams)
+        val weight = checkNotNull(correction.savedWeight)
         val reps = checkNotNull(correction.reps)
         edit { it.copy(saving = true, failed = false) }
         screen.update { it.copy(saveFailed = false) }

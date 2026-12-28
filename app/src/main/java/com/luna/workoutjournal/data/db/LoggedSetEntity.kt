@@ -5,6 +5,8 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.weightOf
 
 @Entity(
     tableName = "logged_set",
@@ -41,5 +43,10 @@ data class LoggedSetEntity(
     /** The order the sets of a workout were logged in, from 1. The clock can move back. */
     @ColumnInfo(defaultValue = "0") val sequence: Int = 0,
     /** A warm-up is saved and shown, and counts in no figure. It is numbered apart. */
-    @ColumnInfo(defaultValue = "0") val isWarmUp: Boolean = false
+    @ColumnInfo(defaultValue = "0") val isWarmUp: Boolean = false,
+    /** The grams of the lb part of [weightGrams]; null without parts, as in `Weight`. */
+    val lbPartGrams: Long? = null
 )
+
+/** The set's weight, read so that a part that doesn't fit its total is dropped. */
+val LoggedSetEntity.weight: Weight get() = weightOf(weightGrams, lbPartGrams)

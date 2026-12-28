@@ -8,7 +8,7 @@ class LiftChartTest {
     private fun date(text: String) = LocalDate.parse(text)
 
     private fun session(date: LocalDate, kg: Int = 50, id: String = "$date") =
-        LiftSession(id, date, "Push day", listOf(LiftHistorySet(kg * 1_000L, 1, 70_000, 0)))
+        LiftSession(id, date, "Push day", listOf(LiftHistorySet(Weight(kg * 1_000L), 1, 70_000, 0)))
 
     private fun history(sessions: List<LiftSession>) = LiftHistory("Bench", sessions)
 

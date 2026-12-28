@@ -41,6 +41,7 @@ import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.PastExercise
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.comparison
 import com.luna.workoutjournal.ui.components.AppSheet
@@ -54,6 +55,7 @@ import com.luna.workoutjournal.ui.components.NoteDialogHost
 import com.luna.workoutjournal.ui.components.NoteSection
 import com.luna.workoutjournal.ui.components.OverflowMenu
 import com.luna.workoutjournal.ui.components.SaveFailed
+import com.luna.workoutjournal.ui.components.readsMixed
 import com.luna.workoutjournal.ui.components.usualText
 import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.withNewBest
@@ -272,9 +274,11 @@ private fun Exercise(exercise: PastExercise, onOpen: (String) -> Unit, onAdd: (S
             Caption(stringResource(R.string.no_sets))
         }
         exercise.warmUps.forEach {
-            SetLine(it, R.string.warm_up_number, onClick = { onOpen(it.id) })
+            SetLine(it, exercise.unit, R.string.warm_up_number, onClick = { onOpen(it.id) })
         }
-        exercise.sets.forEach { SetLine(it, R.string.set_number, onClick = { onOpen(it.id) }) }
+        exercise.sets.forEach {
+            SetLine(it, exercise.unit, R.string.set_number, onClick = { onOpen(it.id) })
+        }
     }
 }
 
@@ -314,7 +318,7 @@ private fun NeedsBodyWeight(missed: MissedSet, onDismiss: () -> Unit, onOpenSett
 }
 
 @Composable
-private fun SetLine(set: WorkoutSet, label: Int, onClick: () -> Unit) {
+private fun SetLine(set: WorkoutSet, unit: WeightUnit?, label: Int, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -333,9 +337,11 @@ private fun SetLine(set: WorkoutSet, label: Int, onClick: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
+        val text = setText(set.weight, set.reps, set.sharePercent, unit)
         Text(
-            text = setText(set.weightGrams, set.reps, set.sharePercent),
-            style = MaterialTheme.typography.titleMedium
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.readsMixed(text)
         )
     }
 }

@@ -7,11 +7,14 @@ import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.checkName
 import com.luna.workoutjournal.domain.cleanNote
 import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 interface ExerciseRepository {
     /** The exercises not hidden, in no particular order. */
@@ -53,6 +56,12 @@ interface ExerciseRepository {
      * one that is then too long, and a missing exercise.
      */
     suspend fun setNote(exerciseId: String, note: String)
+
+    /**
+     * The unit its weights are shown and typed in; null is the app's. Saved sets
+     * and plans stay as they are. Refused: a missing exercise.
+     */
+    suspend fun setUnit(exerciseId: String, unit: WeightUnit?)
 }
 
 class RoomExerciseRepository(
@@ -63,6 +72,12 @@ class RoomExerciseRepository(
     private val dao = database.exerciseDao()
     private val playlistDao = database.playlistDao()
     private val sync = database.syncDao()
+
+    /**
+     * Room moves a write to another thread before it queues, so two units chosen
+     * close together could land reversed. This is taken first, and is fair.
+     */
+    private val choosingUnit = Mutex()
 
     override val exercises: Flow<List<Exercise>>
         get() = dao.visible().map { entities -> entities.map { it.toExercise() } }
@@ -165,6 +180,22 @@ class RoomExerciseRepository(
                 read = { dao.get(exerciseId)?.note }
             ) {
                 dao.setNote(exerciseId, saved)
+            }
+        }
+    }
+
+    override suspend fun setUnit(exerciseId: String, unit: WeightUnit?) {
+        choosingUnit.withLock {
+            database.withWriteTransaction {
+                requireNotNull(dao.get(exerciseId)) { "No exercise" }
+                sync.markingChange(
+                    SyncKind.EXERCISE,
+                    exerciseId,
+                    now,
+                    read = { dao.get(exerciseId)?.weightUnit }
+                ) {
+                    dao.setUnit(exerciseId, unit)
+                }
             }
         }
     }

@@ -4,6 +4,7 @@ import androidx.room3.withReadTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.LiftSetRow
 import com.luna.workoutjournal.data.db.LoggedSetEntity
+import com.luna.workoutjournal.data.db.weight
 import com.luna.workoutjournal.domain.DayWorkout
 import com.luna.workoutjournal.domain.DraftExercise
 import com.luna.workoutjournal.domain.DraftSet
@@ -24,6 +25,7 @@ import com.luna.workoutjournal.domain.liftTrends
 import com.luna.workoutjournal.domain.pastStart
 import com.luna.workoutjournal.domain.playlistRecord
 import com.luna.workoutjournal.domain.sameWeightMeaning
+import com.luna.workoutjournal.domain.weightOf
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -145,7 +147,8 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                 exercise.name,
                 exercise.bodyWeightSharePercent,
                 plan,
-                emptyList()
+                emptyList(),
+                unit = exercise.weightUnit
             )
         val sets =
             if (logged.isEmpty()) {
@@ -156,10 +159,10 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                     val share = exercise.bodyWeightSharePercent
                     when {
                         // Compared once the share question is answered.
-                        share == null -> DraftSet(it.weightGrams, it.reps, it.sharePercent)
+                        share == null -> DraftSet(it.weight, it.reps, it.sharePercent)
 
                         sameWeightMeaning(it.sharePercent, share) ->
-                            DraftSet(it.weightGrams, it.reps)
+                            DraftSet(it.weight, it.reps)
 
                         // Blank, or nothing added where body weight counts now.
                         else -> draft.set(null, it.reps)
@@ -185,11 +188,14 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                 earlierVolumes = others.map { checkNotNull(it.volumeGrams) },
                 exercises =
                     workouts.exercises(workoutId).map { entry ->
+                        val exercise =
+                            checkNotNull(database.exerciseDao().get(entry.exerciseId))
                         ResultExercise(
                             exerciseId = entry.exerciseId,
-                            name = checkNotNull(database.exerciseDao().get(entry.exerciseId)).name,
+                            name = exercise.name,
                             sets = sets[entry.exerciseId].orEmpty(),
-                            lastTimeSets = previousSets[entry.exerciseId].orEmpty()
+                            lastTimeSets = previousSets[entry.exerciseId].orEmpty(),
+                            unit = exercise.weightUnit
                         )
                     },
                 note = workout.note
@@ -231,7 +237,7 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                     sets.first().playlistName,
                     sets.map {
                         LiftHistorySet(
-                            it.weightGrams,
+                            weightOf(it.weightGrams, it.lbPartGrams),
                             it.reps,
                             it.bodyWeightGrams,
                             it.sharePercent
@@ -239,12 +245,12 @@ class RoomResultRepository(private val database: AppDatabase, private val zone: 
                     }
                 )
             }
-        return LiftHistory(rows.first().exerciseName, sessions)
+        return LiftHistory(rows.first().exerciseName, sessions, rows.first().weightUnit)
     }
 
     /** The working sets: warm-ups aren't compared. */
     private fun List<LoggedSetEntity>.byExercise() = filterNot { it.isWarmUp }
         .groupBy({ it.exerciseId }, {
-            SetValues(it.setNumber, it.weightGrams, it.reps, it.sharePercent)
+            SetValues(it.setNumber, it.weight, it.reps, it.sharePercent)
         })
 }

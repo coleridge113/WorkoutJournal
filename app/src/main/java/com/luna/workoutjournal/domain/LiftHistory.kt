@@ -4,13 +4,13 @@ import java.time.LocalDate
 
 /** One working set, with the body weight and share saved with it. */
 data class LiftHistorySet(
-    val weightGrams: Long,
+    val weight: Weight,
     val reps: Int,
     val bodyWeightGrams: Long,
     val sharePercent: Int
 ) {
     val estimateGrams: Long
-        get() = oneRepMaxGrams(weightGrams, reps, bodyWeightGrams, sharePercent)
+        get() = oneRepMaxGrams(weight.grams, reps, bodyWeightGrams, sharePercent)
 }
 
 /** A finished workout's sets of one exercise, by set number; never empty. */
@@ -36,16 +36,21 @@ private const val NOW_DAYS = 30L
 private const val BEFORE_DAYS = 90L
 
 /** Every session of one exercise, oldest first; never empty. */
-data class LiftHistory(val name: String, val sessions: List<LiftSession>) {
+data class LiftHistory(
+    val name: String,
+    val sessions: List<LiftSession>,
+    /** The exercise's own; null is the app's. */
+    val unit: WeightUnit? = null
+) {
     /** No set has any weight, so reps are what is compared. */
-    val countsReps: Boolean = sessions.all { session -> session.sets.all { it.weightGrams == 0L } }
+    val countsReps: Boolean = sessions.all { session -> session.sets.all { it.weight.grams == 0L } }
 
     private fun value(set: LiftHistorySet): Long =
         if (countsReps) set.reps.toLong() else set.estimateGrams
 
     /** The highest value, then the heavier set, then more reps. */
     private val better =
-        compareBy<LiftHistorySet> { value(it) }.thenBy { it.weightGrams }.thenBy { it.reps }
+        compareBy<LiftHistorySet> { value(it) }.thenBy { it.weight.grams }.thenBy { it.reps }
 
     /** The first of equals. */
     fun bestSet(session: LiftSession): LiftHistorySet = session.sets.maxWith(better)
@@ -61,7 +66,7 @@ data class LiftHistory(val name: String, val sessions: List<LiftSession>) {
 
     /** By shown weight, heaviest first; added to body weight after the same without. */
     fun bestReps(unit: WeightUnit): List<BestReps> = sessions.flatMap { it.sets }
-        .groupBy { shownAmount(it.weightGrams, unit) to (it.sharePercent > 0) }
+        .groupBy { shownAmount(it.weight.grams, unit) to (it.sharePercent > 0) }
         .map { (weight, sets) -> BestReps(weight.first, weight.second, sets.maxOf { it.reps }) }
         .sortedWith(compareByDescending<BestReps> { it.amount }.thenBy { it.onBody })
 

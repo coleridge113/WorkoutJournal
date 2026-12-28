@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data
 
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.checkName
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
@@ -20,6 +21,9 @@ class FakeExerciseRepository : ExerciseRepository {
 
     /** The notes saved, as given. */
     val notes = mutableListOf<Pair<String, String>>()
+
+    /** The units saved. */
+    val units = mutableListOf<Pair<String, WeightUnit?>>()
 
     /** Every call to [createOwn]. */
     val creates = mutableListOf<Exercise>()
@@ -60,6 +64,11 @@ class FakeExerciseRepository : ExerciseRepository {
     override suspend fun setNote(exerciseId: String, note: String) {
         save()
         notes += exerciseId to note
+    }
+
+    override suspend fun setUnit(exerciseId: String, unit: WeightUnit?) {
+        save()
+        units += exerciseId to unit
     }
 
     override suspend fun loadBuiltIn() {

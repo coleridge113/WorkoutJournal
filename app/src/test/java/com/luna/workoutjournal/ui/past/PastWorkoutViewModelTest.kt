@@ -9,9 +9,13 @@ import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.SetBasis
 import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
+import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.WeightBox
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.ui.workout.SetChange
 import com.luna.workoutjournal.ui.workout.SetChange.FewerReps
 import com.luna.workoutjournal.ui.workout.SetChange.Heavier
 import com.luna.workoutjournal.ui.workout.SetChange.Lighter
@@ -19,6 +23,7 @@ import com.luna.workoutjournal.ui.workout.SetChange.MoreReps
 import com.luna.workoutjournal.ui.workout.SetChange.TypedReps
 import com.luna.workoutjournal.ui.workout.SetChange.TypedWeight
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
+import com.luna.workoutjournal.ui.workout.mainBox
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -43,13 +48,23 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PastWorkoutViewModelTest {
+    private val kgBox = WeightBox(WeightUnit.KG, WeightUnit.KG)
+    private val lbBox = WeightBox(WeightUnit.LBS, WeightUnit.KG)
+    private val bothParts = listOf(
+        SetChange.TypedWeight("20", kgBox),
+        SetChange.Mix,
+        SetChange.TypedWeight("45", lbBox),
+        SetChange.Heavier(lbBox),
+        SetChange.Heavier(kgBox)
+    )
+
     private val dispatcher = UnconfinedTestDispatcher()
     private val past = FakePastWorkoutRepository()
     private val queue = WorkoutQueue(CoroutineScope(dispatcher))
     private val date = LocalDate.parse("2026-12-27")
 
     private fun set(id: String, number: Int, grams: Long, reps: Int) =
-        WorkoutSet(id, number, grams, reps, 70_000, 0, 0, number)
+        WorkoutSet(id, number, Weight(grams), reps, 70_000, 0, 0, number)
 
     private fun exercise(
         id: String,
@@ -168,7 +183,7 @@ class PastWorkoutViewModelTest {
         val panel = viewModel.panel
         assertEquals("b2", panel.setId)
         assertEquals(2, panel.setNumber)
-        assertEquals(63_503L, panel.weightGrams)
+        assertEquals(63_503L, panel.weight?.grams)
         assertEquals(6, panel.reps)
         viewModel.closePanel()
         assertNull(viewModel.state.panel)
@@ -179,7 +194,7 @@ class PastWorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openSet("b1")
 
-        viewModel.adjust(TypedWeight("137.8", LBS))
+        viewModel.adjust(TypedWeight("137.8", LBS.mainBox))
         viewModel.save()
 
         assertEquals(listOf("correct b1 62500 8"), past.changes)
@@ -190,7 +205,7 @@ class PastWorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openSet("b2")
 
-        viewModel.adjust(TypedWeight("63.5", KG))
+        viewModel.adjust(TypedWeight("63.5", KG.mainBox))
         viewModel.save()
 
         assertEquals(listOf("correct b2 63503 6"), past.changes)
@@ -201,12 +216,12 @@ class PastWorkoutViewModelTest {
         val viewModel = opened()
 
         viewModel.openSet("b2")
-        viewModel.adjust(TypedWeight("70", KG))
-        viewModel.adjust(TypedWeight("63.5", KG))
+        viewModel.adjust(TypedWeight("70", KG.mainBox))
+        viewModel.adjust(TypedWeight("63.5", KG.mainBox))
         viewModel.save()
         viewModel.openSet("b1")
-        viewModel.adjust(TypedWeight("150", LBS))
-        viewModel.adjust(TypedWeight("137.8", LBS))
+        viewModel.adjust(TypedWeight("150", LBS.mainBox))
+        viewModel.adjust(TypedWeight("137.8", LBS.mainBox))
         viewModel.save()
 
         assertEquals(listOf("correct b2 63503 6", "correct b1 62500 8"), past.changes)
@@ -217,11 +232,11 @@ class PastWorkoutViewModelTest {
         val viewModel = opened()
         viewModel.openSet("b1")
 
-        viewModel.adjust(TypedWeight("70", KG))
+        viewModel.adjust(TypedWeight("70", KG.mainBox))
         viewModel.adjust(TypedReps("12"))
-        viewModel.adjust(Heavier(KG))
-        viewModel.adjust(Heavier(KG))
-        viewModel.adjust(Lighter(KG))
+        viewModel.adjust(Heavier(KG.mainBox))
+        viewModel.adjust(Heavier(KG.mainBox))
+        viewModel.adjust(Lighter(KG.mainBox))
         viewModel.adjust(MoreReps)
         viewModel.adjust(MoreReps)
         viewModel.adjust(FewerReps)
@@ -240,7 +255,7 @@ class PastWorkoutViewModelTest {
         val panel = viewModel.panel
         assertNull(panel.setId)
         assertEquals(3, panel.setNumber)
-        assertEquals(63_503L, panel.weightGrams)
+        assertEquals(63_503L, panel.weight?.grams)
         assertEquals(6, panel.reps)
     }
 
@@ -249,10 +264,10 @@ class PastWorkoutViewModelTest {
         val viewModel = opened()
 
         viewModel.addSet("bench")
-        viewModel.adjust(TypedWeight("63.5", KG))
+        viewModel.adjust(TypedWeight("63.5", KG.mainBox))
         viewModel.save()
         viewModel.addSet("squat")
-        viewModel.adjust(TypedWeight("137.8", LBS))
+        viewModel.adjust(TypedWeight("137.8", LBS.mainBox))
         viewModel.save()
 
         assertEquals(listOf("add w bench 3 63503 6", "add w squat 2 62500 5"), past.changes)
@@ -263,12 +278,12 @@ class PastWorkoutViewModelTest {
         val viewModel = opened()
 
         viewModel.addSet("bench")
-        viewModel.adjust(TypedWeight("70", KG))
-        viewModel.adjust(TypedWeight("63.5", KG))
+        viewModel.adjust(TypedWeight("70", KG.mainBox))
+        viewModel.adjust(TypedWeight("63.5", KG.mainBox))
         viewModel.save()
         viewModel.addSet("squat")
-        viewModel.adjust(TypedWeight("150", LBS))
-        viewModel.adjust(TypedWeight("137.8", LBS))
+        viewModel.adjust(TypedWeight("150", LBS.mainBox))
+        viewModel.adjust(TypedWeight("137.8", LBS.mainBox))
         viewModel.save()
 
         assertEquals(listOf("add w bench 3 63503 6", "add w squat 2 62500 5"), past.changes)
@@ -289,7 +304,7 @@ class PastWorkoutViewModelTest {
     fun `a blank weight is nothing added to the body's`() = test {
         val viewModel = opened()
         viewModel.addSet("pullup")
-        assertNull(viewModel.panel.weightGrams)
+        assertNull(viewModel.panel.weight?.grams)
         assertEquals(100, viewModel.panel.sharePercent)
 
         viewModel.save()
@@ -821,7 +836,7 @@ class PastWorkoutViewModelTest {
         val viewModel = opened(warmedUp())
         viewModel.openSet("b2")
 
-        viewModel.adjust(TypedWeight("30", KG))
+        viewModel.adjust(TypedWeight("30", KG.mainBox))
         viewModel.setWarmUp(true)
         viewModel.save()
 
@@ -936,7 +951,7 @@ class PastWorkoutViewModelTest {
 
         assertFalse(viewModel.panel.warmUp)
         assertEquals(1, viewModel.panel.setNumber)
-        viewModel.adjust(TypedWeight("40", KG))
+        viewModel.adjust(TypedWeight("40", KG.mainBox))
         viewModel.adjust(TypedReps("5"))
         viewModel.save()
         assertEquals(listOf("add w bench 1 40000 5"), past.changes)
@@ -1041,7 +1056,7 @@ class PastWorkoutViewModelTest {
 
         viewModel.addSet("dip")
 
-        assertNull(viewModel.panel.weightGrams)
+        assertNull(viewModel.panel.weight?.grams)
         assertEquals(8, viewModel.panel.reps)
     }
 
@@ -1059,12 +1074,13 @@ class PastWorkoutViewModelTest {
     @Test
     fun `a missed set takes no weight from body weight to none, and carries between shares`() =
         test {
-            fun counted(share: Int) = WorkoutSet("d$share", 1, 10_000, 8, 70_000, share, 0, 1)
+            fun counted(share: Int) =
+                WorkoutSet("d$share", 1, Weight(10_000), 8, 70_000, share, 0, 1)
 
             val off = exercise("dip", counted(100), share = 0, basis = SetBasis(70_000, 0))
             val viewModel = opened(workout(off))
             viewModel.addSet("dip")
-            assertNull(viewModel.panel.weightGrams)
+            assertNull(viewModel.panel.weight?.grams)
 
             viewModel.closePanel()
             past.past.emit(
@@ -1072,6 +1088,93 @@ class PastWorkoutViewModelTest {
             )
             viewModel.addSet("dip")
 
-            assertEquals(10_000L, viewModel.panel.weightGrams)
+            assertEquals(10_000L, viewModel.panel.weight?.grams)
         }
+
+    /** 20 kg and 45 lb. */
+    private val both = Weight(40_412, 20_412)
+
+    private fun mixedBench(share: Int = 0) = exercise(
+        "bench",
+        WorkoutSet("m1", 1, both, 8, 70_000, share, 0, 1),
+        share = share
+    )
+
+    @Test
+    fun `a past set starts with both parts and saves both, its warm-up switch too`() = test {
+        val viewModel = opened(workout(mixedBench(), squat))
+        viewModel.openSet("m1")
+        assertEquals(both, viewModel.panel.weight)
+
+        viewModel.setWarmUp(true)
+        viewModel.save()
+
+        assertEquals(listOf("correct m1 40412 lb 20412 8 warm-up"), past.changes)
+    }
+
+    @Test
+    fun `a missed set starts with both parts of the previous one`() = test {
+        val viewModel = opened(workout(mixedBench()))
+
+        viewModel.addSet("bench")
+        assertEquals(both, viewModel.panel.weight)
+        viewModel.save()
+
+        assertEquals(listOf("add w bench 2 40412 lb 20412 8"), past.changes)
+    }
+
+    @Test
+    fun `a missed set takes neither part across kinds of body weight use`() = test {
+        listOf(0 to 100, 100 to 0).forEach { (logged, now) ->
+            val previous = WorkoutSet("m1", 1, both, 8, 70_000, logged, 0, 1)
+            val viewModel =
+                opened(
+                    workout(
+                        exercise(
+                            "bench",
+                            previous,
+                            share = now,
+                            basis = SetBasis(70_000, now)
+                        )
+                    )
+                )
+
+            viewModel.addSet("bench")
+
+            assertNull(viewModel.panel.weight)
+        }
+    }
+
+    @Test
+    fun `an exercise's own unit goes to the panel of a set and of a missed one`() = test {
+        val viewModel = opened(workout(bench.copy(unit = WeightUnit.LBS)))
+
+        viewModel.openSet("b1")
+        assertEquals(WeightUnit.LBS, viewModel.uiState.value.panel!!.unit)
+        viewModel.closePanel()
+        viewModel.addSet("bench")
+        assertEquals(WeightUnit.LBS, viewModel.uiState.value.panel!!.unit)
+    }
+
+    @Test
+    fun `both parts are typed, stepped and saved in a past set`() = test {
+        val viewModel = opened()
+        viewModel.openSet("b1")
+
+        bothParts.forEach(viewModel::adjust)
+        viewModel.save()
+
+        assertEquals(listOf("correct b1 45180 lb 22680 8"), past.changes)
+    }
+
+    @Test
+    fun `both parts are typed, stepped and saved in a missed set`() = test {
+        val viewModel = opened()
+        viewModel.addSet("bench")
+
+        bothParts.forEach(viewModel::adjust)
+        viewModel.save()
+
+        assertEquals(listOf("add w bench 3 45180 lb 22680 6"), past.changes)
+    }
 }

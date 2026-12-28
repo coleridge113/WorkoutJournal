@@ -33,6 +33,90 @@ private val WeightUnit.places
         }
 
 /**
+ * A set's weight: the total, and how much of it was loaded in lb; the rest is kg.
+ * Without [lbPartGrams] the whole weight was typed in the main box alone.
+ */
+data class Weight(val grams: Long, val lbPartGrams: Long? = null)
+
+/** A saved or copied weight, where a part that isn't within the total is dropped. */
+fun weightOf(grams: Long, lbPartGrams: Long?): Weight =
+    Weight(grams, lbPartGrams?.takeIf { it in 0..grams })
+
+/**
+ * The box that takes the part in [unit]. [shown] is the exercise's unit, or else
+ * the app's: its box is the main one.
+ */
+data class WeightBox(val unit: WeightUnit, val shown: WeightUnit) {
+    val isMain: Boolean get() = unit == shown
+}
+
+val WeightUnit.other: WeightUnit
+    get() =
+        when (this) {
+            WeightUnit.KG -> WeightUnit.LBS
+            WeightUnit.LBS -> WeightUnit.KG
+        }
+
+fun Weight.part(box: WeightBox): Long = when {
+    lbPartGrams == null -> if (box.isMain) grams else 0
+    box.unit == WeightUnit.LBS -> lbPartGrams
+    else -> grams - lbPartGrams
+}
+
+fun Weight.isMixed(shown: WeightUnit): Boolean = part(WeightBox(shown.other, shown)) > 0
+
+/**
+ * The weight with [grams] in one box and the other as it was. An empty box is 0;
+ * the weight is blank only if the main one is emptied with nothing in the other.
+ * The limit is for the total, so the part being changed gives way.
+ */
+fun Weight?.withPart(box: WeightBox, grams: Long?): Weight? {
+    val current = this?.part(box) ?: 0
+    val kept = this?.part(box.copy(unit = box.unit.other)) ?: 0
+    if (grams == null && box.isMain && kept == 0L) return null
+    val changed = (grams ?: 0).coerceAtMost((WEIGHT_GRAMS.last - kept).coerceAtLeast(0))
+    // A blank weight holds nothing in the other box, but its main one can be typed as 0.
+    if (changed == current && (this != null || !box.isMain)) return this
+    val inMain = if (box.isMain) changed else kept
+    val added = if (box.isMain) kept else changed
+    val lb = if (box.unit == WeightUnit.LBS) changed else kept
+    return Weight(inMain + added, lb.takeIf { added > 0 })
+}
+
+/** One step up in one box. */
+fun Weight?.heavier(box: WeightBox): Weight =
+    checkNotNull(withPart(box, heavier(this?.part(box), box.unit)))
+
+/** One step down in one box. A blank weight stays blank. */
+fun Weight?.lighter(box: WeightBox): Weight? =
+    this?.let { withPart(box, lighter(it.part(box), box.unit)) }
+
+/**
+ * The weight with [text] typed in one box. Text that reads the same as that part
+ * of one of the [replaced] weights, or as what is there, gives those exact grams.
+ * Text that is no number changes nothing.
+ */
+fun Weight?.typed(box: WeightBox, text: String, vararg replaced: Weight?): Weight? {
+    if (text.isBlank()) return withPart(box, null)
+    val parts = (replaced.asList() + this).map { it?.part(box) }
+    val grams = readWeight(text, box.unit, *parts.toTypedArray()) ?: return this
+    return withPart(box, grams)
+}
+
+/** One step up from a lifted weight: of the main part, or of the other if that is all. */
+fun Weight.stepUp(shown: WeightUnit): Weight {
+    val main = WeightBox(shown, shown)
+    val onlyOther = part(main) == 0L && isMixed(shown)
+    return heavier(if (onlyOther) WeightBox(shown.other, shown) else main)
+}
+
+/** Whether both boxes show the same for [other]. */
+fun Weight.readsAs(other: Weight, shown: WeightUnit): Boolean = WeightUnit.entries.all {
+    val box = WeightBox(it, shown)
+    shownAmount(part(box), it) == shownAmount(other.part(box), it)
+}
+
+/**
  * A weight as the unit shows it, in the smallest amount it shows: 10 g (0.01 kg)
  * in kg and a tenth of a pound in lbs.
  */

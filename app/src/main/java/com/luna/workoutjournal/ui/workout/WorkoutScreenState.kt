@@ -1,12 +1,15 @@
 package com.luna.workoutjournal.ui.workout
 
-import com.luna.workoutjournal.domain.WeightUnit
+import com.luna.workoutjournal.domain.PreFill
+import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.ui.playlists.PlanField
 
-/** Numbers changed for one set and not yet logged. A null value is blank. */
+/** Numbers changed for one set and not yet logged. A null one is blank. */
 internal data class Draft(
     val setNumber: Int,
-    val changed: Map<PlanField, Long?>,
+    /** Which of [numbers] were changed. */
+    val changed: Set<PlanField>,
+    val numbers: PreFill,
     /** The exercise's when they were changed, which the weight was meant for. */
     val sharePercent: Int?
 )
@@ -15,8 +18,8 @@ internal data class Draft(
 internal data class Typing(
     val exerciseId: String,
     val field: PlanField,
-    /** What a typed weight is read in; null for reps. */
-    val unit: WeightUnit?,
+    /** The box a typed weight goes into, as it was when tapped; null for reps. */
+    val box: WeightBox?,
     val sharePercent: Int?,
     val text: String? = null
 )
@@ -24,12 +27,16 @@ internal data class Typing(
 /** The warm-up switch: on for this exercise's warm-up of this number only. */
 internal data class WarmUpOn(val exerciseId: String, val number: Int)
 
+/** The other weight box: open for this exercise until it has another logged set. */
+internal data class OtherBoxOn(val exerciseId: String, val logged: Int)
+
 internal data class Screen(
     val selected: String? = null,
     val drafts: Map<String, Draft> = emptyMap(),
     /** The number of the set each exercise got a row for, past its plan. */
     val extraSets: Map<String, Int> = emptyMap(),
     val warmUp: WarmUpOn? = null,
+    val otherBox: OtherBoxOn? = null,
     val typing: Typing? = null,
     /** Being finished or discarded. */
     val ending: Boolean = false,

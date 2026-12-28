@@ -11,10 +11,13 @@ import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
+import com.luna.workoutjournal.domain.WeightUnit
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -350,6 +353,44 @@ class ExerciseRepositoryTest {
         collecting.cancel()
     }
 
+    @Test
+    fun `units chosen on top of each other land in the order they were made`() = runTest {
+        exercise("a")
+        val units = listOf(WeightUnit.LBS, WeightUnit.KG, null)
+
+        repeat(100) { round ->
+            // Started in turn from one thread, as two quick taps are.
+            coroutineScope {
+                repeat(3) { tap ->
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        repository.setUnit("a", units[(round + tap) % 3])
+                    }
+                }
+            }
+
+            assertEquals(units[(round + 2) % 3], dao.get("a")!!.weightUnit)
+        }
+    }
+
+    @Test
+    fun `a unit is saved on its own, and set back to the app's`() = runTest {
+        exercise("a", share = 40, hiddenAt = 5)
+        val before = dao.get("a")!!
+
+        repository.setUnit("a", WeightUnit.LBS)
+        assertEquals(before.copy(weightUnit = WeightUnit.LBS), dao.get("a"))
+
+        repository.setUnit("a", null)
+        assertEquals(before, dao.get("a"))
+    }
+
+    @Test
+    fun `a unit on a missing exercise is refused`() = runTest {
+        val failure = runCatching { repository.setUnit("none", WeightUnit.KG) }.exceptionOrNull()
+
+        assertEquals(IllegalArgumentException::class.java, failure?.javaClass)
+    }
+
     private suspend fun own(id: String, name: String = "Cabel Curl", hiddenAt: Long? = null) =
         dao.insert(
             ExerciseEntity(id, name, "biceps", "other", 0, isCustom = true, hiddenAt = hiddenAt)
@@ -386,6 +427,27 @@ class ExerciseRepositoryTest {
             dao.get("a")
         )
         assertEquals(entries, database.playlistDao().exercises(id))
+    }
+
+    @Test
+    fun `an edit, a share, a note and deleting leave the exercise's unit`() = runTest {
+        own("a")
+        exercise("b")
+        listOf("a", "b").forEach {
+            dao.update(dao.get(it)!!.copy(weightUnit = WeightUnit.LBS))
+        }
+
+        edit("a")
+        listOf("a", "b").forEach {
+            repository.setShare(it, 30)
+            repository.setNote(it, "Seat 4")
+        }
+        repository.deleteOwn("a")
+
+        assertEquals(
+            listOf(WeightUnit.LBS, WeightUnit.LBS),
+            listOf("a", "b").map { dao.get(it)!!.weightUnit }
+        )
     }
 
     @Test
