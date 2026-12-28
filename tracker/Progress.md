@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F16 build | 1268 tests, all four checks and `assembleRelease` pass. Local on `feat/lift-page`, not pushed. Not tested on a screen: 2, 28, 200 sessions, equal values, long name, month labels, "Show all", TalkBack. |
 | 2026-12-28 | F16 plan | Autopilot: 12 auto-decisions in the spec, none seen by the user yet. Low confidence: rounding the exact change instead of the shown numbers, and no "+" beside the chart. |
 | 2026-12-28 | F13 review & ship | [PR #19](https://github.com/coleridge113/WorkoutJournal/pull/19), 1209 tests, all four checks and `assembleRelease` pass. No code changed since the autopilot review. The user reported "tests seem good"; which checklist steps or device were not said. |
 | 2026-12-28 | F19 review & ship | [PR #18](https://github.com/coleridge113/WorkoutJournal/pull/18), 1152 tests, all four checks and `assembleRelease` pass. No code changed since the autopilot review and the 00a6d91 check. The user reported "tests seem good"; which checklist steps or device were not said. The last two fixes were not retried on the emulator. |
