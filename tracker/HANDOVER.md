@@ -1,12 +1,12 @@
-# Handover — 2026-12-28, polish run built
+# Handover — 2026-12-28, polish run in review
 
-Start with: `/freya:review-ship` (Sonnet)
+Start with: `/freya:plan-feature F15` (Opus)
 
 ## Next step
-The polish run (37 tickets) is on `fix/polish-run`, committed and not pushed, with the simplify pass's tracker edits (`docs/simplify-pass` has no commits of its own). All four checks pass, 975 tests. Not tried on a device or reviewed. Then `/freya:plan-feature F15` (Opus), with P72, P76 and P77.
+The polish run (37 tickets) is tried, reviewed and in a PR from `fix/polish-run`, waiting for the user to merge. Then plan F15, with P72, P76 and P77.
 
 ## Waiting on the user
-- Try the polish run on the phone: Finish, dragging to reorder, Settings body weight and account actions, Log in, sync.
+- Merge the polish run PR.
 - Plan F15 (warm-up sets), then F19, F13, F14, F16, F17 and F18; seed notes are in `tracker/Features.md`. `tracker/Ideas.md` keeps the ideas not picked.
 - The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
 - Rest ending with the phone locked has not been tried (F04's main risk).
