@@ -4,6 +4,7 @@ What each session did, newest first. Keep 50 rows; older ones go to Progress-arc
 
 | Date | Task | What happened |
 |---|---|---|
+| 2026-12-28 | F17 build | All 3 tasks done, 1328 tests, all four checks and `assembleRelease` pass. Local on `feat/heavier-hint`, not pushed, not tried by the user. Trial steps 1 to 7 walked on `Workout_Test`. Not checked: the body-weight wording on screen, undo and swap on a screen, TalkBack, a narrow screen, a real phone. |
 | 2026-12-28 | F17 plan | Autopilot: 11 auto-decisions in the spec, none seen by the user yet. Low confidence: what counts as a missed session, and the line sitting under the boxes. Last time's plan is already saved per workout, so no schema change. |
 | 2026-12-28 | F18 final review | Autopilot review at 0ca69d7: no code changed; P113 to P118 filed. 1294 tests, all four checks pass. Not checked: scrolling the Muscles list, a week change on screen, nothing in eight weeks, loading and failure, TalkBack, a 320 dp screen, a real phone. Not tried by the user. |
 | 2026-12-28 | F18 build | All 4 tasks done, 1294 tests, all four checks and `assembleRelease` pass. Local on `feat/weekly-sets`, not pushed, not tried by the user. Trial steps 1 to 5 walked on `Workout_Test`. Not checked: scrolling the Muscles list, a week change on screen, the empty and failure states, TalkBack, a real phone. |

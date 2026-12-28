@@ -1,8 +1,13 @@
 ## >>> WHERE WE LEFT OFF (2026-12-28) <<<
 Branch: `feat/heavier-hint`, stacked on `feat/weekly-sets` (F18, not merged). Not pushed.
-State: tasks 1 and 2 done, four checks green (1328 tests). Auto-decisions not yet approved by the user.
+State: all tasks done, checks green (1328 tests, four checks and `assembleRelease`). Auto-decisions not yet approved by the user. NEXT: user trial.
 Note: the whole-workout expectation in `WorkoutRepositoryTest` gained `lastTimePlan`.
-NEXT: task 3, docs and the walk.
+
+Try it: the trial checklist in the spec, with any exercise set to a few sets in a playlist.
+
+Walked on `Workout_Test`: trial steps 1 to 7 in kg (60 to 62.5), step 3 in lb (132.3 to 135, unit put back to kg). With a two-line note and four sets the line is below the fold, reached by scrolling, and fits one line.
+Not checked: the body-weight wording (a long line that would wrap), undo and swap on a screen, TalkBack, a narrow screen, a real phone.
+The walk left on `Workout_Test` (signed in, so also in that account's cloud copy): "Big" gained Barbell Squat (2 × 5, 60 kg), Pull-up and Barbell Hip Thrust (now 4 × 5, with a note); three finished "Big" workouts with only Hip Thrust sets; the rotation now has Arms next. "Arms" was not touched.
 
 # "Time to go heavier" hint plan
 Spec: [heavier hint design](../specs/2026-12-28-heavier-hint-design.md). Execution: main session, 3 tasks in order. Read the spec first: the rule, wording and risks (R1 to R5) are there and not repeated here.

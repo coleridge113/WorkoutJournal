@@ -58,7 +58,7 @@ The tab bar has three tabs: Home, Playlists and History. It is hidden on Workout
 - Set volume = weight in kg × reps.
 - Body-weight exercises: set volume = (body weight × the exercise's body-weight share + added weight) × reps. The share is 100% for pull-ups and dips and 65% for push-ups, and can be edited per exercise.
 - Workout volume = the sum of all logged sets except warm-ups.
-- A warm-up is saved and shown, but counts in no figure: volume, usual, best, pre-fill, Lifts, Muscles or "since last". Sets planned and set numbers leave it out; "Set 1" is the first set that counts ([warm-up sets design](../specs/2026-12-28-warm-up-sets-design.md)).
+- A warm-up is saved and shown, but counts in no figure: volume, usual, best, pre-fill, the heavier hint, Lifts, Muscles or "since last". Sets planned and set numbers leave it out; "Set 1" is the first set that counts ([warm-up sets design](../specs/2026-12-28-warm-up-sets-design.md)).
 - **[Proposed]** Save the body weight and share used with each set, so changing them later doesn't alter past workouts.
 - Weights show in kg or lbs, set by the user. Switching units changes only what is shown and typed, never saved history.
 - A weight shows at most two decimals in kg and one in lbs (1 lb = 453.59237 g), rounded half up. Volumes are whole kg or lb.
@@ -145,6 +145,7 @@ Short form; the [playlists design](../specs/2026-12-26-playlists-design.md) has 
 - "Previous set" and "last time" mean sets that aren't warm-ups. After a warm-up is logged, the boxes go back to what the next set starts from.
 - The weight buttons step from the number shown: 2.5 kg, or in lbs to the next multiple of 5 (137.8 → 140 or 135). The rep buttons change by 1. Weight can't go below 0 and reps can't go below 1.
 - A weight is typed in the unit shown and saved to the nearest gram. Text that reads the same as the weight it replaces changes nothing, so a saved weight changes only when you change it.
+- **Time to go heavier:** if last time did every planned set and rep at one weight, and no session since missed the exercise, a line under the boxes offers the next weight up before the first set. Tapping it only fills the weight box ([heavier hint design](../specs/2026-12-28-heavier-hint-design.md)).
 
 ### During a workout
 
