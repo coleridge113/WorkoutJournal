@@ -9,7 +9,7 @@ In suggested build order:
 | 5 | **Export to a file:** CSV or JSON | Sync isn't an archive, and guests have no cloud copy | |
 | 7 | **Rest timer as a live notification:** lock screen countdown, +15 seconds, skip | Rest is mostly spent with the phone locked | Rest ending while locked is still untried (HANDOVER) |
 
-Small extras: plate calculator; home screen widget with the heatmap and next playlist; body weight over time; marking a set as a warm-up while the workout is still running; a shorter rest after a warm-up.
+Small extras: editing your own exercise from a playlist's exercise panel or its lift page (F14 only has it in the picker); plate calculator; home screen widget with the heatmap and next playlist; body weight over time; marking a set as a warm-up while the workout is still running; a shorter rest after a warm-up.
 
 Suggested to skip: social features, cardio, AI-made plans. They pull away from "log a set in one tap".
 

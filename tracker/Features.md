@@ -4,14 +4,8 @@ Open features, one row each, in build order. Design lives in the linked spec, th
 
 | ID | Feature | Status | Spec | Plan | Next step |
 |---|---|---|---|---|---|
-| F14 | Edit or delete your own exercises | Idea | – | – | `/freya:plan-feature F14` |
+| F14 | Edit or delete your own exercises | Planned | [spec](../docs/specs/2026-12-28-own-exercise-edit-design.md) | [plan](../docs/plans/2026-12-28-own-exercise-edit.md) | Build on Sonnet: `/freya:build-plan` |
 | F20 | Mixed kg and lb weights | Idea | – | – | `/freya:plan-feature F20` |
-
-## F14 seed notes
-Picked 2026-12-28. Today an exercise you create can't be renamed or deleted, so a typo stays. Built-in exercises are out of scope.
-- To settle: what can be edited (name, main muscle, whether it uses body weight); whether a rename also shows in past workouts; what deleting does to playlists and an unfinished workout that hold it; whether a deleted name can be reused.
-- Past sets must stay, with their volume and level. Deleting probably hides the exercise, as deleting a playlist does. The change must reach the cloud copy.
-- In a merge only a deleted workout stays deleted; for anything else the newer edit wins, so a stale phone can bring a hidden exercise back. Settle whether that is all right.
 
 ## F20 seed notes
 Agreed 2026-12-28: the user has had to mix kg and lb plates.

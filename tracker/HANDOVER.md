@@ -1,27 +1,47 @@
-# Handover — 2026-12-28, muscle filter merged, quiet + in a pull request
+# Handover — 2026-12-28, autopilot run on F14 and F20
 
-Start with: merge the `feat/add-set-plus` pull request, then `resume`
+Start with: `/freya:autopilot resume`
 
-## Next step
-PR #24 (polish run) and #25 (muscle filter) are merged. The + on Workout detail is in the `feat/add-set-plus` pull request. Open tickets are in `Polish.md`; features F14 and F20 are ideas.
+## The run
+1. F14, edit or delete your own exercises. Base: `main`.
+2. F20, mixed kg and lb weights. Base: F14's branch.
 
-## Waiting on the user
-- Merge the `feat/add-set-plus` pull request.
+Pushing the two feature branches and opening draft PRs is allowed (user said "go" on 2026-12-28). Never merge.
+
+## Kickoff answers (the user accepted every recommendation)
+F14:
+1. Editable: name, main muscle, body weight use. A rename shows in past workouts; a new muscle moves past sets in the weekly counts; a body weight change affects new sets only.
+2. Deleting asks first, names the playlists it is in and takes it out of them. Past workouts keep it. Rejected: refusing until removed by hand.
+3. An unfinished workout that holds it keeps it until finished.
+4. A deleted name can be reused, as a new exercise with no history. No "bring back" screen.
+5. An out-of-date phone may bring a deleted exercise back (newer edit wins, as for playlists).
+
+F20 (seed notes in Features.md also hold):
+6. Approved: database version 6 (lb part of a set, an exercise's own unit; total stays in grams; tested migration) and cloud format 4. No `firestore.rules` change expected, no new libraries.
+7. Any exercise can have its own unit, built-in too; same in every playlist; copied to the cloud.
+8. Its weights show in that unit everywhere (workout, history, lift page, plans). Volume totals stay in the app's unit.
+9. A mixed weight can be typed wherever a set is entered (workout, correction, past workout). Playlist plans keep one unit.
+10. A mixed weight shows as the total with a small mark; tapping the set shows the kg and lb parts; both are filled in next time.
+
+Run:
+11. `Workout_Test` may move to database version 6 and its dev test account may get format 4 documents. Save a copy of the database first. Never clear its data or sign out.
+12. Leave the untracked `design-export/`, design zips and `.DS_Store` alone.
+
+## Test environment
+`Workout_Test` (serial from `adb devices`, was `emulator-5554`), its dev test account, and Firebase's local emulator. The user's phone is on adb: never touch it. Stop and ask before anything else that can't be undone.
+
+## Waiting on the user (from before the run)
 - P104: should a stale empty workout stay open while its note is being written? P112: guide lines past 1,500.
-- The auto-decisions in the three specs were not approved one by one.
+- The auto-decisions in earlier specs were not approved one by one.
 - Paste `firestore.rules` into the production Firebase project before a release build syncs.
-- The date fix on the Playlists tab (made after the F05 trial) has not been seen on a screen: look the day after a workout.
+- The date fix on the Playlists tab has not been seen on a screen: look the day after a workout.
 - Rest ending with the phone locked has not been tried (F04's main risk).
 - Back up `~/keys/workoutjournal.jks` and its password off this Mac.
 - Not confirmed: the rest timer only vibrates.
 
 ## Context the next chat would otherwise rediscover
-- For F16, F18 and F17 the user reported "i tested the app, seems all good" on 2026-12-28; which steps or device were not said.
-- The user reported "tests seem good" on 2026-12-28 for F15, F19 and F13; which checklist steps or device were not said.
-- Another Claude session may work in this same folder and edits the tracker: check `git status` and the branch before committing or switching.
-- The user's phone is often on adb. `.freya/guard` blocks agents' `adb` and install commands that don't name an emulator; it reads the command only, not scripts it runs.
-- `Workout_Test` holds extra made-up workouts. "Arms" had three on 27 Dec, and the F16 review added six past ones (1 to 22 Dec) with Barbell Squat, Barbell Incline Bench Press and Pull-up. The F17 walk gave "Big" Barbell Squat (2 × 5, 60 kg), Pull-up and Barbell Hip Thrust (4 × 5, with a note) and three finished workouts with only Hip Thrust sets; the rotation then had Arms next. It is signed in, so these are in that test account's cloud copy too. No workout was left open; body weight 80.01 kg; kg with a 1:30 rest.
-- The user tunes animation speeds in `ui/AppShell.kt` themselves; reread the file before editing it.
+- For P70 and P102 the user said "ship it", for F15, F19, F13 "tests seem good", for F16, F18, F17 "i tested the app, seems all good"; steps and device not said.
+- `Workout_Test` holds made-up workouts and playlists, is at database version 5, signed into a dev test account with the new rules pasted in the dev project. Body weight 80.01 kg; kg with a 1:30 rest.
+- The user tunes animation speeds in `ui/AppShell.kt` themselves; reread it before editing.
 - `Preset_Test` shows offline in adb; use `Workout_Test`.
-- kotlinsense is on as a trial. If its errors disagree with the Gradle build, turn it off in `.claude/settings.local.json`.
-- `Workout_Test` is at database version 5 (older builds can't open it) and signed into a dev test account, with the new rules pasted in the dev project. Never clear its data or sign out without asking.
+- kotlinsense is on as a trial. If its errors disagree with Gradle, turn it off in `.claude/settings.local.json`.
