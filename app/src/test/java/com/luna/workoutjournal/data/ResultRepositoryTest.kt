@@ -11,6 +11,7 @@ import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.LiftHistorySet
 import com.luna.workoutjournal.domain.LiftTrend
+import com.luna.workoutjournal.domain.MuscleDay
 import com.luna.workoutjournal.domain.PlaylistWorkout
 import com.luna.workoutjournal.domain.Rating
 import com.luna.workoutjournal.domain.ResultExercise
@@ -397,6 +398,95 @@ class ResultRepositoryTest {
             listOf(LiftHistorySet(10_000, 10, 70_000, 65)),
             lift()!!.sessions.single().sets
         )
+    }
+
+    private val december = LocalDate.parse("2026-12-01")
+
+    private suspend fun muscleDays(first: LocalDate = december) =
+        repository.muscleSets(first).first().days.toSet()
+
+    private fun day(muscle: String, date: String, sets: Int) =
+        MuscleDay(muscle, LocalDate.parse(date), sets)
+
+    @Test
+    fun `muscle sets count the working sets of finished workouts`() = test {
+        on("2026-12-01")
+        val id = start()
+        assertTrue(logging.logSet(id, "bench", 1, 40_000, 10))
+        assertTrue(logging.logSet(id, "bench", 1, 40_000, 10, warmUp = true))
+        logging.finish(id)
+        on("2026-12-02")
+        val open = start()
+        assertTrue(logging.logSet(open, "bench", 1, 40_000, 10))
+
+        assertEquals(setOf(day("chest", "2026-12-01", 1)), muscleDays())
+    }
+
+    @Test
+    fun `a muscle's exercises add up and two muscles stay apart`() = test {
+        on("2026-12-01")
+        val id = start()
+        assertTrue(logging.logSet(id, "bench", 1, 40_000, 10))
+        assertTrue(logging.swapExercise(id, "row", "fly", emptyMap()))
+        assertTrue(logging.logSet(id, "fly", 1, 10_000, 10))
+        logging.finish(id)
+        on("2026-12-02")
+        val other = start()
+        assertTrue(logging.logSet(other, "row", 1, 40_000, 10))
+        logging.finish(other)
+
+        assertEquals(
+            setOf(day("chest", "2026-12-01", 2), day("lats", "2026-12-02", 1)),
+            muscleDays()
+        )
+    }
+
+    @Test
+    fun `muscle sets add up a day's workouts, deleted playlists and hidden exercises too`() = test {
+        bench("2026-12-01", 40_000)
+        bench("2026-12-01", 40_000, "push")
+        database.playlistDao().hide("push", 1)
+        database.exerciseDao().update(
+            ExerciseEntity("bench", "Bench", "chest", "barbell", 0, hiddenAt = 1)
+        )
+
+        assertEquals(setOf(day("chest", "2026-12-01", 2)), muscleDays())
+    }
+
+    @Test
+    fun `muscle sets take the first day and not the one before`() = test {
+        bench("2026-11-30", 40_000)
+        bench("2026-12-01", 40_000)
+
+        assertEquals(setOf(day("chest", "2026-12-01", 1)), muscleDays())
+    }
+
+    @Test
+    fun `a set marked as a warm-up and a deleted workout give new counts`() = test {
+        val past = RoomPastWorkoutRepository(database, { now }, { ZoneOffset.UTC })
+        on("2026-12-01")
+        val id = start()
+        assertTrue(logging.logSet(id, "bench", 1, 40_000, 10))
+        assertTrue(logging.logSet(id, "bench", 2, 50_000, 10))
+        logging.finish(id)
+        val sets = repository.muscleSets(december)
+        assertEquals(listOf(day("chest", "2026-12-01", 2)), sets.first().days)
+
+        val set = database.workoutDao().sets(id).first()
+        assertTrue(past.correctSet(set.id, 40_000, 10, true))
+        assertEquals(listOf(day("chest", "2026-12-01", 1)), sets.first().days)
+
+        past.delete(id)
+        assertEquals(emptyList<MuscleDay>(), sets.first().days)
+    }
+
+    @Test
+    fun `the muscles are those of the exercises that aren't hidden, once each`() = test {
+        database.exerciseDao().insert(
+            ExerciseEntity("shrug", "Shrug", "traps", "barbell", 0, hiddenAt = 1)
+        )
+
+        assertEquals(listOf("chest", "lats"), repository.muscleSets(december).first().muscles)
     }
 
     @Test
