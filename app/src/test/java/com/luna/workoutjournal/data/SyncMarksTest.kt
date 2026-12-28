@@ -62,7 +62,7 @@ private class Phone {
             """{"id":"$id","name":"$name","muscle":"lats","equipment":"other","share":$share}"""
         }
     val seeder = ExerciseSeeder(database) { list }
-    private val reader = DocumentReader(database, seeder)
+    val reader = DocumentReader(database, seeder)
 
     val playlists = RoomPlaylistRepository(database, seeder, now)
     val exercises = RoomExerciseRepository(database, seeder, now)
@@ -626,12 +626,17 @@ class SyncMarksTest {
             phone.database.workoutDao().insert(
                 WorkoutExerciseEntity("done-curl", "done", "curl", 1, 3, 8)
             )
+            phone.database.workoutDao().insert(
+                LoggedSetEntity("done-curl-1", "done", "curl", 1, 20_000, 10, 0, 0, 150, 3)
+            )
             val before = phone.documents()
+            val alone = phone.reader.read(SyncKind.WORKOUT, "done")
 
             phone.exercises.deleteOwn("curl")
 
             val after = phone.documents()
             assertEquals(before[workout("done")], after[workout("done")])
+            assertEquals(alone, phone.reader.read(SyncKind.WORKOUT, "done"))
             assertEquals(
                 before.getValue(exercise("curl")).keys,
                 after[exercise("curl")]?.keys

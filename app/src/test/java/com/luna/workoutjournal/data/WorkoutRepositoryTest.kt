@@ -1072,7 +1072,7 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
     }
 
     @Test
-    fun `a deleted exercise can be swapped out, removed or discarded`() = test {
+    fun `a deleted exercise can be swapped out or removed`() = test {
         ownCurl()
         val workout = started()
         exercises.deleteOwn("curl")
@@ -1134,12 +1134,17 @@ class WorkoutRepositoryTest : WorkoutRepositoryFixture() {
     }
 
     @Test
-    fun `a playlist left empty by deleting can't be started`() = test {
+    fun `a playlist left empty by deleting resumes its workout and starts no other`() = test {
         ownCurl()
         database.playlistDao().removeExercise("pull", "bench")
+        val workout = started()
 
         exercises.deleteOwn("curl")
 
+        assertEquals(StartResult.Started(workout), repository.start("pull"))
+        log(workout, "curl", 20_000, 10)
+        repository.finish(workout)
+        assertNull(open())
         assertEquals(StartResult.CannotStart, repository.start("pull"))
     }
 }
