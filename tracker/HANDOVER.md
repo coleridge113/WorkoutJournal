@@ -6,7 +6,7 @@ Start with: `resume`
 **Merge [PR #30](https://github.com/coleridge113/WorkoutJournal/pull/30)** (the user's call). No feature is planned after it.
 
 ## Waiting on the user
-- F21 review: quality notes as Polish tickets, and moving two gotchas to `CLAUDE.md`.
+- A `/simplify` pass over the recent merges was suggested.
 - P104: should a stale empty workout stay open while its note is being written? P112: guide lines past 1,500.
 - The auto-decisions in earlier specs, F14's and F20's included, were not approved one by one.
 - The user said on 2026-12-29 that `firestore.rules` are updated; which project was not said. Production needs them before a release build syncs.
