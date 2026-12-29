@@ -96,7 +96,8 @@ fun SetPanel(
                 }
             }
         ) {
-            WeightRow(correction, numbers, other, focus, onChange)
+            val close = focus.tap { onChange(SetChange.CloseOther(unit)) }
+            WeightRow(correction, numbers, other, focus, onChange, close)
         }
         NumberRow(
             label = stringResource(R.string.reps),
@@ -157,7 +158,8 @@ private fun WeightRow(
     numbers: PreFill,
     box: WeightBox,
     focus: FocusManager,
-    onChange: (SetChange) -> Unit
+    onChange: (SetChange) -> Unit,
+    onClose: (() -> Unit)? = null
 ) {
     val unit = box.unit
     PerUnit(unit) {
@@ -183,7 +185,8 @@ private fun WeightRow(
             onMore = focus.tap { onChange(SetChange.Heavier(box)) },
             onStart = {},
             onType = { onChange(SetChange.TypedWeight(it, box)) },
-            onCommit = { onChange(SetChange.LeftBox) }
+            onCommit = { onChange(SetChange.LeftBox) },
+            onClose = onClose
         )
     }
 }

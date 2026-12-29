@@ -576,4 +576,66 @@ class MixedWeightWorkoutTest : WorkoutViewModelFixture() {
         assertEquals(Weight(45_359, 45_359), viewModel.shown.weight)
         assertNull(viewModel.shown.heavierFrom)
     }
+
+    @Test
+    fun `closing the other box drops its part, and the log has the main one only`() = test {
+        show(mixed())
+        val viewModel = opened()
+
+        viewModel.closeOtherBox(KG)
+
+        assertEquals(Weight(20_000), viewModel.shown.weight)
+        assertFalse(viewModel.shown.showsOther(KG))
+        viewModel.log()
+        assertEquals(listOf("logSet workout bench 1 20000 10"), workouts.writes)
+    }
+
+    @Test
+    fun `an opened box that was never filled closes and changes nothing`() = test {
+        show(fly)
+        val viewModel = opened()
+        val before = viewModel.shown.weight
+        viewModel.mix()
+
+        viewModel.closeOtherBox(KG)
+
+        assertEquals(before, viewModel.shown.weight)
+        assertFalse(viewModel.shown.showsOther(KG))
+    }
+
+    @Test
+    fun `closing the only filled box leaves the weight blank, not 0`() = test {
+        show(exercise("fly"))
+        val viewModel = opened()
+        assertNull(viewModel.shown.weight)
+        viewModel.mix()
+        viewModel.startTyping(WeightBox(LBS, KG, null))
+        viewModel.typed("45")
+
+        viewModel.closeOtherBox(KG)
+
+        assertNull(viewModel.shown.weight)
+    }
+
+    @Test
+    fun `a correction with nothing in the main box closes to blank`() {
+        val lbOnly = Weight(20_412, 20_412)
+        val open = Correction("set1", 1, 0, lbOnly, 10, loggedWeight = lbOnly)
+
+        val closed = open.changed(SetChange.CloseOther(KG))
+
+        assertNull(closed.weight)
+        assertFalse(closed.canSave)
+    }
+
+    @Test
+    fun `a correction's other box closes without its part`() {
+        val open = Correction("set1", 1, 0, both, 10, loggedWeight = both)
+
+        val closed = open.changed(SetChange.CloseOther(KG))
+
+        assertEquals(Weight(20_000), closed.weight)
+        assertFalse(closed.showsOther(KG))
+        assertTrue(closed.canSave)
+    }
 }

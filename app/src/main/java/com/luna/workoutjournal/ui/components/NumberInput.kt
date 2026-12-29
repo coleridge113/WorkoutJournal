@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -176,14 +177,19 @@ fun StepRow(
     canRaise: Boolean,
     onFewer: () -> Unit,
     onMore: () -> Unit,
+    onClose: (() -> Unit)? = null,
     value: @Composable (Modifier) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
+            )
+            onClose?.let { CloseBoxButton(label, it) }
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -193,6 +199,18 @@ fun StepRow(
             value(Modifier.weight(1f))
             StepButton(R.drawable.ic_add, moreLabel, canRaise, onMore, Modifier.size(52.dp))
         }
+    }
+}
+
+/** Takes away a weight box that can be done without. */
+@Composable
+fun CloseBoxButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier.size(48.dp)) {
+        Icon(
+            painter = painterResource(R.drawable.ic_close),
+            contentDescription = stringResource(R.string.close_weight_box, label),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -210,9 +228,19 @@ fun NumberRow(
     onMore: () -> Unit,
     onStart: () -> Unit,
     onType: (String) -> Unit,
-    onCommit: () -> Unit
+    onCommit: () -> Unit,
+    onClose: (() -> Unit)? = null
 ) {
-    StepRow(label, fewerLabel, moreLabel, canLower, canRaise, onFewer, onMore) { modifier ->
+    StepRow(
+        label,
+        fewerLabel,
+        moreLabel,
+        canLower,
+        canRaise,
+        onFewer,
+        onMore,
+        onClose
+    ) { modifier ->
         NumberField(
             label = label,
             value = value,

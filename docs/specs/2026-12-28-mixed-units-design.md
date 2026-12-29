@@ -96,7 +96,7 @@ A set lifted with kg and lb plates together is entered as it was loaded, 20 kg a
 **Older apps** say "Update the app to sync" once a format 4 document exists, and the cloud refuses their older format. `firestore.rules` needs no change: an update must have the same or a higher `format`, and 4 over 3 passes.
 
 ### Screens
-- **Workout.** Under the two boxes: **Add lb**. It opens a third box across the width, with the total under it. It closes by itself after a log if that part is 0. The hint, when there, comes after it.
+- **Workout.** Under the two boxes: **Add lb**. It opens a third box across the width, with the total under it. It closes by itself after a log if that part is 0. An **×** on it removes that part and closes it, there and in the set panel; with nothing in the main box the weight goes blank (added 2026-12-29). The hint, when there, comes after it.
 - **Set panel** (correcting, past workout, missed set): the other box is a row under the weight, or **Add lb** in its place.
 - With body weight use the labels are "Added kg" and "Added lb", and a mixed one reads "Body + 40.41* × 8".
 - **Exercise panel**: "Unit for this exercise", three choices, and "Its weights show in this unit everywhere. Volume totals stay in the app's." If it fails: "Couldn't save. Try again." A weight being typed is saved first.
