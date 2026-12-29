@@ -28,6 +28,17 @@ class PerSideTextTest {
     }
 
     @Test
+    fun `a typed bar is picked when it differs from the bar there now`() {
+        // "20" typed over a bar of 20: "2" picks 2 kg, and "20" has to pick 20 again.
+        assertEquals(2_000L, typedBar("2", KG, 20_000))
+        assertEquals(20_000L, typedBar("20", KG, 2_000))
+        // What is shown, typed again, leaves a bar never picked as it is.
+        assertNull(typedBar("20", KG, 20_000))
+        assertNull(typedBar("", KG, 20_000))
+        assertEquals(100_000L, typedBar("250", KG, 20_000))
+    }
+
+    @Test
     fun `the hint names one side, except for a mixed weight and in totals`() {
         assertEquals("41.25", hintSide(Weight(102_500), 20_000, KG))
         assertNull(hintSide(Weight(111_572, 9_072), 20_000, KG))

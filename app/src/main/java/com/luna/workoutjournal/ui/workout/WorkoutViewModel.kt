@@ -70,6 +70,9 @@ class WorkoutViewModel(
     private var saved: WorkoutDetail? = null
     private var gone = false
 
+    /** The exercises whose loading, as chosen here, failed to save. */
+    private val unsaved = mutableSetOf<String>()
+
     /** A set is being saved. */
     private var saving = false
 
@@ -384,7 +387,9 @@ class WorkoutViewModel(
         val open = screen.value.bar ?: return
         screen.update { it.copy(bar = null) }
         val loading = screen.value.loadings[open.exerciseId] ?: return
-        if (loading.pickedBarGrams != open.picked) remember(open.exerciseId, loading)
+        if (loading.pickedBarGrams != open.picked || open.exerciseId in unsaved) {
+            remember(open.exerciseId, loading)
+        }
     }
 
     /** A choice that can't be saved stays for this screen. */
@@ -393,7 +398,12 @@ class WorkoutViewModel(
             exercises.setLoading(exerciseId, loading.perSide, loading.pickedBarGrams)
         }
         viewModelScope.launch {
-            if (saved.await().isFailure) screen.update { it.copy(saveFailed = true) }
+            if (saved.await().isFailure) {
+                unsaved += exerciseId
+                screen.update { it.copy(saveFailed = true) }
+            } else {
+                unsaved -= exerciseId
+            }
         }
     }
 

@@ -18,6 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -165,10 +167,16 @@ internal fun LoadLine(weight: Weight, barGrams: Long, unit: WeightUnit) {
     )
 }
 
+/** The bar that [text] picks, or null where it is no number or the [current] bar. */
+internal fun typedBar(text: String, unit: WeightUnit, current: Long): Long? =
+    readWeight(text, unit, current)?.coerceIn(BAR_GRAMS)?.takeIf { it != current }
+
 /** The bars to pick from, and a box to set another. [onPick] takes effect at once. */
 @Composable
 internal fun BarChoices(barGrams: Long, unit: WeightUnit, onPick: (Long) -> Unit) {
     val focus = LocalFocusManager.current
+    // The box keeps the callback it was tapped with, so that must read the bar of now.
+    val current by rememberUpdatedState(barGrams)
     val names = listOf(R.string.bar_olympic, R.string.bar_womens, R.string.bar_light)
     Column {
         barChoices(unit).forEachIndexed { index, grams ->
@@ -227,12 +235,7 @@ internal fun BarChoices(barGrams: Long, unit: WeightUnit, onPick: (Long) -> Unit
             value = formatWeight(barGrams, unit),
             keyboard = KeyboardType.Decimal,
             onStart = {},
-            onType = { text ->
-                readWeight(text, unit, barGrams)
-                    ?.coerceIn(BAR_GRAMS)
-                    ?.takeIf { it != barGrams }
-                    ?.let(onPick)
-            },
+            onType = { text -> typedBar(text, unit, current)?.let(onPick) },
             onCommit = {},
             modifier = modifier
         )

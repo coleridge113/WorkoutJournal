@@ -349,6 +349,27 @@ class PerSideWorkoutTest {
     }
 
     @Test
+    fun `closing the sheet again saves a bar that failed to save`() = test {
+        exercises.failing = true
+        val viewModel = opened(bench())
+        viewModel.openBar()
+        viewModel.changeBar(15_000)
+        viewModel.closeBar()
+        exercises.failing = false
+
+        viewModel.openBar()
+        viewModel.closeBar()
+
+        assertEquals(listOf(Triple("bench", true, 15_000L)), exercises.loadings)
+
+        // Saved now, so the next close sends nothing.
+        viewModel.openBar()
+        viewModel.closeBar()
+
+        assertEquals(1, exercises.loadings.size)
+    }
+
+    @Test
     fun `an exercise that uses body weight is typed as totals, with no toggle`() = test {
         val viewModel = opened(bench(grams = 15_000, share = 65))
 
