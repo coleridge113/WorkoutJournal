@@ -6,7 +6,7 @@ enum class Movement(words: String) {
     Press("press(es)?"),
     Curl("curls?"),
     Raise("raises?"),
-    Pulldown("pull-?downs?"),
+    Pulldown("pull[- ]?downs?"),
     Fly("fly|flye|flyes|flies");
 
     private val word = Regex("\\b($words)\\b", RegexOption.IGNORE_CASE)

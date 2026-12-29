@@ -16,6 +16,7 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.domain.both
 import com.luna.workoutjournal.ui.workout.SetChange
 import com.luna.workoutjournal.ui.workout.SetChange.FewerReps
 import com.luna.workoutjournal.ui.workout.SetChange.Heavier
@@ -337,6 +338,22 @@ class PastWorkoutViewModelTest {
         viewModel.save()
 
         assertEquals(listOf("add w pullup 1 0 10"), past.changes)
+    }
+
+    @Test
+    fun `a set can't be saved while a weight box holds no number`() = test {
+        val viewModel = opened()
+        viewModel.addSet("curl")
+        viewModel.adjust(TypedWeight("20", KG.mainBox))
+        viewModel.adjust(TypedReps("8"))
+
+        viewModel.adjust(TypedWeight("2..5", KG.mainBox))
+        assertFalse(viewModel.panel.canSave)
+        viewModel.save()
+        assertEquals(emptyList<String>(), past.changes)
+
+        viewModel.adjust(SetChange.LeftBox)
+        assertTrue(viewModel.panel.canSave)
     }
 
     @Test
@@ -1117,9 +1134,6 @@ class PastWorkoutViewModelTest {
 
             assertEquals(10_000L, viewModel.panel.weight?.grams)
         }
-
-    /** 20 kg and 45 lb. */
-    private val both = Weight(40_412, 20_412)
 
     private fun mixedBench(share: Int = 0) = exercise(
         "bench",

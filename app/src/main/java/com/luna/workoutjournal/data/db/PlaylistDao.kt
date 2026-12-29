@@ -127,6 +127,15 @@ interface PlaylistDao {
     suspend fun delete(playlist: PlaylistEntity)
 }
 
+/**
+ * Takes the deleted exercises out of each of [playlists]. [changed] hears of each
+ * that held one. Only inside a write transaction.
+ */
+suspend fun PlaylistDao.takeOutDeleted(
+    playlists: List<PlaylistEntity>,
+    changed: suspend (playlistId: String) -> Unit
+) = playlists.forEach { if (removeDeletedExercises(it.id) > 0) changed(it.id) }
+
 /** Null if there is no such playlist, or it is deleted. */
 suspend fun PlaylistDao.getVisible(id: String): PlaylistEntity? =
     get(id)?.takeIf { it.hiddenAt == null }

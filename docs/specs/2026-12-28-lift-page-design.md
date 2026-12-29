@@ -40,6 +40,8 @@ Tap an exercise in History → Lifts to see whether you are getting stronger at 
 
 **Session.** A finished workout with at least one working set of the exercise, from any playlist, deleted ones included. Its value is its best estimate, or its most reps. Sessions are ordered by local date, then start, then id. Sets in a row are by set number.
 
+**Body weight use changed.** The chart, best set, estimate and change use only sets of the latest kind: where body weight counts (share above 0) or where it doesn't, as in the last set of the latest session. A session with none of them is left out, one with both is judged on those sets, and with one session left the chart note shows. "Sessions", "Best reps at each weight" and the session count keep every set. A lift that counts reps is not filtered. The Lifts row follows the same rule over its own last five sessions (value, line and change); with one of them left it shows no change, not "First session". With one session left but more done, the chart note reads "The chart starts after your second session with this body weight setting." This replaces the last two sentences on the lift page in the [own exercise edit design](2026-12-28-own-exercise-edit-design.md).
+
 **Numbers**
 - Estimates are whole grams, unrounded otherwise. With part = body weight × share: (part + weight) × factor − part.
 - Shown estimates and changes: nearest 0.5 kg or 1 lb, half up; a change rounds its size, then takes its direction. Set weights keep the app's normal format.

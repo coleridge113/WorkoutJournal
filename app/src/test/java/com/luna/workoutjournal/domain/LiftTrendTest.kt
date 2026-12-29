@@ -144,21 +144,59 @@ class LiftTrendTest {
     }
 
     @Test
-    fun `ends that used body weight otherwise give no weight change`() {
+    fun `only sets of the latest kind are compared`() {
+        // The plain session between is left out.
+        val trend =
+            trend(
+                set(1, 10_000, sharePercent = 100),
+                set(2, 40_000),
+                set(3, 12_500, sharePercent = 50)
+            )
+
+        assertEquals(listOf(10_000L, 12_500L), trend.values)
+        assertEquals(2_500L, trend.change)
+        assertTrue(trend.addedToBodyWeight)
+    }
+
+    @Test
+    fun `a session with both kinds is judged on the latest kind, set by the last set`() {
+        val trend =
+            trend(
+                set(1, 40_000),
+                set(1, 20_000, sharePercent = 100),
+                set(2, 50_000),
+                set(2, 10_000, sharePercent = 100),
+                set(2, 45_000)
+            )
+
+        assertEquals(listOf(40_000L, 50_000L), trend.values)
+        assertEquals(10_000L, trend.change)
+        assertFalse(trend.addedToBodyWeight)
+    }
+
+    @Test
+    fun `one session left of the latest kind has no change, and is not the first`() {
         val crossed = trend(set(1, 10_000, sharePercent = 100), set(2, 40_000))
 
+        assertEquals(listOf(40_000L), crossed.values)
         assertNull(crossed.change)
-        assertNull(crossed.shownIn(WeightUnit.KG).change)
-        assertEquals(listOf(10_000L, 40_000L), crossed.values)
-        assertEquals(
-            2_500L,
-            trend(set(1, 10_000, sharePercent = 100), set(2, 12_500, sharePercent = 50)).change
-        )
-        // Only the ends are compared.
-        assertEquals(
-            5_000L,
-            trend(set(1, 40_000), set(2, 0, sharePercent = 100), set(3, 45_000)).change
-        )
+        assertTrue(crossed.otherKindLeftOut)
+        assertTrue(crossed.shownIn(WeightUnit.KG).otherKindLeftOut)
+        assertFalse(trend(set(1, 10_000)).otherKindLeftOut)
+    }
+
+    @Test
+    fun `weight of the other kind does not stop reps counting`() {
+        val trend =
+            trend(
+                set(1, 40_000),
+                set(2, 0, 5, sharePercent = 100),
+                set(3, 0, 12, sharePercent = 100)
+            )
+
+        assertTrue(trend.countsReps)
+        assertEquals(listOf(5L, 12L), trend.values)
+        assertEquals(7L, trend.change)
     }
 
     @Test

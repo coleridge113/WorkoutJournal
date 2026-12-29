@@ -45,32 +45,42 @@ internal data class DragOrder(
         ids != null && !moved && saving == 0 && arrange(saved, id) == saved
 }
 
+/** A page state holding a list that can be dragged. */
+internal interface DragPage<S : DragPage<S>> {
+    val drag: DragOrder
+
+    fun withDrag(drag: DragOrder): S
+
+    /** The dragged order couldn't be saved. */
+    fun orderLost(): S
+}
+
 /**
  * Saves the dragged order that [page] holds, if one is still to be saved, with [write] on
- * [appScope]. [drag] reads it from the page's state and [put] returns the state holding
- * another. A failure that nothing newer will put right shows the saved order again, and
- * [lost] marks the state as failed.
+ * [appScope]. A failure that nothing newer will put right shows the saved order again,
+ * and marks the page's state as failed.
  */
-internal fun <S> ViewModel.saveDragged(
+internal fun <S : DragPage<S>> ViewModel.saveDragged(
     appScope: CoroutineScope,
     page: MutableStateFlow<S>,
-    drag: (S) -> DragOrder,
-    put: S.(DragOrder) -> S,
-    lost: S.() -> S,
     write: suspend (List<String>) -> Unit
 ) {
-    val order = drag(page.value).unsaved ?: return
-    page.update { it.put(drag(it).saveStarted()) }
+    val order = page.value.drag.unsaved ?: return
+    page.update { it.withDrag(it.drag.saveStarted()) }
     save(
         appScope,
         write = { write(order) },
         failed = {
             page.update {
-                val ended = drag(it).saveEnded()
-                if (drag(it).hasNewer) it.put(ended) else it.put(ended.dropped()).lost()
+                val ended = it.drag.saveEnded()
+                if (it.drag.hasNewer) {
+                    it.withDrag(ended)
+                } else {
+                    it.withDrag(ended.dropped()).orderLost()
+                }
             }
         },
-        done = { page.update { it.put(drag(it).saveEnded()) } }
+        done = { page.update { it.withDrag(it.drag.saveEnded()) } }
     )
 }
 

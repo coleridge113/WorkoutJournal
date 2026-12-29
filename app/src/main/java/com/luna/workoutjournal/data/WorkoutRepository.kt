@@ -65,7 +65,8 @@ interface WorkoutRepository {
 
     /**
      * False, saving nothing, unless [setNumber] is the exercise's next one of its
-     * kind, warm-up or not. The exercise must be in today's list.
+     * kind, warm-up or not. The exercise must be in today's list. The set takes
+     * [sharePercent], the one its weight was read with; null takes the exercise's.
      */
     suspend fun logSet(
         workoutId: String,
@@ -73,7 +74,8 @@ interface WorkoutRepository {
         setNumber: Int,
         weight: Weight,
         reps: Int,
-        warmUp: Boolean = false
+        warmUp: Boolean = false,
+        sharePercent: Int? = null
     ): Boolean
 
     /** Changes the weight and reps of a set in an unfinished workout, and nothing else. */
@@ -304,17 +306,19 @@ class RoomWorkoutRepository(
         setNumber: Int,
         weight: Weight,
         reps: Int,
-        warmUp: Boolean
+        warmUp: Boolean,
+        sharePercent: Int?
     ): Boolean {
         requireSetValues(weight, reps)
+        sharePercent?.let(::requireShare)
         return database.withWriteTransaction {
             unfinished(workoutId)
             require(workouts.exercises(workoutId).any { it.exerciseId == exerciseId }) {
                 "Not in today's list"
             }
-            val exercise = requireNotNull(database.exerciseDao().get(exerciseId)) { "No exercise" }
-            val share =
-                requireNotNull(exercise.bodyWeightSharePercent) { "Body-weight share unknown" }
+            val share = sharePercent ?: requireNotNull(
+                database.exerciseDao().get(exerciseId)?.bodyWeightSharePercent
+            ) { "Body-weight share unknown" }
             val bodyWeight = settings.get()?.bodyWeightGrams
             require(share == 0 || bodyWeight != null) { "Body weight missing" }
 

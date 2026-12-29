@@ -8,8 +8,8 @@ import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.domain.readWeight
-import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.amountString
+import com.luna.workoutjournal.ui.components.orApp
 
 /** The words a plan is written with, so tests can write one without Android. */
 interface PlanWords {
@@ -51,7 +51,7 @@ fun planText(plan: Plan, sharePercent: Int?, unit: WeightUnit, words: PlanWords)
 fun planText(plan: Plan, sharePercent: Int?, unit: WeightUnit?): String = planText(
     plan,
     sharePercent,
-    unit ?: LocalWeightUnit.current,
+    unit.orApp(),
     ResourcePlanWords(LocalResources.current)
 )
 

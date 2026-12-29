@@ -18,6 +18,7 @@ import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.WORKOUT_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.domain.both
 import com.luna.workoutjournal.domain.setBasis
 import java.time.LocalDate
 import java.time.YearMonth
@@ -1017,9 +1018,6 @@ class PastWorkoutRepositoryTest : WorkoutRepositoryFixture() {
         assertEquals(listOf(100), setsOf(target, "pullup").map { it.sharePercent })
         assertEquals(listOf(70_000L), setsOf(target, "pullup").map { it.bodyWeightGrams })
     }
-
-    /** 20 kg and 45 lb. */
-    private val both = Weight(40_412, 20_412)
 
     private suspend fun parts(workout: String) =
         setsOf(workout).map { it.weightGrams to it.lbPartGrams }

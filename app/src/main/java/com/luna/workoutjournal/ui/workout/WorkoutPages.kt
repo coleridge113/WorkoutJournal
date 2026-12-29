@@ -10,11 +10,13 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.domain.countsBodyWeight
 import com.luna.workoutjournal.domain.earnedWeight
 import com.luna.workoutjournal.domain.holdingBar
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.nextUnfinished
 import com.luna.workoutjournal.domain.preFill
+import com.luna.workoutjournal.domain.readableWeight
 import com.luna.workoutjournal.domain.readsAs
 import com.luna.workoutjournal.domain.sameWeightMeaning
 import com.luna.workoutjournal.domain.stayOrNext
@@ -38,9 +40,6 @@ internal fun question(detail: WorkoutDetail, screen: Screen): WorkoutQuestion? =
 /** Sets are logged and every one is a warm-up. */
 internal val WorkoutDetail.onlyWarmUps: Boolean
     get() = loggedCount > 0 && volumeGrams == null
-
-/** Whether an exercise with this share counts the body's weight. */
-internal fun shareCounts(sharePercent: Int?) = (sharePercent ?: 0) > 0
 
 internal fun bodyWeight(
     exercise: ShownExercise,
@@ -173,7 +172,7 @@ private fun WorkoutExercise.draft(screen: Screen) =
 internal fun WorkoutExercise.outdated(typing: Typing) =
     typing.field == PlanField.Weight && !meantFor(typing.sharePercent)
 
-private fun WorkoutExercise.meantFor(share: Int?) = sameWeightMeaning(share ?: 0, sharePercent ?: 0)
+private fun WorkoutExercise.meantFor(share: Int?) = sameWeightMeaning(share, sharePercent)
 
 /**
  * The next set's numbers: what was changed here, over the pre-fill, with a weight
@@ -205,6 +204,13 @@ internal fun WorkoutExercise.numbers(screen: Screen, appUnit: WeightUnit): PreFi
         numbers.typed(typing.field, it, typing.box, logged = earnedBeforeFirstSet())
     } ?: numbers
     return typed.held()
+}
+
+/** A weight box holds text that is no number, so there is no weight to log. */
+internal fun WorkoutExercise.unreadable(screen: Screen): Boolean {
+    val typing = screen.typing?.takeIf { it.exerciseId == exerciseId } ?: return false
+    if (typing.field != PlanField.Weight || outdated(typing)) return false
+    return typing.text?.let { !readableWeight(it) } == true
 }
 
 /** Last time's weight if it has earned a heavier one, before the first set only. */
@@ -278,7 +284,12 @@ internal fun shown(
     val next = exercise.nextNumber()
     val numbers = exercise.numbers(screen, detail.unit)
     val extra = exercise.extraOpen(screen)
-    val button = button(detail, exercise, numbers, extra, exercise.warmUpOn(screen))
+    val read = button(detail, exercise, numbers, extra, exercise.warmUpOn(screen))
+    val button = if (read is MainButton.Log && exercise.unreadable(screen)) {
+        read.copy(enabled = false)
+    } else {
+        read
+    }
     val warmUp = (button as? MainButton.Log)?.warmUp == true
     val logging = button is MainButton.Log || button == MainButton.AddBodyWeight
     val rowCount = maxOf(exercise.plan.sets, if (extra) next else next - 1)
@@ -289,7 +300,7 @@ internal fun shown(
         count = detail.exercises.size,
         sharePercent = exercise.sharePercent,
         bodyWeightGrams =
-            detail.bodyWeightGrams.takeIf { shareCounts(exercise.sharePercent) },
+            detail.bodyWeightGrams.takeIf { countsBodyWeight(exercise.sharePercent) },
         rows = (1..rowCount).map { number ->
             SetRow(
                 number = number,
@@ -309,9 +320,10 @@ internal fun shown(
         note = exercise.note,
         heavierFrom = exercise.heavierFrom(screen, detail.unit),
         unit = exercise.unit,
+        shownUnit = exercise.shownUnit(detail.unit),
         mixing = screen.otherBox == exercise.otherBoxOn(),
         barGrams = exercise.barOn(screen, detail.unit),
-        offersPerSide = !shareCounts(exercise.sharePercent)
+        offersPerSide = !countsBodyWeight(exercise.sharePercent)
     )
 }
 
@@ -328,13 +340,13 @@ internal fun button(
         return MainButton.Next(next, detail.exercises.first { it.exerciseId == next }.name)
     }
     val share = exercise.sharePercent
-    if (share != null && share > 0 && detail.bodyWeightGrams == null) {
+    if (countsBodyWeight(share) && detail.bodyWeightGrams == null) {
         return MainButton.AddBodyWeight
     }
     val enabled = share != null &&
         numbers.reps != null &&
         // A blank weight is nothing added to the body's.
-        (numbers.weight != null || share > 0)
+        (numbers.weight != null || countsBodyWeight(share))
     val number = if (warmUp) exercise.nextWarmUpNumber() else exercise.nextNumber()
     return MainButton.Log(number, enabled, warmUp)
 }

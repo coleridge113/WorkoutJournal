@@ -48,6 +48,7 @@ import com.luna.workoutjournal.ui.components.MonthHeatmap
 import com.luna.workoutjournal.ui.components.NoteDialogHost
 import com.luna.workoutjournal.ui.components.NoteSection
 import com.luna.workoutjournal.ui.components.WarmUp
+import com.luna.workoutjournal.ui.components.orApp
 import com.luna.workoutjournal.ui.components.unitLabel
 import com.luna.workoutjournal.ui.components.weekdayAndDate
 import com.luna.workoutjournal.ui.components.withUnit
@@ -230,7 +231,7 @@ private fun changeText(change: ExerciseChange, unit: WeightUnit?): String = when
     is ExerciseChange.Weight -> stringResource(
         R.string.change_amount,
         sign(change.amount),
-        withUnit(amountText(abs(change.amount), unit ?: LocalWeightUnit.current), unit)
+        withUnit(amountText(abs(change.amount), unit.orApp()), unit)
     )
 
     is ExerciseChange.Reps -> pluralStringResource(

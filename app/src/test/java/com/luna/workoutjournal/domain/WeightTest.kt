@@ -105,6 +105,16 @@ class WeightTest {
     }
 
     @Test
+    fun `a box reads as a number or blank, and nothing else`() {
+        listOf("", " ", "0", "62.5", "137,8", ".5", "70.").forEach {
+            assertTrue(it, readableWeight(it))
+        }
+        listOf(".", ",", "-5", "1.2.3", "6 0", "7x").forEach {
+            assertFalse(it, readableWeight(it))
+        }
+    }
+
+    @Test
     fun `typed pounds are kept to the nearest gram, with a point or a comma`() {
         assertEquals(63_503L, readWeight("140", LBS))
         assertEquals(62_505L, readWeight("137.8", LBS))
@@ -211,9 +221,6 @@ class WeightTest {
     private fun main(shown: WeightUnit) = WeightBox(shown, shown, null)
 
     private fun added(shown: WeightUnit) = WeightBox(shown.other, shown, null)
-
-    /** 20 kg and 45 lb. */
-    private val both = Weight(40_412, 20_412)
 
     @Test
     fun `a weight has a part in each box, one without parts all in the main one`() {

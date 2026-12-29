@@ -137,7 +137,7 @@ class MigrationTest {
             assertNoWarmUps()
             assertNoNotes()
             assertNoPartsOrUnits()
-            assertTotals()
+            assertPerSideOffAndNoBar()
             assertEquals(emptyList<List<String?>>(), query("SELECT * FROM workout_exercise"))
             assertEquals(
                 emptyList<List<String?>>(),
@@ -170,7 +170,7 @@ class MigrationTest {
             assertNoWarmUps()
             assertNoNotes()
             assertNoPartsOrUnits()
-            assertTotals()
+            assertPerSideOffAndNoBar()
         }
     }
 
@@ -189,7 +189,7 @@ class MigrationTest {
             assertNoWarmUps()
             assertNoNotes()
             assertNoPartsOrUnits()
-            assertTotals()
+            assertPerSideOffAndNoBar()
             // Set 1 is taken, so only a warm-up can have that number too.
             execSQL(insert("warm", warmUp = 1))
             assertTrue(runCatching { execSQL(insert("again", warmUp = 0)) }.isFailure)
@@ -224,7 +224,7 @@ class MigrationTest {
             assertNoWarmUps()
             assertNoNotes()
             assertNoPartsOrUnits()
-            assertTotals()
+            assertPerSideOffAndNoBar()
         }
     }
 
@@ -243,7 +243,7 @@ class MigrationTest {
             assertEquals(before, rows(schema))
             assertNoNotes()
             assertNoPartsOrUnits()
-            assertTotals()
+            assertPerSideOffAndNoBar()
         }
     }
 
@@ -277,7 +277,7 @@ class MigrationTest {
             assertEquals(before, rows(schema))
             assertNoNotes()
             assertNoPartsOrUnits()
-            assertTotals()
+            assertPerSideOffAndNoBar()
         }
     }
 
@@ -295,7 +295,7 @@ class MigrationTest {
             assertEquals(listOf(listOf<String?>("7")), query("PRAGMA user_version"))
             assertEquals(before, rows(schema))
             assertNoPartsOrUnits()
-            assertTotals()
+            assertPerSideOffAndNoBar()
         }
     }
 
@@ -330,7 +330,7 @@ class MigrationTest {
         connect(path) {
             assertEquals(before, rows(schema))
             assertNoPartsOrUnits()
-            assertTotals()
+            assertPerSideOffAndNoBar()
         }
     }
 
@@ -347,7 +347,7 @@ class MigrationTest {
         connect(path) {
             assertEquals(listOf(listOf<String?>("7")), query("PRAGMA user_version"))
             assertEquals(before, rows(schema))
-            assertTotals()
+            assertPerSideOffAndNoBar()
         }
     }
 
@@ -378,7 +378,7 @@ class MigrationTest {
 
         connect(path) {
             assertEquals(before, rows(schema))
-            assertTotals()
+            assertPerSideOffAndNoBar()
         }
     }
 
@@ -392,7 +392,7 @@ class MigrationTest {
         rows(schema)
     }
 
-    private fun SQLiteConnection.assertTotals() = assertEquals(
+    private fun SQLiteConnection.assertPerSideOffAndNoBar() = assertEquals(
         listOf(listOf<String?>("0", null)),
         query("SELECT DISTINCT perSide, barGrams FROM exercise")
     )

@@ -11,6 +11,8 @@ import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.sameWeightMeaning
 import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.NoteForm
+import com.luna.workoutjournal.ui.Read
+import com.luna.workoutjournal.ui.Reading
 import com.luna.workoutjournal.ui.workout.Correction
 import com.luna.workoutjournal.ui.workout.SetChange
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
@@ -19,16 +21,11 @@ import com.luna.workoutjournal.ui.workout.setCount
 import com.luna.workoutjournal.ui.workout.toCorrection
 import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -75,13 +72,6 @@ sealed interface PastQuestion {
     data class DeleteWorkout(val setCount: Int) : PastQuestion
 }
 
-private sealed interface Read {
-    data object Failed : Read
-
-    /** A null workout is gone. */
-    data class Loaded(val workout: PastWorkout?) : Read
-}
-
 private data class Panel(val exerciseId: String, val correction: Correction)
 
 private data class Screen(
@@ -97,7 +87,6 @@ private data class Screen(
  * One finished workout's page. Writes go through [queue], so leaving doesn't
  * stop them.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class PastWorkoutViewModel(
     private val workoutId: String,
     private val past: PastWorkoutRepository,
@@ -105,7 +94,7 @@ class PastWorkoutViewModel(
     today: Today
 ) : ViewModel() {
     private val screen = MutableStateFlow(Screen())
-    private val attempt = MutableStateFlow(0)
+    private val reading = Reading { past.workout(workoutId) }
 
     /** The workout as last read. */
     private var saved: PastWorkout? = null
@@ -117,8 +106,8 @@ class PastWorkoutViewModel(
 
     val uiState: StateFlow<PastWorkoutUiState> =
         combine(
-            attempt.flatMapLatest { read() }
-                .onEach { if (it is Read.Loaded && it.workout != null) saved = it.workout },
+            reading.reads
+                .onEach { if (it is Read.Loaded && it.value != null) saved = it.value },
             screen,
             today.date,
             ::state
@@ -129,16 +118,13 @@ class PastWorkoutViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.Lazily, PastWorkoutUiState())
 
-    private fun read(): Flow<Read> = past.workout(workoutId)
-        .map<PastWorkout?, Read> { Read.Loaded(it) }
-        .catch { emit(Read.Failed) }
-
     private fun state(
-        read: Read,
+        read: Read<PastWorkout?>,
         screen: Screen,
         today: LocalDate
     ): Pair<PastWorkoutUiState, Boolean> {
-        val gone = read is Read.Loaded && read.workout == null
+        // A null workout is gone.
+        val gone = read is Read.Loaded && read.value == null
         val state = PastWorkoutUiState(
             workout = saved,
             failed = read == Read.Failed,
@@ -343,7 +329,7 @@ class PastWorkoutViewModel(
         notes.open(workoutId, null, WORKOUT_NOTE_LENGTH, workout.note)
     }
 
-    fun retry() = attempt.update { it + 1 }
+    fun retry() = reading.retry()
 
     fun wentBack() {
         screen.update { it.copy(wentBack = true) }

@@ -9,6 +9,7 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.amountString
 import com.luna.workoutjournal.ui.components.markedWeight
+import com.luna.workoutjournal.ui.components.orApp
 
 /** The words a set is written with, so tests can write one without Android. */
 interface SetWords {
@@ -34,7 +35,7 @@ fun setText(
     appUnit: WeightUnit,
     words: SetWords
 ): String {
-    val shown = unit ?: appUnit
+    val shown = unit.orApp(appUnit)
     val number = markedWeight(weight, shown)
     val written = if (shown == appUnit) number else words.withUnit(number, shown)
     return when {

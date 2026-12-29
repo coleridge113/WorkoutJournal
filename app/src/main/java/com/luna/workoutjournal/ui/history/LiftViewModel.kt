@@ -5,19 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.ResultRepository
 import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.Today
+import com.luna.workoutjournal.ui.Read
+import com.luna.workoutjournal.ui.Reading
 import java.time.LocalDate
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 
 data class LiftUiState(
     /** Null while loading. Kept once it is gone, so the page leaves with it. */
@@ -30,44 +25,31 @@ data class LiftUiState(
     val today: LocalDate? = null
 )
 
-private sealed interface LiftRead {
-    data object Failed : LiftRead
-
-    /** A null lift has no session. */
-    data class Loaded(val lift: LiftHistory?) : LiftRead
-}
-
 /** One exercise's page. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class LiftViewModel(
     private val exerciseId: String,
     private val results: ResultRepository,
     today: Today
 ) : ViewModel() {
-    private val attempt = MutableStateFlow(0)
+    /** A null lift has no session. */
+    private val reading = Reading { results.lift(exerciseId) }
 
     /** The lift as last read. */
     private var saved: LiftHistory? = null
 
     val uiState: StateFlow<LiftUiState> =
         combine(
-            attempt.flatMapLatest { read() }
-                .onEach { if (it is LiftRead.Loaded && it.lift != null) saved = it.lift },
+            reading.reads
+                .onEach { if (it is Read.Loaded && it.value != null) saved = it.value },
             today.date
         ) { read, date ->
             LiftUiState(
                 lift = saved,
-                failed = read == LiftRead.Failed,
-                gone = read is LiftRead.Loaded && read.lift == null,
+                failed = read == Read.Failed,
+                gone = read is Read.Loaded && read.value == null,
                 today = date
             )
         }.stateIn(viewModelScope, SharingStarted.Lazily, LiftUiState())
 
-    private fun read(): Flow<LiftRead> = results.lift(exerciseId)
-        .map<LiftHistory?, LiftRead> { LiftRead.Loaded(it) }
-        .catch { emit(LiftRead.Failed) }
-
-    fun retry() {
-        attempt.update { it + 1 }
-    }
+    fun retry() = reading.retry()
 }

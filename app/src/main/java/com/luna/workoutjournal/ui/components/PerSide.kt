@@ -76,7 +76,7 @@ internal fun hintSide(next: Weight, barGrams: Long?, shown: WeightUnit): String?
  * Without [offered] only [trailing] is there.
  */
 @Composable
-internal fun PerSideRow(
+private fun PerSideRow(
     barGrams: Long?,
     offered: Boolean,
     unit: WeightUnit,
@@ -129,9 +129,51 @@ private fun barName(grams: Long, unit: WeightUnit): String = if (grams == 0L) {
     stringResource(R.string.bar_button, weightWithUnit(grams, unit))
 }
 
+/**
+ * What goes under the box of [unit]: the other unit's [otherBox], or the button
+ * that opens it, then the per-side row and the total. [underRow] goes between
+ * those two while per side is on.
+ */
+@Composable
+internal fun OtherBoxAndTotal(
+    weight: Weight?,
+    barGrams: Long?,
+    offersPerSide: Boolean,
+    unit: WeightUnit,
+    showsOther: Boolean,
+    onMix: () -> Unit,
+    onToggle: (Boolean) -> Unit,
+    onBar: () -> Unit,
+    underRow: @Composable (barGrams: Long) -> Unit = {},
+    otherBox: @Composable () -> Unit
+) {
+    if (showsOther) otherBox()
+    PerSideRow(
+        barGrams = barGrams,
+        offered = offersPerSide,
+        unit = unit,
+        onToggle = onToggle,
+        onBar = onBar
+    ) {
+        if (!showsOther) {
+            TextButton(onClick = onMix, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(addUnitLabel(unit.other)))
+            }
+        }
+    }
+    if (barGrams != null) {
+        underRow(barGrams)
+        weight?.let { LoadLine(it, barGrams, unit) }
+    } else if (showsOther && weight?.isMixed(unit) == true) {
+        Caption(
+            stringResource(R.string.weight_total, withUnit(formatWeight(weight.grams, unit), unit))
+        )
+    }
+}
+
 /** "100 kg total  20 bar + 2 × 40". */
 @Composable
-internal fun LoadLine(weight: Weight, barGrams: Long, unit: WeightUnit) {
+private fun LoadLine(weight: Weight, barGrams: Long, unit: WeightUnit) {
     val sum = loadSum(weight, barGrams, unit)
     val total = stringResource(R.string.load_total, weightWithUnit(weight.grams, unit))
     var plates = stringResource(

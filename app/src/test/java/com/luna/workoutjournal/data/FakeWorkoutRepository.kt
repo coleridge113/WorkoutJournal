@@ -62,9 +62,11 @@ class FakeWorkoutRepository : WorkoutRepository {
         setNumber: Int,
         weight: Weight,
         reps: Int,
-        warmUp: Boolean
+        warmUp: Boolean,
+        sharePercent: Int?
     ) = answer(
         "logSet $workoutId $exerciseId $setNumber ${weight.written()} $reps" +
+            (if ((sharePercent ?: 0) > 0) " share $sharePercent" else "") +
             if (warmUp) " warm-up" else ""
     )
 

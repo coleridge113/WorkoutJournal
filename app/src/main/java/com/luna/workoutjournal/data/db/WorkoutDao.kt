@@ -234,7 +234,7 @@ interface WorkoutDao {
 
     /**
      * The working sets of each exercise's last five finished workouts that have
-     * one, in no set order.
+     * one, by set number.
      */
     @Query(
         "SELECT exerciseId, exerciseName, workoutId, startedAt, weightGrams, reps, " +
@@ -242,14 +242,14 @@ interface WorkoutDao {
             "SELECT logged_set.exerciseId, exercise.name AS exerciseName, " +
             "exercise.weightUnit AS unit, " +
             "logged_set.workoutId, workout.startedAt, logged_set.weightGrams, " +
-            "logged_set.reps, logged_set.sharePercent, " +
+            "logged_set.reps, logged_set.sharePercent, logged_set.setNumber, " +
             "DENSE_RANK() OVER (PARTITION BY logged_set.exerciseId " +
             "ORDER BY workout.startedAt DESC, workout.id DESC) AS recency " +
             "FROM logged_set " +
             "JOIN workout ON workout.id = logged_set.workoutId " +
             "JOIN exercise ON exercise.id = logged_set.exerciseId " +
             "WHERE workout.finishedAt IS NOT NULL AND logged_set.isWarmUp = 0) " +
-            "WHERE recency <= 5"
+            "WHERE recency <= 5 ORDER BY setNumber"
     )
     fun recentLiftSets(): Flow<List<LiftSet>>
 

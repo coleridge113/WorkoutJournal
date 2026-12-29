@@ -24,14 +24,14 @@ data class LiftTrend(
     val values: List<Long>,
     /** The latest heaviest set was added to body weight. */
     val addedToBodyWeight: Boolean,
-    /** The oldest and latest used body weight otherwise, so their weights say nothing. */
-    val endsDiffer: Boolean = false,
+    /** Sessions that used body weight otherwise than the latest are not in [values]. */
+    val otherKindLeftOut: Boolean = false,
     /** The exercise's own; null is the app's. */
     val unit: WeightUnit? = null
 ) {
-    /** Latest against oldest; null with one session, or weights that can't be compared. */
+    /** Latest against oldest; null with one value. */
     val change: Long?
-        get() = if (values.size < 2 || endsDiffer) null else values.last() - values.first()
+        get() = if (values.size < 2) null else values.last() - values.first()
 
     /**
      * With its weights as [shown] shows them, in [shownAmount], so that the value,
@@ -41,7 +41,10 @@ data class LiftTrend(
         if (countsReps) this else copy(values = values.map { shownAmount(it, shown) })
 }
 
-/** The latest trained first; exercises of one workout A to Z. */
+/**
+ * The latest trained first; exercises of one workout A to Z. The sets of one
+ * workout come by set number.
+ */
 fun liftTrends(sets: List<LiftSet>): List<LiftTrend> = sets.groupBy { it.exerciseId }
     .values
     .sortedWith(
@@ -57,20 +60,26 @@ private fun liftTrend(sets: List<LiftSet>): LiftTrend {
             .sortedWith(
                 compareBy<List<LiftSet>> { it.first().startedAt }.thenBy { it.first().workoutId }
             )
-    val countsReps = sets.all { it.weightGrams == 0L }
+    // As on the lift page: where body weight counts as in the latest session's last set.
+    val onBody = countsBodyWeight(sessions.last().last().sharePercent)
+    val latestKind =
+        sessions
+            .map { session -> session.filter { countsBodyWeight(it.sharePercent) == onBody } }
+            .filter { it.isNotEmpty() }
+    // Decided by the sets compared, so old weight of the other kind doesn't count.
+    val countsReps = latestKind.all { session -> session.all { it.weightGrams == 0L } }
+    // Reps compare fine across kinds, where there never was any weight.
+    val compared = if (sets.all { it.weightGrams == 0L }) sessions else latestKind
     return LiftTrend(
         exerciseId = sets.first().exerciseId,
         name = sets.first().exerciseName,
         countsReps = countsReps,
         values =
-            sessions.map { session ->
+            compared.map { session ->
                 session.maxOf { if (countsReps) it.reps.toLong() else it.weightGrams }
             },
-        addedToBodyWeight = sessions.last().maxBy { it.weightGrams }.sharePercent > 0,
-        endsDiffer = !countsReps &&
-            (sessions.first() + sessions.last()).any {
-                !sameWeightMeaning(it.sharePercent, sessions.last().first().sharePercent)
-            },
+        addedToBodyWeight = compared.last().maxBy { it.weightGrams }.sharePercent > 0,
+        otherKindLeftOut = compared.size < sessions.size,
         unit = sets.first().unit
     )
 }

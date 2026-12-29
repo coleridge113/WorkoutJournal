@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -60,6 +59,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -83,9 +83,9 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.ui.components.BackButton
@@ -129,13 +129,15 @@ private val fieldStyle = text(weight = 400, size = 17, lineHeight = 24)
 private val smallStyle = text(weight = 400, size = 14)
 
 /**
- * The page both account screens are: the logo and heading, [content], and
- * [bottomLine] at the foot. It scrolls when it doesn't fit, or the keyboard is up.
+ * The page both account screens are: the logo and heading and [content], centered above
+ * [bottomLine] at the foot. It scrolls when it doesn't fit, as with the keyboard up.
+ * While [errorShown], the content keeps its place and grows downwards.
  */
 @Composable
 internal fun AccountLayout(
     heading: String,
     onBack: (() -> Unit)?,
+    errorShown: Boolean,
     bottomLine: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
@@ -151,43 +153,59 @@ internal fun AccountLayout(
     ) {
         val height = maxHeight
         val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val resting = remember { RestingHeight() }
         Box(Modifier.verticalScroll(rememberScrollState())) {
-            Column(
-                Modifier
+            Layout(
+                content = {
+                    Column {
+                        Logo(Modifier.align(Alignment.CenterHorizontally))
+                        BasicText(
+                            text = heading,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 24.dp, bottom = 32.dp)
+                                .semantics { heading() },
+                            style = headingStyle,
+                            maxLines = 1,
+                            // Smaller on a narrow phone, so it stays on one line.
+                            autoSize = TextAutoSize.StepBased(
+                                minFontSize = 24.sp,
+                                maxFontSize = 40.sp
+                            )
+                        )
+                        content()
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        bottomLine()
+                    }
+                },
+                modifier = Modifier
                     .fillMaxWidth()
                     .wrapContentWidth()
                     .widthIn(max = PageWidth)
                     .heightIn(min = height)
-                    .padding(
-                        start = 20.dp,
-                        // 60 from the top of the screen, as designed.
-                        top = max(60.dp, statusBar + 8.dp),
-                        end = 20.dp,
-                        bottom = 24.dp
-                    )
-            ) {
-                Logo(Modifier.align(Alignment.CenterHorizontally))
-                BasicText(
-                    text = heading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 24.dp, bottom = 24.dp)
-                        .semantics { heading() },
-                    style = headingStyle,
-                    maxLines = 1,
-                    // Smaller on a narrow phone, so it stays on one line.
-                    autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 40.sp)
+                    .padding(horizontal = 20.dp)
+            ) { (above, below), constraints ->
+                val width = constraints.maxWidth
+                val fixed = Constraints(minWidth = width, maxWidth = width)
+                val body = above.measure(fixed)
+                val line = below.measure(fixed)
+                val foot = line.height + 24.dp.roundToPx()
+                val top = accountTop(
+                    lineTop = constraints.minHeight - foot,
+                    height = resting.of(body.height, errorShown),
+                    highest = (statusBar + 8.dp).roundToPx()
                 )
-                content()
-                Spacer(Modifier.weight(1f))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    bottomLine()
+                val pageHeight = maxOf(
+                    constraints.minHeight,
+                    top + body.height + 12.dp.roundToPx() + foot
+                )
+                layout(width, pageHeight) {
+                    body.placeRelative(0, top)
+                    line.placeRelative(0, pageHeight - foot)
                 }
             }
             if (onBack != null) {

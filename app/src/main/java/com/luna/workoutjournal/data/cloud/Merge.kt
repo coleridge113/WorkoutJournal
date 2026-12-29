@@ -8,6 +8,7 @@ import com.luna.workoutjournal.data.db.SyncItemEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.current
+import com.luna.workoutjournal.data.db.takeOutDeleted
 import com.luna.workoutjournal.domain.Named
 import com.luna.workoutjournal.domain.RotationPlace
 import com.luna.workoutjournal.domain.Side
@@ -216,9 +217,7 @@ internal class Merge(
      * exercise that was deleted. Deleted playlists are left as they are.
      */
     private suspend fun removeDeletedExercises() {
-        playlists.visible().forEach {
-            if (playlists.removeDeletedExercises(it.id) > 0) mark(SyncKind.PLAYLIST, it.id)
-        }
+        playlists.takeOutDeleted(playlists.visible()) { mark(SyncKind.PLAYLIST, it) }
     }
 
     private suspend fun numberPlaylists() {

@@ -17,6 +17,7 @@ import com.luna.workoutjournal.domain.monthGrid
 import com.luna.workoutjournal.domain.resultLine
 import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.NoteForm
+import com.luna.workoutjournal.ui.components.orApp
 import com.luna.workoutjournal.ui.workout.WorkoutQueue
 import java.time.Instant
 import java.time.LocalDate
@@ -71,7 +72,7 @@ sealed interface FinishUiState {
 data class SinceLast(val previousVolumeGrams: Long, val exercises: List<ResultExercise>) {
     /** The exercises that differ from last time. */
     fun changes(appUnit: WeightUnit): List<ChangeRow> = exercises.mapNotNull { exercise ->
-        exerciseChange(exercise.sets, exercise.lastTimeSets, exercise.unit ?: appUnit)
+        exerciseChange(exercise.sets, exercise.lastTimeSets, exercise.unit.orApp(appUnit))
             ?.let { ChangeRow(exercise.exerciseId, exercise.name, it, exercise.unit) }
     }
 }

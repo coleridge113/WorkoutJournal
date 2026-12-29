@@ -52,7 +52,7 @@ An exercise you created can be corrected (name, main muscle, body weight use) or
 
 **Afterwards.** History, Workout detail, the lift page, last time's numbers and weekly counts keep it. A set can still be added to it in a past workout.
 
-**After body weight use changes between No and Yes.** "Last" reads each set as it was logged. The weight isn't filled in from a set of the other kind, in a workout or in a past one: blank, or nothing added where body weight now counts. Reps are still filled in. A weight already changed for the next set is dropped. While an exercise's share is unknown, a past workout's draft keeps what each set was logged under and compares once it is answered. There is no "go heavier" hint, no weight change on the Finish page, in the History lift rows or on a lift's page. The lift page's chart, best set and estimate still take every session.
+**After body weight use changes between No and Yes.** "Last" reads each set as it was logged. The weight isn't filled in from a set of the other kind, in a workout or in a past one: blank, or nothing added where body weight now counts. Reps are still filled in. A weight already changed for the next set is dropped. While an exercise's share is unknown, a past workout's draft keeps what each set was logged under and compares once it is answered. There is no "go heavier" hint, no weight change on the Finish page. Changed by P148 (2026-12-29): the lift page's chart, best set, estimate and change use only sets of the latest kind, and so do the History lift rows since P168 (see the lift page spec).
 
 **Sync.** Editing marks the exercise; deleting marks it and each playlist it left. A workout already in the cloud isn't uploaded again after a rename.
 

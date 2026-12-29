@@ -19,10 +19,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.LiftTrend
+import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.amountText
 import com.luna.workoutjournal.domain.chartPoints
 import com.luna.workoutjournal.ui.components.DrawnRow
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
+import com.luna.workoutjournal.ui.components.orApp
 import com.luna.workoutjournal.ui.components.withUnit
 import kotlin.math.abs
 
@@ -33,16 +35,16 @@ private fun valueText(lift: LiftTrend): String {
     if (lift.countsReps) {
         return pluralStringResource(R.plurals.lift_reps, latest.toInt(), latest.toInt())
     }
-    val weight = withUnit(amountText(latest, lift.unit ?: LocalWeightUnit.current), lift.unit)
+    val weight = withUnit(amountText(latest, lift.unit.orApp()), lift.unit)
     return if (lift.addedToBodyWeight) stringResource(R.string.lift_added, weight) else weight
 }
 
 /** The latest session against the oldest shown. */
 @Composable
 private fun changeText(lift: LiftTrend): String {
-    if (lift.values.size < 2) return stringResource(R.string.lift_first_session)
     // Weights that used body weight otherwise say nothing about each other.
-    val change = lift.change ?: return ""
+    val change = lift.change
+        ?: return if (lift.otherKindLeftOut) "" else stringResource(R.string.lift_first_session)
     val size = abs(change)
     return when {
         change == 0L -> stringResource(R.string.lift_no_change)
@@ -55,16 +57,19 @@ private fun changeText(lift: LiftTrend): String {
 
         else -> stringResource(
             if (change > 0) R.string.lift_up else R.string.lift_down,
-            withUnit(amountText(size, lift.unit ?: LocalWeightUnit.current), lift.unit)
+            withUnit(amountText(size, lift.unit.orApp()), lift.unit)
         )
     }
 }
+
+/** In the unit its row is written in. */
+internal fun LiftTrend.asRow(appUnit: WeightUnit) = shownIn(unit.orApp(appUnit))
 
 /** One exercise, read out as one sentence. */
 @Composable
 internal fun LiftRow(trend: LiftTrend, onClick: () -> Unit, modifier: Modifier = Modifier) {
     // As shown, so the value, the change and the line agree.
-    val lift = trend.shownIn(trend.unit ?: LocalWeightUnit.current)
+    val lift = trend.asRow(LocalWeightUnit.current)
     val value = valueText(lift)
     val change = changeText(lift)
     val sessions = lift.values.size

@@ -151,7 +151,9 @@ data class PastDraft(
 
     /**
      * A body-weight exercise has no blanks: nothing added is 0. A weight logged
-     * under the other kind of body weight use goes.
+     * under the other kind of body weight use goes. One with no [DraftSet.loggedShare]
+     * was filled in under the share the exercise had then, which may have arrived
+     * after the question was answered.
      */
     fun answerShare(exerciseId: String, percent: Int): PastDraft = edit(exerciseId) { exercise ->
         if (exercise.sharePercent == percent) {
@@ -161,7 +163,7 @@ data class PastDraft(
                 exercise.copy(sharePercent = percent, ticked = false, shareAnswered = true)
             answered.copy(
                 sets = answered.sets.map { set ->
-                    val logged = set.loggedShare
+                    val logged = set.loggedShare ?: exercise.sharePercent
                     val kept = set.weight.takeIf {
                         logged == null || sameWeightMeaning(logged, percent)
                     }
@@ -197,7 +199,7 @@ data class DraftExercise(
     /** As [unit]; a draft kept by an older app is typed in totals. */
     val loading: Loading = Loading()
 ) {
-    val countsBodyWeight: Boolean get() = (sharePercent ?: 0) > 0
+    val countsBodyWeight: Boolean get() = countsBodyWeight(sharePercent)
 
     /** A set of it with these numbers, within the limits. */
     fun set(weight: Weight?, reps: Int): DraftSet {

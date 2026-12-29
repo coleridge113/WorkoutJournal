@@ -80,6 +80,7 @@ data class SetEdit(
     val canDone: Boolean
         get() =
             correction.reps != null &&
+                !correction.unreadable &&
                 (correction.savedWeight != null || correction.loggedWeight == null)
 }
 

@@ -14,13 +14,14 @@ import com.luna.workoutjournal.domain.Today
 import com.luna.workoutjournal.domain.WeeklySets
 import com.luna.workoutjournal.domain.firstDayShown
 import com.luna.workoutjournal.domain.weeklySets
+import com.luna.workoutjournal.ui.Read
+import com.luna.workoutjournal.ui.Reading
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -58,16 +59,12 @@ sealed interface HistoryUiState {
     ) : HistoryUiState
 }
 
-private sealed interface Read {
-    data object Failed : Read
-
-    data class Loaded(
-        val history: List<PlaylistWorkout>,
-        val lifts: List<LiftTrend>,
-        val muscles: MuscleSets,
-        val playlists: List<PlaylistSummary>
-    ) : Read
-}
+private data class Saved(
+    val history: List<PlaylistWorkout>,
+    val lifts: List<LiftTrend>,
+    val muscles: MuscleSets,
+    val playlists: List<PlaylistSummary>
+)
 
 private data class Choice(
     val view: HistoryView = HistoryView.WORKOUTS,
@@ -80,7 +77,7 @@ class HistoryViewModel(
     private val results: ResultRepository,
     private val today: Today
 ) : ViewModel() {
-    private val attempt = MutableStateFlow(0)
+    private val reading = Reading(::saved)
     private val choice = MutableStateFlow(Choice())
 
     // Held with the choice and not saved, so a restored app starts all of them over.
@@ -89,7 +86,7 @@ class HistoryViewModel(
     val muscleList = LazyListState()
 
     val uiState: StateFlow<HistoryUiState> =
-        combine(attempt.flatMapLatest { read() }, choice, today.date, ::state)
+        combine(reading.reads, choice, today.date, ::state)
             // Stops reading once the tab is left, and keeps the last page for the return.
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryUiState.Loading)
 
@@ -98,17 +95,15 @@ class HistoryViewModel(
     fun filter(playlistId: String?) = choice.update { it.copy(playlistId = playlistId) }
 
     /** Reads again. The old answer stays until the new one arrives. */
-    fun retry() = attempt.update { it + 1 }
+    fun retry() = reading.retry()
 
-    private fun read(): Flow<Read> = combine(
+    private fun saved(): Flow<Saved> = combine(
         results.history,
         results.lifts,
         muscles(),
-        playlists.playlists
-    ) { history, lifts, muscles, all ->
-        val loaded: Read = Read.Loaded(history, lifts, muscles, all)
-        loaded
-    }.catch { emit(Read.Failed) }
+        playlists.playlists,
+        ::Saved
+    )
 
     /** Asked for again only once a new week moves the first day shown. */
     private fun muscles(): Flow<MuscleSets> = today.date
@@ -116,14 +111,19 @@ class HistoryViewModel(
         .distinctUntilChanged()
         .flatMapLatest { results.muscleSets(it) }
 
-    private fun state(read: Read, choice: Choice, today: LocalDate): HistoryUiState = when (read) {
-        Read.Failed -> HistoryUiState.Failed
+    private fun state(read: Read<Saved>, choice: Choice, today: LocalDate): HistoryUiState =
+        when (read) {
+            Read.Failed -> HistoryUiState.Failed
 
-        is Read.Loaded ->
-            if (read.history.isEmpty()) HistoryUiState.Empty else page(read, choice, today)
-    }
+            is Read.Loaded ->
+                if (read.value.history.isEmpty()) {
+                    HistoryUiState.Empty
+                } else {
+                    page(read.value, choice, today)
+                }
+        }
 
-    private fun page(read: Read.Loaded, choice: Choice, today: LocalDate): HistoryUiState.Page {
+    private fun page(read: Saved, choice: Choice, today: LocalDate): HistoryUiState.Page {
         val done = read.history.map { it.playlistId }.toSet()
         // Deleted playlists count towards two, but have no filter.
         val filters =

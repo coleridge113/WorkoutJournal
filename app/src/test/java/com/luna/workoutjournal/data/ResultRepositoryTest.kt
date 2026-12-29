@@ -20,6 +20,7 @@ import com.luna.workoutjournal.domain.ResultExercise
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.StartResult
 import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.both
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -324,6 +325,20 @@ class ResultRepositoryTest {
         val lift = repository.lifts.first().single()
 
         assertEquals(listOf(20_000L, 30_000L, 40_000L, 50_000L, 60_000L), lift.values)
+    }
+
+    @Test
+    fun `the lifts take the kind of the latest session's last set by number`() = test {
+        finished("a", "2026-12-01", 10_000)
+        finished("b", "2026-12-02", 20_000)
+        // Written after set 1, but numbered before it: the set on body weight is not the last.
+        database.workoutDao().insert(
+            LoggedSetEntity("b set 0", "b", "bench", 0, 5_000, 10, 70_000, 100, 0, 2)
+        )
+
+        val lift = repository.lifts.first().single()
+
+        assertEquals(listOf(10_000L, 20_000L), lift.values)
     }
 
     private suspend fun lift() = repository.lift("bench").first()
@@ -641,9 +656,6 @@ class ResultRepositoryTest {
 
         assertEquals(listOf(DraftSet(Weight(10_000), 10, loggedShare = 65)), drafted.single().sets)
     }
-
-    /** 20 kg and 45 lb. */
-    private val both = Weight(40_412, 20_412)
 
     private suspend fun benchBoth(date: String): String {
         on(date)

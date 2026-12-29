@@ -20,6 +20,7 @@ import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
+import com.luna.workoutjournal.domain.both
 import com.luna.workoutjournal.ui.navigation.FillInKey
 import com.luna.workoutjournal.ui.workout.SetChange
 import com.luna.workoutjournal.ui.workout.SetChange.Heavier
@@ -45,6 +46,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -554,6 +556,21 @@ class FillInViewModelTest {
     }
 
     @Test
+    fun `Done is off while a weight box holds no number`() = test {
+        results.filledIn = filled(exercise("row", 0, DraftSet(Weight(20_000), 8)))
+        val viewModel = opened()
+        viewModel.openSet("row", 0)
+
+        viewModel.adjust(TypedWeight("2..5", KG.mainBox))
+        assertFalse(viewModel.state.panel!!.canDone)
+        viewModel.done()
+        assertNotNull(viewModel.state.panel)
+
+        viewModel.adjust(SetChange.LeftBox)
+        assertTrue(viewModel.state.panel!!.canDone)
+    }
+
+    @Test
     fun `a body weight outside the limits can't be taken`() = test {
         val viewModel = opened()
         viewModel.openBodyWeight()
@@ -654,9 +671,6 @@ class FillInViewModelTest {
         assertEquals(listOf(0, 100), past.added.single().exercises.map { it.sharePercent })
     }
 
-    /** 20 kg and 45 lb. */
-    private val both = Weight(40_412, 20_412)
-
     @Test
     fun `a filled-in set is changed, added to and saved with both parts`() = test {
         results.filledIn = filled(exercise("row", 0, DraftSet(both, 8)))
@@ -725,7 +739,6 @@ class FillInViewModelTest {
 
     @Test
     fun `typing back what both boxes of a tile show changes nothing`() = test {
-        val both = Weight(40_412, 20_412)
         results.filledIn = filled(exercise("bench", 0, DraftSet(both, 8)))
         val viewModel = opened()
         viewModel.openSet("bench", 0)

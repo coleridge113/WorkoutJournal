@@ -13,13 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -29,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.DayLine
+import com.luna.workoutjournal.ui.components.QuietPlusButton
 import com.luna.workoutjournal.ui.components.usualText
 import com.luna.workoutjournal.ui.components.volumeWithUnit
 import com.luna.workoutjournal.ui.components.weekdayAndDate
@@ -36,7 +35,6 @@ import com.luna.workoutjournal.ui.components.withNewBest
 import com.luna.workoutjournal.ui.theme.Control
 import java.time.LocalDate
 
-private val QuietPlus = Color(0xFF8F8F8F)
 private val PlusSize = 48.dp
 
 /** A day's line in words, as it is shown and as its square says it. */
@@ -207,19 +205,13 @@ private fun AddFirst(onClick: () -> Unit) {
 /** Quieter, on a day that has a workout already. */
 @Composable
 private fun AddAnother(date: LocalDate, onClick: () -> Unit) {
-    IconButton(
+    QuietPlusButton(
+        label = stringResource(R.string.past_add_another, weekdayAndDate.format(date)),
         onClick = onClick,
         // The plus lines up with the edge of the page's content.
         modifier = Modifier
             .offset(x = 12.dp)
             .overLine()
             .size(PlusSize)
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_add_thin),
-            contentDescription =
-                stringResource(R.string.past_add_another, weekdayAndDate.format(date)),
-            tint = QuietPlus
-        )
-    }
+    )
 }

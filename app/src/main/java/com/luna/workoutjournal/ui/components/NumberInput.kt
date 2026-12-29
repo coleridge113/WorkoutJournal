@@ -75,7 +75,13 @@ fun StepButton(
     }
 }
 
-/** Shows [value] until it is focused; what is typed applies on Done or on leaving. */
+/**
+ * Shows [value] until it is focused; what is typed applies on Done or on leaving.
+ *
+ * [onType] is the one the box had when it was tapped, unlike [onCommit], so it must
+ * not read a value that changes while typing: wrap such a value in
+ * [rememberUpdatedState].
+ */
 @Composable
 fun NumberField(
     label: String,

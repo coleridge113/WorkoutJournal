@@ -5,7 +5,6 @@ import com.luna.workoutjournal.domain.WeightUnit.LBS
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -189,10 +188,10 @@ class LiftHistoryTest {
 
         assertEquals(
             listOf(
-                BestReps(6_000, false, 8),
-                BestReps(5_000, false, 12),
-                BestReps(0, false, 20),
-                BestReps(0, true, 15)
+                BestReps(6_000, false, 8, Weight(60_000)),
+                BestReps(5_000, false, 12, Weight(50_000)),
+                BestReps(0, false, 20, Weight(0)),
+                BestReps(0, true, 15, Weight(0))
             ),
             history.bestReps(KG)
         )
@@ -202,24 +201,95 @@ class LiftHistoryTest {
     fun `weights that read the same in pounds share a row, and in kg don't`() {
         val history = history(session(latest, set(60_000, 8), set(60_010, 10)))
 
-        assertEquals(listOf(BestReps(1_323, false, 10)), history.bestReps(LBS))
+        assertEquals(listOf(BestReps(1_323, false, 10, Weight(60_010))), history.bestReps(LBS))
         assertEquals(
-            listOf(BestReps(6_001, false, 10), BestReps(6_000, false, 8)),
+            listOf(
+                BestReps(6_001, false, 10, Weight(60_010)),
+                BestReps(6_000, false, 8, Weight(60_000))
+            ),
             history.bestReps(KG)
         )
     }
 
     @Test
-    fun `sessions that used body weight otherwise give no change`() {
-        val onBody = session(latest.minusDays(7), set(10_000, 5, share = 100))
+    fun `a best reps row keeps the weight of the set holding the record, the first of equals`() {
+        val fewer = LiftHistorySet(Weight(40_412, 20_412), 5, 70_000, 0)
+        val record = LiftHistorySet(Weight(40_410, 18_144), 8, 70_000, 0)
+        val later = LiftHistorySet(Weight(40_410), 8, 70_000, 0)
+        val history =
+            history(session(latest.minusDays(7), fewer, record), session(latest, later))
+
+        assertEquals(record.weight, history.bestReps(KG).single().weight)
+    }
+
+    private fun plottedSets(history: LiftHistory) = plotted(history).points.map { it.session.sets }
+
+    @Test
+    fun `only the latest kind is plotted, best and compared`() {
+        val plain = set(100_000, 5)
+        val first = set(5_000, 5, share = 100)
+        val last = set(10_000, 5, share = 50)
+        val history =
+            history(
+                session(latest.minusDays(20), plain),
+                session(latest.minusDays(10), first),
+                session(latest, last)
+            )
+
+        assertEquals(listOf(listOf(first), listOf(last)), plottedSets(history))
+        assertEquals(last, history.best.set)
+        // Two shares above 0 are one kind.
+        assertEquals(latest.minusDays(10), history.change()!!.since)
+    }
+
+    @Test
+    fun `the kind is that of the last set, and a mixed session is judged on those sets`() {
+        val onBody = set(20_000, 5, share = 100)
+        val plain = set(40_000, 5)
+        val history =
+            history(
+                session(latest.minusDays(20), set(30_000, 5)),
+                session(latest.minusDays(10), set(10_000, 5, share = 100)),
+                session(latest, onBody, plain)
+            )
+
+        assertEquals(listOf(listOf(set(30_000, 5)), listOf(plain)), plottedSets(history))
+        assertEquals(plain, history.best.set)
+        assertEquals(LiftChange(11_667, latest.minusDays(20)), history.change())
+        // The sessions and the best reps keep every set.
+        assertEquals(listOf(onBody, plain), history.sessions.last().sets)
+        assertEquals(4, history.bestReps(KG).size)
+    }
+
+    @Test
+    fun `three months back is found among the latest kind only`() {
+        val history =
+            history(
+                ago(200, 40),
+                session(latest.minusDays(100), set(90_000, 1, share = 100)),
+                ago(0, 50)
+            )
+
+        assertEquals(LiftChange(10_000, null), history.change())
+    }
+
+    @Test
+    fun `one session of the latest kind has no change`() {
+        val onBody = session(latest.minusDays(100), set(10_000, 5, share = 100))
 
         assertNull(history(onBody, session(latest, set(40_000, 5))).change())
-        assertNull(
+    }
+
+    @Test
+    fun `a lift that counts reps takes both kinds`() {
+        val history =
             history(
-                session(latest.minusDays(100), set(10_000, 5, share = 100)),
-                session(latest, set(40_000, 5))
-            ).change()
-        )
-        assertNotNull(history(onBody, session(latest, set(12_500, 5, share = 50))).change())
+                session(latest.minusDays(7), set(0, 15, share = 100)),
+                session(latest, set(0, 10))
+            )
+
+        assertEquals(2, plotted(history).points.size)
+        assertEquals(15, history.best.set.reps)
+        assertEquals(LiftChange(-5, latest.minusDays(7)), history.change())
     }
 }

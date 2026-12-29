@@ -237,6 +237,9 @@ fun readWeight(text: String, unit: WeightUnit, vararg replaced: Long?): Long? {
     return replaced.firstOrNull { it != null && typed.reads(it, unit) } ?: gramsOf(typed, unit)
 }
 
+/** Whether what is in a weight box can be taken: a number, or nothing. */
+fun readableWeight(text: String): Boolean = text.isBlank() || typedAmount(text) != null
+
 private fun typedAmount(text: String): BigDecimal? {
     val trimmed = text.trim()
     if (!typedNumber.matches(trimmed)) return null

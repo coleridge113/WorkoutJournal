@@ -6,14 +6,11 @@ import com.luna.workoutjournal.data.db.LoggedSetEntity
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.rows
-import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Exercise
 import com.luna.workoutjournal.domain.NameCheck
 import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.WeightUnit
-import java.io.File
-import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.Channel
@@ -21,40 +18,13 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ExerciseRepositoryTest {
-    private val database = testDatabase()
-    private val dao = database.exerciseDao()
-    private val asset = File("src/main/assets/exercises.json").readText()
-    private val seeder = ExerciseSeeder(database) { asset }
-    private val playlists =
-        RoomPlaylistRepository(database, seeder) { Instant.parse("2026-12-26T10:00:00Z") }
-    private val repository =
-        RoomExerciseRepository(database, seeder) { Instant.ofEpochMilli(1_000) }
-
-    @After
-    fun close() = database.close()
-
-    private suspend fun playlist(name: String = "Arms") =
-        (playlists.create(name) as CreateResult.Created).id
-
-    private suspend fun exercise(id: String, share: Int? = 0, hiddenAt: Long? = null) = dao.insert(
-        ExerciseEntity(id, "Exercise $id", "biceps", "cable", share, hiddenAt = hiddenAt)
-    )
-
-    private suspend fun entries(playlistId: String) =
-        playlists.playlist(playlistId).first()!!.exercises
-
-    private suspend fun order(playlistId: String) = entries(playlistId).map { it.exerciseId }
-
-    private suspend fun share(exerciseId: String) = dao.get(exerciseId)!!.bodyWeightSharePercent
-
+class ExerciseRepositoryTest : ExerciseRepositoryFixture() {
     @Test
     fun `hidden exercises are left out`() = runTest {
         exercise("a", share = null)
@@ -272,6 +242,43 @@ class ExerciseRepositoryTest {
     private suspend fun note(exerciseId: String) = dao.get(exerciseId)!!.note
 
     @Test
+    fun `shares saved on top of each other land in the order they were made`() = runTest {
+        exercise("a")
+        val shares = listOf(0, 50, 100)
+
+        repeat(100) { round ->
+            // Started in turn from one thread, as two quick taps are.
+            coroutineScope {
+                repeat(3) { tap ->
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        repository.setShare("a", shares[(round + tap) % 3])
+                    }
+                }
+            }
+
+            assertEquals(shares[(round + 2) % 3], share("a"))
+        }
+    }
+
+    @Test
+    fun `notes saved on top of each other land in the order they were made`() = runTest {
+        exercise("a")
+        val notes = listOf("Seat 1", "Seat 2", "Seat 3")
+
+        repeat(100) { round ->
+            coroutineScope {
+                repeat(3) { save ->
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        repository.setNote("a", notes[(round + save) % 3])
+                    }
+                }
+            }
+
+            assertEquals(notes[(round + 2) % 3], dao.get("a")!!.note)
+        }
+    }
+
+    @Test
     fun `a note is saved trimmed, and a blank one removes it`() = runTest {
         exercise("a", share = 40, hiddenAt = 5)
         val before = dao.get("a")!!
@@ -438,25 +445,12 @@ class ExerciseRepositoryTest {
         assertEquals(IllegalArgumentException::class.java, failure?.javaClass)
     }
 
-    private suspend fun own(id: String, name: String = "Cabel Curl", hiddenAt: Long? = null) =
-        dao.insert(
-            ExerciseEntity(id, name, "biceps", "other", 0, isCustom = true, hiddenAt = hiddenAt)
-        )
-
     private suspend fun edit(
         id: String,
         name: String = "Cable Curl",
         muscle: String = "forearms",
         share: Int = 50
     ) = repository.editOwn(id, name, muscle, share)
-
-    /** Fails [call] with [T] and checks that no row changed. */
-    private suspend inline fun <reified T : Throwable> refused(call: () -> Unit) {
-        val rows = database.rows()
-        val failure = runCatching { call() }.exceptionOrNull()
-        assertTrue("$failure", failure is T)
-        assertEquals(rows, database.rows())
-    }
 
     @Test
     fun `an edit saves the name, muscle and share and nothing else`() = runTest {
@@ -592,116 +586,5 @@ class ExerciseRepositoryTest {
         database.failWhen("INSERT ON sync_item")
 
         refused<SQLiteException> { edit("a") }
-    }
-
-    @Test
-    fun `deleting hides it and takes it out of every playlist that isn't deleted`() = runTest {
-        own("a")
-        exercise("b")
-        val arms = playlist()
-        val back = playlist("Back")
-        val gone = playlist("Gone")
-        listOf(arms, back, gone).forEach {
-            playlists.addExercises(it, listOf("a", "b"), emptyMap())
-        }
-        playlists.delete(gone)
-        val before = dao.get("a")!!
-
-        repository.deleteOwn("a")
-
-        assertEquals(before.copy(hiddenAt = 1_000), dao.get("a"))
-        assertEquals(listOf("b"), order(arms))
-        assertEquals(listOf("b"), order(back))
-        assertEquals(listOf("a", "b"), database.playlistDao().exercises(gone).map { it.exerciseId })
-    }
-
-    @Test
-    fun `deleting a deleted or missing exercise changes nothing`() = runTest {
-        own("a", hiddenAt = 1)
-        val rows = database.rows()
-
-        repository.deleteOwn("a")
-        repository.deleteOwn("none")
-
-        assertEquals(rows, database.rows())
-    }
-
-    @Test
-    fun `a built-in exercise can't be deleted`() = runTest {
-        exercise("a")
-        playlists.addExercises(playlist(), listOf("a"), emptyMap())
-
-        refused<IllegalArgumentException> { repository.deleteOwn("a") }
-    }
-
-    @Test
-    fun `the hiding itself leaves built-in and deleted exercises as they are`() = runTest {
-        exercise("a")
-        own("b", hiddenAt = 1)
-        val rows = database.rows()
-
-        dao.hide("a", 5)
-        dao.hide("b", 5)
-
-        assertEquals(rows, database.rows())
-    }
-
-    private suspend fun inTwoPlaylists() {
-        own("a")
-        playlists.addExercises(playlist(), listOf("a"), emptyMap())
-        playlists.addExercises(playlist("Back"), listOf("a"), emptyMap())
-    }
-
-    @Test
-    fun `a delete whose playlist removal fails leaves every row as it was`() = runTest {
-        inTwoPlaylists()
-        database.failWhen("DELETE ON playlist_exercise")
-
-        refused<SQLiteException> { repository.deleteOwn("a") }
-    }
-
-    @Test
-    fun `a delete whose mark fails leaves every row as it was`() = runTest {
-        inTwoPlaylists()
-        database.failWhen("INSERT ON sync_item", "NEW.kind = 'PLAYLIST'")
-
-        refused<SQLiteException> { repository.deleteOwn("a") }
-    }
-
-    @Test
-    fun `the playlists with an exercise are named A to Z, deleted ones left out`() = runTest {
-        own("a")
-        listOf("pull day", "Arms", "Gone", "Legs").forEach {
-            val id = playlist(it)
-            if (it != "Legs") playlists.addExercises(id, listOf("a"), emptyMap())
-            if (it == "Gone") playlists.delete(id)
-        }
-
-        assertEquals(listOf("Arms", "pull day"), repository.playlistsWith("a"))
-        assertEquals(emptyList<String>(), repository.playlistsWith("none"))
-    }
-
-    @Test
-    fun `one exercise can be read, deleted or not`() = runTest {
-        own("a", hiddenAt = 1)
-
-        assertEquals(
-            Exercise("a", "Cabel Curl", "biceps", 0, isCustom = true),
-            repository.exercise("a")
-        )
-        assertNull(repository.exercise("none"))
-    }
-
-    @Test
-    fun `adding to a playlist skips a deleted exercise and its answer`() = runTest {
-        exercise("a")
-        exercise("b", share = null, hiddenAt = 1)
-        exercise("c", share = null, hiddenAt = 1)
-        val id = playlist()
-
-        assertTrue(playlists.addExercises(id, listOf("b", "a", "c"), mapOf("b" to 50)))
-
-        assertEquals(listOf("a"), order(id))
-        assertNull(share("b"))
     }
 }
