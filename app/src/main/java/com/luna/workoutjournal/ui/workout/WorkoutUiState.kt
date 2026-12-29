@@ -12,9 +12,11 @@ import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.countsBodyWeight
 import com.luna.workoutjournal.domain.holdingBar
 import com.luna.workoutjournal.domain.isMixed
+import com.luna.workoutjournal.domain.other
 import com.luna.workoutjournal.domain.part
 import com.luna.workoutjournal.domain.readableWeight
 import com.luna.workoutjournal.domain.withBar
+import com.luna.workoutjournal.domain.withPart
 import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.playlists.PlanField
 import java.time.LocalDate
@@ -118,6 +120,11 @@ data class Correction(
         return bar.takeIf { loadingChosen || start == null || start.part(main) >= bar }
     }
 
+    private fun closedOther(shown: WeightUnit): Correction {
+        val box = WeightBox(shown.other, shown, barFor(shown))
+        return copy(weight = weight.withPart(box, null), mixing = false, unreadable = false)
+    }
+
     private fun typedPerSide(on: Boolean, shown: WeightUnit): Correction {
         val chosen = copy(loading = loading.copy(perSide = on), loadingChosen = true)
         return chosen.copy(weight = weight?.holdingBar(chosen.barFor(shown), shown))
@@ -144,6 +151,7 @@ data class Correction(
     private fun withNumbers(new: PreFill) = copy(weight = new.weight, reps = new.reps)
 
     fun changed(change: SetChange): Correction {
+        if (change is SetChange.CloseOther) return closedOther(change.shown)
         if (change is SetChange.PerSide) return typedPerSide(change.on, change.shown)
         if (change is SetChange.Bar) return onBar(change.grams, change.shown)
         val new = when (change) {
@@ -162,7 +170,7 @@ data class Correction(
 
             is SetChange.TypedReps -> numbers.typed(PlanField.Reps, change.text, box = null)
 
-            is SetChange.PerSide, is SetChange.Bar -> numbers
+            is SetChange.PerSide, is SetChange.Bar, is SetChange.CloseOther -> numbers
         }
         val other = change == SetChange.Mix || change.box?.isMain == false
         val unread = change is SetChange.TypedWeight && !readableWeight(change.text)
@@ -181,6 +189,9 @@ sealed interface SetChange {
 
     /** Opens the box in the other unit. */
     data object Mix : SetChange
+
+    /** Closes the box in the other unit than [shown], without its part. */
+    data class CloseOther(val shown: WeightUnit) : SetChange
 
     /** The panel's own toggle; [shown] is the unit its main box is in. */
     data class PerSide(val on: Boolean, val shown: WeightUnit) : SetChange

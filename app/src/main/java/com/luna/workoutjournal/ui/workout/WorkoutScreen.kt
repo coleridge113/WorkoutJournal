@@ -73,6 +73,7 @@ import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.domain.inBox
 import com.luna.workoutjournal.domain.other
 import com.luna.workoutjournal.ui.components.BackButton
+import com.luna.workoutjournal.ui.components.CloseBoxButton
 import com.luna.workoutjournal.ui.components.LoadFailed
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.MenuAction
@@ -670,7 +671,8 @@ private fun Dials(
             onToggle = { on -> tap { viewModel.setPerSide(on) }() },
             onBar = tap(viewModel::openBar)
         ) {
-            WeightDial(exercise, other, viewModel, tap, Modifier.fillMaxWidth())
+            val close = tap { viewModel.closeOtherBox(unit) }
+            WeightDial(exercise, other, viewModel, tap, Modifier.fillMaxWidth(), close)
         }
     }
 }
@@ -682,7 +684,8 @@ private fun WeightDial(
     box: WeightBox,
     viewModel: WorkoutViewModel,
     tap: (() -> Unit) -> () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null
 ) {
     val unit = box.unit
     val numbers = PreFill(exercise.weight)
@@ -709,7 +712,8 @@ private fun WeightDial(
             onMore = tap { viewModel.heavier(box) },
             onStart = { viewModel.startTyping(box) },
             viewModel = viewModel,
-            modifier = modifier
+            modifier = modifier,
+            onClose = onClose
         )
     }
 }
@@ -728,37 +732,43 @@ private fun Dial(
     onMore: () -> Unit,
     onStart: () -> Unit,
     viewModel: WorkoutViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null
 ) {
-    Column(
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(22.dp))
-            .padding(start = 10.dp, top = 14.dp, end = 10.dp, bottom = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        NumberField(
-            label = label,
-            value = value,
-            keyboard = keyboard,
-            onStart = onStart,
-            onType = viewModel::typed,
-            onCommit = viewModel::commitTyped,
-            textStyle = MaterialTheme.typography.displaySmall,
-            background = MaterialTheme.colorScheme.surfaceContainer
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val button = Modifier
-                .weight(1f)
-                .height(48.dp)
-            StepButton(R.drawable.ic_minus, fewerLabel, canLower, onFewer, button)
-            StepButton(R.drawable.ic_add, moreLabel, canRaise, onMore, button)
+    // The close button sits in the corner, beside the label, so the box keeps its height.
+    Box(modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(22.dp))
+                .padding(start = 10.dp, top = 14.dp, end = 10.dp, bottom = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            NumberField(
+                label = label,
+                value = value,
+                keyboard = keyboard,
+                onStart = onStart,
+                onType = viewModel::typed,
+                onCommit = viewModel::commitTyped,
+                textStyle = MaterialTheme.typography.displaySmall,
+                background = MaterialTheme.colorScheme.surfaceContainer
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val button = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                StepButton(R.drawable.ic_minus, fewerLabel, canLower, onFewer, button)
+                StepButton(R.drawable.ic_add, moreLabel, canRaise, onMore, button)
+            }
         }
+        onClose?.let { CloseBoxButton(label, it, Modifier.align(Alignment.TopEnd)) }
     }
 }
 

@@ -318,6 +318,7 @@
         <item quantity="other">%1$d sets this week</item>
     </plurals>
     <string name="lift_added">+%1$s</string>
+    <string name="close_weight_box">Remove %1$s</string>
     <string name="lift_both_parts">%1$s + %2$s</string>
     <string name="lift_total_parts">%1$s = %2$s</string>
     <string name="lift_up">Up %1$s</string>
