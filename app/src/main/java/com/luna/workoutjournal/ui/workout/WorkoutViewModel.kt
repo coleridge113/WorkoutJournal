@@ -17,6 +17,8 @@ import com.luna.workoutjournal.domain.isStale
 import com.luna.workoutjournal.domain.setsLeft
 import com.luna.workoutjournal.domain.withBar
 import com.luna.workoutjournal.ui.NoteEditing
+import com.luna.workoutjournal.ui.Read
+import com.luna.workoutjournal.ui.Reading
 import com.luna.workoutjournal.ui.playlists.PlanField
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,10 +28,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -38,12 +37,6 @@ import kotlinx.coroutines.launch
 
 /** How long after a save taps on the log button are still ignored. */
 private const val SETTLE_MILLIS = 500L
-
-private sealed interface Read {
-    data class Loaded(val workout: WorkoutDetail?) : Read
-
-    data object Failed : Read
-}
 
 /** The page without its note, and whether one being written is shown on it. */
 private data class Built(val state: WorkoutUiState, val takesNote: Boolean)
@@ -62,9 +55,6 @@ class WorkoutViewModel(
         screen.update { it.copy(saveFailed = failed) }
     }
     val notes = NoteEditing(viewModelScope, queue, write = exercises::setNote)
-
-    /** Raised to read the workout again after a failure. */
-    private val attempt = MutableStateFlow(0)
 
     /** The workout as last read. Kept once it is gone, so the screen leaves with it. */
     private var saved: WorkoutDetail? = null
@@ -98,18 +88,14 @@ class WorkoutViewModel(
         emit(null)
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val reads: Flow<Read> =
-        attempt
-            .flatMapLatest {
-                workouts.workout(workoutId)
-                    .map<WorkoutDetail?, Read> { Read.Loaded(it) }
-                    .catch { emit(Read.Failed) }
-            }
-            .onEach { if (it is Read.Loaded) read(it.workout) }
+    private val reading = Reading { workouts.workout(workoutId) }
 
     val uiState: StateFlow<WorkoutUiState> =
-        combine(screen, reads, weight.state) { screen, latest, asked ->
+        combine(
+            screen,
+            reading.reads.onEach { if (it is Read.Loaded) read(it.value) },
+            weight.state
+        ) { screen, latest, asked ->
             val built = built(screen, asked)
             built.copy(state = built.state.copy(loadFailed = latest == Read.Failed))
         }
@@ -153,7 +139,7 @@ class WorkoutViewModel(
     }
 
     /** Reads the workout again, after that failed. */
-    fun retry() = attempt.update { it + 1 }
+    fun retry() = reading.retry()
 
     private fun read(detail: WorkoutDetail?) {
         gone = detail == null
@@ -442,8 +428,10 @@ class WorkoutViewModel(
     }
 
     fun log() {
+        // Read before the box is committed, which keeps the weight it replaced.
+        val unread = selectedExercise()?.unreadable(screen.value) == true
         commitTyped()
-        if (settling || dropped?.isActive == true) return
+        if (unread || settling || dropped?.isActive == true) return
         if (screen.value.ending || screen.value.left) return
         val detail = saved ?: return
         val exercise = selectedExercise() ?: return
@@ -465,7 +453,8 @@ class WorkoutViewModel(
                 setNumber = button.setNumber,
                 weight = numbers.weight ?: Weight(0),
                 reps = checkNotNull(numbers.reps),
-                warmUp = button.warmUp
+                warmUp = button.warmUp,
+                sharePercent = exercise.sharePercent
             ).also { if (it) startRest(exercise, button) }
         }
         viewModelScope.launch {

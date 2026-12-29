@@ -32,7 +32,7 @@ A set lifted with kg and lb plates together is entered as it was loaded, 20 kg a
 
 **Showing**
 9. Auto-decided: the mark is `*` after the number, "40.41* × 8", read aloud as "mixed weight". Rejected: an icon, because these are lines of text. Low confidence.
-10. Auto-decided: it is only where one set's weight is written: sets, "Last", tiles, the lift page's best set, tapped point and sessions, and the heavier hint. Rejected: also Lifts rows, best reps at each weight, changes and estimates, because those stand for several sets or are worked out.
+10. Auto-decided: it is only where one set's weight is written: sets, "Last", tiles, the lift page's best set, tapped point and sessions, and the heavier hint. Rejected: also Lifts rows, best reps at each weight, changes and estimates, because those stand for several sets or are worked out. Changed by P159 (2026-12-29): best reps at each weight also shows the parts, without the mark.
 11. Auto-decided: where a set is written without its unit ("135 × 8"), the unit is added if the exercise's own differs from the app's ("135 lb × 8"). Rejected: leaving it out, because two units on one page would look alike.
 12. Auto-decided: body weight stays in the app's unit on such an exercise. Rejected: its own, because it is yours, not the machine's.
 

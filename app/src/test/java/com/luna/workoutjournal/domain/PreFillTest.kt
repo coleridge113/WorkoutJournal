@@ -1,13 +1,24 @@
 package com.luna.workoutjournal.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PreFillTest {
     private val lastTime =
         listOf(SetValues(1, Weight(60_000), 10, 0), SetValues(2, Weight(62_500), 9, 0))
     private val planned = PreFill(weight = Weight(40_000), reps = 12)
+
+    @Test
+    fun `no share counts body weight no more than a share of 0`() {
+        assertFalse(countsBodyWeight(null))
+        assertFalse(countsBodyWeight(0))
+        assertTrue(countsBodyWeight(65))
+        assertTrue(sameWeightMeaning(null, 0))
+        assertFalse(sameWeightMeaning(null, 65))
+    }
 
     @Test
     fun `set one repeats set one last time`() {
@@ -69,9 +80,6 @@ class PreFillTest {
         assertEquals(PreFill(null, 9), preFill(2, lastTime, today, planned, 50))
         assertEquals(PreFill(null, 12), preFill(2, emptyList(), today, planned, 50))
     }
-
-    /** 20 kg and 45 lb. */
-    private val both = Weight(40_412, 20_412)
 
     @Test
     fun `both parts follow last time's set 1, then today's previous set`() {

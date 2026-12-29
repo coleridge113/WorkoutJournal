@@ -17,7 +17,7 @@ import com.luna.workoutjournal.domain.volumeText
 /** A weight with its unit, as "62.5 kg" or "137.8 lb". */
 @Composable
 fun weightWithUnit(grams: Long, unit: WeightUnit?): String =
-    withUnit(formatWeight(grams, unit ?: LocalWeightUnit.current), unit)
+    withUnit(formatWeight(grams, unit.orApp()), unit)
 
 /** A volume with its unit, as "6,830 kg". */
 @Composable
@@ -31,7 +31,7 @@ fun distanceWithUnit(grams: Long): String =
 /** A number already written, followed by the unit. */
 @Composable
 fun withUnit(number: String, unit: WeightUnit?): String =
-    stringResource(amountString(unit ?: LocalWeightUnit.current), number)
+    stringResource(amountString(unit.orApp()), number)
 
 @StringRes
 fun amountString(unit: WeightUnit): Int = unit.pick(R.string.amount_kg, R.string.amount_lb)

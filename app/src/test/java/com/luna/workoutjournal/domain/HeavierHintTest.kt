@@ -113,7 +113,6 @@ class HeavierHintTest {
 
     @Test
     fun `sets loaded otherwise to one total earn it, and set 1's parts are the weight`() {
-        val both = Weight(40_412, 20_412)
         val lastTime =
             listOf(
                 SetValues(1, both, 5, 0),

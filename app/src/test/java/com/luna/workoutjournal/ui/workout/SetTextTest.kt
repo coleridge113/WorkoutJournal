@@ -4,6 +4,7 @@ import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
+import com.luna.workoutjournal.domain.both
 import com.luna.workoutjournal.ui.components.spokenWeight
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -11,9 +12,6 @@ import org.junit.Test
 class SetTextTest {
     private fun text(grams: Long, reps: Int, share: Int?, unit: WeightUnit = WeightUnit.KG) =
         setText(Weight(grams), reps, share, null, unit, FakeSetWords)
-
-    /** 20 kg and 45 lb. */
-    private val both = Weight(40_412, 20_412)
 
     private fun text(weight: Weight, own: WeightUnit?, app: WeightUnit, share: Int = 0) =
         setText(weight, 8, share, own, app, FakeSetWords)

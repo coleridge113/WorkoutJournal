@@ -28,6 +28,8 @@ class SwapListTest {
         assertEquals(Movement.Fly, movementOf("Incline Cable Flye"))
         assertEquals(Movement.Fly, movementOf("Dumbbell Flyes"))
         assertEquals(Movement.Pulldown, movementOf("Wide-Grip Lat Pulldown"))
+        assertEquals(Movement.Pulldown, movementOf("Cable Pull Down"))
+        assertEquals(Movement.Pulldown, movementOf("Straight-Arm Pull-Downs"))
         assertNull(movementOf("Arrow Squat"))
         assertNull(movementOf("Face Pull"))
     }

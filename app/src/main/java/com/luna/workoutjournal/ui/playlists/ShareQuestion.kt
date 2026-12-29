@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,7 +36,9 @@ private val choices = listOf(
 /** How much of the body an exercise lifts: a choice, or a typed 0 to 100. */
 @Composable
 fun ShareQuestion(onAnswer: (percent: Int) -> Unit, onCancel: () -> Unit) {
-    val own = rememberTextFieldState()
+    // Not saveable: the question is gone when the app comes back, and text saved for
+    // it would fill the next one, for another exercise.
+    val own = remember { TextFieldState() }
     val typed = parseShare(own.text.toString())
     val wrong = own.text.isNotEmpty() && typed == null
 

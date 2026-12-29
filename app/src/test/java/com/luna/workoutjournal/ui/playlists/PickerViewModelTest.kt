@@ -135,6 +135,19 @@ class PickerViewModelTest {
     }
 
     @Test
+    fun `muscles tapped before the list is shown are all kept`() = test {
+        val search = HeldDispatcher()
+        val viewModel = opened(search)
+
+        viewModel.toggleMuscle("chest")
+        viewModel.toggleMuscle("biceps")
+        search.runNewestFirst()
+
+        assertEquals(setOf("chest", "biceps"), viewModel.state.muscles)
+        assertEquals(listOf("Barbell Curl", "Bench Press"), viewModel.names)
+    }
+
+    @Test
     fun `ticks survive a search and a filter and keep their order`() = test {
         val viewModel = opened()
 
@@ -484,6 +497,33 @@ class PickerViewModelTest {
         assertTrue(viewModel.state.headings.isEmpty())
     }
 
+    private fun PickerViewModel.create(name: String, muscle: String) {
+        newExercise()
+        ownMuscle(muscle)
+        ownUsesBodyWeight(false)
+        saveOwn(name)
+    }
+
+    @Test
+    fun `an own exercise listed with the others keeps a swap's filter`() = test {
+        val viewModel = openedFor(swapRow, rows)
+
+        viewModel.create("Seated row", "lats")
+
+        assertEquals(setOf("middle back"), viewModel.state.muscles)
+        assertTrue("Seated row" in viewModel.names)
+    }
+
+    @Test
+    fun `an own exercise a swap's filter would hide clears it`() = test {
+        val viewModel = openedFor(swapRow, rows)
+
+        viewModel.create("Straight arm push", "lats")
+
+        assertTrue(viewModel.state.muscles.isEmpty())
+        assertTrue("Straight arm push" in viewModel.names)
+    }
+
     @Test
     fun `adding has no filter or headings`() = test {
         val viewModel = openedFor(today, rows)
@@ -773,6 +813,23 @@ class PickerViewModelTest {
         viewModel.saveOwn("Cable Curl")
 
         assertTrue(viewModel.state.muscles.isEmpty())
+    }
+
+    @Test
+    fun `a rename a swap's filter would hide clears it`() = test {
+        val mine = Exercise("mine", "Seated row", "lats", 0, isCustom = true)
+        val viewModel = openedFor(swapRow, rows + mine)
+
+        viewModel.editOwn("mine")
+        viewModel.saveOwn("Cable row")
+
+        assertEquals(setOf("middle back"), viewModel.state.muscles)
+
+        viewModel.editOwn("mine")
+        viewModel.saveOwn("Straight arm push")
+
+        assertTrue(viewModel.state.muscles.isEmpty())
+        assertTrue("Straight arm push" in viewModel.names)
     }
 
     @Test

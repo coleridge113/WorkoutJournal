@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,8 +24,6 @@ import androidx.compose.ui.unit.sp
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.ui.theme.heatColor
-
-private val LetterGrey = Color(0xFF8F8F8F)
 
 @Composable
 private fun keyStyle() =
@@ -45,7 +42,7 @@ fun WeekdayLetters(modifier: Modifier = Modifier) {
             Text(
                 text = it,
                 style = keyStyle(),
-                color = LetterGrey,
+                color = QuietGrey,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f)
             )

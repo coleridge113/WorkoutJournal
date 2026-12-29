@@ -3,6 +3,7 @@ package com.luna.workoutjournal.ui.past
 import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.components.markedWeight
+import com.luna.workoutjournal.ui.components.orApp
 
 /** The words a set's tile is written with, so tests can write one without Android. */
 interface TileWords {
@@ -27,7 +28,7 @@ fun tileWeight(
     appUnit: WeightUnit,
     words: TileWords
 ): String {
-    val shown = unit ?: appUnit
+    val shown = unit.orApp(appUnit)
     return when {
         weight == null -> words.weighted(words.blank(), shown)
 

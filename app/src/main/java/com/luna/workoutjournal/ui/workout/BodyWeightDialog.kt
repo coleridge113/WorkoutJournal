@@ -4,13 +4,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -41,10 +40,10 @@ fun BodyWeightDialog(
     onCancel: () -> Unit
 ) {
     // Filled anew if the unit changes, so a number is never read in another one.
-    val field = key(unit) {
-        rememberTextFieldState(
-            question.currentGrams?.let { formatWeight(it, unit) }.orEmpty()
-        )
+    // Not saveable: the question is gone when the app comes back, and text saved for
+    // it would fill the next one.
+    val field = remember(unit) {
+        TextFieldState(question.currentGrams?.let { formatWeight(it, unit) }.orEmpty())
     }
     val typed = typedBodyWeight(field.text.toString(), unit, question.currentGrams)
     val save = { typed?.takeUnless { question.saving }?.let(onSave) }

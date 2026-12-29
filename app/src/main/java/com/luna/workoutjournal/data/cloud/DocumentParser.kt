@@ -54,18 +54,7 @@ private fun Fields.item(kind: SyncKind, id: String): CloudItem {
 
 private fun Fields.playlist(id: String, changedAt: Long) = CloudItem.Playlist(
     PlaylistEntity(id, string("name"), longOrNull("hiddenAt")),
-    list("exercises") {
-        PlaylistExerciseEntity(
-            id = it.string("id"),
-            playlistId = id,
-            exerciseId = it.string("exerciseId"),
-            position = it.int("position"),
-            plannedSets = it.int("plannedSets"),
-            plannedReps = it.intOrNull("plannedReps"),
-            plannedWeightGrams = it.longOrNull("plannedWeightGrams"),
-            restSeconds = it.intOrNull("restSeconds")
-        )
-    },
+    list("exercises") { it.planned(id, ::PlaylistExerciseEntity) },
     changedAt
 )
 
@@ -82,18 +71,7 @@ private fun Fields.workout(id: String, changedAt: Long) = CloudItem.Workout(
         level = enum<HeatLevel>("level"),
         note = stringOrNone("note")
     ),
-    list("exercises") {
-        WorkoutExerciseEntity(
-            id = it.string("id"),
-            workoutId = id,
-            exerciseId = it.string("exerciseId"),
-            position = it.int("position"),
-            plannedSets = it.int("plannedSets"),
-            plannedReps = it.intOrNull("plannedReps"),
-            plannedWeightGrams = it.longOrNull("plannedWeightGrams"),
-            restSeconds = it.intOrNull("restSeconds")
-        )
-    },
+    list("exercises") { it.planned(id, ::WorkoutExerciseEntity) },
     list("sets") {
         val weight = weightOf(it.long("weightGrams"), it.longOrNone("lbPartGrams"))
         LoggedSetEntity(
@@ -112,6 +90,21 @@ private fun Fields.workout(id: String, changedAt: Long) = CloudItem.Workout(
         )
     },
     changedAt
+)
+
+/** An exercise with its plan: a playlist's or a workout's, [parentId] saying which. */
+private fun <T> Fields.planned(
+    parentId: String,
+    entity: (String, String, String, Int, Int, Int?, Long?, Int?) -> T
+): T = entity(
+    string("id"),
+    parentId,
+    string("exerciseId"),
+    int("position"),
+    int("plannedSets"),
+    intOrNull("plannedReps"),
+    longOrNull("plannedWeightGrams"),
+    intOrNull("restSeconds")
 )
 
 private fun Fields.exercise(id: String, changedAt: Long): CloudItem = if (boolean("isCustom")) {

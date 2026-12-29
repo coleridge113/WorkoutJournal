@@ -16,6 +16,7 @@ import com.luna.workoutjournal.domain.Plan
 import com.luna.workoutjournal.domain.PlaylistRecord
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.ui.DragOrder
+import com.luna.workoutjournal.ui.DragPage
 import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.neighbour
@@ -76,9 +77,13 @@ private data class Screen(
     val deleteRefused: Boolean = false,
     val saveFailed: Boolean = false,
     /** The exercise ids as dragged here. */
-    val drag: DragOrder = DragOrder(),
+    override val drag: DragOrder = DragOrder(),
     val wentBack: Boolean = false
-)
+) : DragPage<Screen> {
+    override fun withDrag(drag: DragOrder) = copy(drag = drag)
+
+    override fun orderLost() = copy(saveFailed = true)
+}
 
 /**
  * One playlist's page. Saves run on [appScope], so leaving doesn't stop them.
@@ -186,7 +191,7 @@ class PlaylistViewModel(
     fun longerRest() = step { it.longerRest(defaultRest) }
 
     /** [unit] is the one a weight box shows, so what is typed in it is read in it. */
-    fun startTyping(field: PlanField, unit: WeightUnit? = null) {
+    fun startTyping(field: PlanField, unit: WeightUnit?) {
         screen.update { it.copy(typing = Typing(field, unit)) }
     }
 
@@ -234,13 +239,7 @@ class PlaylistViewModel(
     }
 
     fun saveOrder() {
-        saveDragged(
-            appScope,
-            screen,
-            drag = { it.drag },
-            put = { copy(drag = it) },
-            lost = { copy(saveFailed = true) }
-        ) { playlists.reorder(playlistId, it) }
+        saveDragged(appScope, screen) { playlists.reorder(playlistId, it) }
     }
 
     /** One place up or down, saved at once. */

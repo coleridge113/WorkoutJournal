@@ -132,3 +132,41 @@
 | P70 | Replace the "Add a set" rows on Workout detail with a grey + beside each exercise name | Fixed | The grey + replaces the rows; the panel names the exercise and says a missing body weight. |
 | P102 | Finding a muscle in the exercise picker means scrolling a long row of pills | Fixed | Filter button and grouped sheet; swaps list the same movement first, others from the same group only. |
 | P145 | Should fix: a merge that changes the share while a weight box is focused logs 0 in place of the number in the box | Fixed | With F20: the dropped text makes Log do nothing for half a second, whichever of the tap or the focus loss comes first. |
+| P135 | "Counts body weight" is still decided in two places | Fixed | One `countsBodyWeight` in `domain/PreFill.kt`; `sameWeightMeaning` takes null shares. |
+| P136 | The plan fields are listed twice in the cloud parser | Fixed | One `Fields.planned` in `DocumentParser.kt` reads the plan fields for both. |
+| P137 | `saveDragged` takes six arguments | Fixed | `saveDragged` takes three arguments; a `DragPage` interface in `DragOrder.kt`. |
+| P138 | The workout and past-workout view models each have a `Read` type and retry | Fixed | One `Read` type and retry in `ui/Reading.kt`. |
+| P139 | Two more dialogs may show stale text after Android closes the app | Fixed | Both dialogs use `remember` for their text, as `NoteDialog` does. Never reproduced. |
+| P140 | `startTyping` without a unit compiles for the weight box, then crashes | Fixed | `startTyping` has no default unit. |
+| P141 | A muscle tapped before the picker catches up can be lost | Fixed | The muscles are worked out inside `picking.update`. |
+| P142 | Creating an exercise during a swap can clear the filter though it would have shown | Fixed | The filter stays if the new exercise is anywhere in the filtered list, "Other rows" included. |
+| P143 | "Pull down" with a space is not read as a pulldown | Fixed | "Pull down" with a space reads as a pulldown. |
+| P144 | The quiet grey and its + are written twice | Fixed | One `QuietPlusButton` and `QuietGrey` in `components/QuietPlus.kt`. |
+| P146 | A logged set takes the share from the database at write time, not the one the page showed | Fixed | `logSet` takes the share the page showed. |
+| P147 | A draft set lacks `loggedShare` if a merge fills an unknown share between the picker's answer and Add | Fixed | An answer of the other body-weight kind drops the weight of a set with no stored share. |
+| P151 | The merge clean-up and `deleteOwn` each remove from a playlist and mark it if it changed | Fixed | Both use `PlaylistDao.takeOutDeleted`. |
+| P152 | `SyncMergerTest` and the deleted-exercise repository tests are long and mixed | Fixed | Deleted-exercise cases moved to their own files; same tests. |
+| P154 | The other box, or Add lb, with the Total line is written twice | Fixed | One `OtherBoxAndTotal` in `PerSide.kt` (with P160). |
+| P155 | `unit ?: LocalWeightUnit.current` is written in many composables, and the unit they pick has no test | Fixed | `orApp` in `LocalWeightUnit.kt`, tested; a source scan stops new copies. `WorkoutPages.shownUnit` keeps its own. |
+| P156 | Log stays enabled while a weight box holds text that isn't a number, and saves the previous weight | Fixed | Log, Save and Done are off while a weight box holds text that isn't a number. |
+| P157 | `setShare` and `setNote` have no ordering lock | Fixed | `setShare` and `setNote` take `setUnit`'s lock. It did reproduce; two tests. |
+| P158 | Mixed-weight test fixtures are copied across classes, and `WorkoutViewModelTest` is over 2,600 lines | Fixed | One `MixedWeight.kt` fixture; `MixedWeightWorkoutTest` split out. |
+| P159 | The lift page shows a mixed weight's total but not its parts | Fixed | The lift page shows a mixed weight's parts, as in the approved mockup; F20 spec decision 10 updated. |
+| P160 | The workout screen and the set panel repeat the per-side row, "Add lb" and total block | Fixed | Done with P154. |
+| P161 | The workout screen takes the app's unit from two places | Fixed | `shownUnit` drives both the boxes and the heavier hint. |
+| P162 | `NumberField` doesn't say that it keeps the `onType` it was tapped with | Fixed | Documented on `NumberField`; behaviour unchanged. |
+| P163 | `assertTotals` in `MigrationTest` is named vaguely | Fixed | Renamed to `assertPerSideOffAndNoBar`. |
+| P164 | The logo and form sit too high on Log in and Create account; spare space collects below | Fixed | Log in and Create account are centered (`AccountPlacement.kt`); design docs updated, their images still show the old placement. |
+| P118 | On a 320 dp wide screen "Quadriceps" or "Hamstrings" may break mid-word in the Muscles row | Fixed | Below 360 dp the bars are 72 dp wide; "Hamstrings" seen whole at 320 dp. |
+| P122 | The body-weight wording of the heavier hint was never seen on screen | Fixed | Seen on screen. The unit is now tied to its number with a no-break space. |
+| P104 | A workout left 12 hours with no sets closes its page and an open note's text with it, without a word | Won't fix | User, 2026-12-29: needs an open note, no sets and a 12-hour gap at once. |
+| P112 | Past 1,500 kg or lb the chart's guide lines bunch low | Won't fix | User, 2026-12-29: needs estimates on one lift over 1,500 apart, which only a typing mistake gives. |
+| P148 | The lift page's chart, best set and estimate mix body-weight and plain sets | Fixed | Chart, best set, estimate and change use only sets of the latest kind (user chose it). |
+| P153 | A weight typed while the share is unknown is dropped in a workout but kept in a past-workout draft | Won't fix | User, 2026-12-29: the share is asked when the exercise is added, so this can't normally happen. |
+| P94 | The `firestore.rules` checks are not kept in the repo | Fixed | `firestore-tests/rules.test.mjs` against the local emulator, no packages; command in `CLAUDE.md`. |
+| P149 | A playlist's planned weight has no share, so a never-logged exercise still gets it after body weight use changes | Won't fix | User, 2026-12-29: needs a schema and sync format change for a planned weight with no history after a flip. |
+| P165 | In a swap, renaming your own exercise can drop it from the filtered list while the filter stays | Fixed | A rename now re-checks the swap's filter, as a muscle change does. |
+| P166 | History and the lift page have their own copies of the read-and-retry type | Fixed | Both use `ui/Reading.kt`. |
+| P167 | On a 320 dp wide screen Home's month total breaks mid-number ("139,68 / 2") | Fixed | The total is one line, shrinking from 56sp to as low as 32sp. Seen whole at 320 dp. |
+| P168 | The Lifts row's small line still mixes body-weight and plain sets, so a row can show no change while the lift page shows one | Fixed | Lifts rows use only sets of the latest kind; recent sets are now read in set order. |
+| P169 | Just after body weight use changes, the lift page says "The chart starts after your second session" on an exercise with many | Fixed | New wording when only a body weight change left the chart empty. |

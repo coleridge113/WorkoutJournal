@@ -318,6 +318,8 @@
         <item quantity="other">%1$d sets this week</item>
     </plurals>
     <string name="lift_added">+%1$s</string>
+    <string name="lift_both_parts">%1$s + %2$s</string>
+    <string name="lift_total_parts">%1$s = %2$s</string>
     <string name="lift_up">Up %1$s</string>
     <string name="lift_down">Down %1$s</string>
     <string name="lift_no_change">No change</string>
@@ -357,6 +359,7 @@
     <string name="lift_estimate">Estimated one-rep max</string>
     <string name="lift_progress">Progress</string>
     <string name="lift_chart_starts">The chart starts after your second session.</string>
+    <string name="lift_chart_starts_body_weight">The chart starts after your second session with this body weight setting.</string>
     <string name="lift_best_reps">Best reps at each weight</string>
     <string name="lift_sessions">Sessions</string>
     <string name="lift_sets_kg">kg × reps</string>

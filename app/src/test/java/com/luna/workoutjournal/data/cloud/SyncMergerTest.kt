@@ -1,21 +1,14 @@
 package com.luna.workoutjournal.data.cloud
 
-import com.luna.workoutjournal.data.ExerciseSeeder
 import com.luna.workoutjournal.data.RoomPlaylistRepository
-import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.LoggedSetEntity
-import com.luna.workoutjournal.data.db.PlaylistEntity
-import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
 import com.luna.workoutjournal.data.db.RotationItemEntity
 import com.luna.workoutjournal.data.db.SETTINGS_SYNC_ID
-import com.luna.workoutjournal.data.db.SettingsEntity
-import com.luna.workoutjournal.data.db.SyncItemEntity
 import com.luna.workoutjournal.data.db.SyncKind
 import com.luna.workoutjournal.data.db.WorkoutEntity
 import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.data.db.failWhen
 import com.luna.workoutjournal.data.db.rows
-import com.luna.workoutjournal.data.db.testDatabase
 import com.luna.workoutjournal.domain.HeatLevel
 import com.luna.workoutjournal.domain.WeightUnit
 import java.time.Instant
@@ -27,190 +20,13 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val NOW = 10_000L
-
-private fun entries(playlistId: String, exerciseIds: List<String>) =
-    exerciseIds.mapIndexed { position, exerciseId ->
-        PlaylistExerciseEntity("$playlistId-$exerciseId", playlistId, exerciseId, position, 3, 8)
-    }
-
-private fun playlist(
-    id: String,
-    name: String = id,
-    changedAt: Long = 100,
-    exercises: List<String> = listOf("bench"),
-    hiddenAt: Long? = null
-) = CloudItem.Playlist(
-    PlaylistEntity(id, name, hiddenAt),
-    entries(id, exercises),
-    changedAt
-)
-
-private fun workout(
-    id: String,
-    playlistId: String = "pull",
-    changedAt: Long = 100,
-    reps: Int = 8,
-    exerciseId: String = "bench",
-    level: HeatLevel = HeatLevel.THREE,
-    volumeGrams: Long = 320_000
-) = CloudItem.Workout(
-    WorkoutEntity(
-        id = id,
-        playlistId = playlistId,
-        date = LocalDate.of(2026, 12, 1),
-        startedAt = 100,
-        finishedAt = 200,
-        volumeGrams = volumeGrams,
-        usualGrams = 7,
-        level = level
-    ),
-    listOf(WorkoutExerciseEntity("$id-list", id, exerciseId, 0, 3, 8)),
-    listOf(LoggedSetEntity("$id-set", id, exerciseId, 1, 40_000, reps, 0, 0, 150, 1)),
-    changedAt
-)
-
-private fun own(id: String, name: String = id, changedAt: Long = 100, hiddenAt: Long? = null) =
-    CloudItem.OwnExercise(
-        ExerciseEntity(id, name, "lats", "other", 40, hiddenAt = hiddenAt, isCustom = true),
-        changedAt
-    )
-
-/** An own exercise "curl", deleted at [changedAt]. */
-private fun deleted(changedAt: Long = 100) = own("curl", changedAt = changedAt, hiddenAt = 50)
-
-private fun places(vararg playlistIds: String) = playlistIds.mapIndexed { position, id ->
-    RotationItemEntity("place-$id", id, position)
-}
-
-private fun settings(
-    changedAt: Long = 100,
-    bodyWeight: Long? = 70_000,
-    rest: Int = 90,
-    rotation: List<RotationItemEntity> = emptyList(),
-    next: String? = rotation.firstOrNull()?.id,
-    unit: WeightUnit = WeightUnit.KG
-) = CloudItem.Settings(bodyWeight, rest, unit, rotation, next, changedAt)
-
-class SyncMergerTest {
-    private val database = testDatabase()
-    private val exercises = database.exerciseDao()
-    private val playlists = database.playlistDao()
-    private val workouts = database.workoutDao()
-    private val sync = database.syncDao()
-
-    private val list =
-        """[{"id":"bench","name":"Bench","muscle":"chest","equipment":"barbell","share":0},
-            {"id":"pullup","name":"Pull-up","muscle":"lats","equipment":"body only","share":100}]"""
-    private val seeder = ExerciseSeeder(database) { list }
-    private val reader = DocumentReader(database, seeder)
-    private val cloud = FakeCloudStore()
-    private val memory = FakeSyncMemory()
-    private val logged = mutableListOf<String>()
-    private var uid: String? = "ana"
-
-    /** Run after the server has answered and before the merge hears of it. */
-    private var during by cloud::afterRead
-    private val merger =
-        SyncMerger(database, reader, seeder, cloud, { uid }, memory, logged::add) {
-            Instant.ofEpochMilli(NOW)
-        }
-
-    @After
-    fun close() = database.close()
-
-    private fun inCloud(vararg items: CloudItem) =
-        items.forEach { cloud.put("ana", it.toDocument()) }
-
-    /** Saves [item] as the phone would hold it, marked at its `changedAt` unless that is 0. */
-    private suspend fun onPhone(vararg items: CloudItem) {
-        seeder.seed()
-        for (item in items) {
-            when (item) {
-                is CloudItem.Playlist -> {
-                    playlists.insert(item.playlist)
-                    item.exercises.forEach { playlists.insert(it) }
-                }
-
-                is CloudItem.Workout -> {
-                    workouts.insert(item.workout)
-                    item.exercises.forEach { workouts.insert(it) }
-                    item.sets.forEach { workouts.insert(it) }
-                }
-
-                is CloudItem.DeletedWorkout -> Unit
-
-                is CloudItem.OwnExercise -> exercises.insert(item.exercise)
-
-                is CloudItem.BuiltInExercise -> exercises.update(
-                    checkNotNull(exercises.get(item.id))
-                        .copy(
-                            bodyWeightSharePercent = item.sharePercent,
-                            note = item.note,
-                            weightUnit = item.weightUnit,
-                            perSide = item.perSide,
-                            barGrams = item.barGrams
-                        )
-                )
-
-                is CloudItem.Settings -> {
-                    item.rotation.forEach { database.rotationDao().insert(it) }
-                    database.settingsDao().save(
-                        SettingsEntity(
-                            bodyWeightGrams = item.bodyWeightGrams,
-                            defaultRestSeconds = item.defaultRestSeconds,
-                            unit = item.unit,
-                            nextRotationItemId = item.nextRotationItemId,
-                            exerciseListVersion = 1
-                        )
-                    )
-                }
-            }
-            val kind = item.toDocument().kind
-            if (item.changedAt != 0L) {
-                val deleted = item is CloudItem.DeletedWorkout
-                sync.save(SyncItemEntity(kind, item.id, item.changedAt, deleted, pending = false))
-            }
-        }
-    }
-
-    private suspend fun merge() = merger.merge("ana")
-
-    private suspend fun merged() = assertEquals(MergeResult.Done, merge())
-
-    private suspend fun phone(kind: SyncKind, id: String): CloudItem? =
-        reader.read(kind, id)?.let { (parse(it) as Parsed.Item).item }
-
-    private suspend fun phonePlaylist(id: String) =
-        phone(SyncKind.PLAYLIST, id) as CloudItem.Playlist
-
-    private suspend fun phoneWorkout(id: String) = phone(SyncKind.WORKOUT, id) as CloudItem.Workout
-
-    private suspend fun phoneSettings() =
-        phone(SyncKind.SETTINGS, SETTINGS_SYNC_ID) as CloudItem.Settings
-
-    private suspend fun pending() = sync.pending().map { it.kind to it.itemId }.toSet()
-
-    private suspend fun isPending(kind: SyncKind, id: String) = sync.get(kind, id)?.pending == true
-
-    /** Everything pending reaches the cloud and is confirmed. */
-    private suspend fun upload() = sync.pending().forEach {
-        cloud.put("ana", checkNotNull(reader.read(it.kind, it.itemId)))
-        sync.confirm(it.kind, it.itemId, it.changedAt)
-    }
-
-    /** Merged here before: settings are no longer the cloud's just for being there. */
-    private fun mergedBefore() {
-        memory.lastAccount = "ana"
-    }
-
+class SyncMergerTest : SyncMergerFixture() {
     @Test
     fun `an empty phone gets everything`() = runTest {
         val items = arrayOf(
@@ -750,8 +566,6 @@ class SyncMergerTest {
         assertEquals(setOf(SyncKind.PLAYLIST to "mine"), pending() - settingsKey)
     }
 
-    private val settingsKey = SyncKind.SETTINGS to SETTINGS_SYNC_ID
-
     @Test
     fun `the number is the next free one`() = runTest {
         onPhone(playlist("mine", "Push", changedAt = 0))
@@ -896,8 +710,6 @@ class SyncMergerTest {
         assertEquals("Renamed", playlists.get("pull")?.name)
     }
 
-    private suspend fun openRows() = database.rows().filter { "open" in it }
-
     @Test
     fun `an open workout's playlist the cloud deleted stays and goes up again`() = runTest {
         val mine = playlist("pull")
@@ -984,16 +796,6 @@ class SyncMergerTest {
         merged()
 
         assertEquals(theirs, phoneWorkout("done"))
-    }
-
-    private suspend fun stops(result: MergeResult) {
-        val rows = database.rows()
-
-        assertEquals(result, merge())
-
-        assertEquals(rows, database.rows())
-        assertNull(memory.mergedAccount)
-        assertNull(memory.lastAccount)
     }
 
     /** A phone and a cloud with something to merge, that one more document can spoil. */
@@ -1281,233 +1083,5 @@ class SyncMergerTest {
         assertEquals(MergeResult.Done, second.await())
         assertEquals(2, reads)
         assertNotNull(memory.mergedAccount)
-    }
-
-    private suspend fun entryIds(playlistId: String) =
-        playlists.exercises(playlistId).map { it.exerciseId }
-
-    private suspend fun hidden(exerciseId: String) = exercises.get(exerciseId)!!.hiddenAt != null
-
-    private suspend fun inCloudNow(kind: SyncKind, id: String) =
-        (parse(cloud.accounts.getValue("ana").getValue(kind to id)) as Parsed.Item).item
-
-    private val pull = SyncKind.PLAYLIST to "pull"
-    private val curl = SyncKind.EXERCISE to "curl"
-
-    @Test
-    fun `an exercise deleted here stays deleted over an older cloud copy`() = runTest {
-        onPhone(deleted(changedAt = 200), playlist("pull", changedAt = 200))
-        inCloud(own("curl"), playlist("pull", exercises = listOf("bench", "curl")))
-        mergedBefore()
-
-        merged()
-
-        assertTrue(hidden("curl"))
-        assertEquals(listOf("bench"), entryIds("pull"))
-        assertEquals(setOf(curl, pull), pending() - settingsKey)
-    }
-
-    @Test
-    fun `one edited later elsewhere comes back, in no playlist`() = runTest {
-        onPhone(deleted(changedAt = 200), playlist("pull", changedAt = 200))
-        inCloud(
-            own("curl", changedAt = 300),
-            playlist("pull", exercises = listOf("bench", "curl"))
-        )
-
-        merged()
-
-        assertEquals(false, hidden("curl"))
-        assertEquals(listOf("bench"), entryIds("pull"))
-        assertEquals(false, isPending(SyncKind.EXERCISE, "curl"))
-    }
-
-    @Test
-    fun `one edited later elsewhere is in a playlist also changed later`() = runTest {
-        onPhone(deleted(changedAt = 200), playlist("pull", changedAt = 200))
-        inCloud(
-            own("curl", changedAt = 300),
-            playlist("pull", changedAt = 300, exercises = listOf("bench", "curl"))
-        )
-
-        merged()
-
-        assertEquals(false, hidden("curl"))
-        assertEquals(listOf("bench", "curl"), entryIds("pull"))
-        assertEquals(false, isPending(SyncKind.PLAYLIST, "pull"))
-        assertEquals(false, isPending(SyncKind.EXERCISE, "curl"))
-    }
-
-    /** After a merge that cleaned [playlistId]: it goes up, and then nothing changes. */
-    private suspend fun cleanedAndGoesUp(playlistId: String, left: List<String>) {
-        assertEquals(left, entryIds(playlistId))
-        assertTrue(isPending(SyncKind.PLAYLIST, playlistId))
-        upload()
-        val there = inCloudNow(SyncKind.PLAYLIST, playlistId) as CloudItem.Playlist
-        assertEquals(left, there.exercises.map { it.exerciseId })
-        val rows = database.rows()
-
-        merged()
-
-        assertEquals(rows, database.rows())
-    }
-
-    @Test
-    fun `a newer cloud playlist loses a deleted exercise, and goes up`() = runTest {
-        onPhone(deleted(changedAt = 200), playlist("pull", changedAt = 200))
-        inCloud(
-            own("curl"),
-            playlist("pull", changedAt = 300, exercises = listOf("curl", "bench"))
-        )
-
-        merged()
-
-        cleanedAndGoesUp("pull", listOf("bench"))
-    }
-
-    @Test
-    fun `a playlist only on the phone loses one deleted in the cloud`() = runTest {
-        onPhone(own("curl"), playlist("pull", exercises = listOf("bench", "curl")))
-        inCloud(deleted(changedAt = 300))
-
-        merged()
-
-        assertTrue(hidden("curl"))
-        cleanedAndGoesUp("pull", listOf("bench"))
-    }
-
-    @Test
-    fun `a playlist both have alike loses one deleted in the cloud`() = runTest {
-        val same = playlist("pull", exercises = listOf("bench", "curl"))
-        onPhone(own("curl"), same)
-        inCloud(deleted(changedAt = 300), same)
-
-        merged()
-
-        cleanedAndGoesUp("pull", listOf("bench"))
-    }
-
-    @Test
-    fun `cleaning up takes nothing else`() = runTest {
-        val all = listOf("bench", "curl", "pullup")
-        val gone = playlist("gone", exercises = all, hiddenAt = 5)
-        val other = playlist("push", exercises = listOf("pullup", "row"))
-        val done = workout("done", exerciseId = "curl")
-        onPhone(own("curl"), own("row"), playlist("pull", exercises = all), other, gone, done)
-        workouts.insert(WorkoutEntity("open", "pull", LocalDate.of(2026, 12, 2), 300))
-        workouts.insert(WorkoutExerciseEntity("open-curl", "open", "curl", 0, 3, 8))
-        workouts.insert(LoggedSetEntity("open-1", "open", "curl", 1, 40_000, 8, 0, 0, 300, 1))
-        inCloud(
-            deleted(changedAt = 300),
-            own("row"),
-            playlist("pull", exercises = all),
-            other,
-            gone,
-            done
-        )
-        val kept = playlists.allExercises().filterNot {
-            it.playlistId == "pull" && it.exerciseId == "curl"
-        }
-        val history = database.rows().filter {
-            it.startsWith("workout") || it.startsWith("logged_set ")
-        }
-
-        merged()
-
-        assertEquals(kept, playlists.allExercises())
-        assertEquals(
-            history,
-            database.rows().filter {
-                it.startsWith("workout") || it.startsWith("logged_set ")
-            }
-        )
-        assertEquals(setOf(pull), pending().filter { it.first == SyncKind.PLAYLIST }.toSet())
-    }
-
-    @Test
-    fun `an unfinished workout keeps one deleted elsewhere`() = runTest {
-        onPhone(own("curl"), playlist("pull", exercises = listOf("bench", "curl")))
-        workouts.insert(WorkoutEntity("open", "pull", LocalDate.of(2026, 12, 2), 300))
-        workouts.insert(WorkoutExerciseEntity("open-curl", "open", "curl", 0, 3, 8))
-        workouts.insert(LoggedSetEntity("open-1", "open", "curl", 1, 40_000, 8, 0, 0, 300, 1))
-        inCloud(
-            deleted(changedAt = 300),
-            playlist("pull", changedAt = 300, exercises = listOf("bench"))
-        )
-        val open = openRows()
-
-        merged()
-
-        assertTrue(hidden("curl"))
-        assertEquals(open, openRows())
-    }
-
-    @Test
-    fun `an empty phone gets the workouts of a deleted exercise`() = runTest {
-        val done = workout("done", exerciseId = "curl")
-        inCloud(deleted(), playlist("pull"), done)
-
-        merged()
-
-        assertTrue(hidden("curl"))
-        assertEquals(done, phoneWorkout("done"))
-    }
-
-    @Test
-    fun `one that came back gives the new one its name, numbered`() = runTest {
-        onPhone(deleted(changedAt = 200), own("new", "curl", changedAt = 200))
-        inCloud(own("curl", changedAt = 300))
-
-        merged()
-
-        assertEquals("curl", exercises.get("curl")!!.name)
-        assertEquals("curl (2)", exercises.get("new")!!.name)
-    }
-
-    @Test
-    fun `one that came back and its namesake, both in the cloud, stay alike`() = runTest {
-        onPhone(deleted(changedAt = 200), own("new", "curl", changedAt = 200))
-        inCloud(own("curl", changedAt = 300), own("new", "curl", changedAt = 200))
-
-        merged()
-
-        assertEquals("curl", exercises.get("curl")!!.name)
-        assertEquals("curl", exercises.get("new")!!.name)
-    }
-
-    @Test
-    fun `an edit that brings one back over its namesake is numbered`() = runTest {
-        onPhone(own("curl", changedAt = 300))
-        inCloud(deleted(changedAt = 200), own("new", "curl", changedAt = 200))
-
-        merged()
-
-        assertEquals(false, hidden("curl"))
-        assertEquals("curl (2)", exercises.get("curl")!!.name)
-        assertEquals("curl", exercises.get("new")!!.name)
-        assertTrue(isPending(SyncKind.EXERCISE, "curl"))
-    }
-
-    /** Only the cleaning up writes to the playlist here. */
-    private suspend fun somethingToCleanUp() {
-        val same = playlist("pull", exercises = listOf("bench", "curl"))
-        onPhone(own("curl"), same)
-        inCloud(deleted(changedAt = 300), same)
-    }
-
-    @Test
-    fun `a clean-up that fails leaves every table as it was`() = runTest {
-        somethingToCleanUp()
-        database.failWhen("DELETE ON playlist_exercise")
-
-        stops(MergeResult.Failed)
-    }
-
-    @Test
-    fun `a clean-up whose mark fails leaves every table as it was`() = runTest {
-        somethingToCleanUp()
-        database.failWhen("INSERT ON sync_item", "NEW.kind = 'PLAYLIST'")
-
-        stops(MergeResult.Failed)
     }
 }

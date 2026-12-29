@@ -9,6 +9,8 @@ Must pass before every commit:
 - Tests: `./gradlew testDebugUnitTest` (single test: `./gradlew testDebugUnitTest --tests "*ClassName.testName"`)
 - Build: `./gradlew assembleDebug`
 
+When `firestore.rules` changes, also run (local emulator only; not one of the pre-commit checks): `firebase emulators:exec --only firestore --project demo-workoutjournal "$(command -v node) --test firestore-tests/rules.test.mjs"`
+
 ## Try it
 - Agent: `Workout_Test` emulator (`~/Library/Android/sdk/emulator/emulator -avd Workout_Test`), then `ANDROID_SERIAL=emulator-5554 ./gradlew installDebug` (serial from `adb devices`). `.freya/guard` blocks any install or `adb` command that doesn't name an emulator.
 - User: tries changes on their own phone.

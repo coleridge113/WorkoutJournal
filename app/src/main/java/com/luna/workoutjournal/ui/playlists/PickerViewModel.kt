@@ -111,7 +111,9 @@ private data class Found(
     val results: List<Exercise>,
     val muscles: Set<String>,
     val headings: Map<String, PickerHeading>,
-    val search: Search
+    val search: Search,
+    /** The swapped exercise's, if it has one. */
+    val movement: Movement?
 )
 
 private data class Picking(
@@ -198,7 +200,8 @@ class PickerViewModel(
                     ?.let { put(it.id, PickerHeading.Rest(muscles.singleOrNull())) }
             }
         }
-        return Found(all, list.same + list.others + list.rest, muscles, headings, search)
+        val results = list.same + list.others + list.rest
+        return Found(all, results, muscles, headings, search, movement)
     }
 
     /** The exercises already in the list. */
@@ -244,14 +247,35 @@ class PickerViewModel(
     }
 
     fun toggleMuscle(muscle: String) {
-        val now = uiState.value.muscles
-        filter(if (muscle in now) now - muscle else now + muscle)
+        // Read here, not from [uiState], which may not have the last tap yet.
+        picking.update {
+            val now = shownMuscles(it)
+            it.filtering(if (muscle in now) now - muscle else now + muscle)
+        }
     }
 
-    fun clearMuscles() = filter(emptySet())
+    fun clearMuscles() {
+        picking.update { it.filtering(emptySet()) }
+    }
 
-    private fun filter(muscles: Set<String>) {
-        picking.update { it.copy(search = it.search.copy(muscles = muscles)) }
+    /** The muscles tapped, or the picker's own choice before any was. */
+    private fun shownMuscles(picking: Picking): Set<String> =
+        picking.search.muscles ?: found?.muscles.orEmpty()
+
+    private fun Picking.filtering(muscles: Set<String>) =
+        copy(search = search.copy(muscles = muscles))
+
+    /** Whether the list filtered on [muscles] has [exercise], a swap's others included. */
+    private fun listed(exercise: Exercise, muscles: Set<String>): Boolean {
+        val list = swapList(
+            listOf(exercise),
+            "",
+            muscles,
+            emptySet(),
+            emptySet(),
+            found?.movement
+        )
+        return (list.same + list.others + list.rest).isNotEmpty()
     }
 
     fun toggle(id: String) {
@@ -464,7 +488,7 @@ class PickerViewModel(
         val muscle = form.muscle ?: return
         val share = form.sharePercent ?: return
         val editing = form.editing
-        val muscleBefore = found?.all?.firstOrNull { it.id == editing }?.muscle
+        val before = found?.all?.firstOrNull { it.id == editing }
         picking.update { it.copy(saving = true) }
         save(
             appScope,
@@ -486,7 +510,7 @@ class PickerViewModel(
                 }
             }
         ) { result ->
-            val shownMuscles = picking.value.search.muscles ?: found?.muscles.orEmpty()
+            val shownMuscles = shownMuscles(picking.value)
             picking.update {
                 when (result) {
                     // Deleted meanwhile, so there is nothing left to edit.
@@ -494,12 +518,14 @@ class PickerViewModel(
 
                     is CreateResult.Created -> {
                         val closed = it.copy(saving = false, own = null)
-                        // A filter without its new muscle would hide it.
-                        val shown = if (muscle == muscleBefore) {
+                        // A filter that would leave it out is cleared.
+                        // A swap lists by the name's movement too.
+                        val shown = if (muscle == before?.muscle && name == before.name) {
                             closed
                         } else {
-                            val muscles = shownMuscles.takeIf { muscle in it }.orEmpty()
-                            closed.copy(search = closed.search.copy(muscles = muscles))
+                            val new = Exercise(result.id, name, muscle, share, isCustom = true)
+                            val kept = shownMuscles.takeIf { listed(new, it) }.orEmpty()
+                            closed.filtering(kept)
                         }
                         if (editing == null) shown.ticking(result.id) else shown
                     }

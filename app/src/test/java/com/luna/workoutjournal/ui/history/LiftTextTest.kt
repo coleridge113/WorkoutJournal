@@ -10,6 +10,7 @@ import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
+import com.luna.workoutjournal.domain.both
 import com.luna.workoutjournal.ui.workout.FakeSetWords
 import com.luna.workoutjournal.ui.workout.SetWords
 import java.time.LocalDate
@@ -26,6 +27,10 @@ private val words = object : LiftWords, SetWords by FakeSetWords {
     override fun added(weight: String) = "+$weight"
 
     override fun bodyWeight() = "Body weight"
+
+    override fun bothParts(first: String, second: String) = "$first + $second"
+
+    override fun totalParts(total: String, parts: String) = "$total = $parts"
 
     override fun reps(count: Int) = if (count == 1) "1 rep" else "$count reps"
 
@@ -72,6 +77,17 @@ class LiftTextTest {
         LiftHistorySet(Weight(grams), reps, 70_000, share)
 
     private fun onBody(grams: Long, reps: Int) = LiftHistorySet(Weight(grams), reps, 70_000, 100)
+
+    @Test
+    fun `the chart note tells one session from a change of body weight use`() {
+        val first = session("2026-12-21", onBody(10_000, 8))
+
+        assertEquals(R.string.lift_chart_starts, chartStartsNote(history(first)))
+        assertEquals(
+            R.string.lift_chart_starts_body_weight,
+            chartStartsNote(history(first, session("2026-12-23", set(40_000, 8))))
+        )
+    }
 
     @Test
     fun `the session count names the first month, or the only day`() {
@@ -215,10 +231,10 @@ class LiftTextTest {
 
     @Test
     fun `a best reps row names its weight`() {
-        assertEquals("75 kg", repsWeightText(BestReps(7_500, false, 5), KG, words))
-        assertEquals("+10 kg", repsWeightText(BestReps(1_000, true, 8), KG, words))
-        assertEquals("Body weight", repsWeightText(BestReps(0, true, 12), KG, words))
-        assertEquals("165.3 lb", repsWeightText(BestReps(1_653, false, 5), LBS, words))
+        assertEquals("75 kg", repsWeightText(BestReps(7_500, false, 5, Weight(0)), KG, words))
+        assertEquals("+10 kg", repsWeightText(BestReps(1_000, true, 8, Weight(0)), KG, words))
+        assertEquals("Body weight", repsWeightText(BestReps(0, true, 12, Weight(0)), KG, words))
+        assertEquals("165.3 lb", repsWeightText(BestReps(1_653, false, 5, Weight(0)), LBS, words))
     }
 
     @Test
@@ -237,13 +253,18 @@ class LiftTextTest {
     }
 
     @Test
-    fun `the chart's label leaves out a change that can't be given`() {
-        val crossed = history(
-            session("2026-12-16", set(10_000, 5, 100)),
-            session("2026-12-23", set(40_000, 5))
+    fun `the chart counts its own sessions, and the page counts them all`() {
+        val mixed = LiftHistorySet(Weight(40_412, 20_412), 5, 70_000, 0)
+        val history = history(
+            session("2026-12-02", mixed),
+            session("2026-12-16", onBody(5_000, 5)),
+            session("2026-12-23", onBody(10_000, 5))
         )
 
-        assertFalse(", ." in chartLabel(crossed, KG, today, words))
+        assertTrue(", 2 sessions, " in chartLabel(history, KG, today, words))
+        assertEquals("3 sessions since December 2026", sessionCountText(history, today, words))
+        // No point of the chart is mixed.
+        assertFalse(hasMixed(history, KG))
     }
 
     @Test
@@ -265,5 +286,56 @@ class LiftTextTest {
 
         assertFalse(estimateText(history, KG, words)!!.contains('*'))
         assertEquals("40.41 kg", repsWeightText(history.bestReps(KG).single(), KG, words))
+    }
+
+    @Test
+    fun `a mixed weight's parts are the exercise's unit first, without a part of 0`() {
+        assertEquals("20 kg + 45 lb", partsText(both, KG, words))
+        assertEquals("45 lb + 20 kg", partsText(both, LBS, words))
+        assertEquals("45 lb", partsText(Weight(20_412, 20_412), KG, words))
+        assertEquals("20 kg", partsText(Weight(20_000, 0), LBS, words))
+    }
+
+    @Test
+    fun `an unmixed weight has no parts`() {
+        assertNull(partsText(Weight(40_000), KG, words))
+        assertNull(partsText(Weight(40_000, 0), KG, words))
+        assertNull(partsText(Weight(20_412, 20_412), LBS, words))
+    }
+
+    @Test
+    fun `a session has one line for each different mix, in the order lifted`() {
+        fun lifted(grams: Long, lb: Long?, reps: Int) =
+            LiftHistorySet(Weight(grams, lb), reps, 70_000, 0)
+
+        val session = session(
+            "2026-12-23",
+            lifted(75_412, 20_412, 5),
+            lifted(80_000, null, 5),
+            lifted(75_412, 20_412, 4),
+            lifted(40_412, 20_412, 8)
+        )
+
+        assertEquals(
+            listOf("75.41* = 55 kg + 45 lb", "40.41* = 20 kg + 45 lb"),
+            sessionPartsTexts(session, KG, words)
+        )
+        assertEquals(
+            emptyList<String>(),
+            sessionPartsTexts(session("2026-12-23", set(75_000, 5)), KG, words)
+        )
+    }
+
+    @Test
+    fun `a tapped point has the parts of its best set`() {
+        val mixed = LiftHistorySet(Weight(75_412, 20_412), 5, 70_000, 0)
+        val plain = session("2026-12-16", set(60_000, 5))
+        val best = session("2026-12-23", set(20_000, 5), mixed)
+        val history = history(plain, best)
+
+        assertEquals("55 kg + 45 lb", pointPartsText(history, best, KG, words))
+        assertNull(pointPartsText(history, plain, KG, words))
+        assertTrue(hasMixed(history, KG))
+        assertFalse(hasMixed(history(plain), KG))
     }
 }

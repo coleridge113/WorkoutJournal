@@ -71,24 +71,20 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.domain.inBox
-import com.luna.workoutjournal.domain.isMixed
 import com.luna.workoutjournal.domain.other
 import com.luna.workoutjournal.ui.components.BackButton
-import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.LoadFailed
-import com.luna.workoutjournal.ui.components.LoadLine
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.MenuAction
 import com.luna.workoutjournal.ui.components.NoteDialogHost
 import com.luna.workoutjournal.ui.components.NoteText
 import com.luna.workoutjournal.ui.components.NumberField
+import com.luna.workoutjournal.ui.components.OtherBoxAndTotal
 import com.luna.workoutjournal.ui.components.OverflowMenu
-import com.luna.workoutjournal.ui.components.PerSideRow
 import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepButton
 import com.luna.workoutjournal.ui.components.SwitchRow
-import com.luna.workoutjournal.ui.components.addUnitLabel
 import com.luna.workoutjournal.ui.components.addedWeightLabel
 import com.luna.workoutjournal.ui.components.hintSide
 import com.luna.workoutjournal.ui.components.lessUnitLabel
@@ -210,7 +206,7 @@ fun WorkoutScreen(
                 key(page.exercise.id) {
                     Dials(page.exercise, viewModel, focus::tap, Modifier.padding(top = 18.dp))
                     page.exercise.heavierFrom?.let { from ->
-                        val unit = page.exercise.unit ?: LocalWeightUnit.current
+                        val unit = page.exercise.shownUnit
                         val main = WeightBox(unit, unit, page.exercise.barGrams)
                         HeavierLine(
                             from = from,
@@ -370,7 +366,8 @@ private fun UnderlinedButton(label: String, onClick: () -> Unit, modifier: Modif
 private fun HeavierLine(from: Weight, main: WeightBox, bodyWeight: Boolean, onClick: () -> Unit) {
     val unit = main.unit
     val next = weightAbove(from, main)
-    val total = withUnit(markedWeight(next, unit), unit)
+    // The unit stays on its number's line.
+    val total = withUnit(markedWeight(next, unit), unit).replace(' ', '\u00A0')
     val text = stringResource(
         if (bodyWeight) R.string.heavier_hint_body else R.string.heavier_hint,
         hintSide(next, main.barGrams, unit)
@@ -641,7 +638,7 @@ private fun Dials(
     val weight = exercise.weight
     val reps = exercise.reps
     val numbers = PreFill(weight, reps)
-    val unit = exercise.unit ?: LocalWeightUnit.current
+    val unit = exercise.shownUnit
     val bar = exercise.barGrams
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -663,33 +660,17 @@ private fun Dials(
             )
         }
         val other = WeightBox(unit.other, unit, bar)
-        val showsOther = exercise.showsOther(unit)
-        if (showsOther) WeightDial(exercise, other, viewModel, tap, Modifier.fillMaxWidth())
-        PerSideRow(
+        OtherBoxAndTotal(
+            weight = weight,
             barGrams = bar,
-            offered = exercise.offersPerSide,
+            offersPerSide = exercise.offersPerSide,
             unit = unit,
+            showsOther = exercise.showsOther(unit),
+            onMix = tap(viewModel::mix),
             onToggle = { on -> tap { viewModel.setPerSide(on) }() },
             onBar = tap(viewModel::openBar)
         ) {
-            if (!showsOther) {
-                TextButton(
-                    onClick = tap(viewModel::mix),
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text(stringResource(addUnitLabel(other.unit)))
-                }
-            }
-        }
-        if (bar != null) {
-            weight?.let { LoadLine(it, bar, unit) }
-        } else if (showsOther && weight?.isMixed(unit) == true) {
-            Caption(
-                stringResource(
-                    R.string.weight_total,
-                    withUnit(formatWeight(weight.grams, unit), unit)
-                )
-            )
+            WeightDial(exercise, other, viewModel, tap, Modifier.fillMaxWidth())
         }
     }
 }

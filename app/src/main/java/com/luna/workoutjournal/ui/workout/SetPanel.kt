@@ -23,26 +23,22 @@ import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.domain.inBox
-import com.luna.workoutjournal.domain.isMixed
 import com.luna.workoutjournal.domain.other
 import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.BarChoices
 import com.luna.workoutjournal.ui.components.Caption
-import com.luna.workoutjournal.ui.components.LoadLine
-import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NumberRow
-import com.luna.workoutjournal.ui.components.PerSideRow
+import com.luna.workoutjournal.ui.components.OtherBoxAndTotal
 import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.SwitchRow
-import com.luna.workoutjournal.ui.components.addUnitLabel
 import com.luna.workoutjournal.ui.components.addedWeightLabel
 import com.luna.workoutjournal.ui.components.lessUnitLabel
 import com.luna.workoutjournal.ui.components.moreUnitLabel
+import com.luna.workoutjournal.ui.components.orApp
 import com.luna.workoutjournal.ui.components.perSideLabel
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.components.weightLabel
-import com.luna.workoutjournal.ui.components.withUnit
 import com.luna.workoutjournal.ui.theme.Destructive
 
 /**
@@ -66,7 +62,7 @@ fun SetPanel(
     val weight = correction.weight
     val reps = correction.reps
     val numbers = PreFill(weight, reps)
-    val unit = correction.unit ?: LocalWeightUnit.current
+    val unit = correction.unit.orApp()
     val bar = correction.barFor(unit)
     val box = WeightBox(unit, unit, bar)
     var picking by remember(correction.setId, correction.setNumber) { mutableStateOf(false) }
@@ -83,38 +79,24 @@ fun SetPanel(
 
         WeightRow(correction, numbers, box, focus, onChange)
         val other = WeightBox(unit.other, unit, bar)
-        val showsOther = correction.showsOther(unit)
-        if (showsOther) WeightRow(correction, numbers, other, focus, onChange)
-        PerSideRow(
+        OtherBoxAndTotal(
+            weight = weight,
             barGrams = bar,
-            offered = correction.sharePercent <= 0,
+            offersPerSide = correction.sharePercent <= 0,
             unit = unit,
+            showsOther = correction.showsOther(unit),
+            onMix = focus.tap { onChange(SetChange.Mix) },
             onToggle = { on -> focus.tap { onChange(SetChange.PerSide(on, unit)) }() },
-            onBar = focus.tap { picking = !picking }
-        ) {
-            if (!showsOther) {
-                TextButton(
-                    onClick = focus.tap { onChange(SetChange.Mix) },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Text(stringResource(addUnitLabel(other.unit)))
+            onBar = focus.tap { picking = !picking },
+            underRow = {
+                // In place: a sheet on a sheet would be one too many.
+                if (picking) {
+                    BarChoices(it, unit) { grams -> onChange(SetChange.Bar(grams, unit)) }
+                    Caption(stringResource(R.string.bar_this_set))
                 }
             }
-        }
-        if (bar != null) {
-            // In place: a sheet on a sheet would be one too many.
-            if (picking) {
-                BarChoices(bar, unit) { onChange(SetChange.Bar(it, unit)) }
-                Caption(stringResource(R.string.bar_this_set))
-            }
-            weight?.let { LoadLine(it, bar, unit) }
-        } else if (showsOther && weight?.isMixed(unit) == true) {
-            Caption(
-                stringResource(
-                    R.string.weight_total,
-                    withUnit(formatWeight(weight.grams, unit), unit)
-                )
-            )
+        ) {
+            WeightRow(correction, numbers, other, focus, onChange)
         }
         NumberRow(
             label = stringResource(R.string.reps),
@@ -201,7 +183,7 @@ private fun WeightRow(
             onMore = focus.tap { onChange(SetChange.Heavier(box)) },
             onStart = {},
             onType = { onChange(SetChange.TypedWeight(it, box)) },
-            onCommit = {}
+            onCommit = { onChange(SetChange.LeftBox) }
         )
     }
 }

@@ -16,8 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,8 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +50,7 @@ import com.luna.workoutjournal.ui.components.MenuAction
 import com.luna.workoutjournal.ui.components.NoteDialogHost
 import com.luna.workoutjournal.ui.components.NoteSection
 import com.luna.workoutjournal.ui.components.OverflowMenu
+import com.luna.workoutjournal.ui.components.QuietPlusButton
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.readsMixed
 import com.luna.workoutjournal.ui.components.usualText
@@ -65,8 +62,6 @@ import com.luna.workoutjournal.ui.workout.setText
 import java.time.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-
-private val QuietPlus = Color(0xFF8F8F8F)
 
 /** One finished workout: every set in it, to be corrected, added to or deleted. */
 @Composable
@@ -286,13 +281,11 @@ private fun Exercise(exercise: PastExercise, onOpen: (String) -> Unit, onAdd: (S
 private fun AddSetButton(exercise: String, onClick: () -> Unit) {
     // Past the text's edge, so that the plus itself lines up with the set values,
     // and up, level with the name's capitals.
-    IconButton(onClick, Modifier.offset(x = 15.dp, y = (-3).dp)) {
-        Icon(
-            painter = painterResource(R.drawable.ic_add_thin),
-            contentDescription = stringResource(R.string.add_set_to, exercise),
-            tint = QuietPlus
-        )
-    }
+    QuietPlusButton(
+        label = stringResource(R.string.add_set_to, exercise),
+        onClick = onClick,
+        modifier = Modifier.offset(x = 15.dp, y = (-3).dp)
+    )
 }
 
 @Composable

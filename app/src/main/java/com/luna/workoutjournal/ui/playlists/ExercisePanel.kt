@@ -29,13 +29,13 @@ import com.luna.workoutjournal.domain.formatWeight
 import com.luna.workoutjournal.domain.restLength
 import com.luna.workoutjournal.ui.components.AppSheet
 import com.luna.workoutjournal.ui.components.Caption
-import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.NoteSection
 import com.luna.workoutjournal.ui.components.NumberRow
 import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.PillSwitch
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepRow
+import com.luna.workoutjournal.ui.components.orApp
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.components.unitChoice
 import com.luna.workoutjournal.ui.components.weightLabel
@@ -51,7 +51,7 @@ fun ExercisePanel(
     viewModel: PlaylistViewModel
 ) {
     val plan = exercise.plan
-    val unit = exercise.unit ?: LocalWeightUnit.current
+    val unit = exercise.unit.orApp()
     AppSheet(title = exercise.name, onDismiss = viewModel::closePanel) {
         // The sheet is its own window, so it has its own focus.
         val focus = LocalFocusManager.current

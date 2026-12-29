@@ -232,6 +232,19 @@ class PastDraftTest {
     }
 
     @Test
+    fun `an answer that differs in kind from a share since filled in drops the weight`() {
+        // The share arrived from the cloud after the question was answered.
+        val loaded = draft(exercise("new", 0, sets(40_000, 8)))
+        val body = draft(exercise("new", 65, sets(10_000, 8)))
+        val nothingAdded = draft(exercise("new", 65, sets(0, 8)))
+
+        assertEquals(sets(0, 8), loaded.answerShare("new", 65).exercise("new").sets)
+        assertEquals(sets(null, 8), body.answerShare("new", 0).exercise("new").sets)
+        assertEquals(sets(null, 8), nothingAdded.answerShare("new", 0).exercise("new").sets)
+        assertEquals(sets(10_000, 8), body.answerShare("new", 100).exercise("new").sets)
+    }
+
+    @Test
     fun `removing what is already gone changes nothing`() {
         val removed = PUSH.removeExercise("bench").copy(changed = false)
 
@@ -355,9 +368,6 @@ class PastDraftTest {
         val more = plain.changeSet("new", 0, Weight(40_000), 9).addSet("new", Weight(40_000), 9)
         assertEquals(List(2) { DraftSet(Weight(0), 9) }, more.answerShare("new", 65).newSets())
     }
-
-    /** 20 kg and 45 lb. */
-    private val both = Weight(40_412, 20_412)
 
     @Test
     fun `a change of parts alone unticks, and fills the blanks after it with both`() {

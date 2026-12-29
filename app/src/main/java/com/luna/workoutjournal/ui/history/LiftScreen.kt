@@ -52,7 +52,7 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.plotted
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.LoadFailed
-import com.luna.workoutjournal.ui.components.LocalWeightUnit
+import com.luna.workoutjournal.ui.components.orApp
 import com.luna.workoutjournal.ui.components.readsMixed
 import com.luna.workoutjournal.ui.components.setsHeading
 import com.luna.workoutjournal.ui.components.spokenWeight
@@ -120,7 +120,7 @@ private fun Lift(
     var allWeights by rememberSaveable { mutableStateOf(false) }
     var allSessions by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
-    val unit = lift.unit ?: LocalWeightUnit.current
+    val unit = lift.unit.orApp()
     val words = liftWords()
 
     LazyColumn(
@@ -156,6 +156,7 @@ private fun Figures(lift: LiftHistory, today: LocalDate, unit: WeightUnit, words
             label = stringResource(R.string.lift_best_set),
             below = workoutDate(lift.best.session.date, today),
             value = bestSetText(lift, unit, words),
+            under = partsText(lift.best.set.weight, unit, words),
             modifier = Modifier
                 .padding(top = 14.dp)
                 .heightIn(min = 56.dp)
@@ -190,13 +191,25 @@ private fun Name(name: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** The parts of a mixed weight, small and grey. */
+@Composable
+private fun Parts(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.readsMixed(text)
+    )
+}
+
 /** A label and its figure, read as one. The label wraps before the figure does. */
 @Composable
 private fun Figure(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    below: String? = null
+    below: String? = null,
+    under: String? = null
 ) {
     Row(
         modifier = modifier
@@ -215,13 +228,16 @@ private fun Figure(
                 )
             }
         }
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineSmall,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier.readsMixed(value)
-        )
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.readsMixed(value)
+            )
+            under?.let { Parts(it) }
+        }
     }
 }
 
@@ -257,8 +273,8 @@ private fun Progress(
     Column {
         SectionStart()
         SectionTitle(change ?: stringResource(R.string.lift_progress))
-        if (lift.sessions.size < 2) {
-            ChartNote(stringResource(R.string.lift_chart_starts), picked = false)
+        if (lift.compared.size < 2) {
+            ChartNote(stringResource(chartStartsNote(lift)), picked = false)
         } else {
             val plotted = remember(lift) { plotted(lift) }
             // Null once the selected session is gone.
@@ -267,6 +283,7 @@ private fun Progress(
                     .takeIf { it >= 0 }
             val shown = plotted.points[selected ?: plotted.points.lastIndex].session
             val point = pointText(lift, shown, unit, today, words)
+            val parts = pointPartsText(lift, shown, unit, words)
             ChartNote(
                 text = if (selected == null) {
                     stringResource(chartCaption(lift, plotted.grouping))
@@ -275,6 +292,11 @@ private fun Progress(
                 },
                 picked = selected != null
             )
+            // Held open while nothing is picked, so the chart doesn't move.
+            if (remember(lift, unit) { hasMixed(lift, unit) }) {
+                // An empty text is a little shorter than a written one.
+                Parts(parts.takeIf { selected != null } ?: " ")
+            }
             LiftChart(
                 history = lift,
                 plotted = plotted,
@@ -282,7 +304,7 @@ private fun Progress(
                 selected = selected,
                 onSelect = { onSelect(plotted.points[it].session.workoutId) },
                 label = chartLabel(lift, unit, today, words),
-                stateText = spokenWeight(point),
+                stateText = spokenWeight(listOfNotNull(point, parts).joinToString(", ")),
                 modifier = Modifier.padding(top = 12.dp)
             )
         }
@@ -332,14 +354,16 @@ private fun LazyListScope.bestReps(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = repsWeightText(it, unit, words),
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = MaterialTheme.typography.titleMedium.fontSize,
-                    lineHeight = MaterialTheme.typography.titleMedium.lineHeight
-                ),
-                modifier = Modifier.weight(1f)
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = repsWeightText(it, unit, words),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = MaterialTheme.typography.titleMedium.fontSize,
+                        lineHeight = MaterialTheme.typography.titleMedium.lineHeight
+                    )
+                )
+                partsText(it.weight, unit, words)?.let { parts -> Parts(parts) }
+            }
             Text(text = words.reps(it.reps), style = MaterialTheme.typography.titleMedium)
         }
     }
@@ -410,7 +434,10 @@ private fun SessionRow(
 ) {
     val date = workoutDate(session.date, today)
     val sets = sessionSetsText(session, unit, words)
-    val spoken = listOf(date, session.playlistName, spokenWeight(sets)).joinToString(", ")
+    val parts = sessionPartsTexts(session, unit, words)
+    val spokenParts = parts.map { spokenWeight(it) }
+    val spoken = (listOf(date, session.playlistName, spokenWeight(sets)) + spokenParts)
+        .joinToString(", ")
 
     // The click is set outside, so the one sentence doesn't swallow it.
     Column(
@@ -443,6 +470,7 @@ private fun SessionRow(
             )
         }
         Text(text = sets, style = MaterialTheme.typography.titleMedium)
+        parts.forEach { Parts(it) }
     }
 }
 

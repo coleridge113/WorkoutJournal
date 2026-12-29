@@ -4,6 +4,7 @@ import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WeightUnit.KG
 import com.luna.workoutjournal.domain.WeightUnit.LBS
+import com.luna.workoutjournal.domain.both
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -45,8 +46,6 @@ class TileTextTest {
 
     @Test
     fun `a mixed weight is marked, in the exercise's unit`() {
-        val both = Weight(40_412, 20_412)
-
         assertEquals("40.41* kg", tileWeight(both, 0, null, KG, words))
         assertEquals("89.1* lb", tileWeight(both, 0, LBS, KG, words))
         assertEquals("Body + 40.41*", tileWeight(both, 100, null, KG, words))

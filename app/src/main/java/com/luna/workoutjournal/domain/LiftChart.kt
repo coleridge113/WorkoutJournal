@@ -30,11 +30,11 @@ data class PlottedPoint(val session: LiftSession, val value: Long)
 data class Plotted(val points: List<PlottedPoint>, val grouping: Grouping)
 
 /**
- * Every session, or with more than 60 the best of each week, or of each month if
- * the first to the latest touches more than 60 weeks.
+ * Every [LiftHistory.compared] session, or with more than 60 the best of each
+ * week, or of each month if the first to the latest touches more than 60 weeks.
  */
 fun plotted(history: LiftHistory): Plotted {
-    val sessions = history.sessions
+    val sessions = history.compared
     val weeks = ChronoUnit.WEEKS.between(week(sessions.first()), week(sessions.last())) + 1
     val grouping =
         when {

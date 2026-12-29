@@ -3,11 +3,16 @@ package com.luna.workoutjournal.domain
 /** A set as it was logged, with the share it was saved with. */
 data class SetValues(val setNumber: Int, val weight: Weight, val reps: Int, val sharePercent: Int)
 
+/** Whether an exercise with this share counts the body's weight; null is unknown. */
+fun countsBodyWeight(sharePercent: Int?): Boolean = (sharePercent ?: 0) > 0
+
 /**
  * Whether a weight at one share means the same at the other: added to body
- * weight above 0, else all of the load. Only then is it carried or compared.
+ * weight where that counts, else all of the load. Only then is it carried or
+ * compared.
  */
-fun sameWeightMeaning(share: Int, other: Int): Boolean = (share > 0) == (other > 0)
+fun sameWeightMeaning(share: Int?, other: Int?): Boolean =
+    countsBodyWeight(share) == countsBodyWeight(other)
 
 /** What a set starts out showing. Null is blank. */
 data class PreFill(val weight: Weight? = null, val reps: Int? = null) {
@@ -40,7 +45,7 @@ fun preFill(
         planned.weight.takeIf { neverLogged }
     } else {
         previous.weight.takeIf {
-            sameWeightMeaning(previous.sharePercent, sharePercent ?: 0)
+            sameWeightMeaning(previous.sharePercent, sharePercent)
         }
     }
     return PreFill(

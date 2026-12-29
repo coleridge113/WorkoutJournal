@@ -4,6 +4,7 @@ import androidx.room3.withWriteTransaction
 import com.luna.workoutjournal.data.db.AppDatabase
 import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.SyncKind
+import com.luna.workoutjournal.data.db.takeOutDeleted
 import com.luna.workoutjournal.domain.BAR_GRAMS
 import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.Exercise
@@ -153,15 +154,8 @@ class RoomExerciseRepository(
             require(saved.isCustom) { "A built-in exercise can't be deleted" }
             dao.hide(id, now().toEpochMilli())
             sync.markNow(SyncKind.EXERCISE, id, now)
-            playlistDao.holding(id).forEach { playlist ->
-                sync.markingChange(
-                    SyncKind.PLAYLIST,
-                    playlist.id,
-                    now,
-                    read = { playlistDao.exercises(playlist.id) }
-                ) {
-                    playlistDao.removeExercise(playlist.id, id)
-                }
+            playlistDao.takeOutDeleted(playlistDao.holding(id)) {
+                sync.markNow(SyncKind.PLAYLIST, it, now)
             }
         }
     }
@@ -172,22 +166,26 @@ class RoomExerciseRepository(
     override suspend fun exercise(id: String): Exercise? = dao.get(id)?.toExercise()
 
     override suspend fun setShare(exerciseId: String, percent: Int) {
-        database.withWriteTransaction {
-            dao.changeShare(exerciseId, percent) { sync.markNow(SyncKind.EXERCISE, it, now) }
+        choosing.withLock {
+            database.withWriteTransaction {
+                dao.changeShare(exerciseId, percent) { sync.markNow(SyncKind.EXERCISE, it, now) }
+            }
         }
     }
 
     override suspend fun setNote(exerciseId: String, note: String) {
         val saved = requireNote(note, EXERCISE_NOTE_LENGTH)
-        database.withWriteTransaction {
-            requireNotNull(dao.get(exerciseId)) { "No exercise" }
-            sync.markingChange(
-                SyncKind.EXERCISE,
-                exerciseId,
-                now,
-                read = { dao.get(exerciseId)?.note }
-            ) {
-                dao.setNote(exerciseId, saved)
+        choosing.withLock {
+            database.withWriteTransaction {
+                requireNotNull(dao.get(exerciseId)) { "No exercise" }
+                sync.markingChange(
+                    SyncKind.EXERCISE,
+                    exerciseId,
+                    now,
+                    read = { dao.get(exerciseId)?.note }
+                ) {
+                    dao.setNote(exerciseId, saved)
+                }
             }
         }
     }

@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -52,7 +54,9 @@ internal fun MuscleRow(weeks: MuscleWeeks, most: Int, modifier: Modifier = Modif
 /** A bar a week, the oldest on the left; a week without sets is a thin line. */
 @Composable
 private fun Bars(sets: List<Int>, most: Int) {
-    Canvas(Modifier.size(width = 110.dp, height = 44.dp)) {
+    // A 320 dp screen needs the room for "Quadriceps" and "Hamstrings".
+    val screen = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    Canvas(Modifier.size(width = if (screen < 360.dp) 72.dp else 110.dp, height = 44.dp)) {
         val gap = 4.dp.toPx()
         val width = (size.width - gap * (WEEKS_SHOWN - 1)) / WEEKS_SHOWN
         barHeights(sets, most).forEachIndexed { week, share ->

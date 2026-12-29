@@ -30,6 +30,9 @@ internal fun CredentialsScreen(
     AccountLayout(
         heading = stringResource(title),
         onBack = onBack,
+        errorShown = state.emailError != null ||
+            state.passwordError != null ||
+            state.formError != null,
         bottomLine = {
             OtherPageLine(
                 question = stringResource(
@@ -73,7 +76,7 @@ internal fun CredentialsScreen(
                 onClick = viewModel::openReset,
                 modifier = Modifier
                     .align(Alignment.End)
-                    .padding(vertical = 14.dp)
+                    .padding(top = 4.dp, bottom = 10.dp)
             )
         }
         state.formError?.let {

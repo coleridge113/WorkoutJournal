@@ -23,8 +23,11 @@ data class LiftSession(
 
 data class BestSet(val set: LiftHistorySet, val session: LiftSession)
 
-/** The most [reps] done at a weight; [amount] is the weight in [shownAmount]. */
-data class BestReps(val amount: Long, val onBody: Boolean, val reps: Int)
+/**
+ * The most [reps] done at a weight; [amount] is the weight in [shownAmount], and
+ * [weight] the one of the first set that did them.
+ */
+data class BestReps(val amount: Long, val onBody: Boolean, val reps: Int, val weight: Weight)
 
 /**
  * The exact difference, in grams, or reps for a lift that counts them. [since]
@@ -45,6 +48,21 @@ data class LiftHistory(
     /** No set has any weight, so reps are what is compared. */
     val countsReps: Boolean = sessions.all { session -> session.sets.all { it.weight.grams == 0L } }
 
+    /**
+     * What the chart, best set, estimate and change are worked out from: the sets
+     * where body weight counts as in the last set of the latest session, and the
+     * sessions that have any. Reps compare either way, so all of those count.
+     */
+    val compared: List<LiftSession> = if (countsReps) {
+        sessions
+    } else {
+        val onBody = countsBodyWeight(sessions.last().sets.last().sharePercent)
+        sessions.mapNotNull { session ->
+            val sets = session.sets.filter { countsBodyWeight(it.sharePercent) == onBody }
+            if (sets.isEmpty()) null else session.copy(sets = sets)
+        }
+    }
+
     private fun value(set: LiftHistorySet): Long =
         if (countsReps) set.reps.toLong() else set.estimateGrams
 
@@ -62,12 +80,15 @@ data class LiftHistory(
     fun bestOf(among: List<LiftSession>): LiftSession =
         among.maxWith { one, other -> better.compare(bestSet(one), bestSet(other)) }
 
-    val best: BestSet by lazy { bestOf(sessions).let { BestSet(bestSet(it), it) } }
+    val best: BestSet by lazy { bestOf(compared).let { BestSet(bestSet(it), it) } }
 
     /** By shown weight, heaviest first; added to body weight after the same without. */
     fun bestReps(unit: WeightUnit): List<BestReps> = sessions.flatMap { it.sets }
         .groupBy { shownAmount(it.weight.grams, unit) to (it.sharePercent > 0) }
-        .map { (weight, sets) -> BestReps(weight.first, weight.second, sets.maxOf { it.reps }) }
+        .map { (weight, sets) ->
+            val record = sets.maxBy { it.reps }
+            BestReps(weight.first, weight.second, record.reps, record.weight)
+        }
         .sortedWith(compareByDescending<BestReps> { it.amount }.thenBy { it.onBody })
 
     private val latestChange: LiftChange? by lazy { findChange() }
@@ -75,31 +96,23 @@ data class LiftHistory(
     /**
      * The best of the 30 days ending on the latest session against the best of
      * the 30 days ending 90 days before it, else the last session before those.
-     * With nothing that old, the latest session against the first. Null with one,
-     * and where the two used body weight otherwise.
+     * With nothing that old, the latest session against the first. All of them
+     * [compared] sessions; null with only one.
      */
     fun change(): LiftChange? = latestChange
 
     private fun findChange(): LiftChange? {
-        if (sessions.size < 2) return null
-        val latest = sessions.last()
+        if (compared.size < 2) return null
+        val latest = compared.last()
         val then = latest.date.minusDays(BEFORE_DAYS)
-        val old = sessions.filter { it.date <= then }
+        val old = compared.filter { it.date <= then }
         if (old.isEmpty()) {
-            val first = sessions.first()
-            if (!comparable(listOf(first, latest))) return null
+            val first = compared.first()
             return LiftChange(value(latest) - value(first), first.date)
         }
-        val now = sessions.filter { it.date > latest.date.minusDays(NOW_DAYS) }
+        val now = compared.filter { it.date > latest.date.minusDays(NOW_DAYS) }
         val before =
             old.filter { it.date > then.minusDays(NOW_DAYS) }.ifEmpty { listOf(old.last()) }
-        if (!comparable(now + before)) return null
         return LiftChange(now.maxOf(::value) - before.maxOf(::value), null)
     }
-
-    /** Whether the best sets of these estimate the same kind of weight. */
-    private fun comparable(among: List<LiftSession>): Boolean = countsReps ||
-        among.map { bestSet(it).sharePercent }.let { shares ->
-            shares.all { sameWeightMeaning(it, shares.first()) }
-        }
 }

@@ -10,9 +10,15 @@ import com.luna.workoutjournal.domain.Grouping
 import com.luna.workoutjournal.domain.LiftHistory
 import com.luna.workoutjournal.domain.LiftHistorySet
 import com.luna.workoutjournal.domain.LiftSession
+import com.luna.workoutjournal.domain.Weight
+import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.amountText
 import com.luna.workoutjournal.domain.estimateAmount
+import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.domain.isMixed
+import com.luna.workoutjournal.domain.other
+import com.luna.workoutjournal.domain.part
 import com.luna.workoutjournal.ui.components.dayAndMonth
 import com.luna.workoutjournal.ui.components.markedWeight
 import com.luna.workoutjournal.ui.components.monthAndYear
@@ -35,6 +41,12 @@ interface LiftWords : SetWords {
     fun bodyWeight(): String
 
     fun reps(count: Int): String
+
+    /** The two parts of a mixed weight, as "55 kg + 45 lb". */
+    fun bothParts(first: String, second: String): String
+
+    /** A marked total with its parts, as "75.41* = 55 kg + 45 lb". */
+    fun totalParts(total: String, parts: String): String
 
     fun oneSession(date: String): String
 
@@ -97,6 +109,36 @@ private fun figureText(
         else -> words.weighted(words.added(weight), set.reps)
     }
 }
+
+/** A mixed weight's parts, the one in [unit] first, leaving out a 0; null if not mixed. */
+fun partsText(weight: Weight, unit: WeightUnit, words: LiftWords): String? {
+    if (!weight.isMixed(unit)) return null
+    return listOf(unit, unit.other)
+        .map { it to weight.part(WeightBox(it, unit, null)) }
+        .filter { (_, grams) -> grams > 0 }
+        .map { (partUnit, grams) -> words.withUnit(formatWeight(grams, partUnit), partUnit) }
+        .reduce(words::bothParts)
+}
+
+/** Whether any set the chart can stand on is mixed. */
+fun hasMixed(history: LiftHistory, unit: WeightUnit): Boolean =
+    history.compared.any { session -> session.sets.any { it.weight.isMixed(unit) } }
+
+/** The parts of a tapped point's set. */
+fun pointPartsText(
+    history: LiftHistory,
+    session: LiftSession,
+    unit: WeightUnit,
+    words: LiftWords
+): String? = partsText(history.bestSet(session).weight, unit, words)
+
+/** One line for each different mix a session was lifted with. */
+fun sessionPartsTexts(session: LiftSession, unit: WeightUnit, words: LiftWords): List<String> =
+    session.sets.mapNotNull { set ->
+        partsText(set.weight, unit, words)?.let {
+            words.totalParts(markedWeight(set.weight, unit), it)
+        }
+    }.distinct()
 
 /** An estimate as shown, with a "+" when it is on top of body weight. */
 fun estimateWeight(grams: Long, onBody: Boolean, unit: WeightUnit, words: LiftWords): String {
@@ -176,10 +218,18 @@ fun pointText(
 fun chartLabel(history: LiftHistory, unit: WeightUnit, today: LocalDate, words: LiftWords): String =
     words.chartLabel(
         if (history.countsReps) words.repsSubject() else words.estimateSubject(),
-        words.sessions(history.sessions.size),
+        words.sessions(history.compared.size),
         changeText(history, unit, today, words).orEmpty().replaceFirstChar { it.lowercase() },
         estimateText(history, unit, words) ?: bestSetText(history, unit, words)
-    ).replace(", . ", ". ")
+    )
+
+/** Why there is no chart yet: under two [LiftHistory.compared] sessions. */
+@StringRes
+fun chartStartsNote(history: LiftHistory): Int = if (history.sessions.size < 2) {
+    R.string.lift_chart_starts
+} else {
+    R.string.lift_chart_starts_body_weight
+}
 
 /** What the chart plots, under the heading. */
 @StringRes
@@ -219,6 +269,12 @@ private class ResourceLiftWords(private val resources: Resources) :
     override fun bodyWeight() = resources.getString(R.string.body_weight)
 
     override fun reps(count: Int) = resources.getQuantityString(R.plurals.lift_reps, count, count)
+
+    override fun bothParts(first: String, second: String) =
+        resources.getString(R.string.lift_both_parts, first, second)
+
+    override fun totalParts(total: String, parts: String) =
+        resources.getString(R.string.lift_total_parts, total, parts)
 
     override fun oneSession(date: String) = resources.getString(R.string.lift_one_session, date)
 

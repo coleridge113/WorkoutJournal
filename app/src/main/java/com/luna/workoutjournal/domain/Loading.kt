@@ -36,7 +36,7 @@ data class Loading(
      * with the toggle off, and on an exercise that uses body weight.
      */
     fun barFor(shown: WeightUnit, sharePercent: Int?): Long? =
-        barGrams(shown).takeIf { perSide && (sharePercent ?: 0) <= 0 }
+        barGrams(shown).takeIf { perSide && !countsBodyWeight(sharePercent) }
 }
 
 /** The bars to pick from, the Olympic one first. */

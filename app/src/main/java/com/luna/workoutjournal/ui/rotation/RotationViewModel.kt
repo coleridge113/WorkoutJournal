@@ -7,6 +7,7 @@ import com.luna.workoutjournal.domain.PlaylistSummary
 import com.luna.workoutjournal.domain.RotationEntry
 import com.luna.workoutjournal.domain.comingUp
 import com.luna.workoutjournal.ui.DragOrder
+import com.luna.workoutjournal.ui.DragPage
 import com.luna.workoutjournal.ui.neighbour
 import com.luna.workoutjournal.ui.save
 import com.luna.workoutjournal.ui.saveDragged
@@ -32,9 +33,13 @@ data class RotationUiState(
 
 private data class Screen(
     /** The place ids as dragged here. */
-    val drag: DragOrder = DragOrder(),
+    override val drag: DragOrder = DragOrder(),
     val saveFailed: Boolean = false
-)
+) : DragPage<Screen> {
+    override fun withDrag(drag: DragOrder) = copy(drag = drag)
+
+    override fun orderLost() = copy(saveFailed = true)
+}
 
 /** The rotation's page. Saves run on [appScope], so leaving doesn't stop them. */
 class RotationViewModel(
@@ -92,13 +97,7 @@ class RotationViewModel(
     }
 
     fun saveOrder() {
-        saveDragged(
-            appScope,
-            screen,
-            drag = { it.drag },
-            put = { copy(drag = it) },
-            lost = { copy(saveFailed = true) }
-        ) { repository.reorderRotation(it) }
+        saveDragged(appScope, screen) { repository.reorderRotation(it) }
     }
 
     /** One place up or down, saved at once. */

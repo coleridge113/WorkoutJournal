@@ -22,7 +22,7 @@ fun earnedWeight(
         it.grams > 0 && it.grams < WEIGHT_GRAMS.last &&
             planned.all { set ->
                 set.weight.grams == weight.grams && set.reps >= reps &&
-                    sameWeightMeaning(set.sharePercent, sharePercent ?: 0)
+                    sameWeightMeaning(set.sharePercent, sharePercent)
             }
     }
 }

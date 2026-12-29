@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.luna.workoutjournal.R
 import com.luna.workoutjournal.domain.volumeText
@@ -280,9 +284,14 @@ private fun Total(month: MonthPage, modifier: Modifier = Modifier) {
         modifier = modifier.semantics(mergeDescendants = true) { heading() },
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(
+        BasicText(
             text = volumeText(month.grid.totalGrams, unit),
             style = totalStyle(size = 56, letterSpacing = -0.035f)
+                .copy(color = LocalContentColor.current),
+            modifier = Modifier.fillMaxWidth(),
+            maxLines = 1,
+            // Smaller for a long total, so it stays on one line.
+            autoSize = TextAutoSize.StepBased(minFontSize = 32.sp, maxFontSize = 56.sp)
         )
         Text(
             text = stringResource(liftedIn(unit), monthCaption(month.month, month.today)),

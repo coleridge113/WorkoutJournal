@@ -253,7 +253,7 @@ Details: [history design](../specs/2026-12-27-history-design.md).
 - A switch between **Workouts**, **Lifts** and **Muscles**; the tab opens on Workouts.
 - **Workouts:** newest first, each with its heat square, volume and comparison. A scrolling filter row ("All", then playlists A to Z) shows once workouts come from two playlists. A deleted playlist's workouts stay under "All".
 - A workout with a note has a small note icon after its date ([notes design](../specs/2026-12-28-notes-design.md)).
-- **Lifts:** the heaviest set per exercise over its last five sessions, as a small line, the most recently trained first. An exercise with no weight in any of them shows the most reps in one set.
+- **Lifts:** the heaviest set per exercise over its last five sessions, as a small line, the most recently trained first. An exercise with no weight in any of them shows the most reps in one set. After **Counts body weight** changes, only sets of the latest kind are compared, here and on the lift page.
 - **Lift page:** a tap on a row in Lifts shows that exercise over time: best set, estimated one-rep max, a chart of every session, the most reps at each weight and every session, each opening its workout ([lift page design](../specs/2026-12-28-lift-page-design.md)).
 - **Muscles:** sets per main muscle this week (from Sunday) and in the seven weeks before, as small grey bars on one scale, the muscle with the most first. The muscles with none are named at the end. Only finished workouts count, and there is no target ([weekly sets design](../specs/2026-12-28-weekly-sets-design.md)).
 

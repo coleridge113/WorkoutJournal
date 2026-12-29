@@ -38,18 +38,27 @@ Designed for a 390 × 844 screen. Sizes are in px at 1×: use pt on iOS and dp o
 
 | Element | Position and size | Style |
 | --- | --- | --- |
-| Logo | 60 from the top, centered, in a 126 × 68 box | `logo.svg`, not stretched |
+| Logo | Centered across, in a 126 × 68 box. For how high, see Vertical position | `logo.svg`, not stretched |
 | Heading, "Log in" | 24 below the logo, centered | 40 / 44, weight 850, width 115%, spacing −0.035 em, white |
-| Email label | 24 below the heading, left-aligned | 15 / 20, weight 600, white |
+| Email label | 32 below the heading, left-aligned | 15 / 20, weight 600, white |
 | Email field | 6 below its label, full width, 56 high | See Fields |
 | Password label | 14 below the email field | Same as the email label |
 | Password field | 6 below its label, full width, 56 high | See Fields |
-| Forgot password? | 14 below the password field, right-aligned, 44 high | 15, weight 600, white, underlined |
-| Main button, "Log in" | 14 below that, full width, 60 high | See Buttons |
+| Forgot password? | 4 below the password field, right-aligned, 44 high | 15, weight 600, white, underlined |
+| Main button, "Log in" | 10 below that, full width, 60 high | See Buttons |
 | "or" | 22 below the main button, centered | 14 / 20, `#A3A3A3` |
 | Continue with Google | 12 below "or", full width, 52 high | See Buttons |
 | Continue with Apple | 10 below Google, full width, 52 high | See Buttons |
 | Bottom line | Centered, 24 from the bottom, 44 high | 16, `#A3A3A3`. The link is white, weight 700, underlined |
+
+### Vertical position
+
+- Everything from the logo to the last button or note is centered between the top of the screen and the top of the bottom line. The bottom line stays where it is.
+- The logo is never higher than 8 below the status bar. Content that doesn't fit scrolls, with at least 12 above the bottom line.
+- With the keyboard open, the space above the logo closes up.
+- An error moves only what is below it. The logo doesn't move.
+
+The screenshot and mockup predate this: they have the logo 60 from the top, 24 under the heading and 14 around "Forgot password?". Where they differ, this document wins.
 
 All text uses **Archivo** (variable font, on Google Fonts). Include it in the app. Text sizes are written as size / line height.
 
