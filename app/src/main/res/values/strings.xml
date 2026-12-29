@@ -111,6 +111,7 @@
     <string name="fewer_reps">Fewer reps</string>
     <string name="more_reps">More reps</string>
     <string name="less_weight">Less weight</string>
+    <string name="close_weight_box">Remove %1$s</string>
     <string name="more_weight">More weight</string>
     <string name="plan_note">Used the first time you do this exercise. After that, you start from last time.</string>
     <string name="share_value">Body weight you lift: %1$d%%</string>
@@ -318,7 +319,6 @@
         <item quantity="other">%1$d sets this week</item>
     </plurals>
     <string name="lift_added">+%1$s</string>
-    <string name="close_weight_box">Remove %1$s</string>
     <string name="lift_both_parts">%1$s + %2$s</string>
     <string name="lift_total_parts">%1$s = %2$s</string>
     <string name="lift_up">Up %1$s</string>

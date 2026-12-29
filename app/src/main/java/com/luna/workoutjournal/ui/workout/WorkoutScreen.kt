@@ -735,7 +735,7 @@ private fun Dial(
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null
 ) {
-    // The close button sits in the corner, beside the label, so the box keeps its height.
+    // The close button sits in the corner, beside the label.
     Box(modifier) {
         Column(
             modifier = Modifier
@@ -748,7 +748,9 @@ private fun Dial(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // Room for the close button, so a tap on the number doesn't reach it.
+                modifier = Modifier.padding(bottom = if (onClose == null) 0.dp else 8.dp)
             )
             NumberField(
                 label = label,

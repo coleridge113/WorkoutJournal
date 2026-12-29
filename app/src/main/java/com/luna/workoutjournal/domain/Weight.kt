@@ -127,6 +127,17 @@ fun Weight?.withPart(box: WeightBox, grams: Long?): Weight? {
     return Weight(inMain + added, lb.takeIf { added > 0 })
 }
 
+/**
+ * The weight without the part in the box in the other unit than [shown]. With
+ * nothing in the main box it goes blank, as it was before that box was filled.
+ */
+fun Weight?.withoutOther(shown: WeightUnit, barGrams: Long?): Weight? {
+    val box = WeightBox(shown.other, shown, barGrams)
+    val main = this?.part(box.copy(unit = shown)) ?: 0
+    val closed = this?.part(box) ?: 0
+    return if (main == 0L && closed > 0) null else withPart(box, null)
+}
+
 /** One step up in one box. */
 fun Weight?.heavier(box: WeightBox): Weight {
     if (box.barGrams == null) {

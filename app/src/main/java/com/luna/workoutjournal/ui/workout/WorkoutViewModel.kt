@@ -15,10 +15,9 @@ import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.isStale
-import com.luna.workoutjournal.domain.other
 import com.luna.workoutjournal.domain.setsLeft
 import com.luna.workoutjournal.domain.withBar
-import com.luna.workoutjournal.domain.withPart
+import com.luna.workoutjournal.domain.withoutOther
 import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.Read
 import com.luna.workoutjournal.ui.Reading
@@ -302,8 +301,9 @@ class WorkoutViewModel(
         commitTyped()
         val exercise = selectedExercise() ?: return
         val bar = exercise.barOn(screen.value, appUnit())
-        val box = WeightBox(shown.other, shown, bar)
-        change(exercise, PlanField.Weight) { it.copy(weight = it.weight.withPart(box, null)) }
+        change(exercise, PlanField.Weight) {
+            it.copy(weight = it.weight.withoutOther(shown, bar))
+        }
         screen.update { it.copy(otherBox = null) }
     }
 

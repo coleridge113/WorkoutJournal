@@ -16,7 +16,7 @@ import com.luna.workoutjournal.domain.other
 import com.luna.workoutjournal.domain.part
 import com.luna.workoutjournal.domain.readableWeight
 import com.luna.workoutjournal.domain.withBar
-import com.luna.workoutjournal.domain.withPart
+import com.luna.workoutjournal.domain.withoutOther
 import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.playlists.PlanField
 import java.time.LocalDate
@@ -121,8 +121,8 @@ data class Correction(
     }
 
     private fun closedOther(shown: WeightUnit): Correction {
-        val box = WeightBox(shown.other, shown, barFor(shown))
-        return copy(weight = weight.withPart(box, null), mixing = false, unreadable = false)
+        val closed = weight.withoutOther(shown, barFor(shown))
+        return copy(weight = closed, mixing = false, unreadable = false)
     }
 
     private fun typedPerSide(on: Boolean, shown: WeightUnit): Correction {

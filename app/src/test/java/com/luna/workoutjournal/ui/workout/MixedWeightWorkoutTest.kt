@@ -604,6 +604,31 @@ class MixedWeightWorkoutTest : WorkoutViewModelFixture() {
     }
 
     @Test
+    fun `closing the only filled box leaves the weight blank, not 0`() = test {
+        show(exercise("fly"))
+        val viewModel = opened()
+        assertNull(viewModel.shown.weight)
+        viewModel.mix()
+        viewModel.startTyping(WeightBox(LBS, KG, null))
+        viewModel.typed("45")
+
+        viewModel.closeOtherBox(KG)
+
+        assertNull(viewModel.shown.weight)
+    }
+
+    @Test
+    fun `a correction with nothing in the main box closes to blank`() {
+        val lbOnly = Weight(20_412, 20_412)
+        val open = Correction("set1", 1, 0, lbOnly, 10, loggedWeight = lbOnly)
+
+        val closed = open.changed(SetChange.CloseOther(KG))
+
+        assertNull(closed.weight)
+        assertFalse(closed.canSave)
+    }
+
+    @Test
     fun `a correction's other box closes without its part`() {
         val open = Correction("set1", 1, 0, both, 10, loggedWeight = both)
 
