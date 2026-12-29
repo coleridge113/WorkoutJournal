@@ -1,5 +1,6 @@
 package com.luna.workoutjournal.ui.workout
 
+import com.luna.workoutjournal.domain.Loading
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.ui.playlists.PlanField
@@ -30,6 +31,9 @@ internal data class WarmUpOn(val exerciseId: String, val number: Int)
 /** The other weight box: open for this exercise until it has another logged set. */
 internal data class OtherBoxOn(val exerciseId: String, val logged: Int)
 
+/** The bar sheet, open for this exercise. [picked] is the bar picked when it opened. */
+internal data class BarOpen(val exerciseId: String, val picked: Long?)
+
 internal data class Screen(
     val selected: String? = null,
     val drafts: Map<String, Draft> = emptyMap(),
@@ -37,6 +41,12 @@ internal data class Screen(
     val extraSets: Map<String, Int> = emptyMap(),
     val warmUp: WarmUpOn? = null,
     val otherBox: OtherBoxOn? = null,
+    /**
+     * How each exercise is loaded, as chosen here: used over what is saved, until
+     * the screen closes.
+     */
+    val loadings: Map<String, Loading> = emptyMap(),
+    val bar: BarOpen? = null,
     val typing: Typing? = null,
     /** Being finished or discarded. */
     val ending: Boolean = false,

@@ -99,7 +99,9 @@ class ExerciseSeederTest {
                 name = "Mine",
                 bodyWeightSharePercent = 40,
                 hiddenAt = 1,
-                weightUnit = WeightUnit.LBS
+                weightUnit = WeightUnit.LBS,
+                perSide = true,
+                barGrams = 15_000
             )
         dao.update(changed)
 
@@ -258,7 +260,10 @@ class ExerciseSeederTest {
     @Test
     fun `a new version that corrects a share keeps the unit`() = runTest {
         load(1, entry(0))
-        dao.update(checkNotNull(dao.get("a")).copy(weightUnit = WeightUnit.LBS))
+        dao.update(
+            checkNotNull(dao.get("a"))
+                .copy(weightUnit = WeightUnit.LBS, perSide = true, barGrams = 15_000)
+        )
 
         load(2, entry(65, was = old(0, before = 2)))
 
@@ -266,6 +271,7 @@ class ExerciseSeederTest {
             65 to WeightUnit.LBS,
             dao.get("a")?.let { it.bodyWeightSharePercent to it.weightUnit }
         )
+        assertEquals(true to 15_000L, dao.get("a")?.let { it.perSide to it.barGrams })
     }
 
     @Test

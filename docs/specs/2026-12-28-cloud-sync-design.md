@@ -25,7 +25,7 @@ The app keeps working offline and as a guest. Signing in keeps a cloud copy of y
 ## Behaviour
 
 ### What syncs
-All under `users/{uid}/`. Every document has `format` (4 since [mixed units](2026-12-28-mixed-units-design.md), which added a set's `lbPartGrams` and an exercise's `weightUnit`; 3 since [notes](2026-12-28-notes-design.md); 2 since [warm-up sets](2026-12-28-warm-up-sets-design.md); 1 before), `changedAt` and `deleted`. The rules refuse to replace a document with one of a lower format, so an older app can't drop the fields it doesn't know.
+All under `users/{uid}/`. Every document has `format` (5 since [per-side weight](2026-12-29-per-side-weight-design.md), which added an exercise's `perSide` and `barGrams`; 4 since [mixed units](2026-12-28-mixed-units-design.md), which added a set's `lbPartGrams` and an exercise's `weightUnit`; 3 since [notes](2026-12-28-notes-design.md); 2 since [warm-up sets](2026-12-28-warm-up-sets-design.md); 1 before), `changedAt` and `deleted`. The rules refuse to replace a document with one of a lower format, so an older app can't drop the fields it doesn't know.
 
 | Collection | Holds |
 |---|---|

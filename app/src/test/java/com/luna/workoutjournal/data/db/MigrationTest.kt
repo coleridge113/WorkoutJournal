@@ -81,6 +81,13 @@ private val VERSION_5_ROWS =
         "UPDATE workout SET note = 'Slept well' WHERE id = 'done'"
     )
 
+/** What version 6 added room for, on top of [VERSION_5_ROWS]. */
+private val VERSION_6_ROWS =
+    listOf(
+        "UPDATE logged_set SET lbPartGrams = 20000 WHERE id = 'a'",
+        "UPDATE exercise SET weightUnit = 'LBS' WHERE id = 'bench'"
+    )
+
 private const val NEW_INDEX = "index_logged_set_workoutId_exerciseId_isWarmUp_setNumber"
 
 private fun set(id: String, workout: String, exercise: String, number: Int, loggedAt: Int) =
@@ -130,6 +137,7 @@ class MigrationTest {
             assertNoWarmUps()
             assertNoNotes()
             assertNoPartsOrUnits()
+            assertTotals()
             assertEquals(emptyList<List<String?>>(), query("SELECT * FROM workout_exercise"))
             assertEquals(
                 emptyList<List<String?>>(),
@@ -162,6 +170,7 @@ class MigrationTest {
             assertNoWarmUps()
             assertNoNotes()
             assertNoPartsOrUnits()
+            assertTotals()
         }
     }
 
@@ -180,6 +189,7 @@ class MigrationTest {
             assertNoWarmUps()
             assertNoNotes()
             assertNoPartsOrUnits()
+            assertTotals()
             // Set 1 is taken, so only a warm-up can have that number too.
             execSQL(insert("warm", warmUp = 1))
             assertTrue(runCatching { execSQL(insert("again", warmUp = 0)) }.isFailure)
@@ -214,6 +224,7 @@ class MigrationTest {
             assertNoWarmUps()
             assertNoNotes()
             assertNoPartsOrUnits()
+            assertTotals()
         }
     }
 
@@ -228,10 +239,11 @@ class MigrationTest {
         database.close()
 
         connect(path) {
-            assertEquals(listOf(listOf<String?>("6")), query("PRAGMA user_version"))
+            assertEquals(listOf(listOf<String?>("7")), query("PRAGMA user_version"))
             assertEquals(before, rows(schema))
             assertNoNotes()
             assertNoPartsOrUnits()
+            assertTotals()
         }
     }
 
@@ -265,6 +277,7 @@ class MigrationTest {
             assertEquals(before, rows(schema))
             assertNoNotes()
             assertNoPartsOrUnits()
+            assertTotals()
         }
     }
 
@@ -279,9 +292,10 @@ class MigrationTest {
         database.close()
 
         connect(path) {
-            assertEquals(listOf(listOf<String?>("6")), query("PRAGMA user_version"))
+            assertEquals(listOf(listOf<String?>("7")), query("PRAGMA user_version"))
             assertEquals(before, rows(schema))
             assertNoPartsOrUnits()
+            assertTotals()
         }
     }
 
@@ -316,8 +330,72 @@ class MigrationTest {
         connect(path) {
             assertEquals(before, rows(schema))
             assertNoPartsOrUnits()
+            assertTotals()
         }
     }
+
+    @Test
+    fun `a version 6 database opens with every row kept, per side off and no bar`() = runTest {
+        val path = folder.root.resolve("workout.db").path
+        val schema = Schema(6)
+        val before = version6(path, schema)
+
+        val database = open(path)
+        database.workoutDao().sets("done")
+        database.close()
+
+        connect(path) {
+            assertEquals(listOf(listOf<String?>("7")), query("PRAGMA user_version"))
+            assertEquals(before, rows(schema))
+            assertTotals()
+        }
+    }
+
+    @Test
+    fun `an upgrade that can't add the bar column adds no per-side mark either`() = runTest {
+        val path = folder.root.resolve("workout.db").path
+        val schema = Schema(6)
+        val before = version6(path, schema)
+        // The second column to add is already there.
+        connect(path) { execSQL("ALTER TABLE exercise ADD COLUMN barGrams INTEGER") }
+
+        val database = open(path)
+        assertTrue(runCatching { database.workoutDao().sets("done") }.isFailure)
+        database.close()
+
+        connect(path) {
+            assertEquals(listOf(listOf<String?>("6")), query("PRAGMA user_version"))
+            assertEquals(
+                emptyList<List<String?>>(),
+                query("SELECT name FROM pragma_table_info('exercise') WHERE name = 'perSide'")
+            )
+            assertEquals(before, rows(schema))
+            execSQL("ALTER TABLE exercise DROP COLUMN barGrams")
+        }
+        val again = open(path)
+        again.workoutDao().sets("done")
+        again.close()
+
+        connect(path) {
+            assertEquals(before, rows(schema))
+            assertTotals()
+        }
+    }
+
+    private fun version6(path: String, schema: Schema) = connect(path) {
+        create(schema)
+        (
+            ROWS + VERSION_2_ROWS + VERSION_3_ROWS + VERSION_4_ROWS + VERSION_5_ROWS +
+                VERSION_6_ROWS
+            )
+            .forEach { execSQL(it) }
+        rows(schema)
+    }
+
+    private fun SQLiteConnection.assertTotals() = assertEquals(
+        listOf(listOf<String?>("0", null)),
+        query("SELECT DISTINCT perSide, barGrams FROM exercise")
+    )
 
     private fun version5(path: String, schema: Schema) = connect(path) {
         create(schema)

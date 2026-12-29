@@ -1,5 +1,7 @@
 package com.luna.workoutjournal.ui.workout
 
+import com.luna.workoutjournal.domain.BAR_GRAMS
+import com.luna.workoutjournal.domain.Loading
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.SetValues
 import com.luna.workoutjournal.domain.VolumeGoal
@@ -7,7 +9,10 @@ import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutSet
+import com.luna.workoutjournal.domain.holdingBar
 import com.luna.workoutjournal.domain.isMixed
+import com.luna.workoutjournal.domain.part
+import com.luna.workoutjournal.domain.withBar
 import com.luna.workoutjournal.ui.NoteForm
 import com.luna.workoutjournal.ui.playlists.PlanField
 import java.time.LocalDate
@@ -26,6 +31,8 @@ data class WorkoutUiState(
     val question: WorkoutQuestion? = null,
     /** Set while asking for the body weight. */
     val bodyWeight: BodyWeightQuestion? = null,
+    /** Set while the bar of the shown exercise is being picked. */
+    val bar: BarSheetState? = null,
     /** Set while a logged set is being corrected. */
     val correction: Correction? = null,
     /** Set while the shown exercise's note is being written. */
@@ -50,6 +57,9 @@ sealed interface WorkoutQuestion {
         val onlyWarmUps: Boolean = false
     ) : WorkoutQuestion
 }
+
+/** The bar under the shown exercise, and the unit it is picked in. */
+data class BarSheetState(val exerciseName: String, val barGrams: Long, val unit: WeightUnit)
 
 data class BodyWeightQuestion(
     /** The saved one, when changing it. */
@@ -77,10 +87,40 @@ data class Correction(
     /** The exercise's own when the panel opened; null is the app's. */
     val unit: WeightUnit? = null,
     /** The other box was opened or changed here, so it stays while it is typed in. */
-    val mixing: Boolean = false
+    val mixing: Boolean = false,
+    /** The exercise's when the panel opened, then what was chosen in it. */
+    val loading: Loading = Loading(),
+    /** The toggle or the bar was changed here, so [loading] is taken as it is. */
+    val loadingChosen: Boolean = false
 ) {
     /** Whether the box in the other unit than [shown] is there. */
     fun showsOther(shown: WeightUnit): Boolean = mixing || weight?.isMixed(shown) == true
+
+    /**
+     * The bar the boxes are typed per side on; null where they hold totals. A set
+     * that started below the bar holds totals, so that opening it never changes it.
+     */
+    fun barFor(shown: WeightUnit): Long? {
+        val bar = loading.barFor(shown, sharePercent) ?: return null
+        val start = loggedWeight
+        val main = WeightBox(shown, shown, null)
+        return bar.takeIf { loadingChosen || start == null || start.part(main) >= bar }
+    }
+
+    private fun typedPerSide(on: Boolean, shown: WeightUnit): Correction {
+        val chosen = copy(loading = loading.copy(perSide = on), loadingChosen = true)
+        return chosen.copy(weight = weight?.holdingBar(chosen.barFor(shown), shown))
+    }
+
+    private fun onBar(grams: Long, shown: WeightUnit): Correction {
+        val from = barFor(shown) ?: return this
+        val to = grams.coerceIn(BAR_GRAMS)
+        return copy(
+            loading = loading.copy(pickedBarGrams = to),
+            loadingChosen = true,
+            weight = weight?.withBar(from, to, shown)
+        )
+    }
 
     /** The weight to save: a blank one is nothing added to the body's. */
     val savedWeight: Weight? get() = weight ?: Weight(0).takeIf { sharePercent > 0 }
@@ -92,6 +132,8 @@ data class Correction(
     private fun withNumbers(new: PreFill) = copy(weight = new.weight, reps = new.reps)
 
     fun changed(change: SetChange): Correction {
+        if (change is SetChange.PerSide) return typedPerSide(change.on, change.shown)
+        if (change is SetChange.Bar) return onBar(change.grams, change.shown)
         val new = when (change) {
             is SetChange.Lighter -> numbers.lighter(change.box)
 
@@ -107,6 +149,8 @@ data class Correction(
                 numbers.typed(PlanField.Weight, change.text, change.box, loggedWeight)
 
             is SetChange.TypedReps -> numbers.typed(PlanField.Reps, change.text, box = null)
+
+            is SetChange.PerSide, is SetChange.Bar -> numbers
         }
         val other = change == SetChange.Mix || change.box?.isMain == false
         return withNumbers(new).copy(mixing = mixing || other)
@@ -125,6 +169,12 @@ sealed interface SetChange {
     /** Opens the box in the other unit. */
     data object Mix : SetChange
 
+    /** The panel's own toggle; [shown] is the unit its main box is in. */
+    data class PerSide(val on: Boolean, val shown: WeightUnit) : SetChange
+
+    /** The panel's own bar, with the same plates on it. */
+    data class Bar(val grams: Long, val shown: WeightUnit) : SetChange
+
     data object FewerReps : SetChange
 
     data object MoreReps : SetChange
@@ -135,7 +185,7 @@ sealed interface SetChange {
 }
 
 /** A saved set's numbers, as a correction of it starts. */
-internal fun WorkoutSet.toCorrection(unit: WeightUnit?) = Correction(
+internal fun WorkoutSet.toCorrection(unit: WeightUnit?, loading: Loading) = Correction(
     setId = id,
     setNumber = setNumber,
     sharePercent = sharePercent,
@@ -144,7 +194,8 @@ internal fun WorkoutSet.toCorrection(unit: WeightUnit?) = Correction(
     loggedWeight = weight,
     savedAsWarmUp = isWarmUp,
     warmUp = isWarmUp,
-    unit = unit
+    unit = unit,
+    loading = loading
 )
 
 data class WorkoutPage(
@@ -201,7 +252,11 @@ data class ShownExercise(
     /** The exercise's own; null is the app's. */
     val unit: WeightUnit? = null,
     /** The other box was opened or changed here, so it stays until a set is logged. */
-    val mixing: Boolean = false
+    val mixing: Boolean = false,
+    /** The bar the boxes are typed per side on; null where they hold totals. */
+    val barGrams: Long? = null,
+    /** Whether it can be typed per side: not where it uses body weight. */
+    val offersPerSide: Boolean = true
 ) {
     /** Whether the box in the other unit than [shown] is there. */
     fun showsOther(shown: WeightUnit): Boolean = mixing || weight?.isMixed(shown) == true

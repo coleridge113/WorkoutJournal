@@ -276,6 +276,17 @@ class PastDraftTest {
         assertEquals(draft, Json.decodeFromString(PastDraft.serializer(), json))
     }
 
+    @Test
+    fun `a draft kept by an older app reads as typed in totals`() {
+        val json = """{"exercises":[{"exerciseId":"bench","name":"Bench","sharePercent":0,""" +
+            """"plan":{},"sets":[{"weightGrams":40000,"reps":8}]}],"bodyWeightGrams":null}"""
+
+        val exercise = Json.decodeFromString(PastDraft.serializer(), json).exercises.single()
+
+        assertEquals(Loading(), exercise.loading)
+        assertEquals(listOf(DraftSet(Weight(40_000), 8)), exercise.sets)
+    }
+
     private val day = LocalDate.of(2026, 12, 27)
 
     private fun millis(zone: ZoneId, date: LocalDate = day, hour: Int = 12) =

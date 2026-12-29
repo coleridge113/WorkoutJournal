@@ -154,7 +154,9 @@ class SyncMergerTest {
                         .copy(
                             bodyWeightSharePercent = item.sharePercent,
                             note = item.note,
-                            weightUnit = item.weightUnit
+                            weightUnit = item.weightUnit,
+                            perSide = item.perSide,
+                            barGrams = item.barGrams
                         )
                 )
 
@@ -794,6 +796,63 @@ class SyncMergerTest {
     }
 
     @Test
+    fun `per side and the bar reach an empty phone`() = runTest {
+        val mine = own("mine", "Curl")
+        inCloud(
+            mine.copy(exercise = mine.exercise.copy(perSide = true, barGrams = 15_000)),
+            CloudItem.BuiltInExercise("pullup", 100, null, null, 100, true, 0)
+        )
+
+        merged()
+
+        assertEquals(
+            listOf(true to 15_000L, true to 0L),
+            listOf("mine", "pullup").map { id ->
+                exercises.get(id)?.let { it.perSide to it.barGrams }
+            }
+        )
+    }
+
+    @Test
+    fun `newer documents from before per side merge without writing what is the same`() = runTest {
+        fun items(changedAt: Long) = listOf(
+            own("mine", changedAt = changedAt),
+            CloudItem.BuiltInExercise("pullup", 90, null, null, changedAt)
+        )
+        onPhone(*items(100).toTypedArray())
+        items(200).forEach {
+            val document = it.toDocument()
+            val older = document.fields - "perSide" - "barGrams" + ("format" to 4L)
+            cloud.put("ana", document.copy(fields = older))
+        }
+        mergedBefore()
+        listOf("INSERT", "UPDATE", "DELETE").forEach {
+            database.failWhen("$it ON exercise", name = "fail_$it")
+        }
+
+        merged()
+
+        items(200).forEach {
+            val mark = sync.get(it.kind, it.id)
+            assertEquals(200L to false, mark?.changedAt to mark?.pending)
+        }
+    }
+
+    @Test
+    fun `an exercise numbered by a merge keeps its loading`() = runTest {
+        val mine = own("mine", "Curl", changedAt = 0)
+        onPhone(mine.copy(exercise = mine.exercise.copy(perSide = true, barGrams = 15_000)))
+        inCloud(own("theirs", "curl"))
+
+        merged()
+
+        assertEquals(
+            "Curl (2)" to (true to 15_000L),
+            exercises.get("mine")?.let { it.name to (it.perSide to it.barGrams) }
+        )
+    }
+
+    @Test
     fun `an exercise numbered by a merge keeps its unit`() = runTest {
         val mine = own("mine", "Curl", changedAt = 0)
         onPhone(mine.copy(exercise = mine.exercise.copy(weightUnit = WeightUnit.LBS)))
@@ -947,7 +1006,7 @@ class SyncMergerTest {
     fun `a newer format stops it`() = runTest {
         somethingToMerge()
         val later = playlist("later").toDocument()
-        cloud.put("ana", later.copy(fields = later.fields + ("format" to 5L)))
+        cloud.put("ana", later.copy(fields = later.fields + ("format" to 6L)))
 
         stops(MergeResult.NeedsUpdate)
     }

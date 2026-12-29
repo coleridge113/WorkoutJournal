@@ -165,7 +165,9 @@ internal class Merge(
                     saved.copy(
                         bodyWeightSharePercent = item.sharePercent,
                         note = item.note,
-                        weightUnit = item.weightUnit
+                        weightUnit = item.weightUnit,
+                        perSide = item.perSide,
+                        barGrams = item.barGrams
                     )
                 )
             }

@@ -373,6 +373,26 @@ class ExerciseRepositoryTest {
     }
 
     @Test
+    fun `loadings chosen on top of each other land in the order they were made`() = runTest {
+        exercise("a")
+        val loadings = listOf(true to 15_000L, false to 20_000L, true to null)
+
+        repeat(100) { round ->
+            coroutineScope {
+                repeat(3) { tap ->
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        val (perSide, bar) = loadings[(round + tap) % 3]
+                        repository.setLoading("a", perSide, bar)
+                    }
+                }
+            }
+
+            val saved = dao.get("a")!!
+            assertEquals(loadings[(round + 2) % 3], saved.perSide to saved.barGrams)
+        }
+    }
+
+    @Test
     fun `a unit is saved on its own, and set back to the app's`() = runTest {
         exercise("a", share = 40, hiddenAt = 5)
         val before = dao.get("a")!!
@@ -381,6 +401,33 @@ class ExerciseRepositoryTest {
         assertEquals(before.copy(weightUnit = WeightUnit.LBS), dao.get("a"))
 
         repository.setUnit("a", null)
+        assertEquals(before, dao.get("a"))
+    }
+
+    @Test
+    fun `per side and the bar are saved together, and nothing else`() = runTest {
+        exercise("a", share = 40, hiddenAt = 5)
+        val before = dao.get("a")!!
+
+        repository.setLoading("a", true, 15_000)
+        assertEquals(before.copy(perSide = true, barGrams = 15_000), dao.get("a"))
+
+        repository.setLoading("a", false, null)
+        assertEquals(before, dao.get("a"))
+    }
+
+    @Test
+    fun `a bar outside its limits and a missing exercise are refused`() = runTest {
+        exercise("a")
+        val before = dao.get("a")
+
+        listOf(-1L, 100_001L).forEach {
+            val failure = runCatching { repository.setLoading("a", true, it) }.exceptionOrNull()
+            assertEquals(IllegalArgumentException::class.java, failure?.javaClass)
+        }
+        val missing = runCatching { repository.setLoading("none", true, null) }.exceptionOrNull()
+
+        assertEquals(IllegalArgumentException::class.java, missing?.javaClass)
         assertEquals(before, dao.get("a"))
     }
 
@@ -430,11 +477,12 @@ class ExerciseRepositoryTest {
     }
 
     @Test
-    fun `an edit, a share, a note and deleting leave the exercise's unit`() = runTest {
+    fun `an edit, a share, a note and deleting leave the unit and loading`() = runTest {
         own("a")
         exercise("b")
         listOf("a", "b").forEach {
             dao.update(dao.get(it)!!.copy(weightUnit = WeightUnit.LBS))
+            repository.setLoading(it, true, 15_000)
         }
 
         edit("a")
@@ -447,6 +495,10 @@ class ExerciseRepositoryTest {
         assertEquals(
             listOf(WeightUnit.LBS, WeightUnit.LBS),
             listOf("a", "b").map { dao.get(it)!!.weightUnit }
+        )
+        assertEquals(
+            listOf(true to 15_000L, true to 15_000L),
+            listOf("a", "b").map { id -> dao.get(id)!!.let { it.perSide to it.barGrams } }
         )
     }
 

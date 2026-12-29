@@ -70,27 +70,31 @@ import com.luna.workoutjournal.domain.WeightBox
 import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.formatWeight
+import com.luna.workoutjournal.domain.inBox
 import com.luna.workoutjournal.domain.isMixed
 import com.luna.workoutjournal.domain.other
-import com.luna.workoutjournal.domain.part
 import com.luna.workoutjournal.ui.components.BackButton
 import com.luna.workoutjournal.ui.components.Caption
 import com.luna.workoutjournal.ui.components.LoadFailed
+import com.luna.workoutjournal.ui.components.LoadLine
 import com.luna.workoutjournal.ui.components.LocalWeightUnit
 import com.luna.workoutjournal.ui.components.MenuAction
 import com.luna.workoutjournal.ui.components.NoteDialogHost
 import com.luna.workoutjournal.ui.components.NoteText
 import com.luna.workoutjournal.ui.components.NumberField
 import com.luna.workoutjournal.ui.components.OverflowMenu
+import com.luna.workoutjournal.ui.components.PerSideRow
 import com.luna.workoutjournal.ui.components.PerUnit
 import com.luna.workoutjournal.ui.components.SaveFailed
 import com.luna.workoutjournal.ui.components.StepButton
 import com.luna.workoutjournal.ui.components.SwitchRow
 import com.luna.workoutjournal.ui.components.addUnitLabel
 import com.luna.workoutjournal.ui.components.addedWeightLabel
+import com.luna.workoutjournal.ui.components.hintSide
 import com.luna.workoutjournal.ui.components.lessUnitLabel
 import com.luna.workoutjournal.ui.components.markedWeight
 import com.luna.workoutjournal.ui.components.moreUnitLabel
+import com.luna.workoutjournal.ui.components.perSideLabel
 import com.luna.workoutjournal.ui.components.readsMixed
 import com.luna.workoutjournal.ui.components.tap
 import com.luna.workoutjournal.ui.components.unitLabel
@@ -207,11 +211,12 @@ fun WorkoutScreen(
                     Dials(page.exercise, viewModel, focus::tap, Modifier.padding(top = 18.dp))
                     page.exercise.heavierFrom?.let { from ->
                         val unit = page.exercise.unit ?: LocalWeightUnit.current
+                        val main = WeightBox(unit, unit, page.exercise.barGrams)
                         HeavierLine(
                             from = from,
-                            unit = unit,
+                            main = main,
                             bodyWeight = page.exercise.countsBodyWeight,
-                            onClick = focus.tap { viewModel.goHeavier(unit) }
+                            onClick = focus.tap { viewModel.goHeavier(main) }
                         )
                     }
                 }
@@ -254,6 +259,7 @@ fun WorkoutScreen(
 
     state.question?.let { WorkoutDialog(it, viewModel) }
     NoteDialogHost(state.note, viewModel.notes)
+    state.bar?.let { BarSheet(it, viewModel::changeBar, viewModel::closeBar) }
     state.bodyWeight?.let {
         BodyWeightDialog(
             it,
@@ -361,11 +367,15 @@ private fun UnderlinedButton(label: String, onClick: () -> Unit, modifier: Modif
 
 /** Offers the weight above [from], after a time when every set was done. */
 @Composable
-private fun HeavierLine(from: Weight, unit: WeightUnit, bodyWeight: Boolean, onClick: () -> Unit) {
-    val next = weightAbove(from, unit)
+private fun HeavierLine(from: Weight, main: WeightBox, bodyWeight: Boolean, onClick: () -> Unit) {
+    val unit = main.unit
+    val next = weightAbove(from, main)
+    val total = withUnit(markedWeight(next, unit), unit)
     val text = stringResource(
         if (bodyWeight) R.string.heavier_hint_body else R.string.heavier_hint,
-        withUnit(markedWeight(next, unit), unit)
+        hintSide(next, main.barGrams, unit)
+            ?.let { stringResource(R.string.heavier_per_side, total, it) }
+            ?: total
     )
     UnderlinedButton(
         text,
@@ -632,9 +642,11 @@ private fun Dials(
     val reps = exercise.reps
     val numbers = PreFill(weight, reps)
     val unit = exercise.unit ?: LocalWeightUnit.current
+    val bar = exercise.barGrams
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            WeightDial(exercise, unit.mainBox, viewModel, tap, Modifier.weight(1f))
+            val main = WeightBox(unit, unit, bar)
+            WeightDial(exercise, main, viewModel, tap, Modifier.weight(1f))
             Dial(
                 label = stringResource(R.string.reps),
                 value = reps?.toString().orEmpty(),
@@ -650,21 +662,34 @@ private fun Dials(
                 modifier = Modifier.weight(1f)
             )
         }
-        val other = WeightBox(unit.other, unit)
-        if (exercise.showsOther(unit)) {
-            WeightDial(exercise, other, viewModel, tap, Modifier.fillMaxWidth())
-            if (weight?.isMixed(unit) == true) {
-                Caption(
-                    stringResource(
-                        R.string.weight_total,
-                        withUnit(formatWeight(weight.grams, unit), unit)
-                    )
+        val other = WeightBox(unit.other, unit, bar)
+        val showsOther = exercise.showsOther(unit)
+        if (showsOther) WeightDial(exercise, other, viewModel, tap, Modifier.fillMaxWidth())
+        PerSideRow(
+            barGrams = bar,
+            offered = exercise.offersPerSide,
+            unit = unit,
+            onToggle = { on -> tap { viewModel.setPerSide(on) }() },
+            onBar = tap(viewModel::openBar)
+        ) {
+            if (!showsOther) {
+                TextButton(
+                    onClick = tap(viewModel::mix),
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(stringResource(addUnitLabel(other.unit)))
+                }
+            }
+        }
+        if (bar != null) {
+            weight?.let { LoadLine(it, bar, unit) }
+        } else if (showsOther && weight?.isMixed(unit) == true) {
+            Caption(
+                stringResource(
+                    R.string.weight_total,
+                    withUnit(formatWeight(weight.grams, unit), unit)
                 )
-            }
-        } else {
-            TextButton(onClick = tap(viewModel::mix), modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(addUnitLabel(other.unit)))
-            }
+            )
         }
     }
 }
@@ -683,9 +708,13 @@ private fun WeightDial(
     PerUnit(unit) {
         Dial(
             label = stringResource(
-                if (exercise.countsBodyWeight) addedWeightLabel(unit) else unitLabel(unit)
+                when {
+                    box.barGrams != null -> perSideLabel(unit)
+                    exercise.countsBodyWeight -> addedWeightLabel(unit)
+                    else -> unitLabel(unit)
+                }
             ),
-            value = exercise.weight?.let { formatWeight(it.part(box), unit) }.orEmpty(),
+            value = exercise.weight?.let { formatWeight(it.inBox(box), unit) }.orEmpty(),
             keyboard = KeyboardType.Decimal,
             fewerLabel = stringResource(
                 if (box.isMain) R.string.less_weight else lessUnitLabel(unit)

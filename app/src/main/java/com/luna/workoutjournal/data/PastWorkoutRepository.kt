@@ -388,7 +388,8 @@ class RoomPastWorkoutRepository(
                                 savedBodyWeight
                             ),
                         warmUps = warmUps.map { it.toWorkoutSet() },
-                        unit = exercise.weightUnit
+                        unit = exercise.weightUnit,
+                        loading = exercise.loading()
                     )
                 },
             note = workout.note

@@ -11,6 +11,7 @@ import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.WorkoutSet
 import com.luna.workoutjournal.domain.earnedWeight
+import com.luna.workoutjournal.domain.holdingBar
 import com.luna.workoutjournal.domain.nextSetNumber
 import com.luna.workoutjournal.domain.nextUnfinished
 import com.luna.workoutjournal.domain.preFill
@@ -136,6 +137,16 @@ internal fun WorkoutExercise.nextWarmUpNumber() = warmUps.nextNumber()
 internal fun WorkoutExercise.warmUpOn(screen: Screen) =
     screen.warmUp == WarmUpOn(exerciseId, nextWarmUpNumber())
 
+/** How it is loaded: what was chosen here, else what is saved. */
+internal fun WorkoutExercise.loadingOn(screen: Screen) = screen.loadings[exerciseId] ?: loading
+
+/** The exercise's own unit, else the app's. */
+internal fun WorkoutExercise.shownUnit(appUnit: WeightUnit) = unit ?: appUnit
+
+/** The bar under the boxes; null where they hold totals. */
+internal fun WorkoutExercise.barOn(screen: Screen, appUnit: WeightUnit): Long? =
+    loadingOn(screen).barFor(shownUnit(appUnit), sharePercent)
+
 internal fun WorkoutExercise.otherBoxOn() = OtherBoxOn(exerciseId, logged().size)
 
 /** The number an exercise's next set takes, after these. */
@@ -164,8 +175,11 @@ internal fun WorkoutExercise.outdated(typing: Typing) =
 
 private fun WorkoutExercise.meantFor(share: Int?) = sameWeightMeaning(share ?: 0, sharePercent ?: 0)
 
-/** The next set's numbers: what was changed here, over the pre-fill. */
-internal fun WorkoutExercise.numbers(screen: Screen): PreFill {
+/**
+ * The next set's numbers: what was changed here, over the pre-fill, with a weight
+ * below the bar raised to it.
+ */
+internal fun WorkoutExercise.numbers(screen: Screen, appUnit: WeightUnit): PreFill {
     val next = nextNumber()
     val filled = preFill(
         setNumber = next,
@@ -178,15 +192,19 @@ internal fun WorkoutExercise.numbers(screen: Screen): PreFill {
     )
     val changed = changedNumbers(screen)
     val draft = draft(screen)?.numbers
+    val bar = barOn(screen, appUnit)
+    fun PreFill.held() = copy(weight = weight?.holdingBar(bar, shownUnit(appUnit)))
+    // Held before anything typed goes on, as it is when the text is committed.
     val numbers = PreFill(
         weight = if (PlanField.Weight in changed) draft?.weight else filled.weight,
         reps = if (PlanField.Reps in changed) draft?.reps else filled.reps
-    )
+    ).held()
     // What is in a box being typed counts already, so the log button follows it.
     val typing = screen.typing?.takeIf { it.exerciseId == exerciseId && !outdated(it) }
-    return typing?.text?.let {
+    val typed = typing?.text?.let {
         numbers.typed(typing.field, it, typing.box, logged = earnedBeforeFirstSet())
     } ?: numbers
+    return typed.held()
 }
 
 /** Last time's weight if it has earned a heavier one, before the first set only. */
@@ -196,16 +214,16 @@ internal fun WorkoutExercise.earnedBeforeFirstSet(): Weight? {
 }
 
 /** The weight the "go heavier" hint steps up from, while the box holds it. */
-internal fun WorkoutExercise.heavierFrom(screen: Screen): Weight? {
+internal fun WorkoutExercise.heavierFrom(screen: Screen, appUnit: WeightUnit): Weight? {
     if (warmUpOn(screen)) return null
-    return earnedBeforeFirstSet()?.takeIf { it == numbers(screen).weight }
+    return earnedBeforeFirstSet()?.takeIf { it == numbers(screen, appUnit).weight }
 }
 
 /** The weight the hint offers, one step up from [from]. */
-internal fun weightAbove(from: Weight, unit: WeightUnit): Weight = from.stepUp(unit)
+internal fun weightAbove(from: Weight, main: WeightBox): Weight = from.stepUp(main)
 
 /** The box that is typed and stepped where there is one box only. */
-internal val WeightUnit.mainBox: WeightBox get() = WeightBox(this, this)
+internal val WeightUnit.mainBox: WeightBox get() = WeightBox(this, this, null)
 
 /** These numbers, with [other] exactly where the weight reads the same as it. */
 internal fun PreFill.readingAs(other: Weight?, shown: WeightUnit): PreFill {
@@ -258,7 +276,7 @@ internal fun shown(
     screen: Screen
 ): ShownExercise {
     val next = exercise.nextNumber()
-    val numbers = exercise.numbers(screen)
+    val numbers = exercise.numbers(screen, detail.unit)
     val extra = exercise.extraOpen(screen)
     val button = button(detail, exercise, numbers, extra, exercise.warmUpOn(screen))
     val warmUp = (button as? MainButton.Log)?.warmUp == true
@@ -289,9 +307,11 @@ internal fun shown(
         warmUps = exercise.warmUps,
         warmUp = warmUp,
         note = exercise.note,
-        heavierFrom = exercise.heavierFrom(screen),
+        heavierFrom = exercise.heavierFrom(screen, detail.unit),
         unit = exercise.unit,
-        mixing = screen.otherBox == exercise.otherBoxOn()
+        mixing = screen.otherBox == exercise.otherBoxOn(),
+        barGrams = exercise.barOn(screen, detail.unit),
+        offersPerSide = !shareCounts(exercise.sharePercent)
     )
 }
 

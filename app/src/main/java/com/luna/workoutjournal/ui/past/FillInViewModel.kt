@@ -291,7 +291,8 @@ class FillInViewModel(
                 weight = weight,
                 reps = reps,
                 loggedWeight = weight,
-                unit = exercise.unit
+                unit = exercise.unit,
+                loading = exercise.loading
             )
         val panel = SetEdit(exercise.exerciseId, exercise.name, index, correction)
         screen.update { it.copy(panel = panel) }

@@ -2,6 +2,7 @@ package com.luna.workoutjournal.data
 
 import com.luna.workoutjournal.data.db.ExerciseEntity
 import com.luna.workoutjournal.data.db.PlaylistExerciseEntity
+import com.luna.workoutjournal.domain.Loading
 import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightUnit
 import java.time.LocalDate
@@ -14,13 +15,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** An exercise's own unit, as every screen's read gives it. */
+/** An exercise's own unit and loading, as the screens' reads give them. */
 class ExerciseUnitTest : WorkoutRepositoryFixture() {
     private val seeder = ExerciseSeeder(database) { "[]" }
     private val exercises = RoomExerciseRepository(database, seeder) { now }
     private val playlists = RoomPlaylistRepository(database, seeder) { now }
     private val past = RoomPastWorkoutRepository(database, { now }, { zone })
     private val results = RoomResultRepository(database) { zone }
+    private val settings = RoomSettingsRepository(database) { now }
 
     /** A built-in one, one of your own, one of yours to delete, and one with no unit. */
     private val units =
@@ -103,6 +105,79 @@ class ExerciseUnitTest : WorkoutRepositoryFixture() {
         exercise("fly")
         exercises.setUnit("fly", WeightUnit.LBS)
         assertEquals(WeightUnit.LBS, results.lastSets(listOf("fly"), day).single().unit)
+    }
+
+    /** Per side on each: a barbell, one with no bar picked and one with. */
+    private val loadings = mapOf(
+        "bench" to Loading(perSide = true, isBarbell = true),
+        "curl" to Loading(perSide = true),
+        "dip" to Loading(perSide = true, pickedBarGrams = 15_000),
+        "pullup" to Loading()
+    )
+
+    private suspend fun setLoadings() = loadings.filterValues { it.perSide }.forEach {
+        exercises.setLoading(it.key, true, it.value.pickedBarGrams)
+    }
+
+    @Test
+    fun `an open workout gives each loading, a deleted exercise's too`() = test {
+        setUp()
+        setLoadings()
+        val workout = started()
+        exercises.deleteOwn("dip")
+
+        assertEquals(
+            loadings,
+            detail(workout)!!.exercises.associate { it.exerciseId to it.loading }
+        )
+    }
+
+    @Test
+    fun `a finished workout and one being added give each loading`() = test {
+        setUp()
+        setLoadings()
+        val workout = finishedWithAll()
+        exercises.deleteOwn("dip")
+        val day = LocalDate.parse("2027-01-02")
+
+        assertEquals(
+            loadings,
+            past.workout(workout).first()!!.exercises.associate {
+                it.exerciseId to it.loading
+            }
+        )
+        assertEquals(
+            loadings,
+            results.lastSets(loadings.keys.toList(), day).associate {
+                it.exerciseId to it.loading
+            }
+        )
+        assertEquals(
+            loadings - "dip",
+            results.fillIn("pull", day, "added")!!.exercises.associate {
+                it.exerciseId to it.loading
+            }
+        )
+    }
+
+    @Test
+    fun `an open workout is read again after its loading or the app's unit changes`() = test {
+        val workout = started()
+        val read = repository.workout(workout).map {
+            it!!.unit to it.exercises.single().loading
+        }
+        val seen = Channel<Pair<WeightUnit, Loading>>(Channel.UNLIMITED)
+        val collecting = launch { read.collect { seen.send(it) } }
+        val barbell = Loading(isBarbell = true)
+
+        assertEquals(WeightUnit.KG to barbell, seen.receive())
+        exercises.setLoading("bench", true, 15_000)
+        val loaded = barbell.copy(perSide = true, pickedBarGrams = 15_000)
+        assertEquals(WeightUnit.KG to loaded, seen.receive())
+        settings.setUnit(WeightUnit.LBS)
+        assertEquals(WeightUnit.LBS to loaded, seen.receive())
+
+        collecting.cancel()
     }
 
     @Test

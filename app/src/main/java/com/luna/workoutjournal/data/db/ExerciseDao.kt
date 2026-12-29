@@ -72,6 +72,10 @@ interface ExerciseDao {
     @Query("UPDATE exercise SET weightUnit = :unit WHERE id = :id")
     suspend fun setUnit(id: String, unit: WeightUnit?)
 
+    /** Changes how it is loaded only. */
+    @Query("UPDATE exercise SET perSide = :perSide, barGrams = :barGrams WHERE id = :id")
+    suspend fun setLoading(id: String, perSide: Boolean, barGrams: Long?)
+
     /** Changes a built-in exercise's share, but only while it is still [from]. */
     @Query(
         "UPDATE exercise SET bodyWeightSharePercent = :to " +

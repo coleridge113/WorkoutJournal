@@ -121,7 +121,7 @@ class DocumentReaderTest {
             CloudDocument(
                 SyncKind.WORKOUT,
                 "gone",
-                mapOf("format" to 4L, "changedAt" to 3_000L, "deleted" to true)
+                mapOf("format" to 5L, "changedAt" to 3_000L, "deleted" to true)
             )
         assertEquals(expected, reader.read(SyncKind.WORKOUT, "gone"))
         assertEquals(listOf(expected), reader.readAll().filter { it.kind == SyncKind.WORKOUT })
@@ -217,6 +217,26 @@ class DocumentReaderTest {
             CloudItem.BuiltInExercise("pull-up", 100, null, null, 5_000),
             item(SyncKind.EXERCISE, "pull-up")
         )
+    }
+
+    @Test
+    fun `a built-in exercise per side or with a picked bar is a document`() = runTest {
+        fill()
+        val saved = checkNotNull(exercises.get("pull-up"))
+        exercises.update(saved.copy(perSide = true))
+
+        assertEquals(
+            CloudItem.BuiltInExercise("pull-up", 100, null, null, 0, perSide = true),
+            item(SyncKind.EXERCISE, "pull-up")
+        )
+
+        exercises.update(saved.copy(barGrams = 0))
+
+        assertEquals(
+            CloudItem.BuiltInExercise("pull-up", 100, null, null, 0, barGrams = 0),
+            item(SyncKind.EXERCISE, "pull-up")
+        )
+        assertEquals(setOf("mine", "pull-up"), ids(SyncKind.EXERCISE).toSet())
     }
 
     @Test

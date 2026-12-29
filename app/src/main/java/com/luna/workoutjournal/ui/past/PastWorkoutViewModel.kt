@@ -164,7 +164,7 @@ class PastWorkoutViewModel(
             val set =
                 (exercise.sets + exercise.warmUps).firstOrNull { it.id == setId }
                     ?: return@forEach
-            open(exercise, set.toCorrection(exercise.unit))
+            open(exercise, set.toCorrection(exercise.unit, exercise.loading))
         }
     }
 
@@ -195,7 +195,8 @@ class PastWorkoutViewModel(
                 weight = weight,
                 reps = previous?.reps ?: exercise.plan.reps,
                 loggedWeight = weight,
-                unit = exercise.unit
+                unit = exercise.unit,
+                loading = exercise.loading
             )
         )
     }

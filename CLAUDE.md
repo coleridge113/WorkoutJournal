@@ -50,3 +50,5 @@ The target for the rebuild (F01 on). Follows Google's recommendations: https://d
 - `rememberTextFieldState` in a dialog whose view model state doesn't survive a kill restores into the next dialog. Use `remember(id) { TextFieldState(...) }` (see `NoteDialog.kt`).
 - After a deliberate schema break, `git checkout app/schemas` isn't enough: the next build rewrites the JSON from stale output. Run `./gradlew clean`, then build with `--no-build-cache`.
 - `adb exec-in run-as <pkg> sh -c 'cat > file'` can leave no file and report nothing; restoring a database that way opened the app on an empty one. Use `adb push` to `/data/local/tmp`, `run-as <pkg> cp`, and compare checksums before launching.
+- Each theme text style's family holds one weight of the variable font, so a bold `SpanStyle` shows no bold. Give the span `archivo(700, 100f)` too.
+- `NumberField` keeps the `onType` it had when the box was tapped, so it must not read a value that changes while typing. Wrap such a value in `rememberUpdatedState` (see `BarChoices` in `PerSide.kt`).

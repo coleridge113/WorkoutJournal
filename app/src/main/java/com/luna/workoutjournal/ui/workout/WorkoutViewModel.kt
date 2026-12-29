@@ -4,16 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.luna.workoutjournal.data.ExerciseRepository
 import com.luna.workoutjournal.data.WorkoutRepository
+import com.luna.workoutjournal.domain.BAR_GRAMS
 import com.luna.workoutjournal.domain.EXERCISE_NOTE_LENGTH
 import com.luna.workoutjournal.domain.FinishResult
+import com.luna.workoutjournal.domain.Loading
 import com.luna.workoutjournal.domain.PreFill
 import com.luna.workoutjournal.domain.Weight
 import com.luna.workoutjournal.domain.WeightBox
-import com.luna.workoutjournal.domain.WeightUnit
 import com.luna.workoutjournal.domain.WorkoutDetail
 import com.luna.workoutjournal.domain.WorkoutExercise
 import com.luna.workoutjournal.domain.isStale
 import com.luna.workoutjournal.domain.setsLeft
+import com.luna.workoutjournal.domain.withBar
 import com.luna.workoutjournal.ui.NoteEditing
 import com.luna.workoutjournal.ui.playlists.PlanField
 import kotlinx.coroutines.Deferred
@@ -50,7 +52,7 @@ private data class Built(val state: WorkoutUiState, val takesNote: Boolean)
 class WorkoutViewModel(
     private val workoutId: String,
     private val workouts: WorkoutRepository,
-    exercises: ExerciseRepository,
+    private val exercises: ExerciseRepository,
     private val queue: WorkoutQueue,
     private val rest: RestTimer,
     private val now: () -> Long = System::currentTimeMillis
@@ -67,6 +69,9 @@ class WorkoutViewModel(
     /** The workout as last read. Kept once it is gone, so the screen leaves with it. */
     private var saved: WorkoutDetail? = null
     private var gone = false
+
+    /** The exercises whose loading, as chosen here, failed to save. */
+    private val unsaved = mutableSetOf<String>()
 
     /** A set is being saved. */
     private var saving = false
@@ -131,10 +136,20 @@ class WorkoutViewModel(
             bodyWeight = page?.takeIf {
                 staying
             }?.let { bodyWeight(it.exercise, screen, asked, detail.bodyWeightGrams) },
+            bar = barSheet(screen).takeIf { staying },
             correction = screen.correction.takeIf { staying }
         )
         // A question goes on top; the text is still there after it.
         return Built(state, takesNote = staying && question == null)
+    }
+
+    private fun barSheet(screen: Screen): BarSheetState? {
+        val detail = saved ?: return null
+        val id = screen.bar?.exerciseId ?: return null
+        val exercise = detail.exercises.firstOrNull { it.exerciseId == id } ?: return null
+        val unit = exercise.shownUnit(detail.unit)
+        val bar = exercise.barOn(screen, detail.unit) ?: return null
+        return BarSheetState(exercise.name, bar, unit)
     }
 
     /** Reads the workout again, after that failed. */
@@ -316,11 +331,80 @@ class WorkoutViewModel(
     }
 
     /** The hint's tap. It hides the hint, so a second one changes nothing. */
-    fun goHeavier(unit: WeightUnit) {
+    fun goHeavier(main: WeightBox) {
         commitTyped()
         val exercise = selectedExercise() ?: return
-        val from = exercise.heavierFrom(screen.value) ?: return
-        change(exercise, PlanField.Weight) { it.copy(weight = weightAbove(from, unit)) }
+        val from = exercise.heavierFrom(screen.value, appUnit()) ?: return
+        change(exercise, PlanField.Weight) { it.copy(weight = weightAbove(from, main)) }
+    }
+
+    /** The app's unit, as last read. */
+    private fun appUnit() = checkNotNull(saved).unit
+
+    /** Types the shown exercise per side, or as totals, and remembers it. */
+    fun setPerSide(on: Boolean) {
+        commitTyped()
+        if (screen.value.ending || screen.value.left) return
+        val exercise = selectedExercise() ?: return
+        val old = exercise.loadingOn(screen.value)
+        if (old.perSide == on) return
+        val shownBefore = exercise.numbers(screen.value, appUnit()).weight
+        val new = old.copy(perSide = on)
+        screen.update {
+            it.copy(loadings = it.loadings + (exercise.exerciseId to new), saveFailed = false)
+        }
+        // Off, a weight that had been raised to the bar stays as it was shown.
+        if (!on) change(exercise, PlanField.Weight) { it.copy(weight = shownBefore) }
+        remember(exercise.exerciseId, new)
+    }
+
+    fun openBar() {
+        commitTyped()
+        if (screen.value.ending || screen.value.left) return
+        val exercise = selectedExercise() ?: return
+        if (exercise.barOn(screen.value, appUnit()) == null) return
+        val picked = exercise.loadingOn(screen.value).pickedBarGrams
+        screen.update { it.copy(bar = BarOpen(exercise.exerciseId, picked)) }
+    }
+
+    /** Another bar under the same plates, at once; it is saved when the sheet closes. */
+    fun changeBar(grams: Long) {
+        commitTyped()
+        val id = screen.value.bar?.exerciseId ?: return
+        val exercise = saved?.exercises?.firstOrNull { it.exerciseId == id } ?: return
+        val from = exercise.barOn(screen.value, appUnit()) ?: return
+        val to = grams.coerceIn(BAR_GRAMS)
+        val shownBefore = exercise.numbers(screen.value, appUnit()).weight
+        val loading = exercise.loadingOn(screen.value).copy(pickedBarGrams = to)
+        screen.update {
+            it.copy(loadings = it.loadings + (id to loading), saveFailed = false)
+        }
+        val moved = shownBefore?.withBar(from, to, exercise.shownUnit(appUnit()))
+        if (moved != null) change(exercise, PlanField.Weight) { it.copy(weight = moved) }
+    }
+
+    fun closeBar() {
+        val open = screen.value.bar ?: return
+        screen.update { it.copy(bar = null) }
+        val loading = screen.value.loadings[open.exerciseId] ?: return
+        if (loading.pickedBarGrams != open.picked || open.exerciseId in unsaved) {
+            remember(open.exerciseId, loading)
+        }
+    }
+
+    /** A choice that can't be saved stays for this screen. */
+    private fun remember(exerciseId: String, loading: Loading) {
+        val saved = queue.submit {
+            exercises.setLoading(exerciseId, loading.perSide, loading.pickedBarGrams)
+        }
+        viewModelScope.launch {
+            if (saved.await().isFailure) {
+                unsaved += exerciseId
+                screen.update { it.copy(saveFailed = true) }
+            } else {
+                unsaved -= exerciseId
+            }
+        }
     }
 
     fun fewerReps() = stepReps(-1)
@@ -342,7 +426,7 @@ class WorkoutViewModel(
     }
 
     private fun change(exercise: WorkoutExercise, field: PlanField, edit: (PreFill) -> PreFill) {
-        val old = exercise.numbers(screen.value)
+        val old = exercise.numbers(screen.value, appUnit())
         val new = edit(old)
         if (new == old) return
 
@@ -363,7 +447,7 @@ class WorkoutViewModel(
         if (screen.value.ending || screen.value.left) return
         val detail = saved ?: return
         val exercise = selectedExercise() ?: return
-        val numbers = exercise.numbers(screen.value)
+        val numbers = exercise.numbers(screen.value, detail.unit)
         val extra = exercise.extraOpen(screen.value)
         val warmUp = exercise.warmUpOn(screen.value)
         val button =
@@ -438,7 +522,7 @@ class WorkoutViewModel(
         if (saving || screen.value.ending || screen.value.left) return
         val exercise = selectedExercise() ?: return
         val set = exercise.logged().firstOrNull { it.id == setId } ?: return
-        val correction = set.toCorrection(exercise.unit)
+        val correction = set.toCorrection(exercise.unit, exercise.loadingOn(screen.value))
         screen.update { it.copy(correction = correction, saveFailed = false) }
     }
 
@@ -540,6 +624,7 @@ class WorkoutViewModel(
     /** Finishes or discards, and leaves once that is saved. */
     private fun end(write: suspend () -> Any) {
         if (screen.value.ending || screen.value.left) return
+        closeBar()
         screen.update { it.copy(ending = true, asked = null, saveFailed = false) }
         // The rest timer stops by itself once the workout is no longer open.
         val ended: Deferred<Result<Any>> = queue.submit(write)
@@ -565,6 +650,7 @@ class WorkoutViewModel(
     /** Leaves the workout open, unless nothing was logged. */
     fun leave() {
         if (screen.value.left) return
+        closeBar()
         screen.update { it.copy(left = true) }
         queue.submit { workouts.discardIfEmpty(workoutId) }
     }

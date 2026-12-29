@@ -506,4 +506,26 @@
     <string name="more_kg">More kg</string>
     <string name="more_lb">More lb</string>
     <string name="weight_total">Total: %1$s</string>
+    <string name="per_side_toggle">2× per side</string>
+    <string name="per_side_spoken">Weight per side</string>
+    <string name="per_side_kg">kg per side</string>
+    <string name="per_side_lb">lb per side</string>
+    <string name="bar_button">Bar %1$s</string>
+    <string name="no_bar">No bar</string>
+    <string name="bar_weight">Bar weight</string>
+    <string name="bar_olympic">Olympic bar</string>
+    <string name="bar_womens">Women\'s Olympic</string>
+    <string name="bar_light">Light bar</string>
+    <string name="bar_plates_only">Plates only</string>
+    <string name="bar_own_kg">Or set your own, in kg</string>
+    <string name="bar_own_lb">Or set your own, in lb</string>
+    <string name="less_bar">Lighter bar</string>
+    <string name="more_bar">Heavier bar</string>
+    <string name="bar_remembered">Remembered for this exercise. Sets you already logged keep their weight.</string>
+    <string name="bar_this_set">For this set only.</string>
+    <string name="load_total">%1$s total</string>
+    <string name="load_bar">%1$s bar</string>
+    <string name="load_plates">2 × %1$s</string>
+    <string name="load_sum">%1$s + %2$s</string>
+    <string name="heavier_per_side">%1$s, %2$s per side</string>
 </resources>

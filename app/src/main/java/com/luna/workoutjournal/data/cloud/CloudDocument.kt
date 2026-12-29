@@ -12,7 +12,7 @@ import com.luna.workoutjournal.data.db.WorkoutExerciseEntity
 import com.luna.workoutjournal.domain.WeightUnit
 
 /** The newest shape of document this app writes and understands. */
-const val DOCUMENT_FORMAT = 4L
+const val DOCUMENT_FORMAT = 5L
 
 /**
  * One item as the cloud holds it. [id] is the item's `sync_item.itemId`. [fields]
@@ -69,7 +69,9 @@ sealed interface CloudItem {
         val sharePercent: Int?,
         val note: String?,
         val weightUnit: WeightUnit?,
-        override val changedAt: Long
+        override val changedAt: Long,
+        val perSide: Boolean = false,
+        val barGrams: Long? = null
     ) : CloudItem
 
     /** The settings and the rotation. */
@@ -138,7 +140,9 @@ private fun CloudItem.content(): Map<String, Any?> = when (this) {
             "sharePercent" to exercise.bodyWeightSharePercent?.toLong(),
             "hiddenAt" to exercise.hiddenAt,
             "note" to exercise.note,
-            "weightUnit" to exercise.weightUnit?.name
+            "weightUnit" to exercise.weightUnit?.name,
+            "perSide" to exercise.perSide,
+            "barGrams" to exercise.barGrams
         )
 
     is CloudItem.BuiltInExercise ->
@@ -146,7 +150,9 @@ private fun CloudItem.content(): Map<String, Any?> = when (this) {
             "isCustom" to false,
             "sharePercent" to sharePercent?.toLong(),
             "note" to note,
-            "weightUnit" to weightUnit?.name
+            "weightUnit" to weightUnit?.name,
+            "perSide" to perSide,
+            "barGrams" to barGrams
         )
 
     is CloudItem.Settings ->
